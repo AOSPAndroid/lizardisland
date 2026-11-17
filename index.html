@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05061a">
+<title>Lizard Island</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lizard Island">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#141626; --gold:#ffd23f; --hot:#ff5a3c; --ad:#7ef0ff; --mint:#9dff7a; --violet:#c46bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; background: #05061a; overflow: hidden; touch-action: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+  #game { position: fixed; left: 0; top: 0; display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  .hidden { display: none !important; }
+  .stroke { text-shadow: 0 3px 0 var(--ink), 0 -2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink); }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left)); text-align: center; }
+  .btn { white-space: nowrap; background: linear-gradient(#ffe27a, #ffb300); color: var(--ink); font-weight: 900; font-size: 26px; padding: 10px 40px; border-radius: 8px; border: 4px solid var(--ink); box-shadow: 0 6px 0 var(--ink); letter-spacing: 2px; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+  .btn.ad { background: linear-gradient(#b8fbff, #4fd7e8); font-size: 16px; padding: 8px 16px; letter-spacing: 0; }
+  .btn.alt { background: linear-gradient(#e2c4ff, #a45cf0); font-size: 18px; padding: 8px 22px; letter-spacing: 1px; }
+  .btn.ghost { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.4); box-shadow: none; font-size: 15px; padding: 7px 20px; letter-spacing: 0; }
+  .pill { background: rgba(10,12,32,.62); border-radius: 999px; padding: 5px 12px; font-weight: 900; font-size: 15px; }
+  @keyframes pop { from { transform: scale(1.6); } }
+  @keyframes blink { 50% { opacity: .5; } }
+
+  /* rotate */
+  #rotate { background: #05061a; z-index: 20; gap: 18px; }
+  #rotate .phone { width: 46px; height: 80px; border: 5px solid #fff; border-radius: 10px; animation: turn 1.8s ease-in-out infinite; }
+  @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  #rotate b { font-size: 20px; letter-spacing: 2px; }
+
+  /* home */
+  #home { justify-content: space-between; align-items: stretch; background: linear-gradient(90deg, rgba(5,6,26,.82), rgba(5,6,26,.15) 45%, rgba(5,6,26,.15) 60%, rgba(5,6,26,.7)); }
+  #home .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  #home .title { font-size: 46px; font-weight: 900; letter-spacing: 2px; line-height: .9; font-style: italic; text-align: left; }
+  #home .title span { color: var(--mint); }
+  #home .tag { margin-top: 6px; font-weight: 900; font-size: 13px; color: var(--gold); letter-spacing: 3px; text-align: left; }
+  #home .meta { display: flex; gap: 8px; align-items: center; }
+  #home .bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .heroes { display: flex; gap: 7px; }
+  .hero { width: 92px; background: linear-gradient(#2a2f5e, #1a1d3f); border: 3px solid #4a5088; border-radius: 10px; padding: 4px 3px 5px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 4px 0 var(--ink); position: relative; }
+  .hero.sel { border-color: var(--gold); box-shadow: 0 4px 0 var(--ink), 0 0 12px rgba(255,210,63,.5); }
+  .hero canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+  .hero b { font-size: 12px; letter-spacing: 1px; }
+  .hero small { font-size: 9px; opacity: .8; line-height: 1.15; min-height: 21px; }
+  .hero .lock { position: absolute; left: 0; right: 0; bottom: 0; top: 70%; border-radius: 0 0 7px 7px; background: rgba(8,8,20,.9); display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px; font-weight: 900; font-size: 12px; }
+  .hero.locked canvas { filter: saturate(.6) brightness(.8); }
+  .hero .lock i { font-style: normal; color: var(--gold); }
+  .hero.locked small { visibility: hidden; }
+  .hero .lock u { text-decoration: none; font-size: 10px; background: var(--ad); color: var(--ink); border-radius: 4px; padding: 1px 4px; }
+  .hero.try .lock { display: none; }
+  .hero.try::after { content: '📺 THIS MATCH'; position: absolute; top: -9px; font-size: 9px; font-weight: 900; background: var(--ad); color: var(--ink); border-radius: 4px; padding: 1px 4px; }
+  .plays { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .row2 { display: flex; gap: 8px; align-items: center; }
+  .plays .btn.alt { font-size: 15px; padding: 6px 14px; }
+  #boostOn { color: var(--ad); font-weight: 900; font-size: 14px; }
+  .track { display: flex; gap: 4px; margin-top: 10px; }
+  .dot { width: 26px; height: 26px; border-radius: 7px; background: rgba(20,24,52,.75); border: 2px solid #4a5088; font-size: 11px; font-weight: 900; padding: 0; color: #cfd6ff; }
+  .dot.done { background: linear-gradient(#ffe27a, #ffb300); color: var(--ink); border-color: var(--ink); font-size: 8px; letter-spacing: -1px; }
+  .dot.sel { outline: 3px solid #fff; outline-offset: 1px; }
+  .dot.locked { opacity: .45; }
+  .dot.boss { font-size: 14px; }
+  #levelName { margin-top: 6px; font-weight: 900; font-size: 15px; color: var(--mint); letter-spacing: 1px; text-align: left; }
+  #bossBar { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; }
+  #bossBar b { display: block; font-size: 13px; letter-spacing: 3px; color: #ff6b5a; }
+  #bossBar span { display: block; font-size: 26px; font-weight: 900; line-height: 1; }
+  .modeNote { font-size: 11px; opacity: .75; font-weight: 800; letter-spacing: 1px; }
+
+  /* hud */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hudTop { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; }
+  #hAlive, #hKos { font-size: 15px; }
+  #feed { position: absolute; top: calc(38px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; font-weight: 800; }
+  #feed div { background: rgba(10,12,32,.55); border-radius: 6px; padding: 2px 8px; }
+  #feed .me { color: var(--gold); }
+  #banner { position: fixed; left: 0; right: 0; top: 22%; text-align: center; font-size: 30px; font-weight: 900; font-style: italic; color: var(--gold); pointer-events: none; z-index: 3; }
+  #banner small { display: block; font-size: 14px; color: #fff; font-style: normal; letter-spacing: 1px; margin-top: 2px; }
+  #banner.go { animation: banner 2.2s ease-out forwards; }
+  #banner.red { color: #ff6b5a; }
+  @keyframes banner { 0% { transform: scale(2.2); opacity: 0; } 12% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+  #hint { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center; font-weight: 900; font-size: 14px; letter-spacing: 1px; pointer-events: none; animation: blink 1.4s ease-in-out infinite; }
+  .ctl { position: fixed; border-radius: 50%; pointer-events: auto; display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--ink); touch-action: none; }
+  #rollBtn { width: 62px; height: 62px; right: calc(18px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.88); border: 4px solid var(--ink); font-size: 13px; letter-spacing: 1px; }
+  #rollBtn.cd { background: rgba(120,124,150,.6); }
+  #supBtn { width: 74px; height: 74px; right: calc(96px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); border: 4px solid var(--ink); background: conic-gradient(var(--gold) var(--p, 0%), rgba(60,60,90,.75) 0); font-size: 26px; }
+  #supBtn.ready { animation: pulse .8s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); box-shadow: 0 0 18px rgba(255,210,63,.8); } }
+  .stick { position: fixed; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; border: 3px solid rgba(255,255,255,.35); pointer-events: none; }
+  .stick i { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: rgba(255,255,255,.55); }
+  .stick.aim { border-color: rgba(255,210,63,.55); }
+  .stick.aim i { background: rgba(255,210,63,.75); }
+  .stick.cancel { border-color: rgba(255,90,60,.7); }
+
+  /* out + result */
+  #out { background: rgba(26,6,10,.6); gap: 8px; }
+  #out h2 { font-size: 40px; margin: 0; color: var(--hot); font-style: italic; }
+  #outBy { font-weight: 800; font-size: 16px; opacity: .95; }
+  #outPlace { font-size: 22px; font-weight: 900; color: var(--gold); }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  #result { background: rgba(5,6,26,.78); gap: 6px; }
+  #resTitle { font-size: 16px; font-weight: 900; letter-spacing: 3px; opacity: .9; }
+  #resPlace { font-size: 60px; font-weight: 900; line-height: 1; }
+  #resStats { display: flex; gap: 8px; }
+  #resStats div { background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 12px; font-weight: 900; font-size: 18px; }
+  #resStats small { display: block; font-size: 10px; opacity: .75; letter-spacing: 1px; }
+  #resCoins { font-size: 22px; font-weight: 900; color: var(--gold); }
+  #resTro { font-size: 15px; font-weight: 900; }
+  #ad { background: #000; z-index: 10; }
+  #ad .lbl { font-size: 13px; opacity: .6; letter-spacing: 2px; }
+  #ad .count { font-size: 80px; font-weight: 900; margin: 10px 0; }
+  #ad .sub { color: var(--ad); font-weight: 800; }
+  #muteBtn { width: 32px; height: 32px; border-radius: 50%; background: rgba(10,12,32,.62); font-size: 15px; padding: 0; }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hudTop"><div id="hAlive" class="pill">👤 8 LEFT</div><div id="hKos" class="pill">🥊 0</div></div>
+  <div id="bossBar" class="hidden"><b id="bossName" class="stroke">BOSS</b><span id="bossPct" class="stroke">0%</span></div>
+  <div id="feed"></div>
+  <div id="stickL" class="stick hidden"><i></i></div>
+  <div id="stickR" class="stick aim hidden"><i></i></div>
+  <button id="supBtn" class="ctl">★</button>
+  <button id="rollBtn" class="ctl">ROLL</button>
+</div>
+<div id="hint" class="stroke hidden">LEFT THUMB: MOVE · RIGHT THUMB: DRAG TO AIM, LET GO TO SHOOT (TAP = AUTO) · ROLL DODGES</div>
+<div id="banner" class="stroke hidden"></div>
+
+<div id="home" class="overlay">
+  <div class="top">
+    <div>
+      <div class="title stroke">LIZARD <span>ISLAND</span></div>
+      <div class="tag stroke">KNOCK THEM ALL INTO THE SEA</div>
+      <div class="track" id="track"></div>
+      <div id="levelName" class="stroke">LEVEL 1 · THE BEACH</div>
+    </div>
+    <div class="meta"><div class="pill" id="homeRank">🌍 0</div><div class="pill">🪙 <span id="homeCoins">0</span></div><button id="muteBtn">🔊</button></div>
+  </div>
+  <div class="bottom">
+    <div class="heroes" id="heroes"></div>
+    <div class="plays">
+      <div class="row2"><button class="btn ad" id="boostBtn">📺 +1 ❤️</button><span id="boostOn" class="hidden stroke">✓ +1 ❤️</span></div>
+      <button class="btn" id="playBtn">PLAY</button>
+      <div class="row2"><button class="btn alt" id="arenaBtn">🌍 ARENA</button><button class="btn alt" id="duelBtn">⚔️ DUEL</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="out" class="overlay hidden">
+  <h2 class="stroke" id="outTitle">OFF THE EDGE!</h2>
+  <div id="outBy">Knocked off by someone.</div>
+  <div id="outPlace">#5 of 8</div>
+  <div class="row">
+    <button class="btn ad" id="paraBtn">📺 Parachute back in</button>
+    <button class="btn" id="outNext">CONTINUE</button>
+  </div>
+  <button class="btn ghost" id="watchBtn">Watch the rest</button>
+</div>
+
+<div id="result" class="overlay hidden">
+  <div id="resTitle">YOU PLACED</div>
+  <div id="resPlace" class="stroke">#1</div>
+  <div id="resStats"></div>
+  <div id="resCoins" class="stroke">🪙 +0</div>
+  <div id="resTro" class="stroke"></div>
+  <div class="row">
+    <button class="btn ad" id="tripleBtn">📺 x3 coins</button>
+    <button class="btn" id="againBtn">PLAY AGAIN</button>
+    <button class="btn ghost" id="resHome">Home</button>
+  </div>
+</div>
+
+<div id="ad" class="overlay hidden">
+  <div class="lbl">AD (SIMULATED)</div>
+  <div class="count" id="adCountdown">3</div>
+  <div class="sub" id="adReward"></div>
+</div>
+
+<div id="rotate" class="overlay hidden"><div class="phone"></div><b class="stroke">TURN YOUR PHONE SIDEWAYS</b></div>
+
+<script src="js/config.js"></script>
+<script src="js/game.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

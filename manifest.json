@@ -1,0 +1,9 @@
+{
+  "name": "Lizard Island",
+  "short_name": "Lizard Island",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05061a",
+  "theme_color": "#05061a"
+}
