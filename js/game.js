@@ -386,15 +386,20 @@
     else { const l = e.x - x0, rt = x1 - e.x, t = e.y - y0, b = y1 - e.y, m = Math.min(l, rt, t, b); if (m === l) e.x = x0 - r; else if (m === rt) e.x = x1 + r; else if (m === t) e.y = y0 - r; else e.y = y1 + r; }
     return true;
   }
-  function blockedZ(g, tx, ty, e, fly) {
+  // rk: the ramp you were standing on before this move (-1: none)
+  function blockedZ(g, tx, ty, e, fly, rk) {
     if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return true;
-    return surfAt(g, ty * g.w + tx, clamp(e.x, tx * T, tx * T + T - 0.01), clamp(e.y, ty * T, ty * T + T - 0.01), e.el || 0, fly) === null;
+    const E = g.mc.elev, i = ty * g.w + tx, px = clamp(e.x, tx * T, tx * T + T - 0.01), py = clamp(e.y, ty * T, ty * T + T - 0.01);
+    if (rk >= 0 && E.ramp[i] === rk) return false;                                  // more of the same stairs
+    return surfAt(g, i, px, py, rk >= 0 && E.ramp[i] < 0 ? rampEdge(E.ramps[rk], px, py) : (e.el || 0), fly) === null;
   }
-  function collide(g, e, fly) {
-    let hit = false; const EZ = g.mc.elev.any;
+  // the height of a ramp at the point of it nearest to (x, y): its bottom edge, its top edge, or its side
+  function rampEdge(R, x, y) { return rampZ(R, clamp(x, R.x0 * T, (R.x1 + 1) * T - 0.01), clamp(y, R.y0 * T, (R.y1 + 1) * T - 0.01)); }
+  function collide(g, e, fly, rk) {
+    let hit = false; const EZ = g.mc.elev.any; if (rk == null) rk = -1;
     for (let pass = 0; pass < 2; pass++) {
       const tx0 = Math.floor((e.x - e.r) / T), tx1 = Math.floor((e.x + e.r) / T), ty0 = Math.floor((e.y - e.r) / T), ty1 = Math.floor((e.y + e.r) / T);
-      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if ((EZ ? blockedZ(g, tx, ty, e, fly) : blockedTile(g, tx, ty, fly)) && pushOut(e, tx * T, ty * T, tx * T + T, ty * T + T)) hit = true;
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if ((EZ ? blockedZ(g, tx, ty, e, fly, rk) : blockedTile(g, tx, ty, fly)) && pushOut(e, tx * T, ty * T, tx * T + T, ty * T + T)) hit = true;
       for (const o of objsIn(g, e.x - e.r - 1, e.y - e.r - 1, e.x + e.r + 1, e.y + e.r + 1, g._cq || (g._cq = []))) {
         if (!o.solid || !o.live || o === e) continue;
         if (EZ && Math.abs((o.el || 0) - (e.el || 0)) > 8) continue;
@@ -404,13 +409,24 @@
       g._cq.length = 0;
     }
     e.x = clamp(e.x, e.r, g.w * T - e.r); e.y = clamp(e.y, e.r, g.h * T - e.r);
-    if (EZ) { const i = tileOf(g, e.x, e.y); const z2 = i < 0 ? null : surfAt(g, i, e.x, e.y, e.el || 0, fly); if (z2 !== null) e.el = z2; }
+    if (EZ) {
+      const E = g.mc.elev, i = tileOf(g, e.x, e.y);
+      if (i >= 0 && rk >= 0 && E.ramp[i] === rk) e.el = rampZ(E.ramps[rk], e.x, e.y);   // still on the stairs: on their surface
+      else {
+        let z2 = i < 0 ? null : surfAt(g, i, e.x, e.y, e.el || 0, fly);
+        if (z2 === null && i >= 0 && rk >= 0) z2 = surfAt(g, i, e.x, e.y, rampEdge(E.ramps[rk], e.x, e.y), fly);   // just stepped off them
+        if (z2 !== null) e.el = z2;
+      }
+    }
     return hit;
   }
   function move(g, e, dx, dy, fly) {
-    const x0 = e.x, y0 = e.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (e.r * 0.7)));
+    const x0 = e.x, y0 = e.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (e.r * 0.7))), E = g.mc.elev;
     let hit = false;
-    for (let i = 0; i < n; i++) { e.x += dx / n; e.y += dy / n; if (collide(g, e, fly)) hit = true; }
+    for (let i = 0; i < n; i++) {
+      const ti = E.any ? tileOf(g, e.x, e.y) : -1, rk = ti >= 0 && E.ramp[ti] >= 0 && Math.abs(rampZ(E.ramps[E.ramp[ti]], e.x, e.y) - (e.el || 0)) <= STEP ? E.ramp[ti] : -1;
+      e.x += dx / n; e.y += dy / n; if (collide(g, e, fly, rk)) hit = true;
+    }
     return { d: Math.hypot(e.x - x0, e.y - y0), hit };
   }
   function los(g, x0, y0, x1, y1) {
@@ -1604,6 +1620,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
