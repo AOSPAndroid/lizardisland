@@ -53,10 +53,7 @@
   #hearts canvas { width: 18px; height: 16px; }
   .row { display: flex; gap: 10px; align-items: center; font-weight: 900; font-size: 13px; }
   #obj { font-size: 11px; font-weight: 800; color: #e8f0ff; max-width: 46vw; opacity: .92; pointer-events: auto; cursor: pointer; }
-  #tasksBtn { pointer-events: auto; align-self: flex-start; background: rgba(16,18,34,.8); color: #e8f0ff; border: 2px solid #3a3f66; border-radius: 8px; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 1px; padding: 4px 7px; cursor: pointer; }
-  #tasksBtn i { font-style: normal; background: var(--gold); color: #141626; border-radius: 6px; padding: 0 4px; margin-left: 4px; }
-  #tasksBtn.new { animation: blink .5s ease-in-out infinite; border-color: var(--gold); }
-  #tasks { pointer-events: auto; width: min(280px, 46vw); max-height: 58vh; overflow: auto; background: rgba(12,14,28,.92); border: 2px solid #3a3f66; border-radius: 10px; padding: 6px 8px; font-size: 11px; }
+  #tasks { font-size: 12px; margin-bottom: 4px; }
   #tasks .th b { display: block; color: var(--gold); letter-spacing: 1px; } #tasks .th small { display: block; opacity: .7; margin: 2px 0 5px; font-weight: 700; }
   #tasks .tk { padding: 5px 6px; border-radius: 6px; margin-bottom: 3px; background: rgba(255,255,255,.04); cursor: pointer; }
   #tasks .tk b { display: block; font-size: 10px; letter-spacing: 1px; color: #ffd27a; } #tasks .tk.side b { color: #8fe0d0; }
@@ -70,7 +67,6 @@
   #obs .bar i { display: block; height: 100%; background: var(--mint); width: 10%; transition: width .4s, background .4s; }
   #obs.mid .bar i { background: var(--gold); } #obs.high .bar i { background: var(--violet); }
   #obs.high { animation: blink 1.6s infinite; }
-  #menuBtn { position: absolute; pointer-events: auto; top: calc(4px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); width: 40px; height: 34px; border-radius: 8px; background: rgba(10,12,30,.6); border: 2px solid rgba(255,255,255,.35); font-size: 18px; font-weight: 900; }
   #area { position: fixed; left: 0; right: 0; top: 17%; text-align: center; font-size: 22px; font-weight: 900; letter-spacing: 4px; pointer-events: none; z-index: 4; opacity: 0; }
   #area.go { animation: area 2.6s ease-out forwards; }
   #area small { display: block; font-size: 11px; letter-spacing: 2px; color: var(--violet); }
@@ -118,8 +114,8 @@
   #stick i { position: absolute; left: 32px; top: 32px; width: 40px; height: 40px; border-radius: 50%; background: rgba(232,240,255,.5); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   #stick.rest { opacity: .35; } #stick.rest i { background: rgba(232,240,255,.3); }
   /* ---- big screens (PC): a larger HUD */
-  @media (min-width: 1100px) and (min-height: 600px) { #hudL, #obs, #menuBtn, #keys, #usePrompt, #toasts, #area { zoom: 1.4; } }
-  @media (min-width: 1700px) and (min-height: 850px) { #hudL, #obs, #menuBtn, #keys, #usePrompt, #toasts, #area { zoom: 1.7; } }
+  @media (min-width: 1100px) and (min-height: 600px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area { zoom: 1.4; } }
+  @media (min-width: 1700px) and (min-height: 850px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area { zoom: 1.7; } }
   /* ---- PC: with a keyboard or gamepad the thumb pad steps aside for a key legend and a prompt */
   .kbd #ctlpad, .kbd #stick { display: none; }
   #keys { display: none; position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none;
@@ -292,10 +288,10 @@
   #howto h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 2px; color: #ffd23f; } #howto b { color: #7ef0ff; } #howto p { margin: 0 0 3px; }
   @media (max-width: 560px) { #howto .cols { grid-template-columns: 1fr; } }
   /* ---- the phone in your pocket, and the two sites on it */
-  #phoneBtn { pointer-events: auto; position: relative; align-self: flex-start; background: rgba(16,18,34,.8); color: #e8f0ff; border: 2px solid #3a3f66; border-radius: 8px; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 1px; padding: 4px 7px; cursor: pointer; }
+  #phoneBtn { pointer-events: auto; position: relative; align-self: flex-start; background: rgba(16,18,34,.8); color: #e8f0ff; border: 2px solid #3a3f66; border-radius: 9px; font-family: inherit; font-weight: 900; font-size: 11px; letter-spacing: 1px; padding: 5px 9px; cursor: pointer; }
+  #phoneBtn.new { animation: blink .5s ease-in-out infinite; border-color: var(--gold); }
   #phoneN { font-style: normal; background: #ff4a5a; color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 5px; font-size: 10px; }
   #pc .tabs button.app { background: #2a2a34; color: #fff; border-radius: 12px; padding-left: 9px; padding-right: 9px; } #pc .tabs button.app.on { background: #ffd23f; color: #1a1a22; }
-  #pc.phone .panel { border-radius: 22px; border-width: 5px; }
   #pc header b { white-space: nowrap; } #pc header b small { display: none; } #pc.sq header b small { display: inline; } #pc .tabs { overflow-x: auto; flex-wrap: nowrap; } #pc .tabs button { flex: none; }
   #pc .youbox { background: #fff6e6; border: 1px solid #d9bfb7; padding: 7px 8px; margin: 0 0 8px; } #pc .youbox small { color: #707070; }
   #pc .ypost { display: block; width: 100%; text-align: left; margin-top: 5px; background: #d6daf0; border: 1px solid #b7c5d9; color: #0f0c5d; font: 700 12.5px Arial, sans-serif; padding: 6px 8px; border-radius: 2px; cursor: pointer; }
@@ -309,7 +305,7 @@
   /* ---- the phone: nearly the whole screen, and the game waits */
   #phone { background: rgba(4,4,12,.72); padding: 6px; }
   #phone .ph { width: min(720px, 100%); height: 100%; background: #0b0d18; border: 6px solid #23263a; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 2px #05060c, 0 18px 50px rgba(0,0,0,.7); }
-  #phone .phbar { display: flex; justify-content: space-between; padding: 4px 16px; font-size: 11px; font-weight: 800; color: #cfd6ff; background: rgba(0,0,0,.4); flex: none; }
+  .phbar { display: flex; justify-content: space-between; padding: 4px 16px; font-size: 11px; font-weight: 800; color: #cfd6ff; background: rgba(0,0,0,.4); flex: none; }
   #phone .phbody { flex: 1; overflow-y: auto; padding: 10px 16px; background: linear-gradient(160deg, #1b1f4a, #3a1b4a 60%, #12142a); -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   #phone.hacked .phbody { background: radial-gradient(circle at 50% 30%, #3a0a14, #0a0306 70%); }
   #phone.hacked .ph { border-color: #5a0a14; } #phone.hacked .app2 span:last-of-type { animation: glitch 2.6s infinite; }
@@ -318,9 +314,22 @@
   #phone .app2 { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; color: #fff; font-weight: 800; font-size: 10px; letter-spacing: .5px; }
   #phone .app2 .ic { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 3px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25); }
   #phone .app2 i { position: absolute; top: -5px; left: calc(50% + 14px); font-style: normal; background: #ff4a5a; color: #fff; border-radius: 9px; padding: 0 5px; font-size: 10px; border: 2px solid #0b0d18; }
-  #phone .phnav { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 5px; background: rgba(0,0,0,.5); flex: none; }
-  #phone .phnav button { background: rgba(255,255,255,.14); color: #fff; border-radius: 12px; padding: 5px 16px; font-weight: 900; font-size: 12px; letter-spacing: 1px; }
-  #phone .phh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } #phone .phh button { background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 4px 10px; font-weight: 900; font-size: 11px; } #phone .phh b { letter-spacing: 2px; }
+  .phnav { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 5px; background: rgba(0,0,0,.5); flex: none; }
+  .phnav button { background: rgba(255,255,255,.14); color: #fff; border-radius: 12px; padding: 5px 16px; font-weight: 900; font-size: 12px; letter-spacing: 1px; }
+  /* every app wears the same phone */
+  #pc.inphone, #board.inphone, #menu.inphone { background: rgba(4,4,12,.72); padding: 6px; }
+  #pc.inphone .panel, #board.inphone .panel, #menu.inphone .panel { width: min(720px, 100%); border: 6px solid #23263a; border-radius: 28px; box-shadow: 0 0 0 2px #05060c, 0 18px 50px rgba(0,0,0,.7); }
+  #pc.inphone.hacked .panel, #board.inphone.hacked .panel, #menu.inphone.hacked .panel { border-color: #5a0a14; }
+  .overlay:not(.inphone):not(#phone) .phbar, .overlay:not(.inphone):not(#phone) .phnav, .overlay:not(.inphone):not(#phone) .phhome, .inphone header .x { display: none; }
+  .inphone header, #phone header { display: flex; align-items: center; gap: 10px; padding: 5px 12px; flex: none; min-height: 36px; }
+  #phone header { background: #1e1e44; border-bottom: 2px solid #3a3a70; } #phone header.hidden { display: none; }
+  .inphone header b, #phone header b { font-size: 14px; letter-spacing: 2px; flex: 1; white-space: nowrap; }
+  .phhome { flex: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 10px; padding: 5px 11px; font-weight: 900; font-size: 11px; letter-spacing: 1px; font-family: inherit; }
+  #pc.inphone:not(.sq) .phhome { background: #800; } #pc.inphone .tabs { flex: 1; justify-content: flex-end; } #pc.inphone header b { flex: none; }
+  .inphone .phbar, .inphone .phnav { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .inphone .phbar { color: #cfd6ff; background: #0b0d18; } .inphone .phnav { background: #07080f; }
+  .inphone .phnav button, .inphone .phhome { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #phone .phbody.app, #menu.inphone .scroll { background: #12122a; }
   #phone .msg { background: rgba(255,255,255,.09); border-radius: 12px; padding: 7px 11px; margin-bottom: 6px; font-size: 13px; } #phone .msg.new { outline: 1px solid #1d9bf0; } #phone .msg.me { background: rgba(29,155,240,.22); margin-left: 18%; }
   #phone .msg b { color: #9ad0ff; font-size: 11px; letter-spacing: 1px; } #phone .msg i { font-style: normal; color: #ff8a94; font-size: 10px; font-weight: 800; } #phone .msg p { margin: 2px 0 0; line-height: 1.35; }
   #phone .phbtn { display: block; margin-top: 6px; background: #ffd23f; color: #1a1a22; font-weight: 900; font-size: 11px; letter-spacing: 1px; border-radius: 8px; padding: 5px 10px; } #phone .phbtn:disabled { background: rgba(255,255,255,.14); color: #aaa; }
@@ -339,12 +348,9 @@
     <div id="hearts"></div>
     <div class="row"><span id="coins">$0</span><span id="keys"></span></div>
     <button id="phoneBtn" class="hidden">&#128241; PHONE<i id="phoneN"></i></button>
-    <button id="tasksBtn">📋 TASKS<i id="taskN">0</i></button>
     <div id="obj"></div>
-    <div id="tasks" class="hidden"></div>
   </div>
   <div id="obs"><span>👁</span><div class="bar"><i></i></div><span id="obsTxt">CURIOUS</span><span id="clock" style="margin-left:10px;opacity:.9;white-space:nowrap"></span></div>
-  <button id="menuBtn">☰</button>
   <div id="stick" class="hidden"><i></i></div>
   <div id="ctlpad">
     <button id="wpnBtn" class="ctl sm hidden"><canvas width="24" height="24" class="px"></canvas><b>⇄</b></button>
@@ -360,7 +366,7 @@
 <div id="hint" class="hidden"></div>
 <div id="depth"><i data-l="1">UP HIGH</i><i data-l="0">STREETS</i><i data-l="-1">SEWERS</i><i data-l="-2">OLD METRO</i><i data-l="-3">THE HOLLOW</i></div>
 <div id="usePrompt"><b>F</b><span>TALK</span></div>
-<div id="keys"><b>WASD</b> move &nbsp;<b>SPACE</b> attack (hold: spin) &nbsp;<b>F</b> use &nbsp;<b>SHIFT</b> roll<br><b>E</b> camera &nbsp;<b>Q</b> swap &nbsp;<b>T</b> tasks &nbsp;<b>ESC</b> menu &nbsp;· click = attack</div>
+<div id="keys"><b>WASD</b> move &nbsp;<b>SPACE</b> attack (hold: spin) &nbsp;<b>F</b> use &nbsp;<b>SHIFT</b> roll<br><b>E</b> camera &nbsp;<b>Q</b> swap &nbsp;<b>P</b> phone &nbsp;<b>T</b> tasks &nbsp;<b>M</b> map &nbsp;· click = attack</div>
 
 <div id="title" class="overlay">
   <div class="tl">
@@ -414,7 +420,8 @@
 <div id="ending" class="overlay hidden"></div>
 <div id="chapter" class="overlay hidden"><div class="box"><h2>CHAPTER 1 COMPLETE</h2><div style="font-weight:800;letter-spacing:2px;font-size:12px">THE MISSING JOURNALIST</div><div class="stats" id="chStats"></div><div class="next" id="chNext"></div><button class="btn" id="chX">KEEP DIGGING</button></div></div>
 <div id="phone" class="overlay hidden"><div class="ph">
-  <div class="phbar"><span id="phTime"></span><span id="phCarrier"></span><span id="phBat"></span></div>
+  <div class="phbar"><span></span><span></span><span></span></div>
+  <header class="hidden" id="phHead"><button class="phhome" id="phBack">&#8249; HOME</button><b id="phTitle"></b></header>
   <div class="phbody" id="phBody"></div>
   <div class="phnav"><button id="phHome">&#9679; HOME</button><button id="phX">PUT AWAY</button></div>
 </div></div>
@@ -430,13 +437,13 @@
       <p><b>Blue button</b> (it appears when something is in front of you): talk, read, open, climb.</p>
       <p><b>Purple button</b>: the camera flash. It stuns, and it knocks masks off.</p>
       <p><b>Small button</b>: next weapon.</p>
-      <p><b>Phone button</b> (top left): everything. News, messages, the map, your tasks. The game waits while it is open.</p></div>
+      <p><b>Phone button</b> (top left): everything. Tasks, the map, a view of your evidence board, your pockets, news, messages, settings. The game waits while it is open.</p></div>
     <div><h3>WITH KEYS</h3>
       <p><b>WASD / arrows</b> move. <b>SPACE</b> swings, or talks when someone is in front of you.</p>
       <p><b>F</b> use. <b>SHIFT</b> roll. <b>E</b> camera. <b>Q</b> or the <b>mouse wheel</b> next weapon. <b>1-9</b> pick a weapon.</p>
-      <p><b>T</b> tasks. <b>M</b> map. <b>P</b> phone. <b>ESC</b> journal and settings. Click to swing.</p>
+      <p><b>P</b> or <b>ESC</b> phone. <b>T</b> tasks. <b>M</b> map. Click to swing.</p>
       <h3 style="margin-top:8px">WHAT TO DO</h3>
-      <p>Read the Burrow. Follow the gold arrow. Pick up evidence, go home, and tie two pieces together on the board. Post what you find. Sleep sometimes.</p></div>
+      <p>Read the Burrow. Follow the gold arrow. Pick up evidence, go home, and tie two pieces together on the board. Your phone shows the board, but only the one at home connects. Post what you find. Sleep sometimes.</p></div>
   </div>
 </div></div>
 
@@ -474,6 +481,7 @@
 <script src="js/data/grid.js"></script>
 <script src="js/data/clones.js"></script>
 <script src="js/data/phone.js"></script>
+<script src="js/data/rails.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/render.js"></script>

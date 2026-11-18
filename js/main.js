@@ -88,7 +88,6 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   };
   btn('actBtn', 'atk'); btn('useBtn', 'use'); btn('rollBtn', 'roll'); btn('camBtn', 'item'); btn('wpnBtn', 'swap');
-  $('menuBtn').addEventListener('click', () => { Sfx.unlock(); if (playing()) openMenu('journal'); });
   $('phoneBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
   $('phoneBtn').addEventListener('click', () => { Sfx.unlock(); openPhone(); });
   addEventListener('keydown', (e) => {
@@ -100,6 +99,7 @@
     if (OKB[modal] && ['Space', 'Enter', 'KeyJ', 'KeyE', 'KeyF'].includes(e.code)) { e.preventDefault(); OKB[modal]().click(); return; }
     if ((modal === 'get' || modal === 'chapter') && e.code === 'Escape') { OKB[modal]().click(); return; }
     if (modal === 'phone' && (e.code === 'KeyP' || e.code === 'KeyC')) { closePhone(); return; }
+    if (appOn && (e.code === 'KeyP' || e.code === 'KeyC' || (e.code === 'KeyM' && appOn === 'map') || (e.code === 'KeyT' && appOn === 'tasks'))) { putAway(); return; }
     if (modal && e.code === 'Escape') { closeTop(); return; }
     if (!playing()) return;
     if (e.code === 'Space' || e.code === 'KeyJ') { press('act'); e.preventDefault(); }
@@ -107,11 +107,11 @@
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') press('roll');
     if (e.code === 'KeyL' || e.code === 'KeyE') press('item');
     if (e.code === 'KeyQ' || e.code === 'KeyI') press('swap');
-    if (e.code === 'KeyT') toggleTasks();
-    if (e.code === 'KeyM') openMenu('map');
+    if (e.code === 'KeyT') openApp('tasks');
+    if (e.code === 'KeyM') openApp('map');
     if (e.code === 'KeyP' || e.code === 'KeyC') openPhone();
     if (/^Digit[1-9]$/.test(e.code) && playing()) { const w = C.weaponOrder.filter(id => g.st.items[id])[+e.code.slice(5) - 1]; if (w && G.equip(g, w)) flush(); }
-    if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); openMenu('journal'); }
+    if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); openPhone(); }
   });
   { let wheelT = 0; addEventListener('wheel', () => { const now = Date.now(); if (playing() && now - wheelT > 160) { wheelT = now; press('swap'); } }, { passive: true }); }
   addEventListener('keyup', (e) => { input.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') input.held = false; });
@@ -123,8 +123,8 @@
     if (gp.buttons.some(x => x.pressed) || Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) > 0.4) setKbd(true);
     if (down(0)) press('act'); if (down(1)) press('roll'); if (down(2)) press('item');
     if (down(3)) press('swap');
-    if (down(8) && playing()) toggleTasks();
-    if (down(9) && playing()) openMenu('journal'); else if (down(9) && modal === 'menu') closeMenu();
+    if (down(8) && playing()) openApp('tasks');
+    if (down(9) && playing()) openPhone(); else if (down(9) && (modal === 'phone' || appOn)) putAway();
     if (!b(0) && pad0.held) input.held = false; pad0.held = b(0);
     pad0.b = gp.buttons.map(x => x.pressed);
     let mx = gp.axes[0] || 0, my = gp.axes[1] || 0; if (Math.hypot(mx, my) < 0.25) { mx = 0; my = 0; }
@@ -350,14 +350,14 @@
   let pcBoard = 'lc', pcThread = null, pcApp = 'burrow', pcPhone = false;
   const thumbs = {};
   const thumb = (kind) => { const c = Render.thumb(kind, 64, 44); return c; };
-  function openPC(phone) { pcPhone = !!phone; setModal('pc'); $('pc').classList.remove('hidden'); pcThread = null; renderPC(); Sfx.play('beep'); }
-  function closePC() { $('pc').classList.add('hidden'); flush(); if (phoneBack) { backToPhone(); return; } closeModal(); }
+  function openPC(phone) { pcPhone = !!phone; if (!pcPhone) { appOn = null; phoneBack = false; pcApp = 'burrow'; } setModal('pc'); $('pc').classList.remove('hidden'); if (pcPhone) dress('pc'); pcThread = null; renderPC(); Sfx.play('beep'); }
+  function closePC() { $('pc').classList.add('hidden'); undress('pc'); flush(); if (phoneBack) { backToPhone(); return; } closeModal(); }
   $('pcX').addEventListener('click', closePC);
   function renderPC() {
     const tabs = $('pcTabs'); tabs.innerHTML = '';
     const pcEl = $('pc'), hb = pcEl.querySelector('header b'); pcEl.classList.toggle('sq', pcApp === 'squawk'); pcEl.classList.toggle('phone', pcPhone);
     hb.innerHTML = pcApp === 'squawk' ? esc(D.feedSite) + '<small>what is not happening</small>' : 'the Burrow<small>' + (pcPhone ? 'on your phone' : 'anonymous since forever') + '</small>';
-    { const mk = (id, name, n) => { const el = document.createElement('button'); el.className = 'app' + (pcApp === id ? ' on' : ''); el.textContent = name + (n ? ' ' + n : ''); el.addEventListener('click', () => { pcApp = id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); };
+    if (!pcPhone) { const mk = (id, name, n) => { const el = document.createElement('button'); el.className = 'app' + (pcApp === id ? ' on' : ''); el.textContent = name + (n ? ' ' + n : ''); el.addEventListener('click', () => { pcApp = id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); };
       mk('burrow', 'BURROW', G.threads(g).filter(t => !g.st.read[t.id]).length); mk('squawk', D.feedSite.toUpperCase(), feedUnread()); }
     if (pcApp === 'squawk') { renderFeed(); return; }
     for (const b of D.forum.boards) { const el = document.createElement('button'); el.textContent = b.name; el.className = b.id === pcBoard ? 'on' : ''; const nn = G.threads(g).filter(t => t.board === b.id && !g.st.read[t.id]).length; if (nn) el.textContent += ' •'; el.addEventListener('click', () => { pcBoard = b.id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); }
@@ -446,7 +446,38 @@
     for (const { k } of all) fs[k] = 1;
   }
   // ------------------------------------------------------------ the phone: a home screen of apps. Opening it stops the game.
-  let phoneBack = false, phView = 'home', ringing = null, ringUntil = 0, ringNext = 0;
+  // Everything you carry is an app on it: tasks, the map, the evidence board, your pockets, the two sites, messages, calls,
+  // settings. Every app wears the same phone: status bar, a header with HOME and its name, and HOME / PUT AWAY at the bottom.
+  let phoneBack = false, phView = 'home', ringing = null, ringUntil = 0, ringNext = 0, appOn = null, taskFresh = 0;
+  const APPS = { tasks: 'journal', map: 'map', pockets: 'items', settings: 'settings' }, APP_NAME = { journal: 'TASKS', map: 'MAP', items: 'POCKETS', settings: 'SETTINGS' };
+  const clueFresh = () => Math.max(0, Object.keys(g.st.clues).length - (g.st.bseen || 0));
+  const phoneBadge = () => phoneCount() + taskFresh + clueFresh();
+  function statusBar(bar) {
+    const hk2 = hacked(), c = G.clockOf(g), hh = Math.floor(c / 60), mm = String(Math.floor(c % 60)).padStart(2, '0'), sp = bar.children;
+    sp[0].textContent = (hh % 12 || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM'); sp[1].textContent = hk2 ? 'L' : 'AVALON MOBILE'; sp[2].textContent = hk2 ? '\u25ae\u25ae\u25ae\u25ae 141%' : '\u25ae\u25ae\u25ae\u25af 73%';
+  }
+  function dress(id) {                                  // put an overlay's panel inside the phone
+    const el = $(id), pn = el.querySelector('.panel');
+    el.classList.add('inphone'); el.classList.toggle('hacked', hacked());
+    if (!pn.querySelector('.phbar')) {
+      pn.insertAdjacentHTML('afterbegin', '<div class="phbar"><span></span><span></span><span></span></div>');
+      pn.insertAdjacentHTML('beforeend', '<div class="phnav"><button>\u25cf HOME</button><button>PUT AWAY</button></div>');
+      const hb = document.createElement('button'); hb.className = 'phhome'; hb.textContent = '\u2039 HOME'; const hd = pn.querySelector('header'); hd.insertBefore(hb, hd.firstChild);
+      const nv = pn.querySelectorAll('.phnav button'); hb.addEventListener('click', goHome); nv[0].addEventListener('click', goHome); nv[1].addEventListener('click', putAway);
+    }
+    statusBar(pn.querySelector('.phbar'));
+  }
+  function undress(id) { $(id).classList.remove('inphone', 'hacked'); appOn = null; }
+  function openApp(name, viaHome) {
+    if (modal === 'phone') { $('phone').classList.add('hidden'); modal = null; } else if (!playing()) return;
+    appOn = name; phoneBack = !!viaHome;
+    if (name === 'burrow' || name === 'squawk') { pcApp = name; openPC(true); }
+    else if (name === 'evidence') openBoard(true, true);      // on the phone the board is read-only: connecting is done at home
+    else openMenu(APPS[name] || 'journal');
+    if (name === 'tasks') taskFresh = 0;
+  }
+  function goHome() { Sfx.play('type'); if (modal === 'phone') { phView = 'home'; renderPhone(); return; } phoneBack = true; closeTop(); }
+  function putAway() { phoneBack = false; if (modal === 'phone') closePhone(); else closeTop(); }
   const callsDue = () => (D.calls || []).filter(c => !(g.st.calls || {})[c.id] && (!c.req || G.cond(g, c.req)));
   const textsOn = () => (D.texts || []).filter(t => !t.req || G.cond(g, t.req));
   const textsUnread = () => { const ts = g.st.tseen || {}; return textsOn().filter(t => !ts[t.id]).length; };
@@ -478,14 +509,14 @@
   }
   function closePhone() { $('phone').classList.add('hidden'); closeModal(); }
   function backToPhone() { modal = null; phoneBack = false; openPhone('home'); }
-  $('phX').addEventListener('click', closePhone);
-  $('phHome').addEventListener('click', () => { if (phView === 'home') closePhone(); else { phView = 'home'; renderPhone(); } });
+  $('phX').addEventListener('click', putAway);
+  $('phHome').addEventListener('click', goHome);
+  $('phBack').addEventListener('click', goHome);
   function renderPhone() {
     const hk2 = hacked(), el = $('phone'), body = $('phBody'), c = G.clockOf(g), hh = Math.floor(c / 60), mm = String(Math.floor(c % 60)).padStart(2, '0');
-    el.classList.toggle('hacked', hk2);
-    $('phTime').textContent = (hh % 12 || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM'); $('phCarrier').textContent = hk2 ? 'L' : 'AVALON MOBILE'; $('phBat').textContent = hk2 ? '\u25ae\u25ae\u25ae\u25ae 141%' : '\u25ae\u25ae\u25ae\u25af 73%';
-    body.innerHTML = ''; body.scrollTop = 0;
-    const back = (title) => { const h = document.createElement('div'); h.className = 'phh'; h.innerHTML = '<button>\u2039 HOME</button><b>' + esc(title) + '</b>'; h.firstChild.addEventListener('click', () => { phView = 'home'; renderPhone(); }); body.appendChild(h); };
+    el.classList.toggle('hacked', hk2); statusBar(el.querySelector('.phbar'));
+    body.innerHTML = ''; body.scrollTop = 0; body.classList.toggle('app', phView !== 'home'); $('phHead').classList.toggle('hidden', phView === 'home');
+    const back = (title) => { $('phTitle').textContent = title; };
     if (phView === 'msgs') {
       back('MESSAGES'); const ts = g.st.tseen = g.st.tseen || {}, all = textsOn().slice().reverse(); all.sort((a, b) => (ts[a.id] ? 1 : 0) - (ts[b.id] ? 1 : 0));
       if (!all.length) body.insertAdjacentHTML('beforeend', '<div class="msg">No messages. Nobody knows this number. Good.</div>');
@@ -512,16 +543,16 @@
       hb.appendChild(b); body.appendChild(hb); }
     const grid = document.createElement('div'); grid.className = 'apps';
     const app = (name, ic, col, n, go) => { const b = document.createElement('button'); b.className = 'app2'; b.innerHTML = '<span class="ic" style="background:' + col + '">' + ic + '</span><span>' + esc(name) + '</span>' + (n ? '<i>' + n + '</i>' : ''); b.addEventListener('click', () => { Sfx.play('type'); go(); }); grid.appendChild(b); };
-    const sub = (fn) => () => { phoneBack = true; $('phone').classList.add('hidden'); modal = null; fn(); };
-    app('BURROW', '\uD83D\uDC07', '#f0c0a0', G.threads(g).filter(t => !g.st.read[t.id]).length, sub(() => { pcApp = 'burrow'; openPC(true); }));
-    app(D.feedSite.toUpperCase(), '\uD83D\uDCE3', '#1d9bf0', feedUnread(), sub(() => { pcApp = 'squawk'; openPC(true); }));
+    const sub = (name) => () => openApp(name, true);
+    app('TASKS', '\uD83D\uDCCB', '#8a6ad0', taskFresh, sub('tasks'));
+    app('MAP', '\uD83D\uDDFA', '#c8a030', 0, sub('map'));
+    app('EVIDENCE', '\uD83D\uDCCC', '#b0503a', clueFresh(), sub('evidence'));
+    app('POCKETS', '\uD83C\uDF92', '#5a7a8a', 0, sub('pockets'));
+    app('BURROW', '\uD83D\uDC07', '#f0c0a0', G.threads(g).filter(t => !g.st.read[t.id]).length, sub('burrow'));
+    app(D.feedSite.toUpperCase(), '\uD83D\uDCE3', '#1d9bf0', feedUnread(), sub('squawk'));
     app('MESSAGES', '\uD83D\uDCAC', '#3ac86a', textsUnread(), () => { phView = 'msgs'; renderPhone(); });
     app('CALLS', '\uD83D\uDCDE', '#2aa0a8', missedCalls().length, () => { phView = 'calls'; renderPhone(); });
-    app('MAP', '\uD83D\uDDFA', '#c8a030', 0, sub(() => openMenu('map')));
-    app('TASKS', '\uD83D\uDCCB', '#8a6ad0', 0, sub(() => openMenu('journal')));
-    app('EVIDENCE', '\uD83D\uDCCC', '#b0503a', 0, sub(() => openMenu('evidence')));
-    app('POCKETS', '\uD83C\uDF92', '#5a7a8a', 0, sub(() => openMenu('items')));
-    app('SETTINGS', '\u2699', '#50545c', 0, sub(() => openMenu('settings')));
+    app('SETTINGS', '\u2699', '#50545c', 0, sub('settings'));
     if (hk2) app('L', '\uD83D\uDC41', '#6a0a14', 1, () => { phView = 'l'; renderPhone(); });
     body.appendChild(grid);
   }
@@ -536,13 +567,18 @@
   // ------------------------------------------------------------ the evidence board
   let boardView = false, sel = null;
   const CLUE_THUMBS = {};
-  function openBoard(viewOnly) { setModal('board'); boardView = viewOnly; sel = null; $('board').classList.remove('hidden'); renderBoard(); }
-  function closeBoard() { $('board').classList.add('hidden'); const m = $('boardMsg'); if (m) m.remove(); flush(); closeModal(); if (g.st.hyps.h_relay && !chapterShown) openChapter(); }
+  function openBoard(viewOnly, phone) { if (!phone) { appOn = null; phoneBack = false; } setModal('board'); boardView = viewOnly; sel = null; $('board').classList.remove('hidden'); if (phone) dress('board'); g.st.bseen = Object.keys(g.st.clues).length; renderBoard(); }
+  function closeBoard() {
+    $('board').classList.add('hidden'); undress('board'); const m = $('boardMsg'); if (m) m.remove(); g.st.bseen = Object.keys(g.st.clues).length; flush();
+    const ch = g.st.hyps.h_relay && !chapterShown;
+    if (phoneBack && !ch) { backToPhone(); return; }
+    phoneBack = false; closeModal(); if (ch) openChapter();
+  }
   $('boardX').addEventListener('click', closeBoard);
   const clueIds = () => Object.keys(g.st.clues).sort((a, b) => g.st.clues[a].n - g.st.clues[b].n);
   function renderBoard() {
     const note = $('boardNote'), n = clueIds().length;
-    note.textContent = boardView ? 'Looking at your notes. Connect evidence at the board in your bedroom.' : n < 2 ? 'Collect evidence first: the Burrow, people, places.' : 'Tap two pieces of evidence to connect them with red string.';
+    note.textContent = boardView ? 'A photo of your board. Tap a card to read it. Connecting is done on the board at home.' : n < 2 ? 'Collect evidence first: the Burrow, people, places.' : 'Tap two pieces of evidence to connect them with red string.';
     const cards = $('cards'); cards.innerHTML = '';
     for (const id of clueIds()) {
       const c = D.clues[id], el = document.createElement('div');
@@ -596,15 +632,14 @@
 
   // ------------------------------------------------------------ menu: journal, evidence, items, map, settings
   let menuTab = 'journal';
-  const TABS = [['journal', 'JOURNAL'], ['evidence', 'EVIDENCE'], ['items', 'ITEMS'], ['map', 'MAP'], ['settings', 'SETTINGS']];
-  function openMenu(tab) { toggleTasks(false); setModal('menu'); menuTab = tab || menuTab; $('menu').classList.remove('hidden'); renderMenu(); Sfx.play('tap'); }
-  function closeMenu() { $('menu').classList.add('hidden'); if (phoneBack) { backToPhone(); return; } closeModal(); }
+  function openMenu(tab) { setModal('menu'); menuTab = tab || menuTab; $('menu').classList.remove('hidden'); dress('menu'); renderMenu(); $('menuBody').scrollTop = 0; Sfx.play('tap'); }
+  function closeMenu() { $('menu').classList.add('hidden'); undress('menu'); if (phoneBack) { backToPhone(); return; } closeModal(); }
   $('menuX').addEventListener('click', closeMenu);
   function renderMenu() {
-    const tabs = $('menuTabs'); tabs.innerHTML = '';
-    for (const [id, name] of TABS) { const b = document.createElement('button'); b.textContent = name; b.className = id === menuTab ? 'on' : ''; b.addEventListener('click', () => { if (id === 'evidence') { closeMenu(); openBoard(true); return; } menuTab = id; renderMenu(); }); tabs.appendChild(b); }
+    $('menuTabs').innerHTML = ''; $('menu').querySelector('header b').textContent = APP_NAME[menuTab] || '';
     const body = $('menuBody'); body.innerHTML = '';
     if (menuTab === 'journal') {
+      { const tk = document.createElement('div'); tk.id = 'tasks'; body.appendChild(tk); renderTasks(); const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'JOURNAL'; body.appendChild(h); }
       for (const q of G.journal(g)) {
         const el = document.createElement('div'); el.className = 'qs';
         el.innerHTML = `<h4 class="${q.side ? 'side' : ''}">${esc(q.title)}${q.done ? ' ✓' : ''}</h4>`;
@@ -621,7 +656,7 @@
           body.appendChild(el);
         }
       }
-      const h = document.createElement('button'); h.className = 'btn ad small'; h.textContent = '📺 STUCK? ASK THE BURROW FOR A HINT'; h.addEventListener('click', () => showAd(() => { closeMenu(); say(G.hint(g), 'THE BURROW'); })); body.appendChild(h);
+      const h = document.createElement('button'); h.className = 'btn ad small'; h.textContent = '📺 STUCK? ASK THE BURROW FOR A HINT'; h.addEventListener('click', () => showAd(() => { putAway(); say(G.hint(g), 'THE BURROW'); })); body.appendChild(h);
       const st = document.createElement('div'); st.style.cssText = 'margin-top:10px;font-size:11px;opacity:.7;line-height:1.5';
       st.textContent = `Evidence ${Object.keys(g.st.clues).length}/${Object.keys(D.clues).length} · Theories ${Object.keys(g.st.hyps).filter(k => !D.hyps[k].false).length}/${Object.values(D.hyps).filter(h => !h.false).length} · Things examined ${Object.keys(g.st.seen || {}).length}/${EXAMINABLE} · Heart pieces ${g.st.pieces || 0}/4 · Black-outs ${g.st.deaths} · Obsession ${Math.round(g.st.obs)}%`; body.appendChild(st);
     } else if (menuTab === 'items') {
@@ -674,7 +709,7 @@
         if (!groups[k]) continue;
         const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'GO TO: ' + k + ' (' + groups[k].length + ')'; body.appendChild(h);
         const box = document.createElement('div'); box.className = 'places';
-        for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); closeMenu(); } }); box.appendChild(bt); }
+        for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); putAway(); } }); box.appendChild(bt); }
         body.appendChild(box);
       }
     } else if (menuTab === 'settings') {
@@ -682,7 +717,7 @@
       settingsRows(row, body);
       const sv = document.createElement('div'); sv.style.cssText = 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
       const b1 = document.createElement('button'); b1.className = 'btn small'; b1.textContent = 'SAVE NOW'; b1.addEventListener('click', () => { writeSave(); toast('Saved.'); Sfx.play('save'); }); sv.appendChild(b1);
-      const b2 = document.createElement('button'); b2.className = 'btn ghost small'; b2.textContent = 'QUIT TO TITLE'; b2.addEventListener('click', () => { writeSave(); closeMenu(); toTitle(); }); sv.appendChild(b2);
+      const b2 = document.createElement('button'); b2.className = 'btn ghost small'; b2.textContent = 'QUIT TO TITLE'; b2.addEventListener('click', () => { writeSave(); putAway(); toTitle(); }); sv.appendChild(b2);
       body.appendChild(sv);
     }
   }
@@ -800,17 +835,14 @@
     { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
       if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
       lastNight = n; }
-    if (hudN++ % 40 === 0) { const nu = phoneCount(), pn = $('phoneN'); ringStep(); pn.textContent = nu || ''; pn.style.display = nu ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
+    if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); pn.textContent = bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
       if (lastNu !== null && nu > lastNu && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
     const ob = $('obs'), lv = G.obsLevel(g); ob.className = lv === 2 ? 'high' : lv === 1 ? 'mid' : ''; ob.querySelector('i').style.width = Math.max(4, s.obs) + '%'; $('obsTxt').textContent = lv === 2 ? 'PARANOID' : lv === 1 ? 'OBSESSED' : 'CURIOUS';
     if ((objT -= 1 / 60) <= 0) {
       objT = 0.5; const list = activeTasks(), q = trackedTask(list);
       $('obj').innerHTML = q ? '<b>►</b> ' + esc(q.steps[q.cur].text) : '';
-      $('taskN').textContent = list.length;
-      if (taskSeen) for (const x of list) if (!taskSeen.includes(x.id)) { toast('NEW TASK: ' + x.title, 'clue'); const b = $('tasksBtn'); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 4000); }
+      if (taskSeen) for (const x of list) if (!taskSeen.includes(x.id)) { toast('NEW TASK: ' + x.title, 'clue'); taskFresh++; const b = $('phoneBtn'); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 4000); }
       taskSeen = list.map(x => x.id);
-      const sig = list.map(x => x.id + x.cur).join() + '|' + (q ? q.id : '');
-      if (tasksOpen && sig !== tasksSig) renderTasks();
     }
     // the action button: talk / open / check when something is in front of you and no fight is near
     const tg = G.target(g), fight = g.foes.some(f => f.alive && f.st !== 'idle' && f.ai !== 'relay' && !(f.disguised) && Math.hypot(f.x - p.x, f.y - p.y) < 34);
@@ -846,14 +878,13 @@
     const hint = !s.flags.read_dana && g.mapId === 'home' && s.time < 90 ? 'WALK TO YOUR COMPUTER · TAP ' + (('ontouchstart' in window) ? 'THE BIG BUTTON' : 'SPACE') : '';
     const he = $('hint'); he.classList.toggle('hidden', !hint || modal); if (hint) he.textContent = hint;
   }
-  // ------------------------------------------------------------ tasks (top left): follow the story, or ignore it and explore
-  let tasksOpen = false, taskSeen = null, tasksSig = '', guide = null, guideT = 0;
+  // ------------------------------------------------------------ tasks (an app on the phone): follow the story, or ignore it and explore
+  let taskSeen = null, guide = null, guideT = 0;
   const activeTasks = () => G.journal(g).filter(q => !q.done);
   function trackedTask(list) { const t = g.st.track && list.find(q => q.id === g.st.track); return t || list.find(q => !q.side) || list[0]; }
   function renderTasks() {
-    const el = $('tasks'), list = activeTasks(), tr = trackedTask(list);
-    tasksSig = list.map(x => x.id + x.cur).join() + '|' + (tr ? tr.id : '');
-    el.innerHTML = '<div class="th"><b>TASKS</b><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
+    const el = $('tasks'), list = activeTasks(), tr = trackedTask(list); if (!el) return;
+    el.innerHTML = '<div class="th"><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
     for (const q of list) {
       const d = document.createElement('div'); d.className = 'tk' + (q.side ? ' side' : '') + (tr && q.id === tr.id ? ' on' : '');
       const hq = tr && q.id === tr.id ? (D.quests.find(x => x.id === q.id) || { steps: [] }).steps[q.cur] : null;
@@ -865,10 +896,8 @@
     const done = G.journal(g).filter(q => q.done).length;
     el.insertAdjacentHTML('beforeend', `<div class="tf">${done} done · ${G.places(g).length}/${D.places.length} places found · the gold arrow points the way</div>`);
   }
-  function toggleTasks(on) { tasksOpen = on == null ? !tasksOpen : on; $('tasks').classList.toggle('hidden', !tasksOpen); if (tasksOpen) renderTasks(); }
-  for (const id of ['tasksBtn', 'obj', 'tasks']) $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
-  $('tasksBtn').addEventListener('click', (e) => { e.stopPropagation(); Sfx.unlock(); if (screen === 'play') { toggleTasks(); Sfx.play('tap'); } });
-  $('obj').addEventListener('click', (e) => { e.stopPropagation(); if (screen === 'play') toggleTasks(true); });
+  $('obj').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('obj').addEventListener('click', (e) => { e.stopPropagation(); Sfx.unlock(); openApp('tasks'); });
   let areaT = 0;
   // which floor of the city you're on: a little gauge that shows up whenever you change floors
   let depthT = null, depthL = null;
@@ -911,7 +940,7 @@
     Sfx.mood('title');
   }
   function startGame(fromSave) {
-    taskSeen = null; tasksOpen = false; $('tasks').classList.add('hidden'); lastNu = null; lastNight = null; pcApp = 'burrow'; pcBoard = 'lc'; phoneBack = false; ringing = null; ringNext = Date.now() + 20000; $('ring').classList.add('hidden');
+    taskSeen = null; taskFresh = 0; appOn = null; lastNu = null; lastNight = null; pcApp = 'burrow'; pcBoard = 'lc'; phoneBack = false; ringing = null; ringNext = Date.now() + 20000; $('ring').classList.add('hidden');
     let ng = null;
     if (fromSave) { try { ng = G.load(readSave(), seed()); } catch (e) { ng = null; } }
     if (!ng) ng = G.newGame(seed());
@@ -926,7 +955,7 @@
   $('newBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); if (readSave() && !confirm('Start over? Your saved game will be replaced when you next save.')) return; startGame(false); });
   $('contBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); startGame(true); });
   $('setBtn0').addEventListener('click', () => {
-    Sfx.unlock(); const body = $('menuBody'); setModal('menu0'); $('menu').classList.remove('hidden'); $('menuTabs').innerHTML = '<button class="on">SETTINGS</button>'; body.innerHTML = '';
+    Sfx.unlock(); const body = $('menuBody'); setModal('menu0'); $('menu').classList.remove('hidden'); $('menu').classList.remove('inphone', 'hacked'); $('menu').querySelector('header b').textContent = ''; $('menuTabs').innerHTML = '<button class="on">SETTINGS</button>'; body.innerHTML = '';
     const row = (label, key, cb) => { const el = document.createElement('div'); el.className = 'set'; el.innerHTML = `<span>${label}</span>`; const b = document.createElement('button'); b.className = 'btn small' + (settings[key] ? '' : ' ghost'); b.textContent = settings[key] ? 'ON' : 'OFF'; b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); if (cb) cb(); b.textContent = settings[key] ? 'ON' : 'OFF'; b.className = 'btn small' + (settings[key] ? '' : ' ghost'); }); el.appendChild(b); body.appendChild(el); };
     settingsRows(row, body);
     const er = document.createElement('button'); er.className = 'btn ghost small'; er.style.marginTop = '10px'; er.textContent = 'ERASE SAVED GAME'; er.addEventListener('click', () => { if (confirm('Erase your saved game? This cannot be undone.')) { try { localStorage.removeItem(SKEY); } catch (e) { /* ignore */ } $('contBtn').classList.add('hidden'); toast('Save erased.'); } }); body.appendChild(er);

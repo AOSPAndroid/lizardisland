@@ -869,6 +869,7 @@
       if (o.k === 'foe' && o.unmaskSet) add('flag', o.unmaskSet, ref);                 // the neighbours: knock the face off                           // bosses: beat them
       if (o.k === 'door' && o.when && o.when.flag) add('flag', o.when.flag, ref);      // a puzzle gate: go to the gate
       if (o.relay) add('flag', o.relay, ref);
+      if (o.marks) add('flag', o.marks, ref);                                          // a place where something happens to you (the engine sets the flag)
       if (o.act) scanScript(o.act, ref);
       if (o.k === 'npc' && o.dlg) scanScript(o.dlg, ref);
       if (o.read && D.reads[o.read]) scanDo(D.reads[o.read].do, ref);
@@ -1183,13 +1184,13 @@
   function trapStep(g, o) {
     const d = o.d;
     o.t -= DT;
-    if (d.warn && !o.warned && o.t <= d.warn && !o.left) { o.warned = true; ev(g, d.kind === 'train' ? 'trainhorn' : 'rumble', { x: o.x, y: o.y, t: d.warn, near: Math.abs(g.p.y - o.y) < 90 && Math.abs(g.p.x - o.x) < 1400 && sameLevel(g, o, g.p) }); }
+    if (d.warn && !o.warned && o.t <= d.warn && !o.left) { o.warned = true; ev(g, d.kind === 'train' || d.ghost ? 'trainhorn' : 'rumble', { ghost: !!d.ghost, x: o.x, y: o.y, t: d.warn, near: Math.abs(g.p.y - o.y) < 90 && Math.abs(g.p.x - o.x) < 1400 && sameLevel(g, o, g.p) }); }
     if (o.t > 0) return;
     // a burst (a train is an engine and its cars, a moment apart)
     if (o.left == null) o.left = d.burst || 1;
     o.left--; o.t = o.left > 0 ? d.gap : d.every; const first = o.left === (d.burst || 1) - 1;
     if (o.left <= 0) { o.left = null; o.warned = false; }
-    g.shots.push({ id: ++g.nid, el: o.el, x: o.x, y: o.y, vx: d.dir[0] * d.speed, vy: d.dir[1] * d.speed, r: d.r || 3, dmg: d.dmg || 1, life: d.life || 3, kind: d.kind || 'boulder', a: Math.atan2(d.dir[1], d.dir[0]), deflect: false, heavy: d.kind === 'train', lead: first });
+    g.shots.push({ id: ++g.nid, el: o.el, x: o.x, y: o.y, vx: d.dir[0] * d.speed, vy: d.dir[1] * d.speed, r: d.r || 3, dmg: d.dmg || 1, life: d.life || 3, kind: d.kind || 'boulder', a: Math.atan2(d.dir[1], d.dir[0]), deflect: false, heavy: d.kind === 'train', lead: first, ghost: !!d.ghost });
     if (!d.warn) ev(g, 'rumble', { x: o.x, y: o.y });
   }
   // mannequins: frozen while you look at them (and the lights are on); otherwise they come for you
@@ -1463,6 +1464,14 @@
       if (s.dead) continue;
       s.x += s.vx * DT; s.y += s.vy * DT; s.life -= DT;
       const i = tileOf(g, s.x, s.y);
+      if (s.ghost) {                                     // a ghost train: nothing stops it, and it does not hurt. It just goes through.
+        if (s.life <= 0 || i < 0) { s.dead = true; continue; }
+        if (!p.down && sameLevel(g, s, p) && Math.abs(p.x - s.x) < s.r + 5 && Math.abs(p.y - s.y) < s.r + p.r && g.t - (g.ghostAt == null ? -99 : g.ghostAt) > 5) {
+          g.ghostAt = g.t; ev(g, 'ghosted', { x: p.x, y: p.y });
+          if (!g.st.flags.ghosted) { apply(g, { set: 'ghosted', obs: 3 }); ev(g, 'msg', { text: (D.text || {}).ghosted || 'It went through you.', big: true }); }
+        }
+        continue;
+      }
       if (s.life <= 0 || i < 0 || (g.block[i] && !OVER[g.grid[i]])) { s.dead = true; ev(g, 'fizzle', { x: s.x, y: s.y, kind: s.kind }); continue; }
       if (s.friendly) {
         for (const f of g.foes) if (f.alive && f.ai !== 'phantom' && Math.hypot(f.x - s.x, f.y - s.y) < s.r + f.r) { hurtFoe(g, f, s.dmg, s.x - s.vx * 0.05, s.y - s.vy * 0.05, 50, 0.4); s.dead = true; break; }

@@ -17,7 +17,7 @@
   const Gm = () => root.Game;
 
   // ---------------------------------------------------------------- canvas
-  let cv, ctx, W = 400, H = 185, px = 2, S = 0, TP = 20, frame = 0, frameF = 0;
+  let cv, ctx, W = 400, H = 185, px = 2, S = 0, TP = 20, frame = 0, frameF = 0, fresh = true;
   R.init = function (canvas) { cv = canvas; ctx = cv.getContext('2d'); R.resize(); };
   R.resize = function () {
     const dpr = Math.max(1, root.devicePixelRatio || 1), iw = root.innerWidth, ih = root.innerHeight;
@@ -1079,6 +1079,16 @@
     pipeend: (x, y, z) => { const r = Math.hypot(x, z - 3); if (r < 2.8 && y < 2.4) { if (r < 2.0 && y > 1.6) return [16, 18, 16]; return y > 2 ? [96, 90, 80] : [78, 74, 68]; } if (r < 2 && y >= 2.4 && y < 2.8 && z < 1.4) return [70, 90, 50]; return null; },
     valve: (x, y, z) => { if (Math.hypot(x, y) < 0.5 && z < 3.4) return [90, 90, 96]; if (Math.abs(y) < 0.3 && Math.abs(Math.hypot(x, z - 3.6) - 1.4) < 0.3) return [190, 40, 40]; if (Math.abs(y) < 0.25 && Math.hypot(x, z - 3.6) < 1.4 && (Math.abs(x) < 0.2 || Math.abs(z - 3.6) < 0.2)) return [160, 40, 40]; return null; },
     turnstile: (x, y, z) => { if (Math.hypot(x, y) < 0.6 && z < 4) return [170, 150, 90]; for (let k = 0; k < 3; k++) { const a = k * 2.09, ux = Math.cos(a), uy = Math.sin(a), t = x * ux + y * uy; if (t > 0 && t < 2.2 && Math.abs(-x * uy + y * ux) < 0.25 && Math.abs(z - 3.2) < 0.25) return [190, 190, 196]; } return null; },
+    ghostcar: (x, y, z) => {                                   // a carriage of the 11:58, standing: pale, lit, the door open
+      if (box3(x, y, z, 14.4, 3.4, 1.2, 9.8)) {
+        if (y > 3 && z > 1.4 && z < 8.2 && Math.abs(x) < 1.5) return E([255, 250, 214]);                      // the open door, and the light in it
+        if (y > 3 && z > 5.2 && z < 8 && (((x % 3.2) + 3.2) % 3.2) > 0.8) return E([232, 250, 214]);
+        if (z > 3.6 && z < 4.1) return [226, 246, 250, 190];
+        return z > 4 ? [176, 220, 236, 170] : [124, 176, 200, 170];
+      }
+      if (z >= 9.8 && z < 10.8 && Math.abs(x) < 14 && Math.abs(y) < 3.2 - (z - 9.8) * 1.4) return [200, 232, 244, 170];
+      return null;
+    },
     traincar: (x, y, z) => {
       if (z < 1.6 && Math.abs(y) < 3 && Math.abs(Math.abs(x) - 9) < 2.6 && Math.hypot(((Math.abs(x) - 9) % 2.6), z - 1) < 1.2) return [40, 40, 44];
       if (box3(x, y, z, 14.4, 3.4, 1.2, 9.4)) {
@@ -1227,7 +1237,7 @@
       return null;
     },
   });
-  const PROP_H = { clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -2222,6 +2232,7 @@
     if (g.mapId === 'avalon') { const tw = g.objs.find(o => o.kind === 'tower'); if (tw && frame % 90 < 45) add(tw.x, tw.y, 14, 1, '#ff3030', 0.5, 50); const lh = g.objs.find(o => o.kind === 'lighthouse'); if (lh) { const a = frame / 40; add(lh.x + Math.cos(a) * 50, lh.y + Math.sin(a) * 30, 22, 0.8, '#fff0b0', 0.3); add(lh.x, lh.y, 12, 1, '#fff0b0', 0.4, 30); } }
     for (const f of g.foes) { if (!f.alive) continue; if (f.type === 'tvhead') add(f.x, f.y, 16, 0.9, '#c8d8ff', 0.25, 4.5); if (f.ai === 'relay' && f.armed) add(f.x, f.y, 18, 1, '#c46bff', 0.4, 8); if (f.type === 'rex' && f.st === 'core') add(f.x, f.y, 60, 1, '#ff3a7a', 0.3); }
     for (const s of g.shots) {
+      if (s.kind === 'ghosttrain') { add(s.x, s.y, 20, 0.7, '#a8e8ff', 0.3, 5); if (s.lead) { const dir = s.vx >= 0 ? 1 : -1; for (let k = 1; k <= 5; k++) add(s.x + dir * (12 + k * 11), s.y, 7 + k * 1.6, 0.8 - k * 0.12, '#d8fbff', 0.22, 1); } continue; }
       if (s.kind === 'train') { add(s.x, s.y, 18, 0.9, '#ffe9a8', 0.3, 5); if (s.lead) { const dir = s.vx >= 0 ? 1 : -1; for (let k = 1; k <= 7; k++) add(s.x + dir * (12 + k * 11), s.y, 7 + k * 1.8, 1 - k * 0.11, '#fff2c0', 0.22, 1); } continue; }
       add(s.x, s.y, 6, 0.8, s.kind === 'card' ? null : '#ffe680', 0.4, 3);
     }
@@ -2354,6 +2365,13 @@
     look('gardener', ['mixer', 'giant'], c => [c[0] * 0.5 + 30, c[1] * 0.7 + 60, c[2] * 0.5 + 20], ['#4a9a50', '#d8ffc8']);
     look('director12', ['forecaster', 'manager'], c => [c[0] * 0.55 + 40, c[1] * 0.6 + 60, c[2] * 0.6 + 96], ['#5a8ac8', '#e8f4ff']);
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
+    // the dead line: passengers and staff of the 11:58 (you can see through all of them), and the man who feeds the fire
+    const pale = c => [c[0] * 0.45 + 92, c[1] * 0.5 + 118, Math.min(255, c[2] * 0.45 + 150), 156];
+    look('ghostgranny', ['granny'], pale, ['#b8e4f4', '#e8fbff']); look('ghostgent', ['suit'], pale, ['#b8e4f4', '#e8fbff']); look('ghostguard', ['mailman', 'guard'], pale, ['#b8e4f4', '#e8fbff']);
+    look('ghostsignal', ['janitor', 'guard'], pale, ['#b8e4f4', '#e8fbff']);
+    look('lostfare', ['guest', 'suit'], c => [c[0] * 0.4 + 80, c[1] * 0.5 + 110, Math.min(255, c[2] * 0.45 + 140), 170], ['#9ad0e8', '#e8fbff']);
+    look('ghostporter', ['porter', 'butler', 'guard'], c => [c[0] * 0.45 + 70, c[1] * 0.5 + 96, Math.min(255, c[2] * 0.5 + 132), 176], ['#8ab8d8', '#e8fbff']);
+    look('stoker', ['mixer', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 34 + (v > 150 ? 110 : 0), v * 0.4 + 22 + (v > 150 ? 50 : 0), v * 0.36 + 20]; }, ['#3a2a24', '#ff8a30']);
     look('teller', ['cfo', 'forecaster'], c => [c[0] * 0.7 + 40, c[1] * 0.62 + 30, c[2] * 0.4 + 10], ['#a8823a', '#ffe0a0']); }
   SHAPE.castaway = SHAPE.grey; BOX.castaway = BOX.grey;
   Object.assign(FOE_COLS, { castaway: ['#a8b0b6', '#0a0a0e'], grey: ['#a8b0b6', '#0a0a0e'], orb: ['#8cffaa', '#e8ffe8'], letter: ['#eee8d8', '#c83232'], postghost: ['#9ab4e0', '#ffffff'], hologhost: ['#8cf0c0', '#ffffff'], fogwisp: ['#ced6e0', '#ffffff'],
@@ -2407,6 +2425,7 @@
       case 'secret_fx': break;
       case 'sensor': sparks(e.x, e.y, 8, '#7ef0ff', 30, 6); break;
       case 'hack': sparks(e.x, e.y, 24, '#7dffa0', 50, 7); break;
+      case 'ghosted': flash = Math.max(flash, 0.5); flashCol = '#a8e8ff'; float(e.x, e.y, 'COLD', '#d8fbff', 1.2, 1.4, 12); break;
       case 'spotted': sparks(e.x, e.y, 14, '#ff4040', 40, 6); break;
       case 'solved': float(p.x, p.y, 'CLICK!', '#7ef0ff', 1.3, 1.4, 14); break;
       case 'hum': fx.push({ kind: 'shock', x: p.x, y: p.y, r: 9, col: '#c46bff', t: 0, life: 0.4 }); shake = Math.max(shake, 2); break;
@@ -2460,7 +2479,7 @@
     try { drawFrame(g, dt, ui); } finally { for (const o of lifted) { o.y += o._zk; o._zk = 0; } }
   };
   function drawFrame(g, dt, ui) {
-    frameF += Math.min(0.1, dt || 1 / 60) * 60; frame = Math.floor(frameF); ui = ui || {};      // animations keep time by the clock, not by the screen: the same speed at 60, 120 or 30 frames a second
+    frameF += Math.min(0.1, dt || 1 / 60) * 60; const pf = frame; frame = Math.floor(frameF); fresh = frame !== pf; ui = ui || {};      // animations keep time by the clock, not by the screen: the same speed at 60, 120 or 30 frames a second
     if (G !== g) R.reset(g);
     if (!LV || LV.mapId !== g.mapId || LV.S !== S || LV.g !== g || LV.night !== Gm().isNight(g)) mapLV(g);      // windows light up at dusk: the walls are painted again
     else if (LV.dirty) { LV.chunks.clear(); LV.dirty = false; }
@@ -2645,7 +2664,24 @@
     if (o.kind === 'drone') { z = 14 + Math.sin(frame / 20) * 2; shadow(o.x, o.y, 2); }
     ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - z * S * ZK));
     if (o.kind === 'bigscreen') drawScreen(g, o);
-    if (o.d && o.d.glint && Gm().cond(g, o.d.glint)) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3));
+    if (o.d && (o.d.glint ? Gm().cond(g, o.d.glint) : o.d.act && pays(g, o))) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3));
+  }
+  // would using this right now hand over something new: a piece of evidence, or a thing you do not carry?
+  // (the same walk through the script that the game does; checked a few times a second, not every frame)
+  const many = v => v == null ? [] : Array.isArray(v) ? v : [v];
+  function pays(g, o) {
+    if (o._pt != null && frame - o._pt < 20 && frame >= o._pt) return o._pv;
+    o._pt = frame; o._pv = false;
+    const st = g.st;
+    for (const n of D.scripts[o.d.act] || []) {
+      if (n.once && st.flags[n.once]) continue;
+      if (n.if && !Gm().cond(g, n.if)) continue;
+      const d = n.do; if (!d || d.take || d.coinsNeed || d.coins < 0) break;
+      if (many(d.clue).some(c => !st.clues[c])) o._pv = true;
+      else if (many(d.give).some(it => { const I = D.items[it] || {}; return (I.stack || it === 'key' || it === 'heartc' || it === 'heartp') ? !!n.once : !st.items[it]; })) o._pv = true;
+      break;
+    }
+    return o._pv;
   }
   // "look here": a small golden star that blooms and fades on the top of a prop, every couple of seconds
   function twinkle(x0, y0, w, h, seed) {
@@ -2659,11 +2695,16 @@
   function drawPush(o) { shadow(o.x, o.y + 1, 3.4); const s = propSpr(o.kind === 'statue' ? 'guardian' : o.kind); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
   const FLATK = { papers: 1, grate: 1, pentagram: 1, bloodpool: 1, bloodtrail: 1, chalk: 1, crater: 1, skid: 1 };   // props painted on the floor, under everything
   function drawFlat(g, o) {
+    drawFlat0(g, o);
+    // things lying on the floor get the same star as things standing on it
+    if (o.k === 'prop' && o.d && (o.d.glint ? Gm().cond(g, o.d.glint) : o.d.act && pays(g, o))) twinkle(X(o.x) - 4 * S, Y(o.y) - 4.5 * S, 8 * S, 6 * S, Math.round(o.x * 7 + o.y * 3));
+  }
+  function drawFlat0(g, o) {
     const x = X(o.x), y = Y(o.y);
     if (o.k === 'dig') {
       const r = 2.8 * S;
       ellipse(x, y, r + 1, r * 0.6 + 1, o.live ? '#6a4a2c' : '#4a3020'); ellipse(x, y - 0.5, r, r * 0.6, o.live ? '#a07848' : '#5a3a26');
-      if (o.live) { const k = r * 0.5; line(x - k, y - k * 0.6, x + k, y + k * 0.6, '#4a2c18', 0, 2); line(x - k, y + k * 0.6, x + k, y - k * 0.6, '#4a2c18', 0, 2); if (frame % 90 < 6) sparks(o.x, o.y, 1, '#fff6c0', 8, 4); }
+      if (o.live) { const k = r * 0.5; line(x - k, y - k * 0.6, x + k, y + k * 0.6, '#4a2c18', 0, 2); line(x - k, y + k * 0.6, x + k, y - k * 0.6, '#4a2c18', 0, 2); twinkle(x - r, y - r * 1.5, r * 2, r * 2.4, Math.round(o.x * 7 + o.y * 3)); }
       return;
     }
     if (o.k === 'plate') { const r = 3.4 * S; ellipse(x, y, r + 1, r * 0.8 + 1, '#101220'); ellipse(x, y, r, r * 0.8, o.on ? '#ffd23f' : '#c8a040'); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; line(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.32, x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.72, o.on ? '#fff6c0' : '#8a6a20'); } disc(x, y, r * 0.3, o.on ? '#fff6c0' : '#e8c060'); return; }
@@ -2695,7 +2736,7 @@
       const r = ((o.d && o.d.r) || 20) * S;
       ctx.globalAlpha = 0.5; ellipse(x, y, r, r * 0.66, '#1c1612'); ctx.globalAlpha = 0.62; ellipse(x, y, r * 0.72, r * 0.46, '#0e0b0a'); ctx.globalAlpha = 1;
       for (let k = 0; k < 22; k++) { const a = hash2(k, Math.round(o.x), 31) * TAU, d = r * (0.78 + hash2(k, Math.round(o.y), 32) * 0.4); ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.66, (1 + hash2(k, 3, 33) * 2) * S * 0.4, (1 + hash2(k, 4, 33)) * S * 0.3, k % 3 ? '#3a2c22' : '#57483a'); }
-      if (o.d && o.d.smoke && frame % 7 === 0 && Math.random() < 0.6) puff(o.x + (Math.random() - 0.5) * 16, o.y + (Math.random() - 0.5) * 8, { kind: 'dust', r: 1.4, gr: 2.6, vx: 2, vy: -6, life: 1.5 });
+      if (fresh && o.d && o.d.smoke && frame % 7 === 0 && Math.random() < 0.6) puff(o.x + (Math.random() - 0.5) * 16, o.y + (Math.random() - 0.5) * 8, { kind: 'dust', r: 1.4, gr: 2.6, vx: 2, vy: -6, life: 1.5 });
       return;
     }
     if (o.kind === 'skid') {                                        // the furrow it ploughed on the way in
@@ -2730,19 +2771,19 @@
       }
       ctx.restore();
       for (let k = 0; k < 12; k++) { const a = hash2(k, Math.round(o.x), 21) * TAU, d = r * (0.3 + hash2(k, Math.round(o.y), 22) * 1.15); ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + hash2(k, 5, 23) * 2.4, 1 + hash2(k, 6, 23) * 1.2, k % 2 ? '#6e0a10' : '#4a060a'); }
-      if (frame % 50 < 3) sparks(o.x + (Math.random() - 0.5) * 20, o.y + (Math.random() - 0.5) * 20, 1, '#ff4030', 6, 2);
+      if (fresh && frame % 50 < 3) sparks(o.x + (Math.random() - 0.5) * 20, o.y + (Math.random() - 0.5) * 20, 1, '#ff4030', 6, 2);
       return;
     }
     if (o.kind === 'papers') { for (let k = 0; k < 7; k++) { const px2 = x + (hash2(k, Math.round(o.x), 1) - 0.5) * 9 * S, py2 = y + (hash2(k, Math.round(o.y), 2) - 0.5) * 5 * S; ctx.fillStyle = '#101220'; ctx.fillRect(Math.round(px2) - 1, Math.round(py2) - 1, 6, 5); ctx.fillStyle = k % 3 ? '#f4efe1' : '#ffb0c8'; ctx.fillRect(Math.round(px2), Math.round(py2), 4, 3); } }
   }
-  function drawChest(o) { shadow(o.x, o.y + 1, o.big ? 5 : 3.5); const s = chestSpr(o.big, o.open); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); if (!o.open && frame % 60 < 8) sparks(o.x + (Math.random() - 0.5) * 6, o.y, 1, '#ffd23f', 10, 6); }
+  function drawChest(o) { shadow(o.x, o.y + 1, o.big ? 5 : 3.5); const s = chestSpr(o.big, o.open); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); if (!o.open) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); }
   function drawDoor(o) { const s = doorSpr(o.kind, o.d.tw, o.d.th); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
   function drawSensor(o) { const s = propSpr('sensor'); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); const lit = o.lit > 0; disc(X(o.x), Y(o.y) - 6 * S * ZK + 1, Math.max(1, S * 0.6), lit ? '#9ff8ff' : (frame % 50 < 25 ? '#ff4040' : '#601010')); }
   function drawPickup(k) {
     const x = X(k.x), y = Y(k.y) - k.z * S * ZK - 2;
     ctx.globalAlpha = 0.3; ellipse(x, Y(k.y) + 1, 1.6 * S, 0.8 * S, '#000'); ctx.globalAlpha = 1;
     if (k.kind === 'coin') { const w = (frame >> 3) % 4 === 1 ? 1 : 2; ctx.fillStyle = '#101220'; ctx.fillRect(Math.round(x - w - 1), Math.round(y - 4), w * 2 + 2, 8); ctx.fillStyle = k.n >= 5 ? '#ff9a3a' : '#ffd23f'; ctx.fillRect(Math.round(x - w), Math.round(y - 3), w * 2, 6); }
-    else if (k.kind === 'heart' || k.kind === 'heartc') { const s = k.kind === 'heartc' ? 2 : 1; heartPx(x, y - 2, s); if (k.kind === 'heartc' && frame % 20 < 10) sparks(k.x, k.y, 1, '#ff7a8a', 10, 6); }
+    else if (k.kind === 'heart' || k.kind === 'heartc') { const s = k.kind === 'heartc' ? 2 : 1; heartPx(x, y - 2, s); if (k.kind === 'heartc') twinkle(x - 3 * S, y - 5 * S, 6 * S, 7 * S, Math.round(k.x * 7 + k.y * 3)); }
   }
   function heartPx(x, y, s) {
     const rows = ['01100110', '11111111', '11111111', '01111110', '00111100', '00011000'];
@@ -3042,7 +3083,7 @@
   function drawRelay(g, f) {
     const s = charSpr('relay', Math.PI / 2, 0), x = X(f.x), y = Y(f.y);
     ctx.globalAlpha = f.alive ? 1 : 0.55; ctx.drawImage(s.can, Math.round(x - s.ox), Math.round(y - s.oy)); ctx.globalAlpha = 1;
-    if (f.alive && f.armed) { disc(x, y - 8 * S * ZK, 1.6 + (frame % 20 < 10 ? 1 : 0), '#e8b0ff'); if (frame % 6 === 0) sparks(f.x, f.y, 1, '#c46bff', 20, 8); }
+    if (f.alive && f.armed) { disc(x, y - 8 * S * ZK, 1.6 + (frame % 20 < 10 ? 1 : 0), '#e8b0ff'); if (fresh && frame % 6 === 0) sparks(f.x, f.y, 1, '#c46bff', 20, 8); }
     else if (!f.alive) { ctx.fillStyle = '#301830'; ctx.fillRect(Math.round(x - 1), Math.round(y - 8 * S * ZK), 3, 2); }
   }
   function groundMarks(g, f) {
@@ -3061,6 +3102,27 @@
     if (!f.boss && f.hp < f.maxHp && f.ai !== 'relay' && f.ai !== 'phantom') { const w = Math.round(5 * S), x0 = Math.round(x - w / 2); ctx.fillStyle = '#141626'; ctx.fillRect(x0 - 1, Math.round(top) + 3, w + 2, 3); ctx.fillStyle = '#ff5a5a'; ctx.fillRect(x0, Math.round(top) + 4, Math.round(w * f.hp / f.maxHp), 1); }
   }
   function drawShot(s) {
+    if (s.kind === 'ghosttrain') {                      // an old night mail, the colour of breath on glass: you can see the rails through it
+      const hw = 10.6 * S, d2 = 3.2 * S, hh = 9.6 * S * ZK, x0 = Math.round(X(s.x) - hw), x1 = Math.round(X(s.x) + hw), yb = Math.round(Y(s.y) + d2), yt = Math.round(Y(s.y) - d2 - hh), yf = Math.round(Y(s.y) + d2 - hh);
+      const dir = s.vx >= 0 ? 1 : -1, a0 = 0.46 + 0.1 * Math.sin(frame / 11 + s.x * 0.02);
+      ctx.globalAlpha = a0;
+      ctx.fillStyle = '#b8e4f4'; ctx.fillRect(x0, yt, x1 - x0, yf - yt);
+      ctx.fillStyle = '#e8fbff'; ctx.fillRect(x0, yt, x1 - x0, 1);
+      ctx.fillStyle = '#7fb4cc'; ctx.fillRect(x0, yf, x1 - x0, yb - yf);
+      ctx.fillStyle = '#4e7890'; ctx.fillRect(x0, yb - 1, x1 - x0, 1);
+      if (s.lead) {                                       // the engine: a boiler, a funnel, a lamp
+        const bx = dir > 0 ? x1 - Math.round(hw * 0.9) : x0, bw = Math.round(hw * 0.9), fx = dir > 0 ? x1 - Math.round(hw * 0.34) : x0 + Math.round(hw * 0.2), fw = Math.max(2, Math.round(1.6 * S));
+        ctx.fillStyle = '#5f90a8'; ctx.fillRect(bx, yf + Math.round(hh * 0.2), bw, yb - yf - Math.round(hh * 0.2));
+        ctx.fillStyle = '#b8e4f4'; ctx.fillRect(fx, yt - Math.round(2.6 * S), fw, Math.round(2.6 * S) + 1);
+        ctx.globalAlpha = 1; ctx.fillStyle = '#f4ffff'; ctx.fillRect(dir > 0 ? x1 - 2 : x0, yf + Math.round(hh * 0.5), 2, 2); ctx.globalAlpha = a0;
+        if (fresh && frame % 4 === 0) puff(s.x + dir * 6, s.y, { kind: 'dust', z: 13, r: 1.6, gr: 3.4, vx: -dir * 14, vy: 0, vz: 7, life: 1.5, col: '#d8f4ff' });
+      } else {                                            // a carriage: every window lit, and somebody at each one
+        const wy = yf + Math.round(hh * 0.18), wh = Math.max(2, Math.round(hh * 0.34)), ww = Math.max(2, Math.round(2 * S)), step = Math.max(ww + 2, Math.round(3.4 * S));
+        let n = 0; for (let k = x0 + 3; k < x1 - ww - 2; k += step, n++) { ctx.fillStyle = '#f4ffe0'; ctx.fillRect(k, wy, ww, wh); if ((n + Math.round(s.id || 0)) % 3 !== 1) { ctx.fillStyle = '#1c3040'; ctx.fillRect(k + Math.floor(ww / 2) - (ww > 3 ? 1 : 0), wy + 1, ww > 3 ? 2 : 1, wh - 1); } }
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
     if (s.kind === 'train') {
       const hw = 10.6 * S, d2 = 3.2 * S, hh = 9 * S * ZK, x0 = Math.round(X(s.x) - hw), x1 = Math.round(X(s.x) + hw), yb = Math.round(Y(s.y) + d2), yt = Math.round(Y(s.y) - d2 - hh), yf = Math.round(Y(s.y) + d2 - hh);
       ctx.globalAlpha = 0.45; ctx.fillStyle = '#04050a'; ctx.fillRect(x0, yb - Math.round(d2 * 1.6), x1 - x0, Math.round(d2 * 2)); ctx.globalAlpha = 1;
@@ -3096,7 +3158,7 @@
   function drawBeam(f) {
     const B = f.F.beam, x = X(f.x), y = Y(f.y) - 4 * S, x1 = x + Math.cos(f.beamA) * B.len * S, y1 = y + Math.sin(f.beamA) * B.len * S * 0.85;
     line(x, y, x1, y1, '#ff2040', 0, 5); line(x, y, x1, y1, '#ffd0d8', 0, 2);
-    if (frame % 3 === 0) sparks(f.x + Math.cos(f.beamA) * B.len, f.y + Math.sin(f.beamA) * B.len, 2, '#ff6a8a', 20, 3);
+    if (fresh && frame % 3 === 0) sparks(f.x + Math.cos(f.beamA) * B.len, f.y + Math.sin(f.beamA) * B.len, 2, '#ff6a8a', 20, 3);
   }
   function drawFx(f) {
     const u = f.t / f.life;

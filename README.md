@@ -17,17 +17,17 @@ in which the rumours turn out to be a smear campaign by the thief. No theory on 
 
 | | |
 | --- | --- |
-| Maps | 107 (one city, one back country, one business district, and everything under and inside them) |
-| Built levels | 65, each finished by the autopilot on 3 seeds |
-| Enemy types / bosses | 141 / 72 |
-| People to talk to | 222 |
+| Maps | 109 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
+| Built levels | 66, each finished by the autopilot on 3 seeds |
+| Enemy types / bosses | 144 / 73 |
+| People to talk to | 230 |
 | Things to read | over 1,000 |
-| Evidence / theories | 183 pieces / 141 theories, several of them rivals that cannot both be true |
-| Tasks | 75 quests |
-| The Burrow / Squawk | 51 threads / 73 posts, appearing as the story moves |
-| Phone | 12 callers, 17 texts, and one hack |
-| Open questions | 114, of which 72 can never be closed |
-| Items / weapons | 67 / 14 |
+| Evidence / theories | 188 pieces / 145 theories, several of them rivals that cannot both be true |
+| Tasks | 76 quests |
+| The Burrow / Squawk | 52 threads / 79 posts, appearing as the story moves |
+| Phone | 12 callers, 19 texts, and one hack |
+| Open questions | 120, of which 77 can never be closed |
+| Items / weapons | 68 / 14 |
 | Code | vanilla JavaScript and one HTML file; no build step, no dependencies, no image or sound files |
 
 There is no final ending. Storylines can finish; the game does not.
@@ -280,9 +280,15 @@ Both groups are invented, like everything else here: neither stands in for any r
 The PHONE button, top left (or **P**), opens a nearly full-screen phone, and the game waits. You have it from the
 start; calls and texts begin after the first morning.
 
-- **Apps**: BURROW and SQUAWK (the two sites), MESSAGES, CALLS, MAP, TASKS, EVIDENCE, POCKETS, SETTINGS. The last
-  five open the ordinary menu pages and come back to the home screen when you close them. Badges count what is
-  unread.
+- **It is the only menu.** There is no separate task list, journal or menu button: everything is an app.
+  TASKS (pick the one to follow, the journal, open questions, the hint), MAP (fast travel), EVIDENCE (a read-only
+  view of the board: tap a card to read it; connecting is done on the board at home), POCKETS (tap a weapon to equip it), BURROW and SQUAWK,
+  MESSAGES, CALLS, SETTINGS.
+- **Every app wears the same phone**: the status bar on top, a header with HOME and the app's name, and HOME /
+  PUT AWAY at the bottom. HOME goes to the home screen, PUT AWAY goes back to the game, Esc goes back one step.
+  In code: `openApp(name)` opens one, `dress(overlay)` puts an existing panel inside the phone.
+- **Badges** count what is new: unread threads, posts, texts, missed calls, new tasks and evidence you have not
+  looked at. The button on the HUD shows the total.
 - **It rings.** `D.calls`: a banner at the top while you play, ANSWER or DECLINE. Answering stops the game and
   they talk; declining (or waiting nine seconds) sends it to voicemail, which you can play from CALLS. Twelve
   callers so far: your mum, Benny about a hot dog, Dana from a payphone, the bank, your own number.
@@ -291,6 +297,27 @@ start; calls and texts begin after the first morning.
   answered". L takes the home screen (red, carrier "L", battery 141%), adds an app of its own, sends texts, and
   the city's cameras find you faster (their hold time is 0.6 of normal). Hold the deck to your own phone, from
   the home screen, to clean it.
+
+### THE DEAD LINE: an abandoned railway, and ghost trains (`js/data/rails.js`)
+
+The Avalon & Northern closed on 9 October 1961, the night the tower was switched on. It is on no map. The rails
+are still there and so is the timetable.
+
+- **The map** (`railway`, THE DEAD LINE): Hollow Halt, the signal box, Marrow Junction (two platforms, a booking
+  office, a departure board somebody still chalks), the yard and its sidings, an embankment over a mere, the
+  Coldharbour branch and its last station (Last Light), and a cutting. Lamps lit, platforms swept, and the staff
+  and passengers are people you can see through and talk to.
+- **Two ways in**: a level crossing in the north-east meadows of the Back Country (rails across a path, going
+  into the trees), and a wall at the west end of the old metro's ledge that is not a wall.
+- **Ghost trains**: the 11:58 night mail, an engine and four carriages with every window lit, on the main line
+  every seventeen seconds and back along the branch every twenty-three. A trap with `ghost: true` (see
+  `shotsStep` in `game.js`): nothing stops it, it does not hurt, and it goes through you. The first time, it
+  makes you a passenger (flag `ghosted`), and the booking office only sells to passengers.
+- **THE 11:58** (`nightmail`, a built level with `cols: 5`: five carriages in a row): the guard's van, third
+  class, the dining car, the mail car, the footplate, and the Fireman.
+- **What it adds**: the first payment went by rail. Forty-one passengers were booked as goods. Two rival
+  theories about why the train is still running (it is being held; nobody is holding it), and one that ties it
+  to the Exchange Line and the Grid's commuter trains: every line carries the same load.
 
 ### AGAIN: the cloning arc (`js/data/clones.js`)
 
@@ -527,12 +554,12 @@ proves every one can be finished.
   - **USE** (cyan, pops up only when something is in front of you): TALK / READ / OPEN / PRY / DIG / CLIMB (F / Enter). On keyboard and gamepad, A / Space still does both, by context.
   - **ROLL** (Shift / K / B) with a cooldown ring, **CAMERA** (E / L / X) with charge pips and a recharge ring, **SWAP** weapon (Q / I / Y).
   - The pad hides while a dialogue, reading panel or menu is open. Settings: BUTTON SIZE (small / normal / large / huge), VIBRATE ON PRESS, LEFT-HANDED.
-- **PHONE** (top left, or P): a nearly full-screen home screen, and the game waits while
-  it is open. Apps: the Burrow, Squawk, messages, calls, map, tasks, evidence, pockets, settings. When it rings,
-  ANSWER or DECLINE on the banner (P also answers).
-- **TASKS** (top left, or T / gamepad Back): every active task; tap one to follow it, or ignore them and explore.
-- **More keys:** M opens the map, 1-9 pick a weapon, the mouse wheel takes the next one.
-- **☰ menu** (Esc / Tab / Start): journal (+ hint ad), evidence, items (tap a weapon to equip it), map (fast travel), settings.
+- **PHONE** (top left, or P / Esc / Tab / gamepad Start): the one menu. A nearly full-screen home screen, and the
+  game waits while it is open. Apps: tasks, map, evidence, pockets, the Burrow, Squawk, messages, calls, settings.
+  When it rings, ANSWER or DECLINE on the banner (P also answers).
+- **Shortcuts into it:** T (or gamepad Back, or tapping the task line under the button) opens TASKS, M opens the
+  MAP. The same key puts the phone away.
+- **More keys:** 1-9 pick a weapon, the mouse wheel takes the next one.
 
 ## Run (development)
 
@@ -543,7 +570,7 @@ See "Play it, host it" near the top for putting it online.
   Install it as an app: Chrome menu → Install app (iPhone: Share → Add to Home Screen).
 - Development: `python tools/serve.py 8823` (the live folder). `?autopilot` lets the bot play, `?anyorient`
   skips the rotate prompt.
-- After changes: `node tools/sim.js` (131 checks, ~13 min), then `python tools/publish.py` copies the build into
+- After changes: `node tools/sim.js` (132 checks, ~13 min), then `python tools/publish.py` copies the build into
   `dist/` for the phone link.
 - `node tools/play.js [decent|sloppy] [seed] [ledger]` prints a whole autopilot playthrough task by task.
 - Browser debug: `RH.paused = true; RH.advance(sec)`, `RH.warp('library', 'door')`, `RH.g` is the state.
@@ -586,6 +613,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/data/tech.js` | CALM 2.0: city-wide screens, cameras and patrol machines once the HUM is off; the deck (hacking); the Watch Floor and LULLABY |
 | `js/data/deeper.js` | the Claims Floor and the Meridian Annex (the Blackout), Field 12 (the airfield), the Star Temple and the First City, the Herd Ship |
 | `js/data/phone.js` | who rings you, who texts you, and what L says once it has your phone |
+| `js/data/rails.js` | the Dead Line (an abandoned railway), its ghost trains, and the 11:58 |
 | `js/data/clones.js` | the cloning arc: the Continuity Clinic, the Orchard, Downstairs (under your own flat) |
 | `js/data/grid.js` | THE GRID (the business district maze), the Concourse under it, four company towers, eight small towers |
 | `js/data/online.js` | Squawk (the news feed), /you/ replies and rewards, more Burrow threads |
