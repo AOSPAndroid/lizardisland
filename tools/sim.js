@@ -8,7 +8,7 @@
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
 require('../js/data/observation.js'); require('../js/data/observation-story.js');
-require('../js/data/cinder.js'); require('../js/data/cinder-story.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js');
 require('../js/game.js'); require('../js/bots.js');
 const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
@@ -445,6 +445,29 @@ const NF = 8 * SCALE;
   const relayOf = (map, flags, id) => { const g = G.newGame(7, { map, st: { flags: Object.assign({ day: true }, flags || {}) } }), o = g.objs.find(x => x.d && x.d.relay && (!id || x.id === id)); G.runScript(g, o.d.act, o); while (g.ui.length) g.ui.shift(); return g.st.items.node || 0; };
   const got = [relayOf('avalon', null, 'roofs_relay'), relayOf('avalon', null, 'stacks_relay'), relayOf('avalon', null, 'midtown_relay'), relayOf('sewers'), relayOf('metro')], rootNo = relayOf('hollow'), rootYes = relayOf('hollow', { know_root: true });
   check('relays above and below: City Hall roof, the Stacks, the Skyline, the Cistern and the metro give a core; the Root only once you know the HUM has a root', got.every(n => n === 1) && rootNo === 0 && rootYes === 1, 'cores ' + got.join(',') + ', root ' + rootNo + '/' + rootYes);
+}
+
+// ------------------------------------------------------------------ the casework (Codex's three cases, and what was built round them)
+{
+  const { execFileSync } = require('child_process'), path = require('path');
+  for (const [name, file] of [['THE THURSDAY RECEIPT', 'check-receipt.js'], ['CIVIC MIRROR', 'check-observation.js'], ['THE EIGHTEENTH NAME', 'check-cinder.js']]) {
+    let ok = false, out = '';
+    try { out = execFileSync(process.execPath, [path.join(__dirname, file)], { encoding: 'utf8' }); ok = /^PASS/m.test(out); } catch (e) { out = String(e.stdout || '') + String(e.stderr || ''); }
+    check(name + ': played through from the street to the end (tools/' + file + ')', ok, ok ? '' : out.split('\n').filter(Boolean).slice(-2).join(' | '));
+  }
+  // every theory the casework adds connects from its two pieces of evidence, and the rival pair settles the same question
+  const pairs = { x_tworounds: 1, x_nobodyclaims: 1, x_invoice: 1, x_freechoice: 1, x_paidmissing: 1, x_same18: 1, x_reissued: 1 }, bad = [];
+  for (const id in pairs) {
+    const H = D.hyps[id]; if (!H) { bad.push(id + ' missing'); continue; }
+    const g = G.newGame(8, { st: { clues: { [H.a]: { n: 0 }, [H.b]: { n: 1 } } } }), r = G.connect(g, H.a, H.b);
+    if (!r.ok || r.id !== id) bad.push(id + ' -> ' + (r.id || r.msg));
+    if ((id === 'x_same18' || id === 'x_reissued') && !g.st.flags.eighteen_decided) bad.push(id + ' does not settle the eighteen');
+  }
+  check('CASEWORK: the seven new theories connect, and both answers to the eighteen settle the question', !bad.length, bad.join(', '));
+  // tram 6 in Civic Mirror: it hits you on Rail Street, never on the platform or in Mirror Walk where the rails end
+  const tram = (x, y) => { const g = G.newGame(6, { map: 'observation', at: 'door', st: { maxHp: 12, flags: { hum_solved: true } } }); g.foes = []; let hits = 0; for (let k = 0; k < 60 * 16; k++) { g.p.x = x * T; g.p.y = y * T; g.p.el = 0; g.p.hp = Math.max(g.p.hp, 3); g.foes = g.foes.filter(f => f.type !== 'huntdrone'); const before = g.p.hp; G.step(g, null); if (g.p.hp < before) hits++; } return hits; };
+  const onRail = tram(60.5, 17.9), onStop = tram(60.5, 15.4), inWalk = tram(24.5, 17.9);
+  check('CIVIC MIRROR: tram 6 hits you on its rails, never on the platform, and stops before Mirror Walk', onRail > 0 && !onStop && !inWalk, 'rails ' + onRail + ', platform ' + onStop + ', Mirror Walk ' + inWalk);
 }
 
 if (STATS) {

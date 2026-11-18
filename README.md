@@ -20,13 +20,13 @@ in which the rumours turn out to be a smear campaign by the thief. No theory on 
 | Maps | 113 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
 | Built levels | 66, each finished by the autopilot on 3 seeds |
 | Enemy types / bosses | 144 / 73 |
-| People to talk to | 233 |
+| People to talk to | 244 |
 | Things to read | over 1,000 |
-| Evidence / theories | 194 pieces / 148 theories, several of them rivals that cannot both be true |
-| Tasks | 79 quests |
-| The Burrow / Squawk | 55 threads / 79 posts, appearing as the story moves |
-| Phone | 12 callers, 19 texts, and one hack |
-| Open questions | 123, of which 80 can never be closed |
+| Evidence / theories | 198 pieces / 155 theories, several of them rivals that cannot both be true |
+| Tasks | 82 quests |
+| The Burrow / Squawk | 55 threads / 84 posts, appearing as the story moves |
+| Phone | 12 callers, 24 texts, and one hack |
+| Open questions | 130, of which 86 can never be closed |
 | Items / weapons | 70 / 14 |
 | Code | vanilla JavaScript and one HTML file; no build step, no dependencies, no image or sound files |
 
@@ -310,7 +310,11 @@ A small side case that can be started on the first night, from a thread on /lc/.
 - **Municipal Lost Property**: a public counter in the closed City Hall, with a stockroom of misplaced things, a
   hatch where you claim the tin (ask for the right number), and an optional puzzle with a telephone that ends in
   a heart piece.
-- The open question it leaves: who crossed the next stop off the fish van's Thursday slip?
+- **The back room** (`casework.js`): THE UNCLAIMED, a room of canvas bags, one shelf per Thursday since 1999, each
+  the contents of somebody's pockets, every watch stopped at 3:33. A clerk, a man with ticket 0, a widow who comes
+  for her husband's watch. The fish van does two rounds: round one brings Nell's tin, round two is the Salt family's
+  Thursday route. And nobody claims anything, because Field 12 makes the city forget its Thursdays. (Task: THE
+  OTHER ROUND.)
 - `node tools/check-receipt.js` plays the case through headless, including the wrong claim and the reload.
 
 ### CIVIC MIRROR: a city that looks back (`js/data/observation.js`, `observation-story.js`; written by Codex)
@@ -324,7 +328,11 @@ giant eye screens and sweeping cameras, run on LULLABY's forecasts.
   them at home, and ask the appeals clerk for the right check.
 - **The cameras** show their cones cut short by walls here, and a line under the clock says whether Civic Mirror
   is scanning, tracking you, raising an alert, or switched off by the deck (`Game.mirrorState`).
-- A drawer of eighteen names, "left free to choose", that nobody signed.
+- A drawer of eighteen names, "left free to choose", that nobody signed. It is evidence now.
+- **East of Mirror Walk** (`casework.js`): the Forecast Office, Consent Square and its kiosk ("press LATER, which is
+  also yes"), the appeals queue, and tram 6, which never stops at the platform, takes your fare as it goes by, and
+  hits like any train. The Monday list turns out to be an invoice; and the eighteen are left alone because a
+  forecast would spoil a choice, which is what the Occupant line needs. (Task: CONSENT SQUARE.)
 - `node tools/check-observation.js` plays it through.
 
 ### THE EIGHTEENTH NAME: the Cinder Annex and the Quiet Mile (`js/data/cinder.js`, `cinder-story.js`; written by Codex)
@@ -334,6 +342,11 @@ giant eye screens and sweeping cameras, run on LULLABY's forecasts.
 - **The Quiet Mile**, the survey town up its back stair: three houses, a post office and a siren tower.
 - **The case**: eighteen researchers listed as missing were, under the pasted strip, posts that had closed. One of
   them, Em Marr, is still keeping the siren, and will sign a correction if you hold her ladder.
+- **The eighteen lots** (`casework.js`): the Quiet Mile goes on east, one house per researcher, each under a
+  filing name (ASH, BASIN, BOBBIN ... WICK): the same eighteen as the drawer in Civic Mirror. Dan, who had the stamp
+  on Tuesdays, and Mrs Pell, who answers to Darn now; survey points that read WITHHELD; and the real dose readings,
+  pasted over in the same hand as the payroll. They were paid to be missing. Then two theories that cannot both be
+  true: the drawer's eighteen are the same people, or the names have been reissued. (Task: THE EIGHTEEN LOTS.)
 - New in the engine: a map can brighten when its power comes on (`power`), map lights can depend on a condition
   (`when`), and a person can stand up a ladder (`drawAbove`).
 - `node tools/check-cinder.js` plays it through.
@@ -610,7 +623,7 @@ See "Play it, host it" near the top for putting it online.
   Install it as an app: Chrome menu → Install app (iPhone: Share → Add to Home Screen).
 - Development: `python tools/serve.py 8823` (the live folder). `?autopilot` lets the bot play, `?anyorient`
   skips the rotate prompt.
-- After changes: `node tools/sim.js` (132 checks, ~13 min) and `node tools/collision.js` (about a minute), then `python tools/publish.py` copies the build into
+- After changes: `node tools/sim.js` (137 checks, ~14 min) and `node tools/collision.js` (about a minute), then `python tools/publish.py` copies the build into
   `dist/` for the phone link.
 - `node tools/play.js [decent|sloppy] [seed] [ledger]` prints a whole autopilot playthrough task by task.
 - Browser debug: `RH.paused = true; RH.advance(sec)`, `RH.warp('library', 'door')`, `RH.g` is the state.
@@ -657,6 +670,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/data/lostproperty.js`, `receipt.js` | Municipal Lost Property, and the Thursday Receipt side case (by Codex) |
 | `js/data/observation.js`, `observation-story.js` | Civic Mirror, the surveillance boulevard, and Inez's fare (by Codex) |
 | `js/data/cinder.js`, `cinder-story.js` | the Cinder Annex, the Quiet Mile, and the Eighteenth Name (by Codex) |
+| `js/data/casework.js` | Codex's three cases brought up to standard: the Unclaimed, Consent Square and tram 6, the eighteen lots, and the evidence that ties them into the story |
 | `js/data/clones.js` | the cloning arc: the Continuity Clinic, the Orchard, Downstairs (under your own flat) |
 | `js/data/grid.js` | THE GRID (the business district maze), the Concourse under it, four company towers, eight small towers |
 | `js/data/online.js` | Squawk (the news feed), /you/ replies and rewards, more Burrow threads |
