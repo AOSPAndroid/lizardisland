@@ -179,6 +179,7 @@
     if (c.hyp && !arr(c.hyp).every(i => s.hyps[i])) return false;
     if (c.obs != null && s.obs < c.obs) return false;
     if (c.obsBelow != null && s.obs >= c.obsBelow) return false;
+    if (c.night != null && isNight(g) !== !!c.night) return false;      // people and things that are only about by day, or only after dark
     if (c.any && !c.any.some(x => cond(g, x))) return false;
     if (c.stage != null && stage(g) < c.stage) return false;
     if (c.stageBelow != null && stage(g) >= c.stageBelow) return false;
@@ -294,6 +295,7 @@
   }
   function sleep(g) {
     const s = g.st;
+    if (s.flags.day) { const h = clockOf(g) / 60; s.clock = (h >= 7 && h < 17) ? 21 * 60 : 7 * 60; }      // a nap until dark, or a night's sleep
     s.obs = Math.min(s.obs, O.sleepTo); g.p.hp = s.maxHp; s.killed = {};   // overnight, the streets fill up again (cleared rooms stay cleared)
     for (const id in s.hyps) if (s.hyps[id].false) s.hyps[id].doubt = true;   // morning clarity: "did I really think that?"
     ev(g, 'sleep'); g.ui.push({ type: 'save' });
@@ -815,6 +817,18 @@
     const ok = (t.op.clue === clue) || posts(g, t).some(p => p.clue === clue);
     return ok && addClue(g, clue);
   }
+  // ---- online: the news feed, and posting a theory you have connected on /you/ (each post earns (You)s; enough and people send things)
+  const feed = g => (D.feed || []).filter(p => !p.req || cond(g, p.req));
+  const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+  function postTheory(g, id) {
+    const s = g.st, H = D.hyps[id]; s.posted = s.posted || {};
+    if (!H || !s.hyps[id] || s.posted[id]) return 0;
+    const n = s.hyps[id].false ? 1 : 2 + strHash(id) % 6 + (H.rival ? 3 : 0), before = s.yous || 0;
+    s.posted[id] = Object.keys(s.posted).length + 1; s.yous = before + n;
+    ev(g, 'posted', { id, n });
+    for (const tier of D.youTiers || []) if (before < tier.at && s.yous >= tier.at) { apply(g, tier.do); ev(g, 'msg', { text: tier.msg, big: true }); }
+    return n;
+  }
   // the hole has no bottom: every answer raises questions. Some close when a later theory is connected; some never do.
   function questions(g) {
     const out = [], s = g.st;
@@ -930,7 +944,7 @@
     enter(g, pl.map, pl.at); return true;
   }
   function morning(g) {
-    setFlag(g, 'day'); g.p.hp = g.st.maxHp; g.st.obs = Math.max(10, g.st.obs - 20);
+    setFlag(g, 'day'); g.st.clock = 420; g.p.hp = g.st.maxHp; g.st.obs = Math.max(10, g.st.obs - 20);
     enter(g, 'home', 'bed'); ev(g, 'morning');
   }
   function revive(g, here) {
@@ -1021,7 +1035,8 @@
       const cm = o.d.cam, dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
       const seen = d < (cm.len || 36) && Math.abs(angDiff(camAngle(g, o), Math.atan2(dy, dx))) < (cm.half || 0.3) && los(g, o.x, o.y, p.x, p.y);
       o.seenT = seen ? (o.seenT || 0) + DT : Math.max(0, (o.seenT || 0) - DT * 2);
-      if (o.seenT < (cm.hold || 0.55) || g.t < (o.cdT || 0)) continue;
+      const leak = g.st.flags.phone_hacked && !g.st.flags.phone_clean ? 0.6 : 1;                 // a hacked phone tells the cameras where to look
+      if (o.seenT < (cm.hold || 0.55) * leak || g.t < (o.cdT || 0)) continue;
       o.cdT = g.t + 14; o.seenT = 0;
       const key = o.room || 'map'; g.camCalls = g.camCalls || {};
       ev(g, 'spotted', { x: o.x, y: o.y });
@@ -1541,7 +1556,7 @@
     for (const o of g.objs) if (o.k === 'trap' && (o.room == null || o.room === g.room) && !p.down) trapStep(g, o);
     pushesStep(g);
     if (g.shows.length && g.tick % 15 === 0) for (const o of g.shows) o.live = cond(g, o.d.show);
-    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); roomClear(g); hallucinate(g);
+    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g);
     g.foes = g.foes.filter(f => f.alive || f.ai === 'relay');
   }
 
@@ -1555,9 +1570,16 @@
     const g = newGame(seed || 1, { st: s.st, map: s.st.map, at: { x: s.x, y: s.y, face: s.face }, hp: s.st.hp });
     return g;
   }
+  // ---- the clock. Minutes since midnight. It stands still on the first night (the story starts at 2:07 a.m.); from the
+  // first morning on it runs: a whole day takes ten minutes. nightK is 0 at noon and 1 at midnight, with a dawn and a dusk.
+  const CLOCK_RATE = 2.4;
+  const clockOf = g => g.st.clock == null ? (g.st.flags.day ? 600 : 127) : g.st.clock;
+  const nightK = g => { if (!g.st.flags.day) return 1; const h = clockOf(g) / 60; return clamp(1 - clamp((h - 5) / 2, 0, 1) + clamp((h - 18.5) / 2.5, 0, 1), 0, 1); };
+  const isNight = g => nightK(g) > 0.5;
+  function clockStep(g) { if (g.st.flags.day) g.st.clock = (clockOf(g) + DT * CLOCK_RATE) % 1440; }
   function darkness(g) {
-    const M = g.mc.M, day = !!g.st.flags.day;
-    let d = day && M.dayDark != null ? M.dayDark : M.dark || 0;
+    const M = g.mc.M;
+    let d = M.dayDark != null ? M.dayDark + ((M.dark || 0) - M.dayDark) * nightK(g) : M.dark || 0;
     const r = g.room && roomById(g, g.room); if (r && r.dark != null) d = r.dark;
     if (g.lightsT > 0) d = Math.max(d, 0.93);
     return d;
@@ -1573,6 +1595,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

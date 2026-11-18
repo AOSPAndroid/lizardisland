@@ -89,6 +89,8 @@
   };
   btn('actBtn', 'atk'); btn('useBtn', 'use'); btn('rollBtn', 'roll'); btn('camBtn', 'item'); btn('wpnBtn', 'swap');
   $('menuBtn').addEventListener('click', () => { Sfx.unlock(); if (playing()) openMenu('journal'); });
+  $('phoneBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('phoneBtn').addEventListener('click', () => { Sfx.unlock(); openPhone(); });
   addEventListener('keydown', (e) => {
     if (!e.repeat && !e.metaKey && !e.ctrlKey) setKbd(true);
     if (e.repeat) { input.keys[e.code] = true; return; }
@@ -97,6 +99,7 @@
     if (modal === 'read' && ['Space', 'Enter', 'KeyJ', 'KeyE', 'Escape'].includes(e.code)) { advanceRead(); e.preventDefault(); return; }
     if (OKB[modal] && ['Space', 'Enter', 'KeyJ', 'KeyE', 'KeyF'].includes(e.code)) { e.preventDefault(); OKB[modal]().click(); return; }
     if ((modal === 'get' || modal === 'chapter') && e.code === 'Escape') { OKB[modal]().click(); return; }
+    if (modal === 'phone' && (e.code === 'KeyP' || e.code === 'KeyC')) { closePhone(); return; }
     if (modal && e.code === 'Escape') { closeTop(); return; }
     if (!playing()) return;
     if (e.code === 'Space' || e.code === 'KeyJ') { press('act'); e.preventDefault(); }
@@ -105,8 +108,12 @@
     if (e.code === 'KeyL' || e.code === 'KeyE') press('item');
     if (e.code === 'KeyQ' || e.code === 'KeyI') press('swap');
     if (e.code === 'KeyT') toggleTasks();
+    if (e.code === 'KeyM') openMenu('map');
+    if (e.code === 'KeyP' || e.code === 'KeyC') openPhone();
+    if (/^Digit[1-9]$/.test(e.code) && playing()) { const w = C.weaponOrder.filter(id => g.st.items[id])[+e.code.slice(5) - 1]; if (w && G.equip(g, w)) flush(); }
     if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); openMenu('journal'); }
   });
+  { let wheelT = 0; addEventListener('wheel', () => { const now = Date.now(); if (playing() && now - wheelT > 160) { wheelT = now; press('swap'); } }, { passive: true }); }
   addEventListener('keyup', (e) => { input.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') input.held = false; });
   // gamepad: stick / d-pad move, A = action, B = roll, X = camera, Y = swap weapon, Start = menu
   const pad0 = { b: [], held: false };
@@ -197,7 +204,7 @@
     if (e.type === 'block' || e.type === 'reflect') { Sfx.play('clank'); return; }
     if (SND[e.type]) Sfx.play(SND[e.type], e.type === 'ring' || e.type === 'tele' ? 0.6 : 1);
   }
-  const AREA_SUB = { claims: 'BECAUSE YOU NEVER KNOW. (WE DO.)', annex: 'CONDEMNED OCT 10 1999', airfield: 'NO PHOTOGRAPHS. NO THURSDAYS.', startemple: 'NOT A FOLLY', firstcity: 'ELEVEN THOUSAND YEARS SHUT', herdship: 'WE ARE SORRY IN ADVANCE', watchfloor: 'YOUR CITY, WATCHED OVER', lullaby: 'HUSH NOW', firstship: 'ARRIVED 1583. STILL PARKED.', saltmarket: 'FRESH EVERY THURSDAY', casino: 'THE HOUSE ALWAYS WINS', compound: 'TEN. NINE. EIGHT.', safehouse: 'NUMBER?', statehouse: 'THE PEOPLE\'S BUSINESS', committee: 'THE SESSION AFTER THE SESSION', spire1: 'FLOORS 1-12: STAFF ONLY', spire2: 'FAMILY AND FRIENDS OF THE FAMILY', spire3: 'PLEASE DO NOT LOOK UP', country: 'NO HUM PAST THIS POINT', manor: 'THE LONG TABLE DINES TONIGHT', maskworks: 'NOBODY LOOKS TWICE', reunion: 'FAMILY ONLY', undercroft: 'THREE TRIALS AND A SECRET',
+  const AREA_SUB = { clinic: 'FOR THE CONTINUITY OF THOSE WHO MATTER', orchard: 'WE GROW OUR OWN', spare: 'THE FLOOR UNDER YOURS', skyhook: 'WEATHER BALLOONS SINCE 1947', nursery: 'WE RAISED IT. IT IS DOING VERY WELL.', district: 'NO THROUGH ROADS', concourse: 'ALL STATIONS TO HERE', temps: 'A JOB FOR LIFE. AND WE MEAN IT.', smile: 'IT DID NOT HAPPEN', lull: 'ONE PRODUCT. EVERY STRENGTH.', bank: 'WE LEND QUIET', sewers2: 'LEVEL -1 \u00b7 UNDER THE NEW MONEY', metro2: 'LEVEL -2 \u00b7 THE LINE THAT WAS NEVER OPENED', claims: 'BECAUSE YOU NEVER KNOW. (WE DO.)', annex: 'CONDEMNED OCT 10 1999', airfield: 'NO PHOTOGRAPHS. NO THURSDAYS.', startemple: 'NOT A FOLLY', firstcity: 'ELEVEN THOUSAND YEARS SHUT', herdship: 'WE ARE SORRY IN ADVANCE', watchfloor: 'YOUR CITY, WATCHED OVER', lullaby: 'HUSH NOW', firstship: 'ARRIVED 1583. STILL PARKED.', saltmarket: 'FRESH EVERY THURSDAY', casino: 'THE HOUSE ALWAYS WINS', compound: 'TEN. NINE. EIGHT.', safehouse: 'NUMBER?', statehouse: 'THE PEOPLE\'S BUSINESS', committee: 'THE SESSION AFTER THE SESSION', spire1: 'FLOORS 1-12: STAFF ONLY', spire2: 'FAMILY AND FRIENDS OF THE FAMILY', spire3: 'PLEASE DO NOT LOOK UP', country: 'NO HUM PAST THIS POINT', manor: 'THE LONG TABLE DINES TONIGHT', maskworks: 'NOBODY LOOKS TWICE', reunion: 'FAMILY ONLY', undercroft: 'THREE TRIALS AND A SECRET',
     bureau: 'WE DO NOT LISTEN. WE HEAR.', farsight: 'LOOK THROUGH THE WALL', wakefield: 'CLOSED 1983. LIGHTS ON.', calm: 'PLEASE RELAX', array7: 'THE SKY IS UNDER MAINTENANCE', refinery: 'WE MAKE THE CLOUDS YOU LOVE TO HATE',
     weathertower: 'TOMORROW\'S WEATHER, TODAY', barn: 'BIGGER ON THE INSIDE', icecaves: 'SNOW: AS ORDERED', triangle: 'LOST PROPERTY', deadletter: 'WE DON\'T DELIVER. WE KEEP.', numbers: 'STATION NINE',
     observatory: 'PLEASE DO NOT TOUCH THE SKY', lakehouse: 'KNOCK SOFTLY', home: 'ELM ARMS, APT 4B', shop: 'OPEN 24 HOURS (ALLEGEDLY)', dana: 'POLICE TAPE ON THE DOOR', station: 'AVALON\'S EYE ON THE SKY', library: 'QUIET PLEASE',
@@ -207,13 +214,13 @@
   function flow(e) {
     switch (e.type) {
       case 'map': {
-        const M = D.maps[e.id], day = g.st.flags.day;
+        const M = D.maps[e.id], day = !G.isNight(g);
         Sfx.mood(day && M.dayMusic ? M.dayMusic : M.music || 'night');
         if (e.id !== 'avalon') area(e.name, AREA_SUB[e.id]); showDepth(e.id); writeSave(); bossShown = null; break;
       }
       case 'room': if (g.mc.rooms.length) area(e.name); break;
       case 'area': area(e.name, null); break;
-      case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
+      case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ registrar: 'WHICH ONE ARE YOU, PLEASE', gardener: 'PLEASE DO NOT NAME THE STOCK', issue8: 'I THOUGHT SITTING DOWN WAS MY IDEA', director12: 'TWELVE ON ORDER. FIVE DELIVERED.', versionone: 'CALM. CALM. CALM.', recruiter: '45,000 BY CHRISTMAS', spokesperson: 'THERE IS NO SUCH PERSON', formulary: 'NEVER SEAL IT NEAT', teller: 'THE PRINCIPAL NEVER GOES DOWN', adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
       bigear: 'ALWAYS LISTENING', farseer: 'SAW YOU COMING', nightporter: 'THE LAST SHIFT', drhush: 'SHHHHHH', stormcoil: 'HOLDS THE SKY SHUT', mixer: 'SKY PASTE, BLENDED', forecaster: 'TOMORROW: YOU LOSE',
       herdsman: 'JUST BORROWING', snowmachine: 'ONE WINTER, PORTABLE', maelstrom: 'EVERYTHING LOST', returnsender: 'ADDRESSEE UNKNOWN', latefee: 'FOURTEEN YEARS OVERDUE', sandman: 'LIGHTS OUT, 1983', luggage: 'UNCLAIMED SINCE 1983', galleria: 'YOUR FRIEND AT THE MALL' })[e.kind || e.id] || '', true); break;
       case 'bossdead': Sfx.mood('dungeon'); break;
@@ -254,7 +261,7 @@
   function setModal(m) { modal = m; input.stick = null; input.held = false; }
   function closeModal() { modal = null; if (g) { flush(); pumpUI(); } }
   function closeTop() {
-    if (modal === 'pc') closePC(); else if (modal === 'board') closeBoard(); else if (modal === 'menu') closeMenu();
+    if (modal === 'phone') closePhone(); else if (modal === 'pc') closePC(); else if (modal === 'board') closeBoard(); else if (modal === 'menu') closeMenu();
     else if (modal === 'pick') { $('pick').classList.add('hidden'); closeModal(); } else if (modal === 'pad') { $('pad').classList.add('hidden'); closeModal(); }
   }
 
@@ -276,7 +283,7 @@
     el.querySelector('.choices').innerHTML = '';
     if (!L) { showChoices(); return; }
     el.querySelector('.who').textContent = L.who || '';
-    const pc = el.querySelector('.por'), shape = L.who ? PORTRAIT[L.who] : null;
+    const pc = el.querySelector('.por'), shape = L.who ? (PORTRAIT[L.who] || (D.portraits || {})[L.who]) : null;
     pc.classList.toggle('none', !shape);
     if (shape) { const c = Render.portrait(shape, 40), x = pc.getContext('2d'); x.clearRect(0, 0, 40, 40); x.drawImage(c, 0, 0); }
     const t = el.querySelector('.txt'); t.classList.toggle('narr', !L.who); t.textContent = '';
@@ -330,16 +337,23 @@
   $('read').addEventListener('pointerdown', (e) => { e.stopPropagation(); Sfx.unlock(); advanceRead(); });
 
   // ------------------------------------------------------------ the computer: the Burrow
-  let pcBoard = 'lc', pcThread = null;
+  let pcBoard = 'lc', pcThread = null, pcApp = 'burrow', pcPhone = false;
   const thumbs = {};
   const thumb = (kind) => { const c = Render.thumb(kind, 64, 44); return c; };
-  function openPC() { setModal('pc'); $('pc').classList.remove('hidden'); pcThread = null; renderPC(); Sfx.play('beep'); }
-  function closePC() { $('pc').classList.add('hidden'); flush(); closeModal(); }
+  function openPC(phone) { pcPhone = !!phone; setModal('pc'); $('pc').classList.remove('hidden'); pcThread = null; renderPC(); Sfx.play('beep'); }
+  function closePC() { $('pc').classList.add('hidden'); flush(); if (phoneBack) { backToPhone(); return; } closeModal(); }
   $('pcX').addEventListener('click', closePC);
   function renderPC() {
     const tabs = $('pcTabs'); tabs.innerHTML = '';
+    const pcEl = $('pc'), hb = pcEl.querySelector('header b'); pcEl.classList.toggle('sq', pcApp === 'squawk'); pcEl.classList.toggle('phone', pcPhone);
+    hb.innerHTML = pcApp === 'squawk' ? esc(D.feedSite) + '<small>what is not happening</small>' : 'the Burrow<small>' + (pcPhone ? 'on your phone' : 'anonymous since forever') + '</small>';
+    { const mk = (id, name, n) => { const el = document.createElement('button'); el.className = 'app' + (pcApp === id ? ' on' : ''); el.textContent = name + (n ? ' ' + n : ''); el.addEventListener('click', () => { pcApp = id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); };
+      mk('burrow', 'BURROW', G.threads(g).filter(t => !g.st.read[t.id]).length); mk('squawk', D.feedSite.toUpperCase(), feedUnread()); }
+    if (pcApp === 'squawk') { renderFeed(); return; }
     for (const b of D.forum.boards) { const el = document.createElement('button'); el.textContent = b.name; el.className = b.id === pcBoard ? 'on' : ''; const nn = G.threads(g).filter(t => t.board === b.id && !g.st.read[t.id]).length; if (nn) el.textContent += ' •'; el.addEventListener('click', () => { pcBoard = b.id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); }
+    { const el = document.createElement('button'); el.textContent = '/you/'; el.className = pcBoard === 'you' ? 'on' : ''; el.addEventListener('click', () => { pcBoard = 'you'; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); }
     const body = $('pcBody'); body.innerHTML = ''; body.scrollTop = 0;
+    if (pcBoard === 'you') { renderYou(body); return; }
     if (!pcThread) {
       const B = D.forum.boards.find(b => b.id === pcBoard);
       const h = document.createElement('div'); h.className = 'bdesc'; h.textContent = B.name + ' - ' + B.title; body.appendChild(h);
@@ -368,6 +382,139 @@
       if (p.clue && !p.img) el.appendChild(clueLink(t, p));
       body.appendChild(el);
     });
+  }
+  // what the anons say back to a thread of yours: picked from D.youReplies, the same every time for the same theory
+  function youReplies(id) {
+    const H = D.hyps[id] || {}, R = D.youReplies, st = g.st.hyps[id] || {}; let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    const out = [], take = (pool) => { const t = pool[h % pool.length]; h = (Math.imul(h, 1103515245) + 12345) >>> 0; if (!out.includes(t)) out.push(t); };
+    if ((g.st.posted || {})[id] === 1) take(R.first);
+    if (st.false) { take(R.falseT); take(R.falseT); }
+    if (H.rival) take(R.rival);
+    if (/creditor|lid|passenger|sky|thursday|owe/i.test(H.title || '')) take(R.deep);
+    const n = 3 + h % 3; for (let i = 0; i < 12 && out.length < n + 2; i++) take(R.any);
+    return out;
+  }
+  function renderYou(body) {
+    const s = g.st, posted = s.posted || {}, yous = s.yous || 0, nextT = (D.youTiers || []).find(t => t.at > yous);
+    const hd = document.createElement('div'); hd.className = 'bdesc'; hd.textContent = '/you/ - Your threads \u00b7 (You)s: ' + yous + (nextT ? ' \u00b7 something arrives at ' + nextT.at : ''); body.appendChild(hd);
+    if (pcThread && posted[pcThread] && D.hyps[pcThread]) {
+      const H = D.hyps[pcThread], id = pcThread;
+      const back = document.createElement('div'); back.innerHTML = '<span class="act">[Return]</span>'; back.style.marginBottom = '6px'; back.firstChild.addEventListener('click', () => { pcThread = null; renderPC(); }); body.appendChild(back);
+      [H.text].concat(youReplies(id)).forEach((p, i) => {
+        const el = document.createElement('div'); el.className = 'post' + (i ? '' : ' op you');
+        el.innerHTML = `<div class="hd">${i ? '' : `<span class="sub">${esc(H.title)}</span> `}<span class="nm">Anonymous${i ? '' : ' (You)'}</span> No.${4430000 + posted[id] * 91 + i * 7}</div>`;
+        const tx = document.createElement('p'); tx.innerHTML = p.split('\n').map(l => l.startsWith('>') ? `<span class="gt">${esc(l)}</span>` : esc(l)).join('\n'); el.appendChild(tx); body.appendChild(el);
+      });
+      return;
+    }
+    const can = Object.keys(s.hyps).filter(id => D.hyps[id] && !posted[id]);
+    const box = document.createElement('div'); box.className = 'youbox';
+    box.innerHTML = '<b>POST A THEORY</b> <small>' + (can.length ? 'pick one you have connected on your board. The anons will have opinions.' : 'Nothing to post yet. Connect two pieces of evidence on the board at home.') + '</small>';
+    for (const id of can) { const b = document.createElement('button'); b.className = 'ypost'; b.textContent = '> ' + D.hyps[id].title; b.addEventListener('click', () => { const n = G.postTheory(g, id); if (n) { Sfx.play('pin'); toast('POSTED. +' + n + ' (You)' + (n > 1 ? 's' : '')); pcThread = id; flush(); renderPC(); } }); box.appendChild(b); }
+    body.appendChild(box);
+    const cat = document.createElement('div'); cat.className = 'cat';
+    for (const id of Object.keys(posted).sort((a, b) => posted[b] - posted[a])) {
+      if (!D.hyps[id]) continue;
+      const el = document.createElement('button'), c = document.createElement('canvas'); c.width = 64; c.height = 44; el.appendChild(c);
+      const info = document.createElement('div'); info.innerHTML = `<b>${esc(D.hyps[id].title)}</b><small>R: ${youReplies(id).length} \u00b7 yours</small>`;
+      el.appendChild(info); el.addEventListener('click', () => { pcThread = id; Sfx.play('type'); renderPC(); }); cat.appendChild(el);
+    }
+    body.appendChild(cat);
+  }
+  // the news feed: unread first, then newest first
+  const feedUnread = () => { const fs = g.st.fseen || {}; return G.feed(g).filter(p => !fs[D.feed.indexOf(p)]).length; };
+  function renderFeed() {
+    const body = $('pcBody'); body.innerHTML = ''; body.scrollTop = 0;
+    const fs = g.st.fseen = g.st.fseen || {}, all = G.feed(g).map(p => ({ p, k: D.feed.indexOf(p) }));
+    all.sort((a, b) => (fs[a.k] ? 1 : 0) - (fs[b.k] ? 1 : 0) || b.k - a.k);
+    all.forEach(({ p, k }, i) => {
+      const A = D.feedAccounts[p.a] || { name: p.a, h: '@' + p.a, col: '#666' }, el = document.createElement('div'); el.className = 'sqp' + (fs[k] ? '' : ' new');
+      const mins = 2 + i * 19 + (k * 7) % 13, when = mins < 60 ? mins + 'm' : Math.floor(mins / 60) + 'h';
+      el.innerHTML = `<div class="av" style="background:${A.col}">${esc(A.name[0])}</div><div class="bd"><div class="nm"><b>${esc(A.name)}</b>${A.v ? '<i>\u2714</i>' : ''} <span>${esc(A.h)} \u00b7 ${when}${fs[k] ? '' : ' \u00b7 NEW'}</span></div><p>${esc(p.t)}</p><div class="ft"><span>\u21a9 ${(k * 13) % 40}</span><span>\u21bb ${(k * 29 + 7) % 300}</span><span>\u2661 ${(k * 53 + 11) % 900}</span></div></div>`;
+      body.appendChild(el);
+    });
+    for (const { k } of all) fs[k] = 1;
+  }
+  // ------------------------------------------------------------ the phone: a home screen of apps. Opening it stops the game.
+  let phoneBack = false, phView = 'home', ringing = null, ringUntil = 0, ringNext = 0;
+  const callsDue = () => (D.calls || []).filter(c => !(g.st.calls || {})[c.id] && (!c.req || G.cond(g, c.req)));
+  const textsOn = () => (D.texts || []).filter(t => !t.req || G.cond(g, t.req));
+  const textsUnread = () => { const ts = g.st.tseen || {}; return textsOn().filter(t => !ts[t.id]).length; };
+  const missedCalls = () => (D.calls || []).filter(c => (g.st.calls || {})[c.id] === 'missed');
+  const hacked = () => !!(g && g.st.flags.phone_hacked && !g.st.flags.phone_clean);
+  const phoneCount = () => G.threads(g).filter(t => !g.st.read[t.id]).length + feedUnread() + textsUnread() + missedCalls().length;
+  const sayLines = (who, lines) => lines.map(t => { const m = /^@([^:]+):\s*(.*)$/.exec(t); return m ? { who: m[1], text: m[2] } : { who, text: t }; });
+  function hideRing() { ringing = null; $('ring').classList.add('hidden'); }
+  function playCall(c) { (g.st.calls = g.st.calls || {})[c.id] = 'answered'; hideRing(); if (c.do) { G.apply(g, c.do); flush(); } $('phone').classList.add('hidden'); if (modal === 'phone') modal = null; openDlg(sayLines(c.from, c.lines)); }
+  function missCall() { if (!ringing) return; const c = ringing; (g.st.calls = g.st.calls || {})[c.id] = 'missed'; hideRing(); toast('Missed call: ' + c.from + '. Voicemail is on your phone.'); }
+  function ringStep() {                                // called a couple of times a second from the HUD
+    if (!g.st.flags.day || g.p.down) return;
+    const now = Date.now();
+    if (ringing) { if (now > ringUntil || modal) { missCall(); return; } Sfx.play('ring'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate(60); } catch (err) { /* no haptics */ } return; }
+    if (modal || bossShown || now < ringNext) return;
+    const c = callsDue()[0]; if (!c) return;
+    ringNext = now + 45000;
+    if (c.auto) { toast('Your phone does not ring. It has already answered.', 'big'); playCall(c); return; }
+    ringing = c; ringUntil = now + 9000; $('ringWho').textContent = c.from; $('ring').classList.remove('hidden');
+  }
+  $('ring').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('ringYes').addEventListener('click', () => { Sfx.unlock(); if (ringing) playCall(ringing); });
+  $('ringNo').addEventListener('click', () => { Sfx.unlock(); missCall(); });
+  function openPhone(view) {
+    if (modal === 'phone') { closePhone(); return; }
+    if (ringing && !modal) { playCall(ringing); return; }
+    if (!playing()) return;
+    if (!g.st.flags.day) { toast('Your phone is on the charger. Use the computer.'); return; }
+    setModal('phone'); phView = typeof view === 'string' ? view : 'home'; $('phone').classList.remove('hidden'); renderPhone(); Sfx.play('tap');
+  }
+  function closePhone() { $('phone').classList.add('hidden'); closeModal(); }
+  function backToPhone() { modal = null; phoneBack = false; openPhone('home'); }
+  $('phX').addEventListener('click', closePhone);
+  $('phHome').addEventListener('click', () => { if (phView === 'home') closePhone(); else { phView = 'home'; renderPhone(); } });
+  function renderPhone() {
+    const hk2 = hacked(), el = $('phone'), body = $('phBody'), c = G.clockOf(g), hh = Math.floor(c / 60), mm = String(Math.floor(c % 60)).padStart(2, '0');
+    el.classList.toggle('hacked', hk2);
+    $('phTime').textContent = (hh % 12 || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM'); $('phCarrier').textContent = hk2 ? 'L' : 'AVALON MOBILE'; $('phBat').textContent = hk2 ? '\u25ae\u25ae\u25ae\u25ae 141%' : '\u25ae\u25ae\u25ae\u25af 73%';
+    body.innerHTML = ''; body.scrollTop = 0;
+    const back = (title) => { const h = document.createElement('div'); h.className = 'phh'; h.innerHTML = '<button>\u2039 HOME</button><b>' + esc(title) + '</b>'; h.firstChild.addEventListener('click', () => { phView = 'home'; renderPhone(); }); body.appendChild(h); };
+    if (phView === 'msgs') {
+      back('MESSAGES'); const ts = g.st.tseen = g.st.tseen || {}, all = textsOn().slice().reverse(); all.sort((a, b) => (ts[a.id] ? 1 : 0) - (ts[b.id] ? 1 : 0));
+      if (!all.length) body.insertAdjacentHTML('beforeend', '<div class="msg">No messages. Nobody knows this number. Good.</div>');
+      for (const t of all) { const d = document.createElement('div'); d.className = 'msg' + (ts[t.id] ? '' : ' new'); d.innerHTML = '<b>' + esc(t.from) + '</b>' + (ts[t.id] ? '' : ' <i>NEW</i>') + '<p>' + esc(t.t) + '</p>'; body.appendChild(d); ts[t.id] = 1; }
+      return;
+    }
+    if (phView === 'calls') {
+      back('CALLS'); const st = g.st.calls || {}, list = (D.calls || []).filter(q => st[q.id]);
+      if (!list.length) body.insertAdjacentHTML('beforeend', '<div class="msg">No calls yet.</div>');
+      for (const q of list.slice().reverse()) { const d = document.createElement('div'), ms = st[q.id] === 'missed'; d.className = 'msg' + (ms ? ' new' : ''); d.innerHTML = '<b>' + esc(q.from) + '</b> <i>' + (ms ? 'MISSED \u00b7 VOICEMAIL' : 'ANSWERED') + '</i>';
+        const b = document.createElement('button'); b.className = 'phbtn'; b.textContent = ms ? '\u25b6 PLAY VOICEMAIL' : '\u25b6 PLAY AGAIN'; b.addEventListener('click', () => playCall(q)); d.appendChild(b); body.appendChild(d); }
+      return;
+    }
+    if (phView === 'l') {
+      back('L'); for (const [who, t] of D.lchat || []) body.insertAdjacentHTML('beforeend', '<div class="msg' + (who === 'YOU' ? ' me' : '') + '"><b>' + esc(who) + '</b><p>' + esc(t) + '</p></div>');
+      return;
+    }
+    // the home screen
+    const day = !G.isNight(g), w = document.createElement('div'); w.className = 'phw';
+    w.innerHTML = '<b>' + (hh % 12 || 12) + ':' + mm + '</b><span>' + (day ? 'NEW AVALON \u00b7 DAY' : 'NEW AVALON \u00b7 NIGHT') + (hk2 ? ' \u00b7 <em>THIS DEVICE IS SHARED</em>' : '') + '</span>'; body.appendChild(w);
+    if (hk2) { const hb = document.createElement('div'); hb.className = 'phack'; hb.innerHTML = '<b>\uD83D\uDC41 L HAS YOUR PHONE.</b> It is reading your messages and telling the cameras where you are.';
+      const b = document.createElement('button'); b.className = 'phbtn'; b.textContent = g.st.items.deck ? 'HOLD THE DECK TO IT' : 'YOU NEED SOMETHING THAT TALKS MACHINE';
+      if (g.st.items.deck) b.addEventListener('click', () => { G.apply(g, { set: 'phone_clean' }); flush(); Sfx.play('secret'); toast('YOUR PHONE IS YOURS AGAIN. PROBABLY.', 'big'); renderPhone(); }); else b.disabled = true;
+      hb.appendChild(b); body.appendChild(hb); }
+    const grid = document.createElement('div'); grid.className = 'apps';
+    const app = (name, ic, col, n, go) => { const b = document.createElement('button'); b.className = 'app2'; b.innerHTML = '<span class="ic" style="background:' + col + '">' + ic + '</span><span>' + esc(name) + '</span>' + (n ? '<i>' + n + '</i>' : ''); b.addEventListener('click', () => { Sfx.play('type'); go(); }); grid.appendChild(b); };
+    const sub = (fn) => () => { phoneBack = true; $('phone').classList.add('hidden'); modal = null; fn(); };
+    app('BURROW', '\uD83D\uDC07', '#f0c0a0', G.threads(g).filter(t => !g.st.read[t.id]).length, sub(() => { pcApp = 'burrow'; openPC(true); }));
+    app(D.feedSite.toUpperCase(), '\uD83D\uDCE3', '#1d9bf0', feedUnread(), sub(() => { pcApp = 'squawk'; openPC(true); }));
+    app('MESSAGES', '\uD83D\uDCAC', '#3ac86a', textsUnread(), () => { phView = 'msgs'; renderPhone(); });
+    app('CALLS', '\uD83D\uDCDE', '#2aa0a8', missedCalls().length, () => { phView = 'calls'; renderPhone(); });
+    app('MAP', '\uD83D\uDDFA', '#c8a030', 0, sub(() => openMenu('map')));
+    app('TASKS', '\uD83D\uDCCB', '#8a6ad0', 0, sub(() => openMenu('journal')));
+    app('EVIDENCE', '\uD83D\uDCCC', '#b0503a', 0, sub(() => openMenu('evidence')));
+    app('POCKETS', '\uD83C\uDF92', '#5a7a8a', 0, sub(() => openMenu('items')));
+    app('SETTINGS', '\u2699', '#50545c', 0, sub(() => openMenu('settings')));
+    if (hk2) app('L', '\uD83D\uDC41', '#6a0a14', 1, () => { phView = 'l'; renderPhone(); });
+    body.appendChild(grid);
   }
   function clueLink(t, p) {
     const a = document.createElement('span'), have = !!g.st.clues[p.clue];
@@ -442,7 +589,7 @@
   let menuTab = 'journal';
   const TABS = [['journal', 'JOURNAL'], ['evidence', 'EVIDENCE'], ['items', 'ITEMS'], ['map', 'MAP'], ['settings', 'SETTINGS']];
   function openMenu(tab) { toggleTasks(false); setModal('menu'); menuTab = tab || menuTab; $('menu').classList.remove('hidden'); renderMenu(); Sfx.play('tap'); }
-  function closeMenu() { $('menu').classList.add('hidden'); closeModal(); }
+  function closeMenu() { $('menu').classList.add('hidden'); if (phoneBack) { backToPhone(); return; } closeModal(); }
   $('menuX').addEventListener('click', closeMenu);
   function renderMenu() {
     const tabs = $('menuTabs'); tabs.innerHTML = '';
@@ -512,7 +659,7 @@
       wrap.appendChild(cap); wrap.appendChild(cv); body.appendChild(wrap);
       const inStation = g.mapId === 'station';
       if (inStation) { const n = document.createElement('div'); n.style.cssText = 'margin:8px 0;opacity:.8'; n.textContent = "You can't just leave in the middle of this. Walk out the service door."; body.appendChild(n); }
-      const groups = {}, under = ['sewers', 'metro', 'hollow', 'under'];
+      const groups = {}, under = ['sewers', 'metro', 'hollow', 'under', 'sewers2', 'metro2', 'concourse'];
       for (const pl of G.places(g)) { const k = pl.map === 'avalon' || pl.map === 'home' ? 'NEW AVALON' : pl.map === 'country' ? 'THE BACK COUNTRY' : pl.map === 'islands' ? 'THE OUTER ISLANDS' : under.includes(pl.map) || under.includes(pl.id) ? 'UNDER THE CITY' : 'DEEPER IN'; (groups[k] = groups[k] || []).push(pl); }
       for (const k of ['NEW AVALON', 'UNDER THE CITY', 'THE BACK COUNTRY', 'THE OUTER ISLANDS', 'DEEPER IN']) {
         if (!groups[k]) continue;
@@ -640,6 +787,11 @@
     if (key !== hk) { hk = key; const box = $('hearts'); box.innerHTML = ''; for (let i = 0; i < s.maxHp / 2; i++) { const v = p.hp - i * 2, c = document.createElement('canvas'); c.width = 9; c.height = 8; c.className = 'px'; c.getContext('2d').drawImage(heartCanvas(v >= 2 ? 2 : v === 1 ? 1 : 0), 0, 0); box.appendChild(c); } }
     $('coins').textContent = '$' + s.coins;
     $('keys').textContent = g.mapId === 'station' ? '🗝 ' + s.keys : '';
+    { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
+      if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
+      lastNight = n; }
+    if (hudN++ % 40 === 0) { const nu = phoneCount(), pn = $('phoneN'); ringStep(); pn.textContent = nu || ''; pn.style.display = nu ? '' : 'none'; $('phoneBtn').classList.toggle('hidden', !g.st.flags.day);
+      if (lastNu !== null && nu > lastNu && g.st.flags.day && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
     const ob = $('obs'), lv = G.obsLevel(g); ob.className = lv === 2 ? 'high' : lv === 1 ? 'mid' : ''; ob.querySelector('i').style.width = Math.max(4, s.obs) + '%'; $('obsTxt').textContent = lv === 2 ? 'PARANOID' : lv === 1 ? 'OBSESSED' : 'CURIOUS';
     if ((objT -= 1 / 60) <= 0) {
       objT = 0.5; const list = activeTasks(), q = trackedTask(list);
@@ -711,6 +863,7 @@
   // which floor of the city you're on: a little gauge that shows up whenever you change floors
   let depthT = null, depthL = null;
   Render.onAmbient = (t, x, y) => { if (!g || screen !== 'play') return; const d = Math.hypot(x - g.p.x, y - g.p.y); if (d < 120) Sfx.play(t, Math.max(0.25, 1 - d / 140)); };
+  let lastNight = null, hudN = 0, lastNu = null;
   function showDepth(id) {
     const M = D.maps[id], el = $('depth'); if (!el) return;
     if (!M || M.layer == null) { el.classList.remove('on'); return; }
@@ -729,21 +882,32 @@
   }
 
   // ------------------------------------------------------------ screens
+  let titleFeedT = null;
+  function titleFeed() {                               // the title screen has a monitor on it: threads and posts scroll by
+    const box = $('titleFeed'); if (!box || titleFeedT) return;
+    const pool = []; for (const t of D.forum.threads) pool.push(['/' + t.board + '/', t.title]); for (const p of D.feed || []) pool.push([(D.feedAccounts[p.a] || {}).h || '@anon', p.t]);
+    let k = 3;
+    const add = () => { if (screen !== 'title') return; const [a, b] = pool[(k * 7919) % pool.length]; k++; const d = document.createElement('div'); d.className = 'tf'; d.innerHTML = '<b>' + esc(a) + '</b> ' + esc(b.length > 92 ? b.slice(0, 90) + '\u2026' : b); box.appendChild(d); while (box.children.length > 6) box.firstChild.remove(); };
+    for (let i = 0; i < 6; i++) add(); titleFeedT = setInterval(add, 2600);
+  }
+  $('howBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); $('howto').classList.remove('hidden'); });
+  $('howX').addEventListener('click', () => $('howto').classList.add('hidden'));
   function toTitle() {
-    screen = 'title'; g = null; modal = null;
+    screen = 'title'; g = null; modal = null; document.body.classList.add('ontitle');
     $('hud').classList.add('hidden'); $('bossBar').classList.add('hidden'); $('hint').classList.add('hidden'); $('title').classList.remove('hidden');
     $('contBtn').classList.toggle('hidden', !readSave());
-    if (!titleG) titleG = G.newGame(7, { map: 'avalon', at: 'park' });
+    if (!titleG) { titleG = G.newGame(7, { map: 'avalon', at: 'park' }); titleG.st.flags.day = true; titleG.st.clock = 19.3 * 60; }   // the city at dusk, lights coming on
+    titleFeed();
     Sfx.mood('title');
   }
   function startGame(fromSave) {
-    taskSeen = null; tasksOpen = false; $('tasks').classList.add('hidden');
+    taskSeen = null; tasksOpen = false; $('tasks').classList.add('hidden'); lastNu = null; lastNight = null; pcApp = 'burrow'; pcBoard = 'lc'; phoneBack = false; ringing = null; ringNext = Date.now() + 20000; $('ring').classList.add('hidden');
     let ng = null;
     if (fromSave) { try { ng = G.load(readSave(), seed()); } catch (e) { ng = null; } }
     if (!ng) ng = G.newGame(seed());
     g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay;
     screen = 'play'; modal = null; hk = '';
-    $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+    $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.remove('ontitle');
     Render.reset(g);
     Sfx.mood(D.maps[g.mapId].music || 'night');
     if (!fromSave || !g.st.flags.read_dana) { area(D.maps[g.mapId].name, AREA_SUB[g.mapId]); if (!fromSave) openDlg([{ who: null, text: '2:07 A.M. New Avalon. You should be asleep.' }, { who: null, text: 'Your computer hums. The Burrow is open in a tab. It always is.' }], null); }

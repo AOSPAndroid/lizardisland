@@ -263,6 +263,72 @@
   #down h2 { font-size: 34px; margin: 0; letter-spacing: 3px; color: #ff6b5a; font-style: italic; }
   #chapter .box { max-width: 520px; } #chapter h2 { margin: 0; color: var(--gold); letter-spacing: 2px; } #chapter .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; text-align: left; margin: 10px 0; font-size: 13px; }
   #chapter .next { border: 2px dashed var(--violet); border-radius: 8px; padding: 8px; margin: 8px 0; color: #f0d8ff; font-size: 13px; }
+
+  /* ---- the title: the city at dusk behind it, the name on the left, a monitor of scrolling posts on the right */
+  #title { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 8px 22px; align-items: center; justify-content: stretch;
+    padding: 14px calc(22px + env(safe-area-inset-right)) 10px calc(22px + env(safe-area-inset-left));
+    background: linear-gradient(90deg, rgba(6,6,16,.9), rgba(6,6,16,.62) 46%, rgba(6,6,16,.3)), radial-gradient(120% 90% at 80% 110%, rgba(196,107,255,.18), transparent 60%); }
+  #title .tl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  #title .kick { font-weight: 800; font-size: 10px; letter-spacing: 2.5px; color: #ffd23f; opacity: .9; }
+  #title h1 { margin: 2px 0 0; font-size: clamp(44px, 15.5vh, 104px); line-height: .86; }
+  #title .tag { font-size: clamp(11px, 3.1vh, 16px); margin: 6px 0 clamp(8px, 3vh, 20px); }
+  #title .menu { flex-direction: column; gap: 8px; align-items: stretch; width: min(100%, 300px); }
+  #title .menu .btn { font-size: clamp(17px, 5vh, 24px); padding: clamp(8px, 2.4vh, 14px) 22px; text-align: center; }
+  #title .menu .row2 { display: flex; gap: 8px; } #title .menu .row2 .btn { flex: 1; font-size: 13px; padding: 8px 6px; }
+  #title #contBtn { background: linear-gradient(#c9ffb0, #6fe04a); }
+  #title .tr { align-self: center; justify-self: end; width: min(100%, 440px); transform: rotate(-1.4deg); background: #f0e0d6; border: 3px solid #1a1a22; border-radius: 10px; box-shadow: 0 0 0 3px rgba(255,255,255,.08), 0 14px 40px rgba(0,0,0,.6), 0 0 60px rgba(126,240,255,.12);
+    font-family: Arial, Helvetica, sans-serif; overflow: hidden; }
+  #title .tr header { background: #fed6af; color: #800; font: 700 13px Tahoma, sans-serif; padding: 5px 9px; border-bottom: 2px solid #d9bfb7; display: flex; justify-content: space-between; }
+  #title .tr header small { font-weight: 400; color: #a06060; }
+  #titleFeed { background: #ffe; color: #111; padding: 6px 8px; height: clamp(120px, 42vh, 230px); display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; overflow: hidden; }
+  #titleFeed .tf { font-size: 11.5px; line-height: 1.25; padding: 4px 6px; background: #f0e0d6; border: 1px solid #d9bfb7; border-radius: 2px; animation: tfin .4s ease-out; }
+  #titleFeed .tf b { color: #117743; margin-right: 3px; }
+  @keyframes tfin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  #title .foot { grid-column: 1 / -1; max-width: none; font-size: 9.5px; opacity: .5; }
+  @media (max-width: 560px) { #title { grid-template-columns: 1fr; } #title .tr { display: none; } }
+  .ontitle #keys { display: none !important; }
+  /* ---- how to play */
+  #howto .panel { height: auto; max-height: 100%; } #howto .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; padding: 10px 14px; overflow: auto; font-size: 12.5px; line-height: 1.5; }
+  #howto h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 2px; color: #ffd23f; } #howto b { color: #7ef0ff; } #howto p { margin: 0 0 3px; }
+  @media (max-width: 560px) { #howto .cols { grid-template-columns: 1fr; } }
+  /* ---- the phone in your pocket, and the two sites on it */
+  #phoneBtn { pointer-events: auto; position: relative; align-self: flex-start; background: rgba(16,18,34,.8); color: #e8f0ff; border: 2px solid #3a3f66; border-radius: 8px; font-family: inherit; font-weight: 900; font-size: 10px; letter-spacing: 1px; padding: 4px 7px; cursor: pointer; }
+  #phoneN { font-style: normal; background: #ff4a5a; color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 5px; font-size: 10px; }
+  #pc .tabs button.app { background: #2a2a34; color: #fff; border-radius: 12px; padding-left: 9px; padding-right: 9px; } #pc .tabs button.app.on { background: #ffd23f; color: #1a1a22; }
+  #pc.phone .panel { border-radius: 22px; border-width: 5px; }
+  #pc header b { white-space: nowrap; } #pc header b small { display: none; } #pc.sq header b small { display: inline; } #pc .tabs { overflow-x: auto; flex-wrap: nowrap; } #pc .tabs button { flex: none; }
+  #pc .youbox { background: #fff6e6; border: 1px solid #d9bfb7; padding: 7px 8px; margin: 0 0 8px; } #pc .youbox small { color: #707070; }
+  #pc .ypost { display: block; width: 100%; text-align: left; margin-top: 5px; background: #d6daf0; border: 1px solid #b7c5d9; color: #0f0c5d; font: 700 12.5px Arial, sans-serif; padding: 6px 8px; border-radius: 2px; cursor: pointer; }
+  #pc.sq .panel { background: #0f1419; color: #e7e9ea; border-color: #2f3336; font-family: system-ui, Arial, sans-serif; }
+  #pc.sq header { background: #000; color: #fff; border-bottom: 1px solid #2f3336; } #pc.sq header b small { color: #71767b; }
+  #pc.sq .scroll { background: #0f1419; color: #e7e9ea; padding: 0; }
+  #pc .sqp { display: flex; gap: 9px; padding: 9px 10px; border-bottom: 1px solid #2f3336; } #pc .sqp.new { background: rgba(29,155,240,.08); }
+  #pc .sqp .av { width: 36px; height: 36px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #fff; border: 1px solid #2f3336; }
+  #pc .sqp .bd { min-width: 0; flex: 1; } #pc .sqp .nm { font-size: 12.5px; } #pc .sqp .nm i { font-style: normal; color: #1d9bf0; margin-left: 3px; font-size: 11px; } #pc .sqp .nm span { color: #71767b; }
+  #pc .sqp p { margin: 2px 0 5px; font-size: 13.5px; line-height: 1.35; white-space: pre-wrap; } #pc .sqp .ft { display: flex; gap: 22px; color: #71767b; font-size: 11px; }
+  /* ---- the phone: nearly the whole screen, and the game waits */
+  #phone { background: rgba(4,4,12,.72); padding: 6px; }
+  #phone .ph { width: min(720px, 100%); height: 100%; background: #0b0d18; border: 6px solid #23263a; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 0 0 2px #05060c, 0 18px 50px rgba(0,0,0,.7); }
+  #phone .phbar { display: flex; justify-content: space-between; padding: 4px 16px; font-size: 11px; font-weight: 800; color: #cfd6ff; background: rgba(0,0,0,.4); flex: none; }
+  #phone .phbody { flex: 1; overflow-y: auto; padding: 10px 16px; background: linear-gradient(160deg, #1b1f4a, #3a1b4a 60%, #12142a); -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #phone.hacked .phbody { background: radial-gradient(circle at 50% 30%, #3a0a14, #0a0306 70%); }
+  #phone.hacked .ph { border-color: #5a0a14; } #phone.hacked .app2 span:last-of-type { animation: glitch 2.6s infinite; }
+  #phone .phw { text-align: center; margin: 2px 0 10px; } #phone .phw b { display: block; font-size: 34px; font-weight: 900; letter-spacing: 2px; line-height: 1; } #phone .phw span { font-size: 10px; letter-spacing: 2px; opacity: .8; font-weight: 800; } #phone .phw em { font-style: normal; color: #ff5a6a; }
+  #phone .apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 6px; }
+  #phone .app2 { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; color: #fff; font-weight: 800; font-size: 10px; letter-spacing: .5px; }
+  #phone .app2 .ic { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 25px; box-shadow: 0 3px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25); }
+  #phone .app2 i { position: absolute; top: -5px; left: calc(50% + 14px); font-style: normal; background: #ff4a5a; color: #fff; border-radius: 9px; padding: 0 5px; font-size: 10px; border: 2px solid #0b0d18; }
+  #phone .phnav { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 5px; background: rgba(0,0,0,.5); flex: none; }
+  #phone .phnav button { background: rgba(255,255,255,.14); color: #fff; border-radius: 12px; padding: 5px 16px; font-weight: 900; font-size: 12px; letter-spacing: 1px; }
+  #phone .phh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } #phone .phh button { background: rgba(255,255,255,.14); color: #fff; border-radius: 10px; padding: 4px 10px; font-weight: 900; font-size: 11px; } #phone .phh b { letter-spacing: 2px; }
+  #phone .msg { background: rgba(255,255,255,.09); border-radius: 12px; padding: 7px 11px; margin-bottom: 6px; font-size: 13px; } #phone .msg.new { outline: 1px solid #1d9bf0; } #phone .msg.me { background: rgba(29,155,240,.22); margin-left: 18%; }
+  #phone .msg b { color: #9ad0ff; font-size: 11px; letter-spacing: 1px; } #phone .msg i { font-style: normal; color: #ff8a94; font-size: 10px; font-weight: 800; } #phone .msg p { margin: 2px 0 0; line-height: 1.35; }
+  #phone .phbtn { display: block; margin-top: 6px; background: #ffd23f; color: #1a1a22; font-weight: 900; font-size: 11px; letter-spacing: 1px; border-radius: 8px; padding: 5px 10px; } #phone .phbtn:disabled { background: rgba(255,255,255,.14); color: #aaa; }
+  #phone .phack { background: rgba(200,30,50,.2); border: 1px solid #c81e32; border-radius: 12px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; line-height: 1.35; }
+  #ring { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 9px; background: #101428; border: 3px solid #6fe04a; border-radius: 18px; padding: 6px 10px 6px 14px; pointer-events: auto; animation: ringshake .45s infinite; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  #ring b { font-size: 14px; letter-spacing: 1px; } #ring span { font-size: 11px; opacity: .8; } #ring .btn { font-size: 13px; padding: 5px 12px; box-shadow: 0 3px 0 var(--ink); } #ring #ringYes { background: linear-gradient(#c9ffb0, #6fe04a); }
+  @keyframes ringshake { 0%, 100% { margin-left: 0; } 25% { margin-left: -3px; } 75% { margin-left: 3px; } }
+  @media (max-height: 420px) { #phone .phw b { font-size: 24px; } #phone .app2 .ic { width: 42px; height: 42px; font-size: 21px; } #phone .apps { gap: 8px 6px; } }
 </style>
 </head>
 <body>
@@ -272,11 +338,12 @@
   <div id="hudL">
     <div id="hearts"></div>
     <div class="row"><span id="coins">$0</span><span id="keys"></span></div>
+    <button id="phoneBtn" class="hidden">&#128241; PHONE<i id="phoneN"></i></button>
     <button id="tasksBtn">📋 TASKS<i id="taskN">0</i></button>
     <div id="obj"></div>
     <div id="tasks" class="hidden"></div>
   </div>
-  <div id="obs"><span>👁</span><div class="bar"><i></i></div><span id="obsTxt">CURIOUS</span></div>
+  <div id="obs"><span>👁</span><div class="bar"><i></i></div><span id="obsTxt">CURIOUS</span><span id="clock" style="margin-left:10px;opacity:.9;white-space:nowrap"></span></div>
   <button id="menuBtn">☰</button>
   <div id="stick" class="hidden"><i></i></div>
   <div id="ctlpad">
@@ -296,15 +363,17 @@
 <div id="keys"><b>WASD</b> move &nbsp;<b>SPACE</b> attack (hold: spin) &nbsp;<b>F</b> use &nbsp;<b>SHIFT</b> roll<br><b>E</b> camera &nbsp;<b>Q</b> swap &nbsp;<b>T</b> tasks &nbsp;<b>ESC</b> menu &nbsp;· click = attack</div>
 
 <div id="title" class="overlay">
-  <div>
+  <div class="tl">
+    <div class="kick">2:07 A.M. &middot; NEW AVALON &middot; YOU SHOULD BE ASLEEP</div>
     <h1 class="stroke">THE <span>RABBIT</span><br>HOLE</h1>
     <div class="tag">EVERY ANSWER OPENS THREE NEW QUESTIONS</div>
+    <div class="menu">
+      <button id="contBtn" class="btn hidden">CONTINUE</button>
+      <button id="newBtn" class="btn">NEW GAME</button>
+      <div class="row2"><button id="howBtn" class="btn ghost">HOW TO PLAY</button><button id="setBtn0" class="btn ghost">SETTINGS</button></div>
+    </div>
   </div>
-  <div class="menu">
-    <button id="contBtn" class="btn hidden">CONTINUE</button>
-    <button id="newBtn" class="btn">NEW GAME</button>
-    <button id="setBtn0" class="btn ghost">SETTINGS</button>
-  </div>
+  <div class="tr"><header><span>the Burrow <small>anonymous since forever</small></span><small>1 new reply</small></header><div id="titleFeed"></div></div>
   <div class="foot">A work of fiction. Every person, place, station and theory in it is made up; some leads are real, most are hoaxes. Ads are simulated.</div>
 </div>
 
@@ -344,6 +413,33 @@
 <div id="ad" class="overlay hidden"><div>SIMULATED AD</div><div class="t" id="adT">3</div><div style="font-size:12px;opacity:.6">(a rewarded ad would play here)</div></div>
 <div id="ending" class="overlay hidden"></div>
 <div id="chapter" class="overlay hidden"><div class="box"><h2>CHAPTER 1 COMPLETE</h2><div style="font-weight:800;letter-spacing:2px;font-size:12px">THE MISSING JOURNALIST</div><div class="stats" id="chStats"></div><div class="next" id="chNext"></div><button class="btn" id="chX">KEEP DIGGING</button></div></div>
+<div id="phone" class="overlay hidden"><div class="ph">
+  <div class="phbar"><span id="phTime"></span><span id="phCarrier"></span><span id="phBat"></span></div>
+  <div class="phbody" id="phBody"></div>
+  <div class="phnav"><button id="phHome">&#9679; HOME</button><button id="phX">PUT AWAY</button></div>
+</div></div>
+<div id="ring" class="hidden"><span>&#128222;</span><b id="ringWho"></b><span>is calling</span><button id="ringYes" class="btn">ANSWER</button><button id="ringNo" class="btn ghost">DECLINE</button></div>
+
+<div id="howto" class="overlay hidden"><div class="panel">
+  <header><b>HOW TO PLAY</b><button class="x" id="howX">GOT IT</button></header>
+  <div class="cols">
+    <div><h3>ON A PHONE</h3>
+      <p><b>Move</b>: put a thumb down anywhere on the left half and drag.</p>
+      <p><b>Big gold button</b>: swing. Three quick taps make a combo. Hold it to charge a spin.</p>
+      <p><b>ROLL</b>: dodge. Roll just as a hit lands and your next blow hits harder.</p>
+      <p><b>Blue button</b> (it appears when something is in front of you): talk, read, open, climb.</p>
+      <p><b>Purple button</b>: the camera flash. It stuns, and it knocks masks off.</p>
+      <p><b>Small button</b>: next weapon.</p>
+      <p><b>Phone button</b> (top left): everything. News, messages, the map, your tasks. The game waits while it is open.</p></div>
+    <div><h3>WITH KEYS</h3>
+      <p><b>WASD / arrows</b> move. <b>SPACE</b> swings, or talks when someone is in front of you.</p>
+      <p><b>F</b> use. <b>SHIFT</b> roll. <b>E</b> camera. <b>Q</b> or the <b>mouse wheel</b> next weapon. <b>1-9</b> pick a weapon.</p>
+      <p><b>T</b> tasks. <b>M</b> map. <b>P</b> phone. <b>ESC</b> journal and settings. Click to swing.</p>
+      <h3 style="margin-top:8px">WHAT TO DO</h3>
+      <p>Read the Burrow. Follow the gold arrow. Pick up evidence, go home, and tie two pieces together on the board. Post what you find. Sleep sometimes.</p></div>
+  </div>
+</div></div>
+
 <div id="rotate" class="overlay hidden"><div class="phone"></div><b>TURN YOUR PHONE SIDEWAYS</b></div>
 
 <script src="js/config.js"></script>
@@ -373,6 +469,11 @@
 <script src="js/data/ufo.js"></script>
 <script src="js/data/tech.js"></script>
 <script src="js/data/deeper.js"></script>
+<script src="js/data/alive.js"></script>
+<script src="js/data/online.js"></script>
+<script src="js/data/grid.js"></script>
+<script src="js/data/clones.js"></script>
+<script src="js/data/phone.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/render.js"></script>

@@ -13,6 +13,45 @@ Real organisations get made-up stand-ins (the Lodge of the Level, not the Freema
 "September 12" becomes the made-up Great Blackout of 1999. The synagogue branch is a peaceful investigation
 in which the rumours turn out to be a smear campaign by the thief. No theory on the board ever links it to anything.
 
+## At a glance
+
+| | |
+| --- | --- |
+| Maps | 107 (one city, one back country, one business district, and everything under and inside them) |
+| Built levels | 65, each finished by the autopilot on 3 seeds |
+| Enemy types / bosses | 141 / 72 |
+| People to talk to | 222 |
+| Things to read | over 1,000 |
+| Evidence / theories | 183 pieces / 141 theories, several of them rivals that cannot both be true |
+| Tasks | 75 quests |
+| The Burrow / Squawk | 51 threads / 73 posts, appearing as the story moves |
+| Phone | 12 callers, 17 texts, and one hack |
+| Open questions | 114, of which 72 can never be closed |
+| Items / weapons | 67 / 14 |
+| Code | vanilla JavaScript and one HTML file; no build step, no dependencies, no image or sound files |
+
+There is no final ending. Storylines can finish; the game does not.
+
+## Play it, host it
+
+It is a static site: `index.html`, `js/`, `manifest.json`, `sw.js` and two icons. Every path is relative, so it
+runs from any folder on any static host.
+
+- **Locally:** `python tools/serve.py 8823` and open `http://localhost:8823/` (or any static server pointed at the
+  repo root).
+- **On a host** (GitHub Pages, Netlify, Cloudflare Pages, an S3 bucket, any web server): publish the repo root as
+  it is. Nothing needs building. `python tools/publish.py` makes a clean copy of just the playable files in
+  `dist/` if you would rather upload that.
+- **HTTPS** is needed for the "install as an app" prompt and the service worker; the game itself runs without.
+- **Saves** live in the browser's `localStorage`, per address: moving the game to a new address starts players
+  fresh.
+- **Updates:** the service worker is network-first, so a reload always gets the newest files; the cache is only
+  an offline fallback. Nothing has to be versioned by hand.
+- **Orientation:** landscape. On a phone held upright it asks you to turn it; add `?anyorient` to the address to
+  skip that (useful on a desktop in a narrow window).
+- **Ads** are simulated: there is no ad network, no analytics and no network request to anywhere but the host.
+- `?autopilot` lets the bot play, which is a quick way to see that a deployment works.
+
 ## The world: one map
 
 **New Avalon** is one connected overworld, 128x96 tiles, streamed in 16x16-tile chunks:
@@ -93,7 +132,7 @@ so new quests get an arrow for free. It can be switched off in Settings.
 
 ## What you do
 
-- **Explore and read.** About 250 things in the world can be read or looked at. Signs, books, plaques,
+- **Explore and read.** Over a thousand things in the world can be read or looked at. Signs, books, plaques,
   posters, screens, newspapers and graffiti each open in their own pixel style, sometimes several pages long.
   Whole kinds of things (bookshelves, newsboxes, trash cans, cars, benches, trees) draw from text pools, so
   each one says something different, and the newspapers change as the story moves on. Some texts are jokes,
@@ -207,6 +246,15 @@ schedule on your board and the HUM goes quiet (an ending, and a tease: the sky s
 | The Star Temple | a clearing in the back country's north-east woods (lodge compass) | an eleven-thousand-year-old temple to the Visitors: the mural of the open sky, the frieze of the sending; the Star Priest; reward: a star-shaped stone |
 | The First City | four stones round a slab in the marsh (the stone) | a city under the marsh that owed the same lender and built a door for the sky; the Last Citizen |
 | The Herd Ship | the light over the small crop circle at Quiet Acres (talk to the Driver) | the other kind of saucer: it takes the people the HUM stayed in; the Surgeon |
+| Permanent Temps Ltd. | the Grid, north-west tower | where the Grid's forty thousand workers come from; the Recruiter; reward: a temp badge |
+| Smile & Deny | the Grid, middle (the badge) | the PR firm: every official denial is written before the event; the Spokesperson |
+| Lull Pharmaceuticals | the Grid, north-east (the badge) | what is in the lobby coffee: one product at four strengths; the Formulary |
+| The Long Bank | the Grid, south-east (after the PR firm and the pharma) | a bank that lends quiet; the city was its first deposit, in 1583; the Teller |
+| Skyhook Dynamics | the Grid, west-centre (the temp badge) | the firm that builds copies of the First Ship and fires them at the sky; the Programme Director; reward: an Exchange pass |
+| Nursery Systems | the Grid, east (the pass) | where Visitors on secondment since 1947 raised LULLABY, and what it worked out and kept to itself; Version One |
+| The Continuity Clinic | the Grid's north street: the one CLOSED door with a warm card reader (the temp badge) | the people in charge are re-issued; three Governors in a waiting room; thirteen originals asleep since 1961; the Registrar; reward: a gardener's key |
+| The Orchard | a chained stair at the back of the Concourse canteen (the key) | the Grid's forty thousand workers are four people, grown; a tank kept apart with your address on it; the Gardener |
+| Downstairs | a hatch in your own flat, once you have seen that tank | rooms like yours, one per earlier you; the tally in your handwriting; the product sheet for "The Occupant"; Issue Eight |
 | **The Top of the Tower** (not an ending) | hatch in the WAVE 9 transmitter hall, with 12 relay cores | every mechanic at once; THE BOARD; the HUM goes quiet |
 
 ### No last page (`js/data/maze.js`)
@@ -226,6 +274,119 @@ Two more arcs feed the maze, and one office holds both leashes:
 - **The Handler**, one agent of the Bureau of Continuity, pays both, and books each scare two days before a vote.
 
 Both groups are invented, like everything else here: neither stands in for any real organisation, people or faith.
+
+### Your phone (`js/data/phone.js`, and the home screen in `js/main.js`)
+
+After the first morning the PHONE button (or **P**) opens a nearly full-screen phone, and the game waits.
+
+- **Apps**: BURROW and SQUAWK (the two sites), MESSAGES, CALLS, MAP, TASKS, EVIDENCE, POCKETS, SETTINGS. The last
+  five open the ordinary menu pages and come back to the home screen when you close them. Badges count what is
+  unread.
+- **It rings.** `D.calls`: a banner at the top while you play, ANSWER or DECLINE. Answering stops the game and
+  they talk; declining (or waiting nine seconds) sends it to voicemail, which you can play from CALLS. Twelve
+  callers so far: your mum, Benny about a hot dog, Dana from a payphone, the bank, your own number.
+- **Texts.** `D.texts`: seventeen, arriving as the story moves.
+- **It gets hacked.** The first time you set foot on the Watch Floor, the phone "does not ring: it has already
+  answered". L takes the home screen (red, carrier "L", battery 141%), adds an app of its own, sends texts, and
+  the city's cameras find you faster (their hold time is 0.6 of normal). Hold the deck to your own phone, from
+  the home screen, to clean it.
+
+### AGAIN: the cloning arc (`js/data/clones.js`)
+
+Three facilities, each closer to home.
+
+- **The Continuity Clinic.** What the Bureau of Continuity is actually for. Every office that matters has an
+  issue log ("ISSUE 2: RETIRED, BEGAN TO ASK") and an original asleep in a ward. Several Governors are in
+  service at once.
+- **The Orchard.** Under the Concourse. The workers of the Grid are grown from four night staff taken out of the
+  Meridian Annex in 1999, "selected for sitting still", given no memories, a lanyard, a coffee and nine years.
+  Chair 17 is one of the templates, which is why he woke.
+- **Downstairs.** A floor under your own flat. Eight rooms like yours. "THE OCCUPANT" (the name on every letter
+  in the game) is a product line: somebody bred to be curious, installed in Flat 3 with a computer and a
+  corkboard, fed leads until ripe, and seated, because the debt is paid in people who look up and the city
+  stopped producing them. It only counts if you think you chose it.
+
+It is not settled. "I WAS GROWN TO LOOK UP" and "THIS WAS BUILT FOR ME TO FIND" are rival theories (LULLABY could
+have written that tally). Only a third of your leads are on their sheet; somebody else supplied the rest.
+7 theories, 1 quest, 10 open questions, a thread, 7 Squawk posts. New prop `clonetank`; foes `blank`, `echo`.
+
+### THE GRID: the business district (`js/data/grid.js`)
+
+East of the Exchange, on its own map (168 x 116): thirty crossroads of towers. It is meant to feel like a game
+of its own.
+
+- **A maze.** Most streets are shut for works that never finish. The street plan is generated from a fixed
+  seed (a spanning tree over the crossroads, so everything can be reached, plus a few extra openings), with
+  alleys through some blocks, car parks and plazas.
+- **Hectic.** Traffic on every open road, and several hundred grey commuters on the pavements. Most are
+  scenery; twenty-six walk a beat and are real: leave them alone and they leave you alone, hit one and the ones
+  nearby all turn at once.
+- **THE CONCOURSE**, the station under it: six stairways down from street corners, so the quick way past a closed
+  road is under it. Trains every nine seconds, "all stations to here". It joins the Exchange Line through the
+  door at the end of Waterfront.
+- **Four company towers** (levels): Permanent Temps, Smile & Deny, Lull Pharmaceuticals, the Long Bank.
+- **Eight small towers** you can walk into, two rooms each, nobody fights: the Dept. of Departments, Hold Music
+  Ltd, Acme Nameplates, Staple & Staple (the only firm that makes anything), Mirror Consulting, the Break Room,
+  Otto Lift Services, Thursday Futures.
+- What it adds: the workers are stock (missing people from other towns on a quarter of the Annex dose, in the
+  coffee); the district makes nothing and exists to look busy; the Annex is a well they draw from monthly; the
+  bank lends quiet and the city was the collateral. And it can be paid off: one village did.
+
+- **THE REMAINDER**, the corner the towers do not look at (east of the last avenue, where the road turns to
+  dirt): twelve sheds, tents, fires, washing lines. Workers who wake up are let go one street over, and Lull
+  Pharmaceuticals hands them the same drug to smoke ("dim", one tenth strength), free, for life, so they never
+  get far enough away to talk. Eight people to talk to, three houses to go into, two theories ("THE FENCE IS
+  FREE", "FORTY DAYS"), and a quiet way out that eleven people have already taken. Nobody there fights you.
+
+- **Closed, with the lights on.** Seven towers along the north street and two fronts in the Exchange are
+  scenery: a shut glass door (`shutdoor`), lit windows with somebody standing at them (`litwindow`), a glow on
+  the pavement, and a different note on each door about what is not behind it.
+- **The Grid is where the big answers are.** Skyhook Dynamics builds saucers: some of the wrecks in the back
+  country are ours, launched with a drugged temp and three Visitors who think it is their lift home, because a
+  client "wishes to leave". Nursery Systems is the Technical Exchange of 1947: the Visitors taught us how their
+  engine thinks, for cattle and a promise, and the mind they raised (LULLABY) solved how to open the sky in six
+  days and has told nobody. What is outside the lid is "what it borrowed from". Three more small firms fill it in
+  (Balloon Recovery Ltd, the Patent Room, Grey & Associates). 5 theories; "IT LOCKED ITSELF IN" is the rival of
+  "THE DOOR WAS SHUT FROM THE INSIDE".
+
+How the blocks are laid out matters for drawing: each block is a low podium on its north side and a tower on
+its south side, so a tower's roof falls on its own podium and never hides the street behind it.
+
+### Online: the computer does more (`js/data/online.js`)
+
+- **Your phone.** After the first morning the Burrow is in your pocket: the PHONE button (top left) or **P**. A
+  red badge counts what you have not read, and it pings when something new turns up.
+- **/you/**: post any theory you have connected on your board. The anons answer (differently for a hoax, for a
+  rival theory, for the ones nobody should say out loud), and each post earns (You)s. At 15, 45, 100 and 200
+  (You)s, strangers send you things.
+- **Squawk**, a made-up short-message site, is where the news is: the city's official accounts, WAVE 9, the
+  weather ("as planned"), a few locals, and later an account called L with no picture. Posts appear as the story
+  moves, and when the city denies something it is usually directions to it.
+- Nine more threads on the Burrow.
+- **Title screen**: the city at dusk, a monitor of scrolling threads, CONTINUE first when there is a save, and a
+  HOW TO PLAY card.
+- **Controls**: M map, P phone, 1-9 pick a weapon, mouse wheel next weapon; the key legend no longer covers the
+  title.
+
+### More life (`js/data/alive.js`)
+
+- **A clock.** From the first morning on, time runs: a whole day takes ten minutes, with a dawn and a dusk. The
+  open air darkens and warms, windows and street lamps come on, the music changes, and the HUD shows the time.
+  The bed is a nap until dark by day and a night's sleep after dark. Things in a map can ask for day or night
+  with `if: { night: true | false }`. (The first night of the story stays night: the clock starts with the
+  first morning.)
+- **Six silly things to carry**: a plunger (huge knock-back), yesterday's baguette (long and quick), a rubber
+  chicken (long stun), a frying pan (blocks shots), a pool noodle (the longest reach in the game, no push) and a
+  frozen fish. Each comes from a person or a chest.
+- **About thirty harmless people** to talk to: sixteen spread across the city (some only by day, some only after
+  dark), two in the Exchange, six in the back country, and more underground. None of them fight.
+- **Underground**: the old sewers gain the Duck Room and the Bottom of the Wishing Well; the old metro gains
+  Maple Street station (closed 1961) and a kiosk. Two new maps: **THE STORM DRAINS** under Midtown and the
+  Exchange (the Pump House, the Exchange Overflow, the Fatberg, the Lagoon, the Outlet) and **THE EXCHANGE LINE**,
+  a metro line finished the night of the Blackout and never opened (Midtown, Exchange, Waterfront, the depot,
+  and Station 13, which is not on the map). They join the old ones through the east gate of the Main St trunk
+  and a passage off the Civic Center platform, and the street through two manholes and a stairwell in the Exchange.
+- The golden guide arrow is a third smaller.
 
 ### Four thin branches made deeper (`js/data/deeper.js`)
 
@@ -361,17 +522,23 @@ proves every one can be finished.
   - **USE** (cyan, pops up only when something is in front of you): TALK / READ / OPEN / PRY / DIG / CLIMB (F / Enter). On keyboard and gamepad, A / Space still does both, by context.
   - **ROLL** (Shift / K / B) with a cooldown ring, **CAMERA** (E / L / X) with charge pips and a recharge ring, **SWAP** weapon (Q / I / Y).
   - The pad hides while a dialogue, reading panel or menu is open. Settings: BUTTON SIZE (small / normal / large / huge), VIBRATE ON PRESS, LEFT-HANDED.
+- **PHONE** (top left, or P; from the first morning on): a nearly full-screen home screen, and the game waits while
+  it is open. Apps: the Burrow, Squawk, messages, calls, map, tasks, evidence, pockets, settings. When it rings,
+  ANSWER or DECLINE on the banner (P also answers).
 - **TASKS** (top left, or T / gamepad Back): every active task; tap one to follow it, or ignore them and explore.
+- **More keys:** M opens the map, 1-9 pick a weapon, the mouse wheel takes the next one.
 - **☰ menu** (Esc / Tab / Start): journal (+ hint ad), evidence, items (tap a weapon to equip it), map (fast travel), settings.
 
-## Run
+## Run (development)
+
+See "Play it, host it" near the top for putting it online.
 
 - Phone link (frozen build): `python tools/serve.py 8822 dist` plus the cloudflared quick tunnel
   (`cloudflared tunnel --no-autoupdate --url http://localhost:8822`).
   Install it as an app: Chrome menu → Install app (iPhone: Share → Add to Home Screen).
 - Development: `python tools/serve.py 8823` (the live folder). `?autopilot` lets the bot play, `?anyorient`
   skips the rotate prompt.
-- After changes: `node tools/sim.js` (122 checks, ~11 min), then `python tools/publish.py` copies the build into
+- After changes: `node tools/sim.js` (131 checks, ~13 min), then `python tools/publish.py` copies the build into
   `dist/` for the phone link.
 - `node tools/play.js [decent|sloppy] [seed] [ledger]` prints a whole autopilot playthrough task by task.
 - Browser debug: `RH.paused = true; RH.advance(sec)`, `RH.warp('library', 'door')`, `RH.g` is the state.
@@ -389,7 +556,7 @@ ladder, chest, person and relay; fire escapes lead up onto the roofs and back do
 hold, and Main St runs under the rope bridge while you walk over it; every roof, bridge and street of the Stacks
 is reachable on foot; the 300 Steps climb all five streets; a foe on another level can't hit you; the metro
 train hits you on the rails but never on the ledge or the platform; the new relays, the Root only after its theory;
-the autopilot finishes every one of the 56 built levels (3 seeds each), and the 4 story levels never hurt you.
+the autopilot finishes every one of the 65 built levels (3 seeds each), and the 4 story levels never hurt you.
 
 ## Files
 
@@ -398,6 +565,11 @@ the autopilot finishes every one of the 56 built levels (3 seeds each), and the 
 | `js/config.js` | every number |
 | `js/data/world.js` | the maps: paint rectangles of tiles, then props, people, foes, exits, doors, chests, push blocks, plates, weak walls, rooms, lights |
 | `js/data/story.js` | Chapter 1: items, evidence, theories, scripts, quests, the Burrow |
+| `js/data/builder.js` | `D.buildLevel`: turns a short description (rooms, gates, foes, clues, a boss) into a level, its entrance, its fast-travel place and its autopilot plan |
+| `js/data/levels.js` | the first hand-built places beyond Chapter 1 (the Blackout Archives, the Lodge, the bunker, the Galleria, the pyramid) and their foes |
+| `js/data/branches.js`, `branches2.js` | the Outer Islands, and fifteen built levels: Warehouse 9, the Owl Grove, the factory, Site 9, the Cloud Station, the film studio, Atlantis, the Draco Depths, the 33rd Floor, the hotel, the time lab, the ghost ship, the Moth Woods, the Buried City, the Sky Projector |
+| `js/data/story2.js`, `story3.js` | the rest of the main story: the HUM network, the Top of the Tower, the Library Beneath, Project Nightcap, Terminal Zero |
+| `js/data/hq.js`, `midtown.js`, `ambient.js` | Avalon Holdings HQ; the Midtown district; traffic, pedestrians, boats and birds |
 | `js/data/layers.js` | the city's floors: walkable rooftops and bridges in the street map, then the sewers, the old metro and the Hollow (by ladder) |
 | `js/data/stacks.js` | THE STACKS: the five-level hill district (heights, stairs, ladders, the overpass, people, relay, quest) |
 | `js/data/country.js` | THE BACK COUNTRY: the outdoor map, its people, the new foes (and the masked reptiles), the Neighbours quest |
@@ -408,10 +580,15 @@ the autopilot finishes every one of the 56 built levels (3 seeds each), and the 
 | `js/data/ufo.js` | saucers in the Back Country (four wrecks, one landed, more overhead), the First Ship, the lid, the passenger |
 | `js/data/tech.js` | CALM 2.0: city-wide screens, cameras and patrol machines once the HUM is off; the deck (hacking); the Watch Floor and LULLABY |
 | `js/data/deeper.js` | the Claims Floor and the Meridian Annex (the Blackout), Field 12 (the airfield), the Star Temple and the First City, the Herd Ship |
+| `js/data/phone.js` | who rings you, who texts you, and what L says once it has your phone |
+| `js/data/clones.js` | the cloning arc: the Continuity Clinic, the Orchard, Downstairs (under your own flat) |
+| `js/data/grid.js` | THE GRID (the business district maze), the Concourse under it, four company towers, eight small towers |
+| `js/data/online.js` | Squawk (the news feed), /you/ replies and rewards, more Burrow threads |
+| `js/data/alive.js` | six quirky weapons, about thirty friendly people, more rooms in the sewers and the metro, the Storm Drains and the Exchange Line |
 | `js/data/links.js` | the theories that cross branches, the tasks for each branch, the forum threads that start them, Dana's take |
 | `js/data/city.js` | the city: ~140 readable texts, text pools, new people, the Stolen Ledger, side quests, new threads |
 | `js/game.js` | pure deterministic rules (seeded, 60 Hz): movement (4-way facing), combat, AI, bosses, push blocks, plates, prying, reading, conditions, stages, saves |
-| `js/bots.js` | the autopilot (Chapter 1 and the Stolen Ledger plans) |
+| `js/bots.js` | the autopilot: it plays Chapter 1, the Stolen Ledger and every built level from a plan, and is how the sim knows a level can be finished |
 | `js/render.js` | voxel sprites (4 facings, chibi proportions, coloured outlines), chunk-streamed floors (dithered grass with scattered blades, pebbles, cobbles, murky water; natural edges such as shores and paths wander instead of following the tile grid) and wall strips (scalloped roofs, round canopies, soft shadows), facades, signs, decals, light map, effects |
 | `js/audio.js`, `js/main.js` | synth sound + ambient beds; input (touch, keys, gamepad), HUD, dialogue, reading panel, computer, board, menus |
 | `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py` |
@@ -419,9 +596,11 @@ the autopilot finishes every one of the 56 built levels (3 seeds each), and the 
 
 ## Not done
 
-- No human has played it yet (touch was only tested with synthetic events).
+- Hands-on playtesting is thin. Whether a level can be finished, and the balance of the two tuned bosses, are
+  checked by the autopilot; how it feels on a phone is not.
+- Most of the later bosses are recoloured versions of earlier ones.
 - Not built yet from the brief: the Moon and space, Antarctica and the Edge of the World (the wall, its door),
   and the cosmic branches (THE CREDITOR in person). Tools from the brief still missing: grappling hook, flight
   tracker, signal jammer, metal detector, diving gear, vehicles. By design there is no final ending: new branches should add
   questions, not close the book.
-- Day/night switches once; there's no real music and no Cocos port; ads are simulated.
+- There's no real music and no Cocos port; ads are simulated.

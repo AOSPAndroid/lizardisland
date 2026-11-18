@@ -207,7 +207,9 @@
   // how each weapon looks hanging from the hand: blade colour, grip colour, how low it reaches, thickness
   const HANG = { bat: [[196, 150, 96], [70, 46, 30], 0.6, 0.55], paper: [[236, 232, 220], [150, 150, 160], 1.6, 0.6], club: [[200, 204, 214], [40, 40, 46], 0.2, 0.3],
     umbrella: [[58, 86, 184], [110, 70, 40], 0.4, 0.6], whip: [[60, 60, 68], [210, 214, 226], 1.4, 0.7], foilsword: [[224, 230, 242], [130, 134, 146], 0.3, 0.45],
-    trowel: [[226, 186, 80], [120, 76, 40], 1.5, 0.55], bronze: [[214, 146, 66], [110, 60, 30], 0.2, 0.5] };
+    trowel: [[226, 186, 80], [120, 76, 40], 1.5, 0.55], bronze: [[214, 146, 66], [110, 60, 30], 0.2, 0.5],
+    plunger: [[200, 62, 50], [196, 154, 100], 0.5, 0.6], baguette: [[208, 150, 78], [208, 150, 78], 0.2, 0.7], chicken: [[250, 216, 70], [244, 204, 60], 1.2, 0.8],
+    pan: [[44, 46, 54], [26, 26, 30], 0.8, 0.8], noodle: [[255, 116, 176], [255, 116, 176], 0.1, 0.6], fish: [[140, 166, 190], [110, 136, 164], 0.9, 0.7] };
   function heroShape(fr, hat, wp) {
     const h = 7, hood = [170, 124, 56], W = HANG[wp || 'bat'] || HANG.bat;
     return person({ h, fr, legs: [50, 62, 96], shoe: [210, 206, 196], skin: SKIN, arm: hood,
@@ -790,6 +792,18 @@
     return null;
   }
   const PROP = {
+    clonetank: (x, y, z) => {                                  // a glass tube, warm green water, and somebody not finished yet
+      const r = Math.hypot(x, y);
+      if (z < 1.2 || z > 10.6) return r < 2.5 ? (z > 11.2 ? null : [56, 60, 72]) : null;
+      if (r >= 2.3) return null;
+      if (r > 1.95) return (Math.abs(x) < 0.3 && y > 0) ? [200, 255, 230, 200] : [150, 230, 200, 110];
+      if (Math.abs(x) < 0.75 && Math.abs(y) < 0.55 && z > 2.2 && z < 7.6) return [214, 192, 172];
+      if (Math.hypot(x, y, z - 8.5) < 0.95) return [214, 192, 172];
+      if (Math.abs(Math.abs(x) - 1) < 0.25 && Math.abs(y) < 0.4 && z > 4.6 && z < 7.2) return [206, 184, 164];
+      return z > 9.6 ? null : [90, 200, 160, 64];
+    },
+    ducks: (x, y, z) => { for (const [cx, cy, s] of [[-2.2, 0.4, 1], [0.6, -0.9, 1.1], [2.4, 0.8, 0.9], [-0.2, 1.5, 0.8]]) { if (Math.hypot((x - cx) / (1.3 * s), (y - cy) / s, (z - 0.9 * s) / (0.85 * s)) < 1) return [250, 212, 48]; if (Math.hypot(x - cx - 0.7 * s, y - cy, z - 2 * s) < 0.72 * s) return (x > cx + 1.1 * s && z < 2.1 * s) ? [240, 130, 40] : [252, 222, 70]; } return null; },
+    vending: (x, y, z) => { if (!box3(x, y, z, 2.6, 2, 0, 9)) return null; if (y > 1.6 && Math.abs(x) < 2.1 && z > 3 && z < 8.2) return (Math.floor(x * 1.6 + 9) + Math.floor(z * 1.4)) % 2 ? E([255, 230, 150]) : E([120, 200, 255]); if (y > 1.6 && z < 2.4 && z > 1.2 && Math.abs(x) < 1.6) return [20, 20, 24]; return z > 8.4 ? [120, 30, 40] : [190, 50, 60]; },
     sprayplane: (x, y, z) => {                                 // a crop duster with no seat in it: red stripe, spray bars under the wings
       const ay = Math.abs(y);
       if (z < 1.6) { if ((Math.abs(x - 3) < 0.55 && Math.abs(ay - 2.2) < 0.5) || (Math.abs(x + 7.4) < 0.4 && ay < 0.4)) return z < 1 ? [30, 30, 34] : [90, 94, 104]; return null; }
@@ -1213,7 +1227,7 @@
       return null;
     },
   });
-  const PROP_H = { sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -1249,6 +1263,12 @@
 
   // ---------------------------------------------------------------- items (icons for the UI)
   const ICON = {
+    plunger: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (u > 2 && u < 4.4 && Math.hypot(v, z - 1.2) < 1.7 - (u - 2) * 0.34) return u > 4 ? [150, 40, 34] : [200, 62, 50]; if (u > -4.4 && u <= 2 && Math.hypot(v, z - 1.2) < 0.42) return [196, 154, 100]; return null; },
+    baguette: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (Math.abs(u) < 4.7 && Math.hypot(v, z - 1.1) < 1.05 * Math.sqrt(1 - (u / 4.8) * (u / 4.8))) return (Math.floor(u * 0.9 + v * 0.6 + 9) % 3 === 0 && z > 1.2) ? [244, 214, 150] : [208, 150, 78]; return null; },
+    chicken: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (Math.hypot((u - 1.4) / 2.4, v / 1.4, (z - 1.4) / 1.3) < 1) return [250, 216, 70]; if (u > -3.2 && u <= -0.6 && Math.hypot(v, z - 1.4) < 0.55) return [244, 204, 60]; if (Math.hypot(u + 3.6, v, z - 1.5) < 0.95) return u < -4.1 ? [240, 130, 40] : (z > 2 ? [220, 50, 40] : [250, 216, 70]); if (u > 3.4 && u < 4.6 && Math.abs(v) < 0.9 && z < 0.9) return [240, 130, 40]; return null; },
+    pan: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (Math.hypot(u - 2.4, v) < 2.3 && z < 1) return Math.hypot(u - 2.4, v) < 1.8 && z > 0.5 ? [84, 88, 98] : [44, 46, 54]; if (u > -4.6 && u <= 0.2 && Math.hypot(v, z - 0.7) < 0.4) return [26, 26, 30]; return null; },
+    noodle: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707, r = Math.hypot(v, z - 1.1 - Math.sin(u * 0.8) * 0.3); if (Math.abs(u) < 4.8 && r < 0.85) return (Math.abs(u) > 4.4 && r < 0.4) ? [190, 60, 120] : [255, 116, 176]; return null; },
+    fish: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (u > -3 && u < 4.2 && Math.hypot(v / 1.5, (z - 1) / 0.8) < Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.6) / 3.7, 2)))) return (Math.hypot(u - 3, v - 0.5) < 0.3) ? [20, 20, 26] : (v < -0.3 ? [214, 226, 234] : [140, 166, 190]); if (u <= -3 && u > -4.6 && Math.abs(v) < (-u - 2.6) * 0.9 && z < 1.4 && z > 0.6) return [110, 136, 164]; return null; },
     bat: (x, y, z) => (Math.abs(x + y * 0.95) < 0.55 + (y + 3) * 0.08 && Math.abs(x - y) < 7 && z < 1.2) ? (x - y < -4 ? [70, 46, 30] : [196, 150, 96]) : null,
     flashlight: (x, y, z) => (Math.abs(x + y) < 1 && Math.abs(x - y) < 5 && z < 1.6) ? (x - y > 3 ? E([255, 250, 200]) : [60, 60, 66]) : null,
     lockpicks: (x, y, z) => (z < 0.6 && ((Math.abs(y - 1) < 0.35 && Math.abs(x) < 4) || (Math.abs(y + 1) < 0.35 && Math.abs(x) < 4) || (x > 3 && Math.abs(y + 1.6) < 0.5 && x < 3.8))) ? [190, 196, 210] : null,
@@ -1381,7 +1401,7 @@
       case 'p': case 'F': c = [32, 34, 40]; break;
       default: c = ((fx < 0.4) || (fy < 0.4)) ? [38, 38, 42] : [48, 48, 52];
     }
-    const night = !g.st.flags.day, lt = hash2(tx, ty, 23);
+    const night = Gm().isNight(g), lt = hash2(tx, ty, 23);
     c = tint(c, (night ? 1.05 : 1.9) + n * 0.3);
     if (lt < 0.09 && Math.hypot(fx - 4, fy - 4) < 0.7) return night ? [255, 210, 130] : tint(c, 1.5);   // streetlamps, far below
     if (night && lt > 0.985 && Math.abs(fx - 2) < 1.4 && Math.abs(fy - 5) < 0.4) return [230, 60, 50];  // a tail light
@@ -1564,7 +1584,7 @@
     let zmax = Math.max(M.wallH || 10, 6, forest ? 14 : 0); const E = g.mc.elev;
     if (E && E.any) for (let ty = 0; ty < g.h; ty++) for (let tx = 0; tx < g.w; tx++) { const i = ty * g.w + tx; zmax = Math.max(zmax, WALLS[g.grid[i]] ? wallHeight(g, tx, ty) : E.zb[i], E.zhi[i] === E.zhi[i] ? E.zhi[i] : 0); }
     for (const R of (E && E.ramps) || []) zmax = Math.max(zmax, R.z0, R.z1);
-    LV = { g, mapId: g.mapId, S, wallH: M.wallH || 10, hmax: Math.round(zmax * S * ZK), chunks: new Map(), lights: [], windows: [],
+    LV = { g, mapId: g.mapId, S, night: Gm().isNight(g), wallH: M.wallH || 10, hmax: Math.round(zmax * S * ZK), chunks: new Map(), lights: [], windows: [],
       mapLights: M.objs.filter(d => d.k === 'light'), stage: Gm().stage(g) };
     collectLights(g);
   }
@@ -1950,7 +1970,7 @@
     return tint(base, 1.06 - fy / rh * 0.24 + n * 0.05);
   }
   function facadeCol(g, f, tx, ty, i, j, h, bx) {
-    const base = f.col, u = i / TP, v = j / h, night = !g.st.flags.day;
+    const base = f.col, u = i / TP, v = j / h, night = Gm().isNight(g);
     const lit = hash2(tx, ty, 77) > 0.45, win = (lt, dk) => night ? (lt ? [255, 214, 120] : [36, 44, 66]) : (dk || [120, 160, 190]);
     switch (f.style) {
       case 'brick': {
@@ -2110,6 +2130,14 @@
       case 'logo': fill('#101220', x0 - 1, top + 2, w + 2, 9); fill('#20283a', x0, top + 3, w, 7); text('WAVE 9', cx, top + 6.5, 1, '#ff5a7a', null, x, true); break;
       case 'portrait': fill('#c8a040', x0 - 1, top + 2, w + 2, h * 0.6 + 2); fill('#2a3050', x0, top + 3, w, h * 0.6); fill('#e8b88c', cx - 2, top + 5, 4, 4); fill('#d0d4dc', cx - 2, top + 4, 4, 1); fill('#20284a', cx - 3, top + 9, 6, h * 0.6 - 7); break;
       case 'onairsign': fill('#101220', x0 - 1, top + 2, w + 2, 8); fill('#601018', x0, top + 3, w, 6); text('ON AIR', cx, top + 6, 1, '#ff4050', null, x, true); break;
+      case 'litwindow': { const ww = w, hh = Math.min(h * 0.5, w * 0.7), yy = top + 3;        // lights on, somebody at the glass, and they never move
+        fill('#101220', x0 - 1, yy - 1, ww + 2, hh + 2); fill('#ffd98a', x0, yy, ww, hh); fill('#ffe9b4', x0, yy, ww, Math.max(1, hh * 0.18));
+        fill('#101220', cx, yy, 1, hh); fill('#101220', x0, yy + Math.round(hh * 0.5), ww, 1);
+        const px0 = x0 + Math.round(ww * (0.2 + hash2(o.d.x, o.d.y, 61) * 0.5)), ph = Math.round(hh * 0.62), pw = Math.max(2, Math.round(ww * 0.14));
+        fill('#3a2c22', px0, yy + hh - ph, pw, ph); fill('#3a2c22', px0 + Math.round(pw * 0.15), yy + hh - ph - Math.round(pw * 0.8), Math.max(2, Math.round(pw * 0.7)), Math.round(pw * 0.8)); break; }
+      case 'shutdoor': { const ww = w, hh = Math.min(h * 0.8, w * 1.5), yy = hmax - hh;                 // a glass door, lit from inside, shut: CLOSED
+        fill('#101220', x0 - 1, yy - 1, ww + 2, hh + 1); fill('#e8c878', x0, yy, ww, hh); fill('#101220', cx, yy, 1, hh); fill('#8a7a5a', x0, yy + hh - 2, ww, 2);
+        fill('#c83232', cx - Math.round(ww * 0.32), yy + Math.round(hh * 0.36), Math.round(ww * 0.64), Math.max(3, Math.round(hh * 0.16))); fill('#fff2e0', cx - Math.round(ww * 0.22), yy + Math.round(hh * 0.36) + 1, Math.round(ww * 0.44), 1); break; }
       case 'wallscreens': for (let k = 0; k < 6; k++) { fill('#101220', x0 + k * (w / 6), top + 2, w / 6 - 1, h * 0.5); fill(['#3a7ab0', '#2a5a90', '#4a90c0'][k % 3], x0 + k * (w / 6) + 1, top + 3, w / 6 - 3, h * 0.5 - 2); } break;
       case 'sign2': fill('#101220', x0 - 1, top + 3, w + 2, 8); fill('#e8c040', x0, top + 4, w, 6); text(o.d.text || 'B1', cx, top + 7, 1, '#101220', null, x, true); break;
       case 'banner': fill('#101220', x0 - 1, top + 1, w + 2, h * 0.75 + 2); fill(hash2(tx, o.d.y, 3) > 0.5 ? '#a02838' : '#285aa0', x0, top + 2, w, h * 0.75); fill('#f0e0c0', x0 + 2, top + 5, w - 4, 2); fill('#f0e0c0', x0 + 3, top + 9, w - 6, 1); fill('#f0e0c0', x0 + 3, top + 12, w - 6, 1); break;
@@ -2173,7 +2201,7 @@
   Object.assign(PROP_LIGHT, { mushroom: [20, '#7effd8', 7], minisun: [80, '#ffe2a0', 15], root: [26, '#ff6ac8', 10], booth: [18, '#ffd9a0', 9], antenna: [10, '#ff6ac8', 14], civicantenna: [16, '#ff3040', 35] });
   function drawLights(g, dk) {
     if (!lc || lc.width !== W || lc.height !== H) { [lc, lcx] = mk(W, H); }
-    const x = lcx, p = g.p, night = !g.st.flags.day;
+    const x = lcx, p = g.p, night = Gm().isNight(g);
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
     x.fillStyle = `rgba(8,10,30,${Math.min(0.97, dk * 1.02)})`; x.fillRect(0, 0, W, H);
     x.globalCompositeOperation = 'destination-out';
@@ -2217,6 +2245,7 @@
   function collectLights(g) {
     LV.windows = []; LV.lights = [];
     for (const f of g.mc.M.facades || []) if (f.neon && f.sign) LV.lights.push({ x: (f.x0 + f.x1 + 1) / 2 * T, y: (f.y1 + 1) * T + 2, r: 26, col: f.neon, glow: 0.3 });
+    for (const o of g.objs) if (o.wall && o.d && (o.kind === 'litwindow' || o.kind === 'shutdoor')) LV.lights.push({ x: (o.d.x + 0.5) * T, y: (o.d.y + 1) * T + 3, r: o.kind === 'shutdoor' ? 26 : 20, col: '#ffd98a', glow: 0.3 });
     for (const o of g.objs) if (o.wall && o.d) { if (o.kind === 'onairsign') LV.lights.push({ x: (o.d.x + 0.5) * T, y: (o.d.y + 1) * T + 2, r: 20, col: '#ff4050', glow: 0.35 }); if (o.kind === 'wallscreens') LV.lights.push({ x: (o.d.x + 0.5) * T, y: (o.d.y + 1) * T + 3, r: 34, col: '#5aa0e0', glow: 0.25 }); }
     for (const f of g.mc.M.facades || []) {
       if (['library', 'museum', 'temple', 'bakery', 'books', 'house', 'cabin'].includes(f.style)) for (let tx = f.x0; tx <= f.x1; tx++) if ((f.style === 'house' ? tx % 2 === 1 : f.style === 'cabin' ? tx % 3 === 0 : tx % 3 !== 0) && hash2(tx, f.y1, 77) > 0.3) LV.windows.push([(tx + 0.5) * T, (f.y1 + 1) * T + 1]);
@@ -2311,7 +2340,21 @@
     look('loadmaster', ['mixer', 'giant'], c => [c[0] * 0.9 + 50, c[1] * 0.82 + 34, c[2] * 0.4], ['#c8a030', '#2a2a2e']);
     look('starpriest', ['giant', 'keystone'], c => [c[0] * 0.9 + 46, c[1] * 0.78 + 30, c[2] * 0.42 + 6], ['#d0a84a', '#3a2a14']);
     look('lastcitizen', ['keystone', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 30, v * 0.5 + 20, v * 0.42 + 14]; }, ['#6a4a34', '#ffb060']);
-    look('surgeon', ['herdsman', 'manager'], c => [c[0] * 0.5 + 120, c[1] * 0.5 + 124, c[2] * 0.5 + 126], ['#e0e6ea', '#c83232']); }
+    look('surgeon', ['herdsman', 'manager'], c => [c[0] * 0.5 + 120, c[1] * 0.5 + 124, c[2] * 0.5 + 126], ['#e0e6ea', '#c83232']);
+    // grid.js: the workers of the Grid (grey, and a little green), and the four people who run its towers
+    look('commuter', ['suit'], c => [c[0] * 0.5 + 72, c[1] * 0.55 + 84, c[2] * 0.5 + 78], ['#8a9a90', '#d8e8dc']);
+    look('recruiter', ['manager', 'forecaster'], c => [c[0] * 0.5 + 90, c[1] * 0.5 + 70, c[2] * 0.5 + 30], ['#c89a3a', '#fff0c0']);
+    look('spokesperson', ['announcer', 'forecaster'], c => [c[0] * 0.6 + 70, c[1] * 0.6 + 76, c[2] * 0.6 + 96], ['#aab4d8', '#ffffff']);
+    look('formulary', ['drhush', 'mixer', 'giant'], c => [c[0] * 0.6 + 30, c[1] * 0.7 + 70, c[2] * 0.6 + 50], ['#5ac890', '#e8fff0']);
+    // clones.js: the unfinished, the earlier yous, and three people in charge of them
+    look('blank', ['suit'], c => [c[0] * 0.25 + 178, c[1] * 0.25 + 172, c[2] * 0.25 + 166], ['#e8e2da', '#b8b0a8']);
+    look('echo', ['hero'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.7 + c[0] * 0.2 + 14, v * 0.7 + c[1] * 0.2 + 16, v * 0.7 + c[2] * 0.2 + 22]; }, ['#8a8c96', '#d8dae2']);
+    look('issue8', ['hero'], c => [c[0] * 0.9 + 26, c[1] * 0.78, c[2] * 0.74], ['#b85a4a', '#ffe0c0']);
+    look('registrar', ['drhush', 'forecaster'], c => [c[0] * 0.6 + 60, c[1] * 0.66 + 84, c[2] * 0.6 + 80], ['#8ad0c0', '#f0fff8']);
+    look('gardener', ['mixer', 'giant'], c => [c[0] * 0.5 + 30, c[1] * 0.7 + 60, c[2] * 0.5 + 20], ['#4a9a50', '#d8ffc8']);
+    look('director12', ['forecaster', 'manager'], c => [c[0] * 0.55 + 40, c[1] * 0.6 + 60, c[2] * 0.6 + 96], ['#5a8ac8', '#e8f4ff']);
+    look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
+    look('teller', ['cfo', 'forecaster'], c => [c[0] * 0.7 + 40, c[1] * 0.62 + 30, c[2] * 0.4 + 10], ['#a8823a', '#ffe0a0']); }
   SHAPE.castaway = SHAPE.grey; BOX.castaway = BOX.grey;
   Object.assign(FOE_COLS, { castaway: ['#a8b0b6', '#0a0a0e'], grey: ['#a8b0b6', '#0a0a0e'], orb: ['#8cffaa', '#e8ffe8'], letter: ['#eee8d8', '#c83232'], postghost: ['#9ab4e0', '#ffffff'], hologhost: ['#8cf0c0', '#ffffff'], fogwisp: ['#ced6e0', '#ffffff'],
     frostdrone: ['#96dcff', '#283c50'], sparkdrone: ['#ffe65a', '#283228'], stoneguard: ['#96928a', '#76726a'], hazmat: ['#e8c828', '#3c5460'], snowcrew: ['#e86e28', '#f4f4f0'], tech: ['#e67828', '#fadc28'] });
@@ -2419,7 +2462,7 @@
   function drawFrame(g, dt, ui) {
     frame++; ui = ui || {};
     if (G !== g) R.reset(g);
-    if (!LV || LV.mapId !== g.mapId || LV.S !== S || LV.g !== g) mapLV(g);
+    if (!LV || LV.mapId !== g.mapId || LV.S !== S || LV.g !== g || LV.night !== Gm().isNight(g)) mapLV(g);      // windows light up at dusk: the walls are painted again
     else if (LV.dirty) { LV.chunks.clear(); LV.dirty = false; }
     LV.baked = 0;
     const p = g.p, mc = g.mc, mapW = mc.w * T, mapH = mc.h * T, vw = W / S, vh = H / S;
@@ -2491,6 +2534,8 @@
     drawCompass(g);
     grade(g);
     // the dark
+    { const M2 = g.mc.M; if (M2.dayDark != null && M2.dayDark < (M2.dark || 0) - 0.05) {                    // dawn and dusk colour the open air
+      const nk = Gm().nightK(g), tw = 1 - Math.abs(nk - 0.5) * 2; if (tw > 0.02) { ctx.globalAlpha = tw * 0.22; ctx.fillStyle = Gm().clockOf(g) < 720 ? '#ffb4a0' : '#ff7a3a'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } } }
     const dk = Gm().darkness(g); if (dk > 0.02) drawLights(g, dk);
     else if (flashT > 0) { ctx.globalAlpha = Math.min(0.8, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     // labels above everything
@@ -2589,6 +2634,7 @@
     ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   }
   function drawProp(g, o) {
+    if (o.kind === 'dimsmoke') { if ((frame + Math.round(o.x)) % 13 === 0) puff(o.x + (Math.random() - 0.5) * 3, o.y - 2, { kind: 'dust', r: 1.1, gr: 2.4, vx: 1.6, vy: -7, life: 1.9 }); return; }   // somebody smoking
     if (o.kind === 'spot' || o.kind === 'ufohover' || (AMB && AMB.hide.has(o))) return;
     // every tree is one of a few kinds (oak, turning oak, pine, dead; snowy pines on snow), every third bush has berries
     const kind = o.kind === 'tree' ? (o._v || (o._v = treeKind(g, o))) : o.kind === 'bush' ? (o._v || (o._v = hash2(Math.round(o.x), Math.round(o.y), 78) > 0.66 ? 'bushb' : 'bush')) : o.kind;
@@ -2737,6 +2783,12 @@
     foilsword: { c: '#eef2fa', grip: '#8a8e9a', w: 2, sw: '#d8f4ff', shine: true },
     trowel: { c: '#e8c058', grip: '#7a4a28', w: 2, sw: '#fff0b0', head: '#f4d878' },
     bronze: { c: '#e8a050', grip: '#6a3a1a', w: 3, sw: '#ffe0a0', shine: true },
+    plunger: { c: '#c49a64', grip: '#c49a64', w: 2, sw: '#ffb0a0', head: '#c83e32' },
+    baguette: { c: '#d0964e', grip: '#b07a3a', w: 3, sw: '#ffe8b0' },
+    chicken: { c: '#fad846', grip: '#f4cc3c', w: 3, sw: '#fff6a0', wavy: true, head: '#dc3228' },
+    pan: { c: '#1a1a1e', grip: '#1a1a1e', w: 2, sw: '#d0d8e8', head: '#54586a' },
+    noodle: { c: '#ff74b0', grip: '#ff74b0', w: 3, sw: '#ffc0e0', wavy: true },
+    fish: { c: '#8ca6be', grip: '#6e88a4', w: 3, sw: '#d8f0ff', head: '#d6e2ea' },
   };
   // ---------------------------------------------------------------- the city moves (looks only: nothing here touches the game)
   // traffic that queues, gives way and stops for you (and honks), people on the pavements who step around lampposts
@@ -2752,7 +2804,7 @@
     const prep = L => { const len = laneLen(L); L.hx = (L.x1 - L.x0) * T / len; L.hy = (L.y1 - L.y0) * T / len; L.dir = Math.abs(L.hx) > Math.abs(L.hy) ? (L.hx > 0 ? 'e' : 'w') : (L.hy > 0 ? 's' : 'n'); return len; };
     for (const L of M.traffic || []) { const len = prep(L); for (let k = 0; k < L.n; k++) A0.cars.push({ L, len, u: (k + rnd() * 0.6) / L.n * len, col: Math.floor(rnd() * 4), v: (L.speed || 40) * (0.85 + rnd() * 0.3), sp: 0, honkT: 0, waitT: 0, x: 0, y: 0 }); }
     const shapes = WALK_SHAPES.filter(s => SHAPE[s]);
-    for (const L of M.walkers || []) { const len = prep(L); for (let k = 0; k < L.n; k++) A0.walkers.push({ L, len, u: rnd() * len, s: rnd() < 0.5 ? 1 : -1, shape: shapes[Math.floor(rnd() * shapes.length)], v: 8 + rnd() * 6, off: 0, offT: 0, walk: rnd() * 9, wait: 0, bump: 0, tries: 0, x: 0, y: 0, a: 0 }); }
+    for (const L of M.walkers || []) { const len = prep(L); for (let k = 0; k < L.n; k++) A0.walkers.push({ L, len, u: rnd() * len, s: rnd() < 0.5 ? 1 : -1, shape: (L.shapes && L.shapes.every(s => SHAPE[s]) ? L.shapes : shapes)[Math.floor(rnd() * (L.shapes && L.shapes.every(s => SHAPE[s]) ? L.shapes : shapes).length)], v: L.v ? L.v * (0.8 + rnd() * 0.4) : 8 + rnd() * 6, off: 0, offT: 0, walk: rnd() * 9, wait: 0, bump: 0, tries: 0, x: 0, y: 0, a: 0 }); }
     for (const L of M.boats || []) { const len = prep(L); for (let k = 0; k < L.n; k++) A0.boats.push({ L, len, u: (k + rnd()) / L.n * len, v: L.speed || 8, kind: L.kind || 'sailboat' }); }
     for (const o of g.objs) if (o.k === 'prop' && o.kind === 'pigeons') A0.flocks.push({ o, gone: 0 });
     if (M.outdoor && !['sewer', 'metro', 'hollow'].includes(M.theme)) for (let k = 0; k < 6; k++) A0.clouds.push({ x: rnd() * g.w * T, y: rnd() * g.h * T, r: 70 + rnd() * 80, v: 3 + rnd() * 4 });
@@ -2874,7 +2926,7 @@
     }
   }
   function drawClouds(g) {
-    if (!AMB || !AMB.clouds.length || !g.st.flags.day) return;
+    if (!AMB || !AMB.clouds.length || Gm().nightK(g) > 0.6) return;
     if (!cloudC) { const [c, x] = mk(128, 128), gr = x.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(8,12,30,1)'); gr.addColorStop(0.6, 'rgba(8,12,30,0.6)'); gr.addColorStop(1, 'rgba(8,12,30,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); cloudC = c; }
     ctx.globalAlpha = 0.11;
     for (const c of AMB.clouds) { const r = c.r * S; ctx.drawImage(cloudC, Math.round(X(c.x) - r * 1.4), Math.round(Y(c.y) - r * 0.8), Math.round(r * 2.8), Math.round(r * 1.6)); }
@@ -2888,14 +2940,14 @@
     const tri = (x, y, a, s2) => {                      // a gold arrowhead pointing along a
       const c = Math.cos(a), si = Math.sin(a), pts = [[s2, 0], [-s2 * 0.7, s2 * 0.75], [-s2 * 0.35, 0], [-s2 * 0.7, -s2 * 0.75]].map(([u, v]) => [x + u * c - v * si, y + u * si + v * c]);
       ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath();
-      ctx.lineWidth = Math.max(2, S * 0.9); ctx.strokeStyle = '#141626'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill();
+      ctx.lineWidth = Math.max(1.5, S * 0.6); ctx.strokeStyle = '#141626'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill();
     };
     ctx.globalAlpha = 0.78 + 0.22 * Math.sin(frame / 7);
-    if (inView) { if (Math.hypot(ob.x - g.p.x, ob.y - g.p.y) > 10) tri(tx, ty + bob, Math.PI / 2, 3.4 * S); }
+    if (inView) { if (Math.hypot(ob.x - g.p.x, ob.y - g.p.y) > 10) tri(tx, ty + bob, Math.PI / 2, 2.3 * S); }
     else {
       const cx = W / 2, cy = H / 2, dx = tx - cx, dy = ty - cy, k = Math.min(dx > 0 ? (R2 - cx) / dx : dx < 0 ? (L - cx) / dx : 1e9, dy > 0 ? (B2 - cy) / dy : dy < 0 ? (Tt - cy) / dy : 1e9);
       const ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
-      tri(ex - Math.cos(a) * 2 * S + Math.cos(a) * Math.sin(frame / 7) * S, ey - Math.sin(a) * 2 * S, a, 3.8 * S);
+      tri(ex - Math.cos(a) * 2 * S + Math.cos(a) * Math.sin(frame / 7) * S, ey - Math.sin(a) * 2 * S, a, 2.6 * S);
     }
     ctx.globalAlpha = 1;
   }
