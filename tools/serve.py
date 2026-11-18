@@ -1,6 +1,8 @@
-"""Serve Flat Earth to phones on the same Wi-Fi (copied from contrail).
+"""Serve The Rabbit Hole to phones on the same Wi-Fi (copied from flat-earth).
 
-    python tools/serve.py [port]        (default 8821)
+    python tools/serve.py [port] [folder]   (default 8822, the game folder)
+
+Pass a folder (e.g. dist) to serve a frozen copy made by tools/publish.py.
 
 Listens on every network interface (so a phone on the same Wi-Fi can open it),
 turns browser caching off (a reload on the phone always picks up edits) and
@@ -13,8 +15,8 @@ import os
 import socket
 import sys
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8821
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8822
+ROOT = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class NoCache(http.server.SimpleHTTPRequestHandler):
@@ -45,7 +47,7 @@ def lan_ip():
 if __name__ == '__main__':
     handler = functools.partial(NoCache, directory=ROOT)
     server = http.server.ThreadingHTTPServer(('0.0.0.0', PORT), handler)
-    print(f'Flat Earth on this PC: http://localhost:{PORT}/', flush=True)
+    print(f'The Rabbit Hole on this PC: http://localhost:{PORT}/', flush=True)
     print(f'On a phone (same Wi-Fi): http://{lan_ip()}:{PORT}/', flush=True)
     try:
         server.serve_forever()

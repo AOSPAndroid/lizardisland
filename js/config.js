@@ -1,172 +1,168 @@
 // ============================================================================
-// FLAT EARTH: every tuning number. game.js, bots.js, render.js, main.js and
+// THE RABBIT HOLE: every tuning number. game.js, bots.js, render.js, main.js and
 // tools/sim.js read from here; nothing else hard-codes balance.
-// World units: the disc is centered on (0,0), a fighter is ~2.3 units wide.
-// Angles: 0 = right, +y = down. Rerun `node tools/sim.js` after any change.
+// World units: a tile is 8 units; the hero is ~4.4 units wide. Angles: 0 = right, +y = down.
+// Content (maps, quests, clues, forum, dialogue) lives in js/data/. Rerun `node tools/sim.js`.
 // ============================================================================
 (function (root) {
   'use strict';
   root.CONFIG = {
     dt: 1 / 60,                   // fixed logic step
-    T: 4,                         // tile size: the ground is a grid of 4x4 tiles that crumble one by one
+    T: 8,                         // tile size (world units)
+    view: { w: 160 },             // world units across a landscape screen (~20 tiles)
 
-    view: { w: 172, ahead: 0.04 },  // world units across the (landscape) screen; camera leans toward the aim
-
-    // ---- the match ------------------------------------------------------------------
-    // Damage is a percent, not HP: the more % you have, the farther hits throw you.
-    // You are only out when you fall off the edge of the world.
-    modes: {
-      royale: {
-        players: 8, r: 118, drop: 1.2, maxTime: 175,
-        spawnR: 0.66,                 // spawns sit on this share of the radius
-        // the edge crumbles in steps: at time `at` (s) everything farther than r (plus edge noise) falls
-        phases: [{ at: 24, r: 100 }, { at: 42, r: 84 }, { at: 60, r: 68 }, { at: 78, r: 53 }, { at: 96, r: 40 }, { at: 116, r: 28 }, { at: 138, r: 17 }, { at: 160, r: 0 }],
-        blocks: 16, crates: 12,
-      },
-      duel: {
-        players: 2, r: 60, drop: 1.0, maxTime: 110,
-        spawnR: 0.6,
-        phases: [{ at: 20, r: 50 }, { at: 36, r: 40 }, { at: 52, r: 30 }, { at: 68, r: 21 }, { at: 84, r: 12 }, { at: 100, r: 0 }],
-        blocks: 5, crates: 3,
-      },
-    },
-    crumble: {
-      warn: 2.4,                  // s of cracking + shaking before a tile falls
-      stagger: 1.6,               // tiles of one step fall over this many seconds (a cascade, not a pop)
-      noise: 7,                   // the edge is ragged by up to this many units
-    },
-    blocks: {
-      stoneHp: 46, crateHp: 14, palmHp: 70, metalHp: 90, pillarHp: 400,
-      clearCenter: 12,            // no cover right in the middle
-      dropChance: 0.75,           // a broken crate drops a pickup
-    },
-    pickups: { r: 3.6, donut: 25, battery: 45, donutW: 0.6 },   // donut: -30 %, battery: +45 super charge
-
-    // ---- fighters ---------------------------------------------------------------------
-    fighter: {
-      r: 2.3,
-      friction: 6.5,              // knockback slide decays at this rate (1/s); slide distance = kb distance
-      kbBase: 0.35,               // knockback distance = kb * (kbBase + pct * kbPerPct) / weight
-      kbPerPct: 0.037,
-      kbMax: 140,                 // cap on one hit's slide distance
-      stun: [0.06, 0.011],        // hitstun = a + b * slide distance (no moving or rolling)
-      teeter: 0.4,                // s of cartoon running-on-air over the void: roll (or stomp) back to survive
-      roll: { time: 0.3, speed: 62, cd: 1.25 },  // i-frames for the whole roll
-      fireLock: 0.12,             // s after a shot before the next one
-      creditTime: 5,              // a fall within this many s of a hit counts as a KO for the hitter
-      superMax: 100,
-    },
-    // Each hero: one weapon (ammo pips that reload one at a time) and one super (charged by dealing damage).
-    heroes: {
-      truther: {
-        name: 'TRUTHER', tag: 'Burst blaster · Tinfoil Dome', speed: 30, weight: 1.0, ammo: 3, reload: 0.95, gain: 1.5,
-        shot: { kind: 'bolt', n: 3, gap: 0.075, dmg: 4, kb: 7, speed: 120, range: 64, r: 0.8, spread: 0.035 },
-        super: { kind: 'dome', time: 2.2, r: 8.5, push: 17, slow: 0.7 },
-      },
-      agent: {
-        name: 'AGENT', tag: 'Shotgun · Flashy Thing', speed: 35, weight: 1.25, ammo: 3, reload: 1.0, gain: 1.55, rollCd: 0.7,
-        shot: { kind: 'pellet', n: 5, spread: 0.26, dmg: 3.5, kb: 6.6, speed: 125, range: 43, r: 0.7 },
-        super: { kind: 'flash', range: 39, cone: 0.6, daze: 1.35, dmg: 6, kb: 3 },
-      },
-      grey: {
-        name: 'GREY', tag: 'Charge ray · Gravity Well', speed: 33, weight: 0.85, ammo: 2, reload: 1.45, gain: 1.45,
-        shot: { kind: 'probe', dmg: [5, 13], kb: [8.5, 19], speed: 210, range: 86, r: 0.9, charge: 0.7, chargeSlow: 0.45 },
-        super: { kind: 'well', range: 62, delay: 0.35, time: 1.8, r: 24, pull: 30 },
-      },
-      bigfoot: {
-        name: 'BIGFOOT', tag: 'Rock lob · Stomp', speed: 27, weight: 1.35, ammo: 3, reload: 1.2, gain: 1.5,
-        shot: { kind: 'rock', dmg: 9, kb: 14, range: 64, min: 12, flight: [0.32, 0.6], splash: 8, blockMul: 2.5, r: 1.4 },
-        super: { kind: 'stomp', range: 42, air: 0.55, r: 17, dmg: 10, kb: 20 },
-      },
-    },
-    heroOrder: ['truther', 'agent', 'grey', 'bigfoot'],
-
-    // ---- story: a secret island run by lizard people and aliens -----------------------
-    // Each level: waves of guards drop in; knock them all into the sea. A boss every 4th level.
-    // You have `hearts` falls per level (each one = parachute back in at 0 %).
-    story: {
-      hearts: 2,
-      warn: 1.1,                  // s a landing marker shows before a guard drops in
-      nextWave: 1,                // the next wave comes when this many guards (or fewer) are left...
-      waveGap: 1.8,               // ...and at least this long after the last one
-      maxAlive: 5,
-      respawn: 1.3,               // s after a fall before the parachute
-      foeDmg: 0.6, foeKb: 0.6,    // guards' damage and knockback on you (you are the hero here)
-      levels: [
-        { name: 'THE BEACH', zone: 'beach', mix: 'easy', par: 40, waves: [['lizard', 'lizard'], ['lizard', 'lizard']] },
-        { name: 'THE DOCKS', zone: 'docks', mix: 'easy', par: 40, waves: [['lizard', 'lizard'], ['lizard', 'spitter'], ['lizard', 'lizard', 'lizard']] },
-        { name: 'PALM GROVE', zone: 'beach', mix: 'easy', par: 65, waves: [['lizard', 'lizard'], ['brute', 'lizard'], ['spitter', 'spitter', 'lizard']] },
-        { name: 'SERGEANT SCALES', zone: 'arena', theme: 'fort', boss: 'scales', bossSkill: 'regular', mix: 'easy', par: 55, waves: [['scales']], adds: { every: 13, types: ['lizard', 'lizard'] } },
-        { name: 'THE JUNGLE', zone: 'jungle', mix: 'mid', par: 60, waves: [['lizard', 'lizard', 'lizard'], ['drone', 'lizard'], ['brute', 'spitter', 'lizard']] },
-        { name: 'CROP CIRCLES', zone: 'jungle', theme: 'crop', mix: 'mid', par: 60, waves: [['drone', 'drone'], ['lizard', 'lizard', 'drone'], ['brute', 'drone', 'drone']] },
-        { name: 'THE CLIFFS', zone: 'cliffs', mix: 'mid', par: 60, waves: [['spitter', 'spitter', 'lizard'], ['lizard', 'lizard', 'drone'], ['brute', 'brute', 'drone']] },
-        { name: 'COMMANDER ZORP', zone: 'arena', theme: 'ufo', boss: 'zorp', bossSkill: 'veteran', mix: 'mid', par: 60, waves: [['zorp']], adds: { every: 14, types: ['drone', 'drone'] } },
-        { name: 'THE BUNKER', zone: 'base', mix: 'hard', par: 75, waves: [['lizard', 'lizard', 'lizard', 'lizard'], ['brute', 'drone', 'lizard'], ['spitter', 'spitter', 'lizard', 'lizard']] },
-        { name: 'THE HANGAR', zone: 'base', theme: 'hangar', mix: 'hard', par: 70, waves: [['drone', 'drone', 'drone'], ['brute', 'lizard', 'lizard', 'drone'], ['brute', 'brute', 'spitter', 'spitter']] },
-        { name: 'THE LAB', zone: 'base', theme: 'lab', mix: 'hard', par: 70, waves: [['lizard', 'lizard', 'drone'], ['brute', 'spitter', 'drone'], ['brute', 'brute', 'drone', 'lizard']] },
-        { name: 'THE LIZARD KING', zone: 'arena', theme: 'throne', boss: 'king', bossSkill: 'veteran', mix: 'hard', par: 75, waves: [['king']], adds: { every: 16, types: ['lizard', 'brute'] } },
-      ],
-      // guard skill per level (after level 12 the island loops with 'loop')
-      mixes: { easy: { rookie: 0.85, regular: 0.15 }, mid: { rookie: 0.45, regular: 0.5, veteran: 0.05 }, hard: { rookie: 0.3, regular: 0.55, veteran: 0.15 }, loop: { regular: 0.5, veteran: 0.5 } },
-      rewards: { clear: 20, perLevel: 3, boss: 50, ko: 2, star: 10 },
-    },
-    // the guards (same weapon rules as the heroes; bosses charge their super over time)
-    enemies: {
-      lizard:  { name: 'LIZARD GUARD', pref: 34, speed: 26, weight: 0.5, ammo: 2, reload: 1.35, gain: 0,
-        shot: { kind: 'bolt', n: 1, gap: 0.1, dmg: 4, kb: 8, speed: 95, range: 58, r: 0.9, spread: 0.02 }, super: null },
-      brute:   { name: 'LIZARD BRUTE', pref: 15, speed: 23, weight: 0.95, ammo: 2, reload: 1.5, gain: 0,
-        shot: { kind: 'pellet', n: 4, spread: 0.24, dmg: 3.5, kb: 6.5, speed: 110, range: 32, r: 0.8 }, super: null },
-      spitter: { name: 'SPITTER', pref: 40, speed: 24, weight: 0.55, ammo: 2, reload: 1.6, gain: 0,
-        shot: { kind: 'rock', dmg: 6.5, kb: 11, range: 58, min: 14, flight: [0.45, 0.75], splash: 7, blockMul: 1, r: 1.2, acid: true }, super: null },
-      drone:   { name: 'GREY DRONE', pref: 56, speed: 30, weight: 0.5, ammo: 1, reload: 1.8, gain: 0,
-        shot: { kind: 'probe', dmg: [4, 10], kb: [7, 15], speed: 185, range: 80, r: 0.9, charge: 0.8, chargeSlow: 0.4 }, super: null },
-      scales:  { name: 'SERGEANT SCALES', boss: true, pref: 30, speed: 25, weight: 1.8, ammo: 3, reload: 0.95, gain: 0, supRegen: 8,
-        shot: { kind: 'bolt', n: 3, gap: 0.09, dmg: 4, kb: 7.5, speed: 105, range: 62, r: 1.0, spread: 0.09 },
-        super: { kind: 'stomp', range: 40, air: 0.65, r: 18, dmg: 10, kb: 18 } },
-      zorp:    { name: 'COMMANDER ZORP', boss: true, pref: 48, speed: 28, weight: 1.35, ammo: 2, reload: 1.15, gain: 0, supRegen: 7,
-        shot: { kind: 'probe', dmg: [5, 12], kb: [8, 17], speed: 200, range: 86, r: 1.1, charge: 0.6, chargeSlow: 0.5 },
-        super: { kind: 'well', range: 62, delay: 0.45, time: 2.0, r: 24, pull: 27 } },
-      king:    { name: 'THE LIZARD KING', boss: true, pref: 16, speed: 24, weight: 1.3, ammo: 3, reload: 1.25, gain: 0, supRegen: 5,
-        shot: { kind: 'pellet', n: 5, spread: 0.3, dmg: 3.2, kb: 6.5, speed: 115, range: 36, r: 0.9 },
-        super: { kind: 'dome', time: 2.4, r: 11, push: 22, slow: 0.8 } },
+    // ---- the hero -----------------------------------------------------------------
+    player: {
+      r: 2.2, speed: 37, hp: 6,                 // hp in half hearts (6 = 3 hearts)
+      iframes: 0.85, hurtKb: 70, friction: 10,  // after a hit: invulnerable, pushed back
+      roll: { time: 0.32, speed: 76, cd: 0.4 }, // i-frames for the whole roll
+      swim: { speed: 0.42 },                     // in water: a slow paddle; no swinging, rolling or flashing, and foes won't follow
+      // bat: tap = swing (hits in an arc), keep holding after the swing = charge, release = spin
+      bat: { reach: 10.5, arc: 2.5, time: 0.22, hitFrom: 0.03, hitTo: 0.15, rest: 0.14, dmg: 1, kb: 66, stun: 0.24, assist: 17, assistArc: 1.25 },
+      spin: { charge: 0.55, r: 13, time: 0.34, dmg: 2, kb: 100, stun: 0.55 },
+      // the camera (dungeon item): ITEM = flash. Charges reload one at a time.
+      camera: { charges: 3, recharge: 2.4, paranoidK: 0.6, range: 52, half: 0.62, stun: 1.8 },
+      actR: 11, actArc: 1.7,                    // how close/in front a thing must be to talk / open / read it
+      drinkHeal: 4,                             // an energy drink saves you once when you black out
     },
 
-    // ---- bots -------------------------------------------------------------------------
-    // react: s before the first shot at a new target; aimErr: radians of aim noise per shot;
-    // lead: how much of a target's motion they lead (0 = shoot where you are); dodge: chance to roll
-    // out of a shot's path; recover: chance to roll back from the edge; edge: how much they respect
-    // the edge and cracking ground; strafe: sideways movement in fights; supers: how well they use supers
-    skills: {
-      rookie:  { react: [0.45, 0.8],  aimErr: 0.2,  lead: 0.1,  dodge: 0.06, recover: 0.3,  edge: 0.45, strafe: 0.3,  supers: 0.4, charge: 0.4, think: 0.22, burst: 0.55 },
-      regular: { react: [0.28, 0.48], aimErr: 0.11, lead: 0.55, dodge: 0.28, recover: 0.72, edge: 0.8,  strafe: 0.6,  supers: 0.7, charge: 0.8, think: 0.16, burst: 0.75 },
-      veteran: { react: [0.16, 0.28], aimErr: 0.055, lead: 0.92, dodge: 0.6, recover: 0.95, edge: 1.0,  strafe: 0.85, supers: 0.95, charge: 1.0, think: 0.11, burst: 0.9 },
-      // a decent human thumb for tools/sim.js: human reaction, manual aim with some lead
-      hero:    { react: [0.25, 0.4],  aimErr: 0.075, lead: 0.7,  dodge: 0.35, recover: 0.8,  edge: 0.85, strafe: 0.65, supers: 0.75, charge: 0.85, think: 0.14, burst: 0.8 },
+    // ---- weapons you find: each overrides the bat's numbers (see player.bat) --------
+    // block: hold the button to stop shots from the front. reflect: hits send shots back. dig: digs up X marks.
+    weapons: {
+      bat:       { dmg: 1, reach: 10.5, arc: 2.5, time: 0.22, rest: 0.14, kb: 66, stun: 0.24, spin: { dmg: 2, r: 13 } },
+      paper:     { dmg: 1, reach: 8.6, arc: 2.3, time: 0.15, rest: 0.12, kb: 34, stun: 0.5, spin: { dmg: 1, r: 10 } },
+      club:      { dmg: 1, reach: 13.5, arc: 2.0, time: 0.3, rest: 0.22, kb: 120, stun: 0.3, spin: { dmg: 2, r: 15.5 } },
+      umbrella:  { dmg: 1, reach: 10, arc: 2.4, time: 0.22, rest: 0.14, kb: 58, stun: 0.24, spin: { dmg: 1, r: 12 }, block: true },
+      whip:      { dmg: 1, reach: 18, arc: 0.9, time: 0.26, rest: 0.16, kb: 46, stun: 0.3, spin: { dmg: 1, r: 17 } },
+      foilsword: { dmg: 2, reach: 11, arc: 2.5, time: 0.22, rest: 0.14, kb: 70, stun: 0.24, spin: { dmg: 3, r: 13 }, reflect: true },
+      trowel:    { dmg: 1, reach: 8, arc: 2.0, time: 0.18, rest: 0.1, kb: 52, stun: 0.3, spin: { dmg: 2, r: 11 }, dig: true },
+      bronze:    { dmg: 2, reach: 12, arc: 2.6, time: 0.22, rest: 0.12, kb: 80, stun: 0.28, spin: { dmg: 3, r: 14.5 } },
     },
-    // the bot mix gets tougher as your trophies climb (matchmaking against bots)
-    tiers: [
-      { at: 0,   mix: { rookie: 0.85, regular: 0.15, veteran: 0 } },
-      { at: 60,  mix: { rookie: 0.45, regular: 0.45, veteran: 0.1 } },
-      { at: 180, mix: { rookie: 0.25, regular: 0.55, veteran: 0.2 } },
-      { at: 400, mix: { rookie: 0.1, regular: 0.55, veteran: 0.35 } },
-      { at: 700, mix: { rookie: 0, regular: 0.45, veteran: 0.55 } },
-    ],
-    names: ['TruthSeeker', 'WakeUpSheeple', 'Tinfoil_Tom', 'MoonHoax', 'BirdsArentReal', 'xFileZ', 'IceWallGuard', 'Nessie4ever',
-      'ReptoidRick', 'chemtrail_kev', 'UFOlogist', 'GreyMatter', 'DeepState?', 'cropcircle', 'MothmanFan', 'HollowEarth',
-      'Edge_Lord', 'Area_52', 'NotAClone', 'Sasquatchy', 'StargazerX', 'MIB_Mike', 'Lizzy', 'TheFlatOne'],
-    colors: ['#ff5d8f', '#4fd7e8', '#9cff7a', '#ffd23f', '#c46bff', '#ff9f5a', '#7bdcff', '#ff6b5a', '#b7a4ff', '#58e0a0'],
+    weaponOrder: ['bat', 'paper', 'club', 'umbrella', 'whip', 'trowel', 'foilsword', 'bronze'],
 
-    // ---- touch controls (CSS px) -----------------------------------------------------
-    input: {
-      stickR: 46,                 // thumb travel for full deflection
-      dead: 9,                    // aim drags shorter than this are a tap (= auto-aim) or, after a drag, a cancel
-      cancelR: 0.22,              // releasing the aim stick back inside this share of stickR cancels
+    // ---- guards and creeps (hp in bat hits; dmg in half hearts) --------------------
+    foes: {
+      suit:    { name: 'SUIT', ai: 'brawler', hp: 3, r: 2.3, speed: 26, sight: 64, reach: 9, windup: 0.42, lunge: 88, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.9], weight: 1, coins: [1, 3] },
+      intern:  { name: 'INTERN', ai: 'lurker', hp: 4, r: 2.2, speed: 33, sight: 60, reach: 9, windup: 0.3, lunge: 100, lungeT: 0.18, dmg: 1, recover: 0.5, cd: [0.4, 0.9], weight: 0.9, coins: [1, 3],
+        creep: 15, revealR: 13, behind: 1.75 },  // disguised: walks up smiling, strikes when your back is turned
+      guard:   { name: 'GUARD', ai: 'shooter', hp: 4, r: 2.4, speed: 21, sight: 70, near: 24, far: 44, windup: 0.72, dart: 95, dartR: 1.1, dmg: 1, cd: [1.4, 2.2], range: 62,
+        reach: 8, weight: 1.1, coins: [2, 4] },
+      rat:     { name: 'RAT', ai: 'brawler', hp: 1, r: 1.4, speed: 44, sight: 50, reach: 6, windup: 0.22, lunge: 90, lungeT: 0.14, dmg: 1, recover: 0.45, cd: [0.3, 0.7], weight: 0.5, coins: [0, 1] },
+      tvhead:  { name: 'TV HEAD', ai: 'floater', hp: 2, r: 2.2, speed: 15, sight: 70, orbit: 26, windup: 0.75, ring: { vr: 34, max: 30, th: 2.2 }, dmg: 1, cd: [2.2, 3.0], weight: 0.6, fly: true, coins: [1, 2] },
+      phantom: { name: '???', ai: 'phantom', hp: 1, r: 2.3, speed: 26, sight: 99, reach: 9, windup: 0.5, lunge: 70, lungeT: 0.18, dmg: 0, recover: 0.6, cd: [0.6, 1.2], weight: 1, life: 7, coins: [0, 0] },
+      relay:   { name: 'RELAY', ai: 'relay', hp: 3, r: 3, speed: 0, weight: 99, coins: [0, 0] },
+      // the reptilians (Warehouse 9)
+      lizard:   { name: 'LIZARD SOLDIER', ai: 'brawler', hp: 5, r: 2.5, speed: 27, sight: 80, reach: 10, windup: 0.45, lunge: 95, lungeT: 0.2, dmg: 1, recover: 0.6, cd: [0.4, 0.9], weight: 1.5, coins: [2, 4] },
+      shifter:  { name: 'SHAPESHIFTER', ai: 'lurker', hp: 3, r: 2.2, speed: 33, sight: 60, reach: 9, windup: 0.3, lunge: 100, lungeT: 0.18, dmg: 1, recover: 0.5, cd: [0.4, 0.9], weight: 0.9, coins: [1, 3], creep: 15, revealR: 13, behind: 1.75 },
+      assassin: { name: 'LIZARD ASSASSIN', ai: 'brawler', hp: 2, r: 2.0, speed: 50, sight: 90, reach: 8, windup: 0.24, lunge: 120, lungeT: 0.14, dmg: 1, recover: 0.4, cd: [0.25, 0.6], weight: 0.7, coins: [1, 3] },
+      lizardking: { name: 'THE REPTILIAN KING', ai: 'brawler', boss: true, hp: 30, r: 3.8, speed: 26, sight: 99, reach: 12, windup: 0.55, lunge: 130, lungeT: 0.24, dmg: 1, recover: 0.6, cd: [0.3, 0.8], weight: 4,
+        summon: { type: 'assassin', n: 3 }, enrage: { at: 0.3, speed: 36, cd: [0.15, 0.45], windup: 0.42 }, coins: [0, 0] },
+      // the Owl Grove
+      cultist:  { name: 'GROVE MEMBER', ai: 'brawler', hp: 3, r: 2.3, speed: 25, sight: 70, reach: 9, windup: 0.42, lunge: 88, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.9], weight: 1, coins: [2, 4] },
+      owl:      { name: 'THE GREAT OWL', ai: 'floater', boss: true, hp: 18, r: 4.2, speed: 16, sight: 99, orbit: 28, windup: 0.85, ring: { vr: 32, max: 40, th: 2.2, gap: 1.3 }, dmg: 1, cd: [1.9, 2.7], weight: 5, fly: true,
+        summon: { type: 'cultist', n: 2 }, coins: [0, 0] },
+      // the NutriMax factory
+      worker:   { name: 'LINE WORKER', ai: 'brawler', hp: 3, r: 2.3, speed: 24, sight: 70, reach: 9, windup: 0.45, lunge: 85, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.9], weight: 1.1, coins: [1, 3] },
+      qc:       { name: 'THE QUALITY CONTROLLER', ai: 'brawler', boss: true, hp: 28, r: 4.0, speed: 22, sight: 99, reach: 13, windup: 0.6, lunge: 120, lungeT: 0.25, dmg: 1, recover: 0.65, cd: [0.3, 0.8], weight: 4.5,
+        summon: { type: 'worker', n: 3 }, enrage: { at: 0.3, speed: 30, cd: [0.2, 0.5] }, coins: [0, 0] },
+      // Site 9
+      mib:      { name: 'MAN IN BLACK', ai: 'shooter', hp: 4, r: 2.4, speed: 22, sight: 75, near: 24, far: 44, windup: 0.7, dart: 95, dartR: 1.1, dmg: 1, cd: [1.3, 2.1], range: 62, reach: 8, weight: 1.1, coins: [2, 4] },
+      mibboss:  { name: 'THE MAN IN BLACK', ai: 'brawler', boss: true, hp: 24, r: 3.4, speed: 30, sight: 99, reach: 12, windup: 0.5, lunge: 125, lungeT: 0.22, dmg: 1, recover: 0.6, cd: [0.3, 0.8], weight: 3,
+        summon: { type: 'mib', n: 2 }, enrage: { at: 0.3, speed: 38, cd: [0.2, 0.5] }, coins: [0, 0] },
+      // the Cloud Station
+      drone:    { name: 'CLOUD DRONE', ai: 'floater', hp: 2, r: 2.2, speed: 16, sight: 70, orbit: 26, windup: 0.75, ring: { vr: 34, max: 30, th: 2.2 }, dmg: 1, cd: [2.2, 3.0], weight: 0.6, fly: true, coins: [1, 2] },
+      cloudmaker: { name: 'THE CLOUDMAKER', ai: 'floater', boss: true, hp: 24, r: 4.4, speed: 17, sight: 99, orbit: 32, windup: 0.8, ring: { vr: 36, max: 46, th: 2.4, gap: 1.1 }, dmg: 1, cd: [1.5, 2.3], weight: 5, fly: true,
+        summon: { type: 'drone', n: 3 }, coins: [0, 0] },
+      // Lunar Pictures
+      rover:    { name: 'ROVER', ai: 'shooter', hp: 4, r: 2.6, speed: 18, sight: 75, near: 22, far: 44, windup: 0.7, dart: 90, dartR: 1.1, dmg: 1, cd: [1.4, 2.2], range: 60, reach: 8, weight: 1.6, coins: [1, 3] },
+      director: { name: 'THE DIRECTOR', ai: 'shooter', boss: true, hp: 22, r: 3.2, speed: 22, sight: 99, near: 26, far: 48, windup: 0.6, dart: 100, dartR: 1.3, dmg: 1, cd: [0.8, 1.4], range: 70, reach: 9, weight: 3,
+        summon: { type: 'rover', n: 2 }, coins: [0, 0] },
+      // Atlantis
+      crab:     { name: 'CRAB', ai: 'brawler', hp: 3, r: 2.2, speed: 30, sight: 70, reach: 8, windup: 0.35, lunge: 90, lungeT: 0.16, dmg: 1, recover: 0.5, cd: [0.3, 0.8], weight: 1.2, coins: [1, 2] },
+      keeper:   { name: 'THE KEEPER OF ATLANTIS', ai: 'brawler', boss: true, hp: 26, r: 4.4, speed: 22, sight: 99, reach: 13, windup: 0.6, lunge: 120, lungeT: 0.24, dmg: 1, recover: 0.65, cd: [0.3, 0.8], weight: 5,
+        summon: { type: 'crab', n: 3 }, enrage: { at: 0.3, speed: 30, cd: [0.2, 0.5] }, coins: [0, 0] },
+      // batch 2: the Draco Depths, the 33rd floor, the Bellwether, the time lab, the SS Glimmer, the buried city, the sky projector
+      draco:    { name: 'DRACO GUARD', ai: 'brawler', hp: 6, r: 2.6, speed: 28, sight: 90, reach: 10, windup: 0.45, lunge: 100, lungeT: 0.2, dmg: 1, recover: 0.6, cd: [0.35, 0.85], weight: 1.7, coins: [2, 5] },
+      empress:  { name: 'THE DRACO EMPRESS', ai: 'brawler', boss: true, hp: 29, r: 4.0, speed: 27, sight: 99, reach: 13, windup: 0.55, lunge: 135, lungeT: 0.25, dmg: 1, recover: 0.6, cd: [0.3, 0.75], weight: 4.5,
+        summon: { type: 'draco', n: 2 }, enrage: { at: 0.3, speed: 36, cd: [0.15, 0.4], windup: 0.4 }, coins: [0, 0] },
+      acolyte:  { name: 'ACOLYTE', ai: 'brawler', hp: 3, r: 2.3, speed: 27, sight: 80, reach: 9, windup: 0.4, lunge: 92, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.85], weight: 1, coins: [2, 4] },
+      architect: { name: 'THE GRAND ARCHITECT', ai: 'shooter', boss: true, hp: 26, r: 3.4, speed: 22, sight: 99, near: 26, far: 48, windup: 0.6, dart: 105, dartR: 1.3, dmg: 1, cd: [0.7, 1.2], range: 72, reach: 9, weight: 3,
+        summon: { type: 'acolyte', n: 3 }, coins: [0, 0] },
+      butler:   { name: 'BUTLER', ai: 'brawler', hp: 3, r: 2.3, speed: 30, sight: 80, reach: 9, windup: 0.38, lunge: 95, lungeT: 0.18, dmg: 1, recover: 0.5, cd: [0.35, 0.85], weight: 1, coins: [3, 6] },
+      bodyguard: { name: 'BODYGUARD', ai: 'shooter', hp: 4, r: 2.5, speed: 22, sight: 80, near: 24, far: 44, windup: 0.7, dart: 95, dartR: 1.1, dmg: 1, cd: [1.3, 2.1], range: 62, reach: 8, weight: 1.3, coins: [2, 4] },
+      chairman: { name: 'THE CHAIRMAN', ai: 'brawler', boss: true, hp: 26, r: 3.4, speed: 28, sight: 99, reach: 12, windup: 0.5, lunge: 125, lungeT: 0.22, dmg: 1, recover: 0.6, cd: [0.3, 0.8], weight: 3,
+        summon: { type: 'bodyguard', n: 2 }, enrage: { at: 0.3, speed: 36, cd: [0.2, 0.5] }, coins: [0, 0] },
+      echo:     { name: 'ECHO', ai: 'brawler', hp: 2, r: 2.2, speed: 36, sight: 90, reach: 9, windup: 0.32, lunge: 100, lungeT: 0.17, dmg: 1, recover: 0.5, cd: [0.3, 0.8], weight: 0.8, coins: [1, 2] },
+      chrono:   { name: 'THE TIMEKEEPER', ai: 'floater', boss: true, hp: 24, r: 4.2, speed: 17, sight: 99, orbit: 30, windup: 0.8, ring: { vr: 34, max: 44, th: 2.4, gap: 1.2 }, dmg: 1, cd: [1.6, 2.4], weight: 5, fly: true,
+        summon: { type: 'echo', n: 3 }, coins: [0, 0] },
+      sailorghost: { name: 'GHOST SAILOR', ai: 'brawler', hp: 3, r: 2.3, speed: 25, sight: 80, reach: 9, windup: 0.42, lunge: 90, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.9], weight: 0.9, coins: [1, 3] },
+      captain:  { name: 'THE CAPTAIN', ai: 'brawler', boss: true, hp: 28, r: 3.6, speed: 24, sight: 99, reach: 13, windup: 0.55, lunge: 125, lungeT: 0.24, dmg: 1, recover: 0.6, cd: [0.3, 0.8], weight: 4,
+        summon: { type: 'sailorghost', n: 3 }, enrage: { at: 0.3, speed: 32, cd: [0.2, 0.5] }, coins: [0, 0] },
+      mudman:   { name: 'MUD MAN', ai: 'brawler', hp: 5, r: 2.5, speed: 18, sight: 80, reach: 10, windup: 0.55, lunge: 85, lungeT: 0.22, dmg: 1, recover: 0.7, cd: [0.5, 1.1], weight: 2, coins: [1, 3] },
+      giant:    { name: 'THE GIANT', ai: 'brawler', boss: true, hp: 32, r: 4.6, speed: 20, sight: 99, reach: 14, windup: 0.65, lunge: 120, lungeT: 0.26, dmg: 1, recover: 0.7, cd: [0.35, 0.85], weight: 6,
+        summon: { type: 'mudman', n: 2 }, enrage: { at: 0.3, speed: 28, cd: [0.2, 0.5] }, coins: [0, 0] },
+      projectionist: { name: 'THE PROJECTIONIST', ai: 'floater', boss: true, hp: 21, r: 4.4, speed: 17, sight: 99, orbit: 32, windup: 0.8, ring: { vr: 36, max: 46, th: 2.4, gap: 1.1 }, dmg: 1, cd: [1.5, 2.3], weight: 5, fly: true,
+        summon: { type: 'drone', n: 3 }, coins: [0, 0] },
+      // the finale: the board that bought the HUM
+      board:    { name: 'THE BOARD', ai: 'floater', boss: true, hp: 36, r: 4.6, speed: 16, sight: 99, orbit: 30, windup: 0.75, ring: { vr: 34, max: 48, th: 2.4, gap: 1.1 }, dmg: 1, cd: [1.4, 2.1], weight: 6, fly: true,
+        summon: { type: 'suit', n: 3 }, enrage: { at: 0.3, cd: [0.9, 1.4], speed: 20 }, hpLess: { item: 'seat', per: 4, max: 5 }, coins: [0, 0] },
+      // the story levels: the Library Beneath, Project Nightcap, Terminal Zero
+      pagegolem: { name: 'PAGE GOLEM', ai: 'brawler', hp: 3, r: 2.3, speed: 22, sight: 80, reach: 9, windup: 0.45, lunge: 85, lungeT: 0.2, dmg: 1, recover: 0.6, cd: [0.4, 0.9], weight: 0.8, coins: [1, 3] },
+      latefee:  { name: 'THE LATE FEE', ai: 'floater', boss: true, hp: 17, r: 4.0, speed: 16, sight: 99, orbit: 28, windup: 0.8, ring: { vr: 32, max: 42, th: 2.2, gap: 1.2 }, dmg: 1, cd: [1.6, 2.4], weight: 4, fly: true,
+        summon: { type: 'pagegolem', n: 2 }, coins: [0, 0] },
+      orderbot: { name: 'ORDERLY-BOT', ai: 'brawler', hp: 4, r: 2.4, speed: 26, sight: 80, reach: 9, windup: 0.42, lunge: 92, lungeT: 0.19, dmg: 1, recover: 0.55, cd: [0.35, 0.85], weight: 1.6, coins: [1, 3] },
+      sandman:  { name: 'THE SANDMAN', ai: 'floater', boss: true, hp: 19, r: 4.2, speed: 16, sight: 99, orbit: 30, windup: 0.8, ring: { vr: 30, max: 46, th: 2.4, gap: 1.2 }, dmg: 1, cd: [1.5, 2.3], weight: 5, fly: true,
+        summon: { type: 'orderbot', n: 2 }, enrage: { at: 0.3, cd: [1.0, 1.6] }, coins: [0, 0] },
+      luggage:  { name: 'THE LOST LUGGAGE', ai: 'brawler', boss: true, hp: 23, r: 4.2, speed: 22, sight: 99, reach: 13, windup: 0.6, lunge: 130, lungeT: 0.25, dmg: 1, recover: 0.65, cd: [0.3, 0.8], weight: 5,
+        summon: { type: 'rat', n: 3 }, enrage: { at: 0.3, speed: 30, cd: [0.2, 0.5] }, coins: [0, 0] },
+      // the Pyramid of Avalon
+      mummy:   { name: 'MUMMY', ai: 'brawler', hp: 4, r: 2.4, speed: 17, sight: 80, reach: 10, windup: 0.55, lunge: 80, lungeT: 0.22, dmg: 1, recover: 0.7, cd: [0.5, 1.1], weight: 1.4, coins: [1, 3] },
+      scarab:  { name: 'SCARAB', ai: 'brawler', hp: 1, r: 1.5, speed: 48, sight: 60, reach: 6, windup: 0.2, lunge: 95, lungeT: 0.13, dmg: 1, recover: 0.4, cd: [0.25, 0.6], weight: 0.4, coins: [0, 1] },
+      founder: { name: 'THE FOUNDER', ai: 'brawler', boss: true, hp: 20, r: 3.4, speed: 24, sight: 99, reach: 12, windup: 0.6, lunge: 125, lungeT: 0.25, dmg: 1, recover: 0.65, cd: [0.3, 0.8], weight: 3.5,
+        summon: { type: 'scarab', n: 4 }, coins: [0, 0] },
+      // the Dead Mall: mannequins only move while you're not looking at them
+      mannequin: { name: 'MANNEQUIN', ai: 'statue', hp: 3, r: 2.3, speed: 40, sight: 99, reach: 9, windup: 0.3, lunge: 110, lungeT: 0.18, dmg: 1, recover: 0.45, cd: [0.2, 0.6], weight: 1, coins: [1, 2], gaze: 1.05 },
+      // miniboss of the Blackout Archives: a guard who never clocked out. Calls the rats at half health.
+      nightshift: { name: 'THE NIGHT SHIFT', ai: 'brawler', boss: true, hp: 16, r: 3.2, speed: 30, sight: 99, reach: 11, windup: 0.5, lunge: 115, lungeT: 0.22, dmg: 1, recover: 0.6, cd: [0.3, 0.8], weight: 3,
+        summon: { type: 'rat', n: 3 }, coins: [0, 0] },
+      // boss of the Dead Mall: hard plastic while you watch it. In the dark, or with your back turned, it comes.
+      galleria: { name: 'MR. GALLERIA', ai: 'galleria', boss: true, hp: 22, r: 3.6, speed: 44, sight: 99, reach: 11, windup: 0.42, lunge: 130, lungeT: 0.22, dmg: 1, recover: 0.55, cd: [0.2, 0.5], weight: 4,
+        gaze: 1.05, dark: { every: 6.0, time: 2.4 }, summon: { type: 'mannequin', n: 2 }, coins: [0, 0] },
+      // miniboss: a riot shield blocks hits from the front. Bait the charge into a wall, or flash him.
+      dale:    { name: 'BIG DALE', ai: 'dale', boss: true, hp: 13, r: 3.6, speed: 19, turn: 2.6, weight: 4, guard: 1.25,
+        charge: { windup: 0.8, speed: 80, time: 1.45, dmg: 1, daze: 1.8 }, taser: { windup: 0.6, n: 3, spread: 0.26, speed: 92, dmg: 1 },
+        flashStun: 2.0, shades: 7, recover: 0.6, cd: [0.6, 1.2], poise: 4, coins: [0, 0] },
+      // boss: three phases (hp thresholds). Phase 3 hides in the transmitter core: break the 3 relays.
+      rex:     { name: 'REX VARNISH', ai: 'rex', boss: true, hp: 34, r: 3.4, speed: 27, weight: 4, phases: [23, 12], poise: 4, breakT: 0.7,
+        cards: { windup: 0.6, n: 5, spread: 0.95, speed: 72, dmg: 1 }, beam: { windup: 0.95, sweep: 1.15, time: 1.0, len: 70, w: 2.6, dmg: 1 },
+        slide: { windup: 0.5, speed: 96, time: 0.36, dmg: 1 }, lunge: { windup: 0.4, speed: 105, time: 0.2, dmg: 1, n: 2 },
+        tail: { windup: 0.75, r: 15, dmg: 2 }, summon: { every: 12, max: 2 }, transform: 1.4, flashStun: 1.1,
+        core: { pulse: 3.0, ring: { vr: 30, max: 56, th: 2.2, gap: 1.1 }, dmg: 1, stunned: 3.6, fight: 7 }, coins: [0, 0] },
+    },
+    knock: { friction: 8, maxSlide: 90 },        // enemies slide after a hit (kb / weight)
+    world: { activeR: 92, sep: 1.0, wake: 0.9 },            // outdoors, foes wake up within this distance
+
+    // ---- obsession (0-100): rises as you dig, falls when you sleep or debunk -------
+    obsession: {
+      mid: 34, high: 67,                         // 'OBSESSED' / 'PARANOID'
+      read: 1, clue: 2, wrong: 2, falseLink: 10, reveal: 2, hum: 3,
+      sleepTo: 12,
+      hallucinate: { every: [9, 16], max: 2, minR: 34, maxR: 60 },
+    },
+    hum: { msgEvery: 1.6 },
+
+    // ---- money ----------------------------------------------------------------------
+    economy: {
+      startCoins: 6,
+      prices: { drink: 5, lockpicks: 10, foil: 5 },
+      dropHeart: 0.2,                            // chance a foe / pot drops a heart (only when hurt)
+      can: [1, 3], crate: [1, 4], pot: [0, 1],
     },
 
-    // ---- meta -------------------------------------------------------------------------
-    rewards: { place: [[1, 60], [2, 35], [3, 25], [4, 16], [8, 8]], ko: 6, duelWin: 25, duelLoss: 5 },
-    trophies: { place: [[1, 20], [2, 12], [3, 7], [4, 3], [5, 0], [6, -3], [8, -6]], ko: 2, freeBelow: 40 },
-    unlock: { agent: 150, grey: 300, bigfoot: 450 },
-    ads: { duration: 3, parachuteMinAlive: 3 },   // simulated rewarded ads
+    // ---- sensors (light sensors you flash with the camera) --------------------------
+    sensors: { ctrl: { hold: 3.6 }, onair: { hold: 99 }, film: { hold: 4.5 } },
+
+    // ---- input ------------------------------------------------------------------------
+    input: { stickR: 52, dead: 8 },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

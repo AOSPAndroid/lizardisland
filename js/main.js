@@ -1,466 +1,757 @@
 // ============================================================================
-// LIZARD ISLAND (working title; the arena modes are Flat Earth): browser glue. Twin-stick input (+ keyboard/mouse), the fixed-step loop,
-// screens, save, heroes, simulated rewarded ads. Debug handle: window.FE
-// (FE.paused, FE.advance(sec), FE.autopilot, FE.g).
+// THE RABBIT HOLE: browser glue. Input (floating stick + buttons, keyboard), the
+// fixed-step loop, the HUD, dialogue, the computer (the Burrow), the evidence board,
+// menus (journal, items, map, settings), lockpick + keypad, item cards, the ending,
+// save/load and simulated rewarded ads.
+// Debug handle: window.RH (RH.paused, RH.advance(sec), RH.g, RH.warp(map, spawn), RH.autopilot).
 // ============================================================================
 (function () {
   'use strict';
-  const C = CONFIG, G = Game, $ = id => document.getElementById(id), F = C.fighter;
+  const C = CONFIG, D = DATA, G = Game, $ = id => document.getElementById(id);
   const qs = new URLSearchParams(location.search), ANY = qs.has('anyorient');
   const canvas = $('game');
   Render.init(canvas);
 
-  // ------------------------------------------------------------ save
-  const KEY = 'flatearth.v1';
-  let save = { coins: 0, trophies: 0, owned: { truther: true }, hero: 'truther', muted: false, matches: 0, level: 1, stars: {} };
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) save = Object.assign(save, s); } catch (e) { /* private mode */ }
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } };
-  Sfx.setMuted(save.muted);
+  // ------------------------------------------------------------ settings + save
+  const SKEY = 'rabbithole.save.v1', OKEY = 'rabbithole.settings.v1';
+  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true };
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* private mode */ }
+  window.RH_SETTINGS = settings;
+  const saveSettings = () => { try { localStorage.setItem(OKEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+  const readSave = () => { try { return localStorage.getItem(SKEY); } catch (e) { return null; } };
+  const writeSave = () => { if (!g || screen !== 'play' || RH.autopilot) return; try { localStorage.setItem(SKEY, G.save(g)); } catch (e) { /* ignore */ } };
+  Sfx.setMuted(!settings.sound);
+  document.body.classList.toggle('lefty', settings.lefty);
+  const applyPad = () => document.documentElement.style.setProperty('--bs', String(settings.btnSize || 1));
+  applyPad();
+  const TOUCH = ('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  let kbdMode = false;
+  const setKbd = on => { if (kbdMode === on) return; kbdMode = on; document.body.classList.toggle('kbd', on); };
+  setKbd(!TOUCH);
 
   // ------------------------------------------------------------ state
-  let screen = 'home', g = null, brains = [], me = null, follow = null, kind = 'royale', tryHero = null;
-  let paraUsed = false, outShown = false, resultT = -1, outT = -1, banked = null, demoFollowT = 0, selLevel = save.level, boost = 0, reviveUsed = false;
-  const FE = window.FE = { paused: false, autopilot: qs.has('autopilot'), get g() { return g; }, get me() { return me; } };
-
-  const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const tierMix = () => { let t = C.tiers[0]; for (const x of C.tiers) if (save.trophies >= x.at) t = x; return t.mix; };
-  const pickSkill = (r, mix) => { let u = r(), a = 0; for (const k in mix) { a += mix[k]; if (u < a) return k; } return 'regular'; };
-
-  function makeMatch(seed, k, human) {
-    const r = G.rng32(seed ^ 0x5bd1e995);
-    if (k === 'story') {
-      const hero = human ? (tryHero || save.hero) : C.heroOrder[Math.floor(r() * 4)];
-      g = G.newMatch({ seed, mode: 'story', level: human ? selLevel : 1 + Math.floor(r() * 7), extraHearts: human ? boost : 3,
-        seats: [{ hero, name: 'YOU', color: '#ffd23f', human, skill: 'hero' }] });
-    } else {
-      const names = shuffle(C.names.slice(), r), cols = shuffle(C.colors.slice(1), r), n = C.modes[k].players, seats = [];
-      for (let i = 0; i < n; i++) {
-        if (i === 0 && human) { seats.push({ hero: tryHero || save.hero, name: 'YOU', color: '#ffd23f', human: true, skill: 'hero' }); continue; }
-        seats.push({ hero: C.heroOrder[Math.floor(r() * 4)], name: names[i], color: cols[i % cols.length],
-          skill: human ? (k === 'duel' ? pickSkill(r, { rookie: 0.3, regular: 0.5, veteran: 0.2 }) : pickSkill(r, tierMix())) : pickSkill(r, { rookie: 0.3, regular: 0.5, veteran: 0.2 }) });
-      }
-      g = G.newMatch({ seed, mode: k, seats });
-    }
-    brains = [];
-    me = human ? g.fighters[0] : null;
-    follow = me || g.fighters[k === 'story' ? 0 : Math.floor(r() * g.fighters.length)];
-    Render.reset(g);
-  }
-  function brainOf(f) {
-    let b = brains[f.id];
-    if (b === undefined) b = brains[f.id] = (f === me && !FE.autopilot) ? null : Bots.makeBrain(f, f.skill || 'regular', null, (g.seed * 7 + f.id * 13 + 1) >>> 0);
-    return b;
-  }
-  function newDemo() { makeMatch((Math.random() * 1e9) | 0, 'story', false); demoFollowT = 0; }
+  let g = null, screen = 'title', bot = null, modal = null, titleG = null, titleT = 0, downT = -1, chapterShown = false;
+  const RH = window.RH = { paused: false, autopilot: qs.has('autopilot'), get g() { return g; } };
+  const seed = () => (Math.random() * 1e9) | 0;
 
   // ------------------------------------------------------------ orientation
   let portrait = false;
-  function onResize() {
-    Render.resize();
-    portrait = !ANY && innerHeight > innerWidth;
-    $('rotate').classList.toggle('hidden', !portrait);
-  }
+  function onResize() { Render.resize(); portrait = !ANY && innerHeight > innerWidth; $('rotate').classList.toggle('hidden', !portrait); }
   addEventListener('resize', onResize); addEventListener('orientationchange', () => setTimeout(onResize, 120));
   onResize();
 
   // ------------------------------------------------------------ input
-  const J = C.input;
-  const input = { L: null, R: null, P: null, keys: {}, mouse: { x: 0, y: 0, down: false, active: false }, fireQ: null, supQ: null, rollQ: false };
-  function stickVec(s, follow) {
-    let x = s.x - s.ox, y = s.y - s.oy, l = Math.hypot(x, y);
-    if (follow && l > J.stickR) { s.ox += (x / l) * (l - J.stickR); s.oy += (y / l) * (l - J.stickR); x = (x / l) * J.stickR; y = (y / l) * J.stickR; l = J.stickR; }
-    s.maxD = Math.max(s.maxD || 0, l);
-    return { x: x / J.stickR, y: y / J.stickR, l: l / J.stickR };
-  }
-  const playing = () => screen === 'match' && g && g.phase !== 'drop' && me && me.alive;
+  const J = C.input, input = { stick: null, keys: {}, atkQ: false, held: false, rollQ: false, itemQ: false, actQ: false };
+  const playing = () => screen === 'play' && !modal && g && !g.p.down;
   canvas.addEventListener('pointerdown', (e) => {
     Sfx.unlock();
-    if (e.pointerType === 'mouse') { input.mouse.active = true; input.mouse.x = e.clientX; input.mouse.y = e.clientY; if (e.button === 0) input.mouse.down = true; else if (e.button === 2) mouseSuper(); return; }
-    if (screen !== 'match') return;
-    const s = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), maxD: 0 };
-    if (e.clientX < innerWidth * 0.45) { if (!input.L) input.L = s; } else if (!input.R) input.R = s;
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') setKbd(false);
+    else if (kbdMode && e.button === 0 && playing() && modal !== 'dlg') { press('atk'); const up = () => { input.held = false; removeEventListener('pointerup', up); }; addEventListener('pointerup', up); return; }   // PC: click to swing (hold to charge)
+    if (modal === 'dlg') { advanceDlg(); return; }
+    if (!playing() || input.stick) return;
+    const side = e.clientX / innerWidth; if (settings.lefty ? side < 0.4 : side > 0.6) return;
+    input.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') { input.mouse.x = e.clientX; input.mouse.y = e.clientY; input.mouse.active = true; return; }
-    for (const k of ['L', 'R', 'P']) if (input[k] && input[k].id === e.pointerId) { input[k].x = e.clientX; input[k].y = e.clientY; if (k === 'L') stickVec(input.L, true); }
-  });
-  function release(e) {
-    Sfx.unlock();
-    if (e.pointerType === 'mouse') { if (input.mouse.down && e.button === 0) { input.mouse.down = false; if (playing()) input.fireQ = mouseAim(); } return; }
-    if (input.L && input.L.id === e.pointerId) input.L = null;
-    if (input.R && input.R.id === e.pointerId) { input.fireQ = aimRelease(input.R); input.R = null; }
-    if (input.P && input.P.id === e.pointerId) { const q = aimRelease(input.P); input.supQ = q; input.P = null; }
-  }
-  function aimRelease(s) {
-    const v = stickVec(s), quick = s.maxD < J.dead && performance.now() - s.t0 < 400;
-    if (quick) return { auto: true };
-    if (s.maxD >= J.dead && v.l < J.cancelR) return null;           // dragged back to the middle: cancel
-    if (s.maxD < J.dead) return null;
-    const k = Math.min(1, v.l) / (v.l || 1);
-    return { ax: v.x * k, ay: v.y * k };
-  }
-  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  window.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') release(e); });
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
-  $('supBtn').addEventListener('pointerdown', (e) => {
-    e.stopPropagation(); e.preventDefault(); Sfx.unlock();
-    if (!playing()) return;
-    if (me.sup < F.superMax) { Sfx.play('nope'); return; }
-    const r = $('supBtn').getBoundingClientRect();
-    input.P = { id: e.pointerId, ox: r.left + r.width / 2, oy: r.top + r.height / 2, x: e.clientX, y: e.clientY, t0: performance.now(), maxD: 0 };
-    try { $('supBtn').setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
-  });
-  $('supBtn').addEventListener('pointermove', (e) => { if (input.P && input.P.id === e.pointerId) { input.P.x = e.clientX; input.P.y = e.clientY; } });
-  $('supBtn').addEventListener('pointerup', release); $('supBtn').addEventListener('pointercancel', release);
-  $('rollBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); Sfx.unlock(); if (playing()) input.rollQ = true; });
-  addEventListener('keydown', (e) => {
-    input.keys[e.code] = true;
-    if (!playing()) return;
-    if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.rollQ = true; e.preventDefault(); }
-    if (e.code === 'KeyE' || e.code === 'KeyQ') mouseSuper();
-  });
-  addEventListener('keyup', (e) => { input.keys[e.code] = false; });
-  function mouseAim(sup) {
-    if (!me) return { auto: true };
-    const p = Render.worldToScreen(me.x, me.y), k = Render.screenScale(), dx = (input.mouse.x - p.x) / k, dy = (input.mouse.y - p.y) / k, d = Math.hypot(dx, dy) || 1;
-    const sp = sup ? me.H.super : me.H.shot, range = sp.range || 20, m = Math.min(1, d / range);
-    return { ax: dx / d * m, ay: dy / d * m };
-  }
-  function mouseSuper() { if (playing() && me.sup >= F.superMax) input.supQ = mouseAim(true); }
-
-  function humanCmd() {
-    const c = { mx: 0, my: 0, hold: false, ax: 0, ay: 0, fire: false, auto: false, roll: false, sup: false, sx: 0, sy: 0, sauto: false };
-    if (input.L) { const v = stickVec(input.L, true); if (v.l * J.stickR > 6) { const k = Math.min(1, v.l / 0.6) / v.l; c.mx = v.x * k; c.my = v.y * k; } }
-    else {
-      const K = input.keys;
-      c.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); c.my = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0);
+    if (!input.stick && playing() && e.pointerType !== 'mouse' && (e.buttons & 1 || e.pressure > 0)) {   // a thumb still down after a popup: pick it straight back up
+      const side = e.clientX / innerWidth;
+      if (!(settings.lefty ? side < 0.4 : side > 0.6)) { input.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
     }
-    if (input.R) { const v = stickVec(input.R); if (input.R.maxD >= J.dead) { c.hold = true; const k = Math.min(1, v.l) / (v.l || 1); c.ax = v.x * k; c.ay = v.y * k; } }
-    else if (input.mouse.down) { const a = mouseAim(); c.hold = true; c.ax = a.ax; c.ay = a.ay; }
-    if (input.fireQ) { const q = input.fireQ; input.fireQ = null; c.fire = true; if (q.auto) c.auto = true; else { c.ax = q.ax; c.ay = q.ay; } c.hold = false; }
-    if (input.rollQ) { input.rollQ = false; c.roll = true; }
-    if (input.supQ) { const q = input.supQ; input.supQ = null; c.sup = true; if (q.auto) c.sauto = true; else { c.sx = q.ax; c.sy = q.ay; } }
-    else if (input.fireQ === null && false) { /* nothing */ }
+  });
+  canvas.addEventListener('pointermove', (e) => { const s = input.stick; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; const dx = s.x - s.ox, dy = s.y - s.oy, l = Math.hypot(dx, dy); if (l > J.stickR) { s.ox += dx / l * (l - J.stickR); s.oy += dy / l * (l - J.stickR); } } });
+  const endStick = (e) => { if (input.stick && input.stick.id === e.pointerId) input.stick = null; };
+  canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointercancel', endStick);
+  window.addEventListener('pointerup', endStick);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  let actMode = 'atk';
+  const USE_ICON = { TALK: '💬', READ: '📖', LOOK: '👁', CHECK: '👁', OPEN: '📦', PRY: '🔧', DIG: '⛏', CLIMB: '⇡', ENTER: '🚪', DESCEND: '⇣', USE: '✋', TAKE: '✋', BUY: '$', SIT: '🛋', SLEEP: '💤' };
+  // popups with one obvious button: SPACE / J / ENTER / gamepad A press it
+  const OKB = { get: () => $('get').querySelector('.btn'), chapter: () => $('chX'), pick: () => $('pickGo') };
+  function press(kind) {
+    Sfx.unlock();
+    if (OKB[modal]) { OKB[modal]().click(); return; }
+    if (modal === 'dlg') { advanceDlg(); return; }
+    if (modal === 'read') { advanceRead(); return; }
+    if (!playing()) return;
+    if (kind === 'act') { if (actMode === 'act') input.actQ = true; else { input.atkQ = true; input.held = true; } }   // keys / pad: one button, by context
+    else if (kind === 'atk') { input.atkQ = true; input.held = true; }
+    else if (kind === 'use') input.actQ = true;
+    else if (kind === 'roll') input.rollQ = true;
+    else if (kind === 'item') input.itemQ = true;
+    else if (kind === 'swap') { if (G.cycleWeapon(g)) flush(); }
+  }
+  const btn = (id, kind) => {
+    const el = $(id);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate(kind === 'atk' ? 10 : 6); } catch (err) { /* no haptics */ } press(kind); try { el.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } });
+    const up = () => { el.classList.remove('on'); if (kind === 'act' || kind === 'atk') input.held = false; };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  btn('actBtn', 'atk'); btn('useBtn', 'use'); btn('rollBtn', 'roll'); btn('camBtn', 'item'); btn('wpnBtn', 'swap');
+  $('menuBtn').addEventListener('click', () => { Sfx.unlock(); if (playing()) openMenu('journal'); });
+  addEventListener('keydown', (e) => {
+    if (!e.repeat && !e.metaKey && !e.ctrlKey) setKbd(true);
+    if (e.repeat) { input.keys[e.code] = true; return; }
+    input.keys[e.code] = true; Sfx.unlock();
+    if (modal === 'dlg' && ['Space', 'Enter', 'KeyJ', 'KeyE'].includes(e.code)) { advanceDlg(); e.preventDefault(); return; }
+    if (modal === 'read' && ['Space', 'Enter', 'KeyJ', 'KeyE', 'Escape'].includes(e.code)) { advanceRead(); e.preventDefault(); return; }
+    if (OKB[modal] && ['Space', 'Enter', 'KeyJ', 'KeyE', 'KeyF'].includes(e.code)) { e.preventDefault(); OKB[modal]().click(); return; }
+    if ((modal === 'get' || modal === 'chapter') && e.code === 'Escape') { OKB[modal]().click(); return; }
+    if (modal && e.code === 'Escape') { closeTop(); return; }
+    if (!playing()) return;
+    if (e.code === 'Space' || e.code === 'KeyJ') { press('act'); e.preventDefault(); }
+    if (e.code === 'Enter' || e.code === 'KeyF') { input.actQ = true; }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') press('roll');
+    if (e.code === 'KeyL' || e.code === 'KeyE') press('item');
+    if (e.code === 'KeyQ' || e.code === 'KeyI') press('swap');
+    if (e.code === 'KeyT') toggleTasks();
+    if (e.code === 'Escape' || e.code === 'Tab') { e.preventDefault(); openMenu('journal'); }
+  });
+  addEventListener('keyup', (e) => { input.keys[e.code] = false; if (e.code === 'Space' || e.code === 'KeyJ') input.held = false; });
+  // gamepad: stick / d-pad move, A = action, B = roll, X = camera, Y = swap weapon, Start = menu
+  const pad0 = { b: [], held: false };
+  function pollPad() {
+    const gp = navigator.getGamepads ? Array.from(navigator.getGamepads()).find(x => x) : null; if (!gp) return null;
+    const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), was = i => !!pad0.b[i], down = i => b(i) && !was(i);
+    if (gp.buttons.some(x => x.pressed) || Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) > 0.4) setKbd(true);
+    if (down(0)) press('act'); if (down(1)) press('roll'); if (down(2)) press('item');
+    if (down(3)) press('swap');
+    if (down(8) && playing()) toggleTasks();
+    if (down(9) && playing()) openMenu('journal'); else if (down(9) && modal === 'menu') closeMenu();
+    if (!b(0) && pad0.held) input.held = false; pad0.held = b(0);
+    pad0.b = gp.buttons.map(x => x.pressed);
+    let mx = gp.axes[0] || 0, my = gp.axes[1] || 0; if (Math.hypot(mx, my) < 0.25) { mx = 0; my = 0; }
+    mx += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); my += (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+    return { mx, my };
+  }
+  function humanCmd() {
+    const c = { mx: 0, my: 0, atk: false, held: input.held, roll: false, item: false, act: false };
+    const s = input.stick, gp = input.pad;
+    if (s) { const dx = s.x - s.ox, dy = s.y - s.oy, l = Math.hypot(dx, dy); if (l > J.dead) { const k = Math.min(1, l / (J.stickR * 0.75)) / l; c.mx = dx * k; c.my = dy * k; } }
+    else if (gp && (gp.mx || gp.my)) { c.mx = gp.mx; c.my = gp.my; }
+    else { const K = input.keys; c.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); c.my = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0); }
+    if (input.atkQ) { c.atk = true; input.atkQ = false; }
+    if (input.rollQ) { c.roll = true; input.rollQ = false; }
+    if (input.itemQ) { c.item = true; input.itemQ = false; }
+    if (input.actQ) { c.act = true; input.actQ = false; }
     return c;
   }
-  function aimUi() {
-    if (!me || !me.alive) return null;
-    if (input.P) { const v = stickVec(input.P); return input.P.maxD < J.dead ? { kind: 'super', auto: true } : { kind: 'super', ax: v.x * Math.min(1, v.l) / (v.l || 1), ay: v.y * Math.min(1, v.l) / (v.l || 1) }; }
-    if (input.R && input.R.maxD >= J.dead) { const v = stickVec(input.R); if (v.l < J.cancelR) return null; const k = Math.min(1, v.l) / (v.l || 1); return { kind: 'shot', ax: v.x * k, ay: v.y * k }; }
-    if (input.mouse.active && screen === 'match' && !('ontouchstart' in window)) { const a = mouseAim(); return { kind: 'shot', ax: a.ax, ay: a.ay }; }
-    return null;
-  }
+
+  // how many things in the world can be read or looked at (for the journal)
+  const EXAMINABLE = (() => { let n = 0; for (const id in D.maps) for (const o of D.maps[id].objs) { const K = (D.kindReads || {})[o.kind]; if ((o.k === 'prop' && (o.read || (!o.act && K && (!K.only || K.only === id))))) n++; } return n; })();
 
   // ------------------------------------------------------------ the loop
-  const SOUND = { hit: 1, roll: 1, teeter: 1, save: 1, fall: 1, crumble: 1, break: 1, chip: 1, dome: 1, deflect: 1, flash: 1, dazed: 1, wellThrow: 1, wellOn: 1, jump: 1, stomp: 1, rockLand: 1, land: 1 };
-  function vol(e) { if (!follow || e.x == null) return 1; const d = Math.hypot(e.x - follow.x, e.y - follow.y); return Math.max(0, 1 - d / 150); }
-  function tick() {
-    const cmds = [];
-    for (const f of g.fighters) { const b = f.alive ? brainOf(f) : null; cmds[f.id] = b ? Bots.think(g, f, b) : (f === me ? humanCmd() : G.NONE); }
-    const wasSup = me ? me.sup : 0;
-    G.step(g, cmds);
-    for (const e of g.events) {
-      Render.onEvent(e, g, me);
-      if (screen === 'home') continue;
-      if (SOUND[e.type]) Sfx.play(e.type === 'hit' && e.d > 40 ? 'smash' : e.type, e, vol(e));
-      if (e.type === 'shot') Sfx.play(e.kind === 'bolt' ? 'bolt' : e.kind, e, vol(e));
-      else if (e.type === 'bolt') Sfx.play('bolt', e, vol(e));
-      else if (e.type === 'pickup' && e.id === (me && me.id)) Sfx.play(e.kind);
-      flow(e);
-    }
-    if (me && me.alive && wasSup < F.superMax && me.sup >= F.superMax) Sfx.play('superReady');
-  }
-  function flow(e) {
-    const f = e.id != null && e.id >= 0 ? g.fighters[e.id] : null;
-    switch (e.type) {
-      case 'go': banner('GO!'); Sfx.play('go'); break;
-      case 'warn': banner(e.last ? 'THE WORLD IS ENDING!' : 'THE EDGE IS CRUMBLING!', 'stay away from the cracks', true); Sfx.play('warn'); break;
-      case 'wave': if (e.boss) { banner(e.boss + '!', 'knock him into the sea', true); Sfx.play('warn'); } else { banner('WAVE ' + e.n + '/' + e.of, e.n === 1 ? 'knock the guards into the sea' : null); Sfx.play('go'); } break;
-      case 'adds': feed('Reinforcements!', false); break;
-      case 'spawn': if (e.boss) { Sfx.play('stomp'); } break;
-      case 'clear': banner('LEVEL CLEAR!', g.story.falls ? null : 'not a single splash'); Sfx.play('win'); resultT = 1.9; break;
-      case 'lost': outT = 1.0; break;
-      case 'fall': {
-        if (g.story) {
-          if (f === me && g.story.hearts > 0) { banner('SPLASH!', '❤️'.repeat(g.story.hearts) + ' left · parachute incoming', true); Sfx.play('lost'); }
-          else if (f !== me) { if (Math.random() < 0.5 || f.boss) feed((f.boss ? '👑 ' : '🦎 ') + f.name + ' sleeps with the fishes', true); if (f.boss) Sfx.play('ko'); }
-          break;
-        }
-        const by = e.by >= 0 ? g.fighters[e.by] : null;
-        feed(by ? `${by.name} ⇢ ${f.name}` : `${f.name} fell off`, (by && by === me) || f === me);
-        if (by && by === me) Sfx.play('ko');
-        if (f === me) { outT = 1.1; follow = (by && by.alive) ? by : nearestAlive(f); }
-        else if (f === follow && screen === 'match' && (!me || !me.alive)) follow = nearestAlive(f);
-        break;
-      }
-      case 'respawn': if (f === me) { follow = me; Sfx.play('revive'); banner('BACK IN!'); } break;
-      case 'win': {
-        if (me && e.id === me.id) { banner(kind === 'duel' ? 'YOU WIN THE DUEL!' : '#1 LAST ONE ON EARTH!'); Sfx.play('win'); }
-        else if (me && me.alive === false && !outShown) { /* out screen will show */ }
-        resultT = 2.4;
-        if (e.id >= 0) follow = g.fighters[e.id];
-        break;
-      }
-    }
-  }
-  const nearestAlive = (f) => { let b = null, bd = 1e9; for (const o of g.fighters) if (o.alive) { const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd) { bd = d; b = o; } } return b || f; };
-
   let acc = 0, last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!FE.paused && !portrait && !adOn) run(dt);
+    input.pad = pollPad();
+    if (!RH.paused && !portrait && screen === 'play' && !modal) run(dt);
+    timers(dt);
     draw(dt);
     requestAnimationFrame(frame);
   }
   function run(dt) {
     let sdt = dt;
     if (Render.hitstop > 0) { const k = Math.min(Render.hitstop, sdt); Render.hitstop -= k; sdt -= k * 0.85; }
-    acc += sdt;
-    let n = 0;
-    while (acc >= C.dt && n < 8) { acc -= C.dt; tick(); n++; }
+    acc += sdt; let n = 0;
+    while (acc >= C.dt && n < 8 && !modal) { acc -= C.dt; tick(); n++; }
     if (n >= 8) acc = 0;
-    timers(dt);
   }
+  function tick() {
+    const cmd = RH.autopilot ? Bots.think(g, bot) : humanCmd();
+    G.step(g, cmd);
+    flush();
+    pumpUI();
+  }
+  // events: drawing, sound and the UI flow (also after UI calls that change the game)
+  function flush() { for (const e of g.events) { Render.onEvent(e, g); sound(e); flow(e); } g.events.length = 0; }
   function timers(dt) {
-    if (screen === 'home') {
-      demoFollowT -= dt;
-      if (g.phase === 'over' && g.overT > 2.5) newDemo();
-      else if (g.story) follow = g.fighters[0];
-      else if (!follow.alive && demoFollowT <= 0) { follow = nearestAlive(follow); demoFollowT = 1.5; }
-    }
-    if (screen === 'match') {
-      if (outT > 0 && (outT -= dt) <= 0) showOut();
-      if (resultT > 0 && (resultT -= dt) <= 0) showResult();
-    }
+    if (downT > 0 && (downT -= dt) <= 0) { downT = -1; openDown(); }
+    titleT += dt;
   }
-  FE.advance = (sec) => { const n = Math.round(sec / C.dt); for (let i = 0; i < n; i++) { tick(); timers(C.dt); } draw(Math.min(0.1, sec)); };
+  RH.advance = (sec) => { const n = Math.round(sec / C.dt); for (let i = 0; i < n && !modal; i++) tick(); draw(Math.min(0.1, sec)); };
+  RH.warp = (map, at) => { G.enter(g, map, at); flush(); };
   function draw(dt) {
-    const aim = screen === 'match' ? aimUi() : null;
-    let lean = null;
-    if (aim && aim.ax != null) lean = { x: aim.ax, y: aim.ay };
-    // no camera lean while walking: it made the view swim
-    Render.draw(g, dt, { me: screen === 'home' ? null : me, follow, aim, lean });
-    if (screen === 'match') hud();
+    if (screen === 'title' && titleG) { Render.draw(titleG, dt, { cam: { x: 250 + Math.sin(titleT / 11) * 170, y: 100 + Math.sin(titleT / 7) * 50 }, hide: true }); return; }
+    if (!g) return;
+    if (settings.guide !== false && (guideT -= dt) <= 0) { guideT = 0.25; const tr = trackedTask(activeTasks()); guide = tr ? G.objective(g, tr.id) : null; }
+    Render.draw(g, dt, { guide: settings.guide !== false ? guide : null });
+    if (screen === 'play') hud();
   }
 
-  // ------------------------------------------------------------ hud
-  let lastAlive = -1, lastKos = -1;
-  let lastStory = '', lastBoss = '';
-  function hud() {
-    if (g.story) {
-      const S = g.story, L = S.L; let foes = S.pending.length; for (const f of g.fighters) if (f.team !== 0 && f.alive) foes++;
-      const a = 'LV ' + L.n + ' · ' + (L.boss ? 'BOSS' : 'WAVE ' + Math.max(1, S.wave) + '/' + L.waves.length), b = '❤️'.repeat(Math.max(0, S.hearts)) + '  🦎 ' + foes;
-      if (a + b !== lastStory) { lastStory = a + b; $('hAlive').textContent = a; $('hKos').textContent = b; }
-      const boss = Render.bossOf(g), bt = boss && boss.alive ? boss.name + '|' + Math.round(boss.pct) : '';
-      if (bt !== lastBoss) {
-        lastBoss = bt; $('bossBar').classList.toggle('hidden', !bt);
-        if (bt) { $('bossName').textContent = boss.name; $('bossPct').textContent = Math.round(boss.pct) + '%'; $('bossPct').style.color = Render.pctCol(boss.pct); }
+  // ------------------------------------------------------------ sound + flow
+  const SND = { swing: 'swing', spin: 'spin', charged: 'charged', kill: 'kill', hurt: 'hurt', roll: 'roll', coin: 'coin', heal: 'heal', clue: 'clue', flash: 'flash', unlock: 'unlock',
+    door: 'door2', chest: 'chest', nope: 'nope', buzz: 'buzz', hum: 'hum', reveal: 'reveal', unmask: 'reveal', perfect: 'charged', hey: 'hey', phase: 'phase', bossdead: 'bossdead', solved: 'solved', secret: 'secret',
+    clank: 'clank', thud: 'thud', tvbreak: 'ring', tvback: 'flash', push: 'push', plate: 'solved', pry: 'break', bump: 'tap', ring: 'ring', down: 'down', drink: 'drink', break: 'break', phantom: 'phantom', buy: 'coin', sleep: 'save', tele: 'tele', chip: 'hit' };
+  function sound(e) {
+    if (e.type === 'hit') { Sfx.play(e.boss ? 'bosshit' : 'hit'); return; }
+    if (e.type === 'shot') { Sfx.play(e.kind === 'card' ? 'card' : 'shot'); return; }
+    if (e.type === 'equip') { Sfx.play('tap'); return; }
+    if (e.type === 'lightsout') { Sfx.play('buzz'); return; }
+    if (e.type === 'rumble') { Sfx.play('thud', 0.5); return; }
+    if (e.type === 'trainhorn') { if (e.near) Sfx.play('horn'); return; }
+    if (e.type === 'enrage') { Sfx.play('phase'); return; }
+    if (e.type === 'summon') { Sfx.play('phantom'); return; }
+    if (e.type === 'splash' || e.type === 'wade') { Sfx.play('splash', e.type === 'wade' ? 0.5 : 1); return; }
+    if (e.type === 'dig') { Sfx.play('break'); Sfx.play('secret'); return; }
+    if (e.type === 'block' || e.type === 'reflect') { Sfx.play('clank'); return; }
+    if (SND[e.type]) Sfx.play(SND[e.type], e.type === 'ring' || e.type === 'tele' ? 0.6 : 1);
+  }
+  const AREA_SUB = { statehouse: 'THE PEOPLE\'S BUSINESS', committee: 'THE SESSION AFTER THE SESSION', spire1: 'FLOORS 1-12: STAFF ONLY', spire2: 'FAMILY AND FRIENDS OF THE FAMILY', spire3: 'PLEASE DO NOT LOOK UP', country: 'NO HUM PAST THIS POINT', manor: 'THE LONG TABLE DINES TONIGHT', maskworks: 'NOBODY LOOKS TWICE', reunion: 'FAMILY ONLY', undercroft: 'THREE TRIALS AND A SECRET',
+    bureau: 'WE DO NOT LISTEN. WE HEAR.', farsight: 'LOOK THROUGH THE WALL', wakefield: 'CLOSED 1983. LIGHTS ON.', calm: 'PLEASE RELAX', array7: 'THE SKY IS UNDER MAINTENANCE', refinery: 'WE MAKE THE CLOUDS YOU LOVE TO HATE',
+    weathertower: 'TOMORROW\'S WEATHER, TODAY', barn: 'BIGGER ON THE INSIDE', icecaves: 'SNOW: AS ORDERED', triangle: 'LOST PROPERTY', deadletter: 'WE DON\'T DELIVER. WE KEEP.', numbers: 'STATION NINE',
+    observatory: 'PLEASE DO NOT TOUCH THE SKY', lakehouse: 'KNOCK SOFTLY', home: 'ELM ARMS, APT 4B', shop: 'OPEN 24 HOURS (ALLEGEDLY)', dana: 'POLICE TAPE ON THE DOOR', station: 'AVALON\'S EYE ON THE SKY', library: 'QUIET PLEASE',
+    museum: 'EVERYTHING HERE IS REAL (MOSTLY)', books: 'NEW, USED AND "FORBIDDEN"', temple: 'FOUNDED 1791', bakery: 'SINCE 1922', visitor: 'NOT A SECRET GOVERNMENT FACILITY',
+    hq: 'HOLDING IT ALL TOGETHER SINCE 1983', roofs: 'LEVEL +1 · NOBODY LOOKS UP', sewers: 'LEVEL -1 · UNDER MAIN STREET', metro: 'LEVEL -2 · AVALON PNEUMATIC RAILWAY, 1912', hollow: 'LEVEL -3 · THE BOTTOM OF THE CITY',
+    under: 'LEVEL -1 · THE OLD TUNNELS', vault: 'UNDER THE MUSEUM', cache: '???', archives: 'UNDER CITY HALL', pyramid: 'BUILT 1924. ALLEGEDLY.', islands: 'POPULATION: OFFICIALLY ZERO', w9: 'COSTUMES (HUMAN)', grove: 'MEMBERS ONLY. OWLS WELCOME.', factory: 'YOU CAN\'T EAT JUST ONE', site9: 'NOTHING HERE', cloud: 'MAKING TOMORROW\'S WEATHER', film: 'QUIET ON THE SET', atlantis: 'MIND THE CRABS', draco: 'HEATED FLOORS', floor33: 'OF A THREE-FLOOR MALL', hotel: 'PRIVATE SUMMIT IN PROGRESS', timelab: 'IT IS STILL THURSDAY', ghostship: 'DO NOT BOARD', mothwoods: 'KEEP YOUR LIGHT ON', buried: 'THE FUTURE, 1898', skyproj: 'PHASE 2', tower: 'THE BOARD IS IN SESSION', beneath: 'EVERY BOOK EVER LOST', nightcap: 'FREE SLEEP STUDY, 1983', zero: 'BOARD MEMBERS ONLY', lodge: 'MEMBERS ONLY', bunker: 'IT IS NOT A BUNKER', mall: 'CLOSED SINCE 1999' };
+  function flow(e) {
+    switch (e.type) {
+      case 'map': {
+        const M = D.maps[e.id], day = g.st.flags.day;
+        Sfx.mood(day && M.dayMusic ? M.dayMusic : M.music || 'night');
+        if (e.id !== 'avalon') area(e.name, AREA_SUB[e.id]); showDepth(e.id); writeSave(); bossShown = null; break;
       }
-    } else hudArena();
-    hudControls();
-  }
-  function hudArena() {
-    $('bossBar').classList.add('hidden');
-    if (g.alive !== lastAlive) { lastAlive = g.alive; $('hAlive').textContent = (kind === 'duel' ? '⚔️ ' : '👤 ') + g.alive + ' LEFT'; $('hAlive').classList.remove('pop'); void $('hAlive').offsetWidth; $('hAlive').classList.add('pop'); }
-    if (me && me.kos !== lastKos) { lastKos = me.kos; $('hKos').textContent = '🥊 ' + me.kos; }
-  }
-  function hudControls() {
-    const live = me && me.alive;
-    $('supBtn').classList.toggle('hidden', !live); $('rollBtn').classList.toggle('hidden', !live);
-    if (live) {
-      $('supBtn').style.setProperty('--p', Math.round(me.sup / F.superMax * 100) + '%');
-      $('supBtn').classList.toggle('ready', me.sup >= F.superMax);
-      $('rollBtn').classList.toggle('cd', me.rollCd > 0);
+      case 'room': if (g.mc.rooms.length) area(e.name); break;
+      case 'area': area(e.name, null); break;
+      case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
+      bigear: 'ALWAYS LISTENING', farseer: 'SAW YOU COMING', nightporter: 'THE LAST SHIFT', drhush: 'SHHHHHH', stormcoil: 'HOLDS THE SKY SHUT', mixer: 'SKY PASTE, BLENDED', forecaster: 'TOMORROW: YOU LOSE',
+      herdsman: 'JUST BORROWING', snowmachine: 'ONE WINTER, PORTABLE', maelstrom: 'EVERYTHING LOST', returnsender: 'ADDRESSEE UNKNOWN', latefee: 'FOURTEEN YEARS OVERDUE', sandman: 'LIGHTS OUT, 1983', luggage: 'UNCLAIMED SINCE 1983', galleria: 'YOUR FRIEND AT THE MALL' })[e.kind || e.id] || '', true); break;
+      case 'bossdead': Sfx.mood('dungeon'); break;
+      case 'clue': { const c = D.clues[e.clue]; toast('EVIDENCE: ' + c.title, 'clue'); break; }
+      case 'msg': toast(e.text, e.big ? 'big' : ''); break;
+      case 'equip': toast('In hand: ' + D.items[e.item].name); break;
+      case 'obs': toast(e.level === 2 ? 'PARANOID. You see things. Some of them are real.' : e.level === 1 ? (e.up ? 'OBSESSED. You notice things other people don\'t.' : 'You feel calmer.') : 'Your head clears.', 'big'); break;
+      case 'down': downT = 1.2; break;
+      case 'clear': toast('The room goes quiet.'); break;
+      case 'solved': toast(({ onair: 'The ON AIR light blinks off. Studio A is open.', ctrl: 'The sensors click. The stairwell gate grinds open.', film: 'Both sensors click. Somewhere below, a gate grinds open.', orion: 'Three stars blaze at once. Stone grinds against stone.' })[e.group] || 'The sensors click. Something opens.', 'big'); break;
+      case 'secret': toast('Your obsession found something nobody else would.', 'big'); break;
+      case 'phantom': if (Math.random() < 0.3) toast('...was that real?', 'big'); break;
     }
-    stickEl('stickL', input.L, true); stickEl('stickR', input.R || input.P, false);
   }
-  function stickEl(id, s, follow) {
-    const el = $(id);
-    if (!s || screen !== 'match') { el.classList.add('hidden'); return; }
-    el.classList.remove('hidden');
-    const v = stickVec(s, follow), k = Math.min(1, v.l) / (v.l || 1);
-    el.style.left = s.ox + 'px'; el.style.top = s.oy + 'px';
-    el.firstChild.style.transform = `translate(${v.x * k * J.stickR}px, ${v.y * k * J.stickR}px)`;
-    el.classList.toggle('cancel', !follow && s.maxD >= J.dead && v.l < J.cancelR);
+
+  // ------------------------------------------------------------ UI queue (dialogue, computer, board, items, ending)
+  function pumpUI() {
+    if (modal || !g || !g.ui.length) return;
+    const u = g.ui.shift();
+    if (RH.autopilot) { Bots.ui(g, bot, u); flush(); return pumpUI(); }
+    switch (u.type) {
+      case 'talk': openDlg(u.lines, u.choices); break;
+      case 'read': openRead(u); break;
+      case 'ui':
+        if (u.ui === 'forum') openPC();
+        else if (u.ui === 'board') openBoard(false);
+        else if (u.ui === 'keypad') openPad(u.node);
+        else if (u.ui === 'lockpick') openPick(u.node);
+        else if (u.ui === 'hint') openHint();
+        else pumpUI();
+        break;
+      case 'item': openItem(u.item); break;
+      case 'save': writeSave(); toast('Saved.'); pumpUI(); break;
+      case 'ending': openEnding(u.id); break;
+      default: pumpUI();
+    }
   }
-  let bannerT = 0;
-  function banner(txt, sub, red) {
-    const b = $('banner'); b.innerHTML = txt + (sub ? `<small>${sub}</small>` : '');
-    b.classList.remove('hidden', 'go', 'red'); void b.offsetWidth; b.classList.add('go'); if (red) b.classList.add('red');
-    clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.add('hidden'), 2300);
+  function setModal(m) { modal = m; input.stick = null; input.held = false; }
+  function closeModal() { modal = null; if (g) { flush(); pumpUI(); } }
+  function closeTop() {
+    if (modal === 'pc') closePC(); else if (modal === 'board') closeBoard(); else if (modal === 'menu') closeMenu();
+    else if (modal === 'pick') { $('pick').classList.add('hidden'); closeModal(); } else if (modal === 'pad') { $('pad').classList.add('hidden'); closeModal(); }
   }
-  function feed(txt, mine) {
-    const d = document.createElement('div'); d.textContent = txt; if (mine) d.className = 'me';
-    $('feed').prepend(d); while ($('feed').children.length > 4) $('feed').lastChild.remove();
-    setTimeout(() => d.remove(), 4500);
+
+  // ------------------------------------------------------------ dialogue
+  const PORTRAIT = { 'DETECTIVE BRINE': 'detective', 'THE TOUR GUIDE': 'clerk', 'MARA\'S ROOMMATE': 'librarian', 'A CLERK OF THE HOUSE': 'clerk', 'PIP (INTERN)': 'intern', PIP: 'intern', 'THE JANITOR': 'janitor', 'THE MAN WITH THE SIGN': 'preacher', 'THE WINDOW CLEANER': 'tech', 'A BROKER': 'suit', 'THE FOOD TRUCK': 'baker', 'THE COOK': 'baker', 'A HIKER': 'jogger', 'THE FARMER': 'farmer', LOTTIE: 'lottie', 'THE SKY WATCHER': 'birder', 'THE GATEKEEPER': 'butler', ROSA: 'librarian', 'OLD TED': 'fisher',
+    'MR. PIKE': 'farmer', 'THE MAYOR': 'curator', 'THE BUTLER': 'butler', 'THE USHER': 'lizard', 'THE WARDEN': 'lodge', 'THE SEED CLERK': 'clerk', 'THE LIFT ATTENDANT': 'clerk', 'THE NEIGHBOUR': 'yeti',
+    'THE POSTMISTRESS': 'mailman', 'THE VOICE': 'operator', 'THE ASTRONOMER': 'astronomer', RECEPTION: 'clerk', 'THE INTERN': 'intern', 'THE MAN ON A BREAK': 'clerk', 'NEWS VENDOR': 'clerk', 'THE PLATFORM GUARD': 'mailman', 'THE ROOF GARDENER': 'ranger', 'THE CHESS PLAYER': 'granny', 'THE BUSKER': 'tom', 'THE PIER FISHER': 'fisher', 'THE CENTRAL AVE PROPHET': 'preacher', 'THE JOGGER': 'jogger', 'A KID': 'kid', 'OFFICER DUNNE': 'cop', 'THE LIFT OPERATOR': 'mailman', PETRA: 'baker', TOBI: 'kid', 'MRS. ODILE': 'granny', 'THE CLERK': 'clerk', 'OLD WREN': 'birder', SAL: 'fisher', 'MR. PIP': 'mailman', 'THE SURVEYOR': 'ranger', BENNY: 'clerk', 'OFFICER PRUITT': 'cop', 'MRS. HALLOWAY': 'granny', 'TIN TOM': 'tom', MIA: 'mia', GAIL: 'gail', 'DANA VOX': 'dana', YOU: 'hero', 'GRAND LEVELER': 'leveler', BIGFOOT: 'bigfoot', 'THE MOTHMAN': 'mothman', GORDO: 'gordo', MARGO: 'sailor',
+    MAILMAN: 'mailman', 'THE PREACHER': 'preacher', 'THE PIGEON LADY': 'pigeonlady', KID: 'kid', 'THE MIME': 'mime', GUARD: 'hallguard', DOORKEEPER: 'lodge', JOGGER: 'jogger',
+    BIRDWATCHER: 'birder', SAILOR: 'sailor', FISHERMAN: 'fisher', TOURIST: 'tourist', 'MS. FERRIS': 'librarian', 'MR. WHITLOCK': 'curator', OPHELIA: 'ophelia',
+    'DR. KESSLER': 'kessler', 'MR. HALVERSON': 'baker', RANGER: 'ranger' };
+  let dlg = null;
+  function openDlg(lines, choices) {
+    if (!lines.length && !choices) { pumpUI(); return; }
+    setModal('dlg'); dlg = { lines, choices, i: 0, shown: 0, t: 0, typing: true };
+    $('dlg').classList.remove('hidden'); showLine();
+  }
+  function showLine() {
+    const L = dlg.lines[dlg.i], el = $('dlg');
+    el.querySelector('.choices').innerHTML = '';
+    if (!L) { showChoices(); return; }
+    el.querySelector('.who').textContent = L.who || '';
+    const pc = el.querySelector('.por'), shape = L.who ? PORTRAIT[L.who] : null;
+    pc.classList.toggle('none', !shape);
+    if (shape) { const c = Render.portrait(shape, 40), x = pc.getContext('2d'); x.clearRect(0, 0, 40, 40); x.drawImage(c, 0, 0); }
+    const t = el.querySelector('.txt'); t.classList.toggle('narr', !L.who); t.textContent = '';
+    dlg.shown = 0; dlg.typing = true; el.querySelector('.more').classList.add('hidden');
+    clearInterval(dlg.timer);
+    const full = L.text, step = settings.fastText ? 4 : 2;
+    dlg.timer = setInterval(() => { dlg.shown = Math.min(full.length, dlg.shown + step); t.textContent = full.slice(0, dlg.shown); if (dlg.shown % 6 === 0) Sfx.play('type'); if (dlg.shown >= full.length) { clearInterval(dlg.timer); dlg.typing = false; el.querySelector('.more').classList.toggle('hidden', dlg.i === dlg.lines.length - 1 && !!dlg.choices); if (dlg.i === dlg.lines.length - 1 && dlg.choices) showChoices(); } }, 22);
+  }
+  function showChoices() {
+    const box = $('dlg').querySelector('.choices'); box.innerHTML = '';
+    if (!dlg.choices) { closeDlg(); return; }
+    for (const c of dlg.choices) {
+      const b = document.createElement('button'); b.textContent = c.t;
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); Sfx.play('tap'); pickChoice(c); });
+      box.appendChild(b);
+    }
+  }
+  function pickChoice(c) {
+    let lines = [];
+    if (c.cb) { dlg.choices = null; closeDlg(true); c.cb(); return; }
+    lines = G.choose(g, c); flush();
+    dlg.choices = null;
+    if (lines.length) { dlg.lines = lines; dlg.i = 0; showLine(); } else closeDlg();
+  }
+  function advanceDlg() {
+    if (!dlg) return;
+    const L = dlg.lines[dlg.i];
+    if (dlg.typing && L) { clearInterval(dlg.timer); dlg.typing = false; $('dlg').querySelector('.txt').textContent = L.text; $('dlg').querySelector('.more').classList.remove('hidden'); if (dlg.i === dlg.lines.length - 1 && dlg.choices) { $('dlg').querySelector('.more').classList.add('hidden'); showChoices(); } return; }
+    if (dlg.i === dlg.lines.length - 1 && dlg.choices) return;
+    dlg.i++;
+    if (dlg.i >= dlg.lines.length) { if (dlg.choices) showChoices(); else closeDlg(); return; }
+    Sfx.play('tap'); showLine();
+  }
+  function closeDlg(keep) { if (dlg) clearInterval(dlg.timer); dlg = null; $('dlg').classList.add('hidden'); if (!keep) closeModal(); else modal = null; }
+  $('dlg').addEventListener('pointerdown', (e) => { e.stopPropagation(); Sfx.unlock(); advanceDlg(); });
+  const say = (text, who) => openDlg([{ who: who || null, text }], null);
+
+  // ------------------------------------------------------------ reading: signs, books, plaques, screens (multi-page)
+  let rd = null;
+  function openRead(u) {
+    setModal('read'); const pages = u.pages.slice(); if (u.think) pages.push({ think: u.think });
+    rd = { u, pages, i: 0 }; const el = $('read'); el.className = 'overlay st-' + (u.style || 'note'); el.classList.remove('hidden'); showPage(); Sfx.play('page');
+  }
+  function showPage() {
+    const el = $('read'), pg = rd.pages[rd.i];
+    el.querySelector('.rt').textContent = rd.u.title || '';
+    const tx = el.querySelector('.rx'); tx.classList.toggle('think', !!(pg && pg.think)); tx.textContent = pg && pg.think ? pg.think : pg;
+    el.querySelector('.rp').textContent = rd.pages.length > 1 ? (rd.i + 1) + ' / ' + rd.pages.length : '';
+  }
+  function advanceRead() { if (!rd) return; rd.i++; if (rd.i >= rd.pages.length) { rd = null; $('read').classList.add('hidden'); closeModal(); return; } Sfx.play('page'); showPage(); }
+  $('read').addEventListener('pointerdown', (e) => { e.stopPropagation(); Sfx.unlock(); advanceRead(); });
+
+  // ------------------------------------------------------------ the computer: the Burrow
+  let pcBoard = 'lc', pcThread = null;
+  const thumbs = {};
+  const thumb = (kind) => { const c = Render.thumb(kind, 64, 44); return c; };
+  function openPC() { setModal('pc'); $('pc').classList.remove('hidden'); pcThread = null; renderPC(); Sfx.play('beep'); }
+  function closePC() { $('pc').classList.add('hidden'); flush(); closeModal(); }
+  $('pcX').addEventListener('click', closePC);
+  function renderPC() {
+    const tabs = $('pcTabs'); tabs.innerHTML = '';
+    for (const b of D.forum.boards) { const el = document.createElement('button'); el.textContent = b.name; el.className = b.id === pcBoard ? 'on' : ''; const nn = G.threads(g).filter(t => t.board === b.id && !g.st.read[t.id]).length; if (nn) el.textContent += ' •'; el.addEventListener('click', () => { pcBoard = b.id; pcThread = null; Sfx.play('type'); renderPC(); }); tabs.appendChild(el); }
+    const body = $('pcBody'); body.innerHTML = ''; body.scrollTop = 0;
+    if (!pcThread) {
+      const B = D.forum.boards.find(b => b.id === pcBoard);
+      const h = document.createElement('div'); h.className = 'bdesc'; h.textContent = B.name + ' - ' + B.title; body.appendChild(h);
+      const cat = document.createElement('div'); cat.className = 'cat';
+      const ts = G.threads(g).filter(t => t.board === pcBoard);
+      if (!ts.length) { const p = document.createElement('div'); p.style.color = '#888'; p.textContent = 'Nothing here. Yet.'; cat.appendChild(p); }
+      for (const t of ts) {
+        const el = document.createElement('button');
+        if (t.op.img) el.appendChild(thumb(t.op.img)); else { const c = document.createElement('canvas'); c.width = 64; c.height = 44; el.appendChild(c); }
+        const info = document.createElement('div'); info.innerHTML = `<b>${esc(t.title)}</b> ${g.st.read[t.id] ? '' : '<span class="new">NEW</span>'}<small>R: ${G.posts(g, t).length} · No.${t.no}</small>`;
+        el.appendChild(info); el.addEventListener('click', () => { pcThread = t.id; Sfx.play('type'); renderPC(); });
+        cat.appendChild(el);
+      }
+      body.appendChild(cat);
+      return;
+    }
+    const t = G.readThread(g, pcThread); flush();
+    const back = document.createElement('div'); back.innerHTML = '<span class="act">[Return]</span>'; back.style.marginBottom = '6px'; back.firstChild.addEventListener('click', () => { pcThread = null; renderPC(); }); body.appendChild(back);
+    const all = [Object.assign({ op: true, sub: t.title }, t.op)].concat(G.posts(g, t));
+    all.forEach((p, i) => {
+      const el = document.createElement('div'); el.className = 'post' + (p.op ? ' op' : '') + (p.you ? ' you' : '');
+      const no = t.no + (i ? i * 7 + (i * i) % 5 : 0), dd = `11/17/26(Tue)03:${String(1 + i * 3).padStart(2, '0')}:${String((i * 17 + 7) % 60).padStart(2, '0')}`;
+      el.innerHTML = `<div class="hd">${p.sub ? `<span class="sub">${esc(p.sub)}</span> ` : ''}<span class="nm">Anonymous${p.you ? ' (You)' : ''}</span> ${dd} No.${no}</div>`;
+      if (p.img) { const im = document.createElement('div'); im.className = 'im'; im.appendChild(thumb(p.img)); if (p.clue) im.appendChild(clueLink(t, p)); el.appendChild(im); }
+      const tx = document.createElement('p'); tx.innerHTML = p.text.split('\n').map(l => l.startsWith('>') ? `<span class="gt">${esc(l)}</span>` : esc(l)).join('\n'); el.appendChild(tx);
+      if (p.clue && !p.img) el.appendChild(clueLink(t, p));
+      body.appendChild(el);
+    });
+  }
+  function clueLink(t, p) {
+    const a = document.createElement('span'), have = !!g.st.clues[p.clue];
+    a.className = 'act' + (have ? ' done' : ''); a.textContent = have ? '✓ on your board' : (p.img ? '[Save image]' : '[Pin to board]');
+    if (!have) a.addEventListener('click', (e) => { e.stopPropagation(); if (G.takeClue(g, t.id, p.clue)) { Sfx.play('pin'); flush(); a.className = 'act done'; a.textContent = '✓ on your board'; } });
+    return a;
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ------------------------------------------------------------ the evidence board
+  let boardView = false, sel = null;
+  const CLUE_THUMBS = {};
+  function openBoard(viewOnly) { setModal('board'); boardView = viewOnly; sel = null; $('board').classList.remove('hidden'); renderBoard(); }
+  function closeBoard() { $('board').classList.add('hidden'); const m = $('boardMsg'); if (m) m.remove(); flush(); closeModal(); if (g.st.hyps.h_relay && !chapterShown) openChapter(); }
+  $('boardX').addEventListener('click', closeBoard);
+  const clueIds = () => Object.keys(g.st.clues).sort((a, b) => g.st.clues[a].n - g.st.clues[b].n);
+  function renderBoard() {
+    const note = $('boardNote'), n = clueIds().length;
+    note.textContent = boardView ? 'Looking at your notes. Connect evidence at the board in your bedroom.' : n < 2 ? 'Collect evidence first: the Burrow, people, places.' : 'Tap two pieces of evidence to connect them with red string.';
+    const cards = $('cards'); cards.innerHTML = '';
+    for (const id of clueIds()) {
+      const c = D.clues[id], el = document.createElement('div');
+      el.className = 'card' + (g.st.hoax[id] ? ' hoax' : '') + (sel === id ? ' sel' : ''); el.dataset.id = id;
+      el.style.setProperty('--r', ((((id.length * 37 + id.charCodeAt(0) * 13) % 9) - 4) * 0.8) + 'deg');
+      const cv = CLUE_THUMBS[id] || (CLUE_THUMBS[id] = Render.thumb(c.img || 'x', 64, 44));
+      const copy = document.createElement('canvas'); copy.width = 64; copy.height = 44; copy.className = 'px'; copy.getContext('2d').drawImage(cv, 0, 0);
+      el.innerHTML = '<i></i>'; el.appendChild(copy); const b = document.createElement('b'); b.textContent = c.title; el.appendChild(b);
+      el.title = c.text;
+      el.addEventListener('click', () => tapCard(id, el));
+      cards.appendChild(el);
+    }
+    const th = $('theories'); th.innerHTML = '<h4>THEORIES</h4>';
+    const hs = Object.keys(g.st.hyps);
+    if (!hs.length) th.innerHTML += '<small style="color:#777">None yet. Connect two things that belong together.</small>';
+    for (const id of hs) { const H = D.hyps[id], s = g.st.hyps[id], el = document.createElement('div'); el.className = 'hyp' + (H.false ? ' false' : '') + (s.doubt ? ' doubt' : '') + (H.debunk ? ' debunk' : ''); el.innerHTML = `<b>${esc(H.title)}</b><small>${esc(H.text)}</small>`; th.appendChild(el); }
+    if (sel) { const c = D.clues[sel], el = document.createElement('div'); el.className = 'hyp'; el.style.borderColor = '#ffb300'; el.innerHTML = `<b>SELECTED: ${esc(c.title)}</b><small>${esc(c.text)}</small>`; th.insertBefore(el, th.children[1] || null); }
+    requestAnimationFrame(drawStrings);
+  }
+  function drawStrings() {
+    const svg = $('strings'), cork = $('cork'), r0 = cork.getBoundingClientRect();
+    svg.setAttribute('width', cork.clientWidth); svg.setAttribute('height', cork.scrollHeight); svg.innerHTML = '';
+    const pos = id => { const el = cork.querySelector(`.card[data-id="${id}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left - r0.left + r.width / 2, r.top - r0.top + 8 + cork.scrollTop]; };
+    for (const id in g.st.hyps) {
+      const H = D.hyps[id], a = pos(H.a), b = pos(H.b); if (!a || !b) continue;
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'path'), mx = (a[0] + b[0]) / 2, my = Math.max(a[1], b[1]) + 24;
+      ln.setAttribute('d', `M${a[0]},${a[1]} Q${mx},${my} ${b[0]},${b[1]}`); ln.setAttribute('fill', 'none');
+      ln.setAttribute('stroke', H.false ? '#c46bff' : H.debunk ? '#2a9a4a' : '#d02a2a'); ln.setAttribute('stroke-width', '2.5');
+      if (g.st.hyps[id].doubt) ln.setAttribute('stroke-dasharray', '5 4');
+      svg.appendChild(ln);
+    }
+  }
+  function tapCard(id) {
+    Sfx.play('pin');
+    if (boardView) { const c = D.clues[id]; boardMsg(c.title, c.text, 'no'); return; }
+    if (!sel) { sel = id; renderBoard(); return; }
+    if (sel === id) { sel = null; renderBoard(); return; }
+    const a = sel; sel = null;
+    const res = G.connect(g, a, id); flush();
+    renderBoard();
+    if (res.ok && !res.already) { const H = D.hyps[res.id]; Sfx.play(H.false ? 'falsehyp' : 'hyp'); boardMsg((H.false ? 'IT ALL MAKES SENSE: ' : 'NEW THEORY: ') + H.title, H.text, H.false ? 'false' : ''); if (res.id === 'h_relay') boardMsg('NEW BRANCH: THE DEAD MALL', D.hyps.h_relay.text + ' Close the board.', ''); }
+    else if (res.already) boardMsg('ALREADY ON THE BOARD', D.hyps[res.id].title, 'no');
+    else { Sfx.play('wrong'); for (const k of [a, id]) { const el = $('cork').querySelector(`.card[data-id="${k}"]`); if (el) { el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); } } boardMsg('NO CONNECTION', res.msg || '', 'no'); }
+  }
+  function boardMsg(title, txt, cls) {
+    const old = $('boardMsg'); if (old) old.remove();
+    const m = document.createElement('div'); m.id = 'boardMsg'; m.className = cls || ''; m.innerHTML = `<b>${esc(title)}</b>${esc(txt)}`;
+    m.addEventListener('click', () => m.remove()); $('cork').appendChild(m);
+    setTimeout(() => { if (m.isConnected) m.remove(); }, cls === 'no' ? 1800 : 4500);
+  }
+
+  // ------------------------------------------------------------ menu: journal, evidence, items, map, settings
+  let menuTab = 'journal';
+  const TABS = [['journal', 'JOURNAL'], ['evidence', 'EVIDENCE'], ['items', 'ITEMS'], ['map', 'MAP'], ['settings', 'SETTINGS']];
+  function openMenu(tab) { toggleTasks(false); setModal('menu'); menuTab = tab || menuTab; $('menu').classList.remove('hidden'); renderMenu(); Sfx.play('tap'); }
+  function closeMenu() { $('menu').classList.add('hidden'); closeModal(); }
+  $('menuX').addEventListener('click', closeMenu);
+  function renderMenu() {
+    const tabs = $('menuTabs'); tabs.innerHTML = '';
+    for (const [id, name] of TABS) { const b = document.createElement('button'); b.textContent = name; b.className = id === menuTab ? 'on' : ''; b.addEventListener('click', () => { if (id === 'evidence') { closeMenu(); openBoard(true); return; } menuTab = id; renderMenu(); }); tabs.appendChild(b); }
+    const body = $('menuBody'); body.innerHTML = '';
+    if (menuTab === 'journal') {
+      for (const q of G.journal(g)) {
+        const el = document.createElement('div'); el.className = 'qs';
+        el.innerHTML = `<h4 class="${q.side ? 'side' : ''}">${esc(q.title)}${q.done ? ' ✓' : ''}</h4>`;
+        q.steps.forEach((s, i) => { if (!s.done && i > q.cur) return; const d = document.createElement('div'); d.className = s.done ? 'done' : 'cur'; d.textContent = s.text; el.appendChild(d); });
+        body.appendChild(el);
+      }
+      const h = document.createElement('button'); h.className = 'btn ad small'; h.textContent = '📺 STUCK? ASK THE BURROW FOR A HINT'; h.addEventListener('click', () => showAd(() => { closeMenu(); say(G.hint(g), 'THE BURROW'); })); body.appendChild(h);
+      const st = document.createElement('div'); st.style.cssText = 'margin-top:10px;font-size:11px;opacity:.7;line-height:1.5';
+      st.textContent = `Evidence ${Object.keys(g.st.clues).length}/${Object.keys(D.clues).length} · Theories ${Object.keys(g.st.hyps).filter(k => !D.hyps[k].false).length}/${Object.values(D.hyps).filter(h => !h.false).length} · Things examined ${Object.keys(g.st.seen || {}).length}/${EXAMINABLE} · Heart pieces ${g.st.pieces || 0}/4 · Black-outs ${g.st.deaths} · Obsession ${Math.round(g.st.obs)}%`; body.appendChild(st);
+    } else if (menuTab === 'items') {
+      const wid = G.weaponOf(g).id, st = g.st;
+      // what each tool opens, worked out from the doors and entrances that ask for it
+      const opens = {}; for (const id in D.maps) for (const o of D.maps[id].objs) { const it = o.needs && o.needs.item; if (!it || o.k !== 'exit' || !D.maps[o.to]) continue; for (const k of [].concat(it)) (opens[k] = opens[k] || new Set()).add(D.maps[o.to].name); }
+      const head = (t, n) => { const h = document.createElement('h4'); h.className = 'isec'; h.textContent = t + (n != null ? ' (' + n + ')' : ''); body.appendChild(h); };
+      const stat = (label, v, max) => `<span class="st">${label}<i><u style="width:${Math.round(Math.max(0.08, Math.min(1, v / max)) * 100)}%"></u></i></span>`;
+      const add = (grid, it, n) => {
+        const I = D.items[it] || { name: it.toUpperCase(), desc: '' }, el = document.createElement('div'), W = C.weapons[it]; el.className = 'it' + (W ? ' wpn' + (it === wid ? ' on' : '') : '');
+        const c = Render.icon(it, 24); c.className = 'px'; el.appendChild(c);
+        let extra = '';
+        if (W) extra = `<div class="stats">${stat('HIT', W.dmg, 2)}${stat('REACH', W.reach, 18)}${stat('SPEED', 0.36 - W.time, 0.21)}${stat('PUSH', W.kb, 120)}</div>` + (W.block ? '<em>HOLD AFTER A SWING: BLOCKS SHOTS</em>' : W.reflect ? '<em>SENDS SHOTS BACK</em>' : W.dig ? '<em>DIGS UP X MARKS</em>' : '') + `<span class="eq">${it === wid ? '✔ IN HAND' : 'TAP TO EQUIP'}</span>`;
+        else if (opens[it]) { const l = [...opens[it]]; extra = `<em>OPENS: ${esc(l.slice(0, 3).join(', '))}${l.length > 3 ? ' +' + (l.length - 3) + ' more' : ''}</em>`; }
+        const t = document.createElement('div'); t.innerHTML = `<b>${esc(I.name)}${n > 1 ? ' x' + n : ''}</b><small>${esc(I.desc)}</small>` + extra; el.appendChild(t);
+        if (W) el.addEventListener('click', () => { if (G.equip(g, it)) { flush(); Sfx.play('tap'); renderMenu(); } });
+        grid.appendChild(el);
+      };
+      const sum = document.createElement('div'); sum.className = 'isum';
+      sum.innerHTML = `<span>$${st.coins}</span><span>♥ ${st.maxHp / 2} hearts</span><span>◔ ${st.pieces || 0}/4 heart pieces</span><span>⚿ ${st.keys || 0} small keys</span>` + ((st.items.node || 0) ? `<span>◈ ${st.items.node}/${D.storyNeed} relay cores</span>` : '') + ((st.items.drink || 0) ? `<span>⚡ ${st.items.drink} energy drinks (one saves you from a black-out)</span>` : '');
+      body.appendChild(sum);
+      const mk = () => { const g2 = document.createElement('div'); g2.className = 'grid'; return g2; };
+      const ws = C.weaponOrder.filter(it => st.items[it]);
+      if (ws.length) { head('WEAPONS', ws.length); const gr = mk(); ws.forEach(it => add(gr, it, 1)); body.appendChild(gr); const tip = document.createElement('div'); tip.className = 'itip'; tip.textContent = 'Swing three times in rhythm for a FINISHER. Roll through an attack at the last moment for a PERFECT dodge: your next hit is a CRIT.'; body.appendChild(tip); }
+      const tools = [], story = [];
+      for (const it in st.items) { if (C.weapons[it] || it === 'node' || it === 'drink') continue; const v = st.items[it]; if (!(v === true || v > 0)) continue; ((D.items[it] || {}).stack ? story : tools).push([it, v === true ? 1 : v]); }
+      tools.sort((x, y) => (opens[y[0]] ? 1 : 0) - (opens[x[0]] ? 1 : 0));
+      if (tools.length) { head('TOOLS AND KEYS', tools.length); const gr = mk(); tools.forEach(([it, n]) => add(gr, it, n)); body.appendChild(gr); }
+      if (story.length) { head('COLLECTED', story.length); const gr = mk(); story.forEach(([it, n]) => add(gr, it, n)); body.appendChild(gr); }
+      if (!ws.length && !tools.length && !story.length) { const e = document.createElement('div'); e.textContent = 'Empty pockets.'; body.appendChild(e); }
+    } else if (menuTab === 'map') {
+      // a drawn map of where you are: you, your task, doors, people, chests. Rooms you have not been in stay dark.
+      const mc = g.mc, cw = mc.w, chh = mc.h, sc = Math.max(1, Math.min(5, Math.floor(Math.min(640 / cw, 280 / chh)))), cv = document.createElement('canvas'); cv.width = cw * sc; cv.height = chh * sc; cv.className = 'minimap';
+      const x2 = cv.getContext('2d'), COL = { '#': '#15162a', B: '#3a3c58', T: '#1e3a26', F: '#5a5038', h: '#2c4a30', D: '#c8a040', '~': '#22506e', ',': '#3f6a3c', ':': '#8c8a86', '=': '#3e4050', p: '#4c4e5c', d: '#8a7458', y: '#b4a47c', o: '#77736e', P: '#a09684', b: '#8a6238', w: '#8a6238', I: '#dce6f0', C: '#a89040', M: '#3c4a34', X: '#2a2028', K: '#7a0e14', G: '#6e8040', '%': '#6a5a90', c: '#6c4850', t: '#b0aa9c', n: '#70727a', k: '#8c8c8c', m: '#40424e', s: '#34343e', z: '#74767e' };
+      for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { x2.fillStyle = COL[g.grid[y * cw + x]] || '#6c6a70'; x2.fillRect(x * sc, y * sc, sc, sc); }
+      const seenR = g.st.seen || {}; for (const r of mc.rooms) if (!seenR[g.mapId + '/' + r.id]) { x2.fillStyle = 'rgba(8,8,20,0.86)'; x2.fillRect(r.x0 * sc, r.y0 * sc, (r.x1 - r.x0 + 1) * sc, (r.y1 - r.y0 + 1) * sc); }
+      const TT = C.T, dot = (wx, wy, col, r) => { const px = Math.round(wx / TT * sc), py = Math.round(wy / TT * sc); x2.fillStyle = '#0a0a16'; x2.fillRect(px - r - 1, py - r - 1, r * 2 + 3, r * 2 + 3); x2.fillStyle = col; x2.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1); };
+      const inSeen = o => { if (!mc.rooms.length) return true; const rid = G.roomAt(g, o.x, o.y); return !rid || !!seenR[g.mapId + '/' + rid]; };
+      for (const o of g.objs) { if (!inSeen(o)) continue; if (o.k === 'exit' && o.live) dot(o.x, o.y, '#7ef0ff', 1); else if (o.k === 'npc') dot(o.x, o.y, '#ffffff', 1); else if (o.k === 'chest' && o.live && !o.open && G.cond(g, o.d.appear)) dot(o.x, o.y, '#ffd23f', 1); }
+      if (guide && guide.x != null) dot(guide.x, guide.y, '#ffb020', 2);
+      dot(g.p.x, g.p.y, '#ff4a6a', 2);
+      const wrap = document.createElement('div'); wrap.className = 'mapwrap';
+      const cap = document.createElement('div'); cap.className = 'mapcap'; cap.innerHTML = `<b>${esc(D.maps[g.mapId].name)}</b><span><i style="background:#ff4a6a"></i>you<i style="background:#ffb020"></i>your task<i style="background:#7ef0ff"></i>ways out<i style="background:#fff"></i>people<i style="background:#ffd23f"></i>chests</span>`;
+      wrap.appendChild(cap); wrap.appendChild(cv); body.appendChild(wrap);
+      const inStation = g.mapId === 'station';
+      if (inStation) { const n = document.createElement('div'); n.style.cssText = 'margin:8px 0;opacity:.8'; n.textContent = "You can't just leave in the middle of this. Walk out the service door."; body.appendChild(n); }
+      const groups = {}, under = ['sewers', 'metro', 'hollow', 'under'];
+      for (const pl of G.places(g)) { const k = pl.map === 'avalon' || pl.map === 'home' ? 'NEW AVALON' : pl.map === 'country' ? 'THE BACK COUNTRY' : pl.map === 'islands' ? 'THE OUTER ISLANDS' : under.includes(pl.map) || under.includes(pl.id) ? 'UNDER THE CITY' : 'DEEPER IN'; (groups[k] = groups[k] || []).push(pl); }
+      for (const k of ['NEW AVALON', 'UNDER THE CITY', 'THE BACK COUNTRY', 'THE OUTER ISLANDS', 'DEEPER IN']) {
+        if (!groups[k]) continue;
+        const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'GO TO: ' + k + ' (' + groups[k].length + ')'; body.appendChild(h);
+        const box = document.createElement('div'); box.className = 'places';
+        for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); closeMenu(); } }); box.appendChild(bt); }
+        body.appendChild(box);
+      }
+    } else if (menuTab === 'settings') {
+      const row = (label, key, cb) => { const el = document.createElement('div'); el.className = 'set'; el.innerHTML = `<span>${label}</span>`; const b = document.createElement('button'); b.className = 'btn small' + (settings[key] ? '' : ' ghost'); b.textContent = settings[key] ? 'ON' : 'OFF'; b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); if (cb) cb(); renderMenu(); }); el.appendChild(b); body.appendChild(el); };
+      settingsRows(row, body);
+      const sv = document.createElement('div'); sv.style.cssText = 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
+      const b1 = document.createElement('button'); b1.className = 'btn small'; b1.textContent = 'SAVE NOW'; b1.addEventListener('click', () => { writeSave(); toast('Saved.'); Sfx.play('save'); }); sv.appendChild(b1);
+      const b2 = document.createElement('button'); b2.className = 'btn ghost small'; b2.textContent = 'QUIT TO TITLE'; b2.addEventListener('click', () => { writeSave(); closeMenu(); toTitle(); }); sv.appendChild(b2);
+      body.appendChild(sv);
+    }
+  }
+  function settingsRows(row, body) {
+    row('SOUND', 'sound', () => Sfx.setMuted(!settings.sound));
+    if (body) {
+      const SIZES = [[0.86, 'SMALL'], [1, 'NORMAL'], [1.16, 'LARGE'], [1.3, 'HUGE']];
+      const el = document.createElement('div'); el.className = 'set'; el.innerHTML = '<span>BUTTON SIZE</span>';
+      const b = document.createElement('button'); b.className = 'btn small';
+      const name = () => (SIZES.find(z => z[0] === settings.btnSize) || SIZES[1])[1]; b.textContent = name();
+      b.addEventListener('click', () => { const i = SIZES.findIndex(z => z[0] === settings.btnSize); settings.btnSize = SIZES[(i + 1) % SIZES.length][0]; saveSettings(); applyPad(); b.textContent = name(); });
+      el.appendChild(b); body.appendChild(el);
+    }
+    row('VIBRATE ON PRESS', 'haptics');
+    row('SCREEN SHAKE', 'shake');
+    row('LEFT-HANDED BUTTONS', 'lefty', () => document.body.classList.toggle('lefty', settings.lefty));
+    row('FAST TEXT', 'fastText');
+    row('GUIDE ARROW (WHERE YOUR TASK IS)', 'guide');
+  }
+
+  // ------------------------------------------------------------ lockpick, keypad, hint, item card
+  let pick = null;
+  function openPick(node) {
+    setModal('pick'); $('pick').classList.remove('hidden');
+    pick = { node, pins: 0, t: 0, z0: 0.4, zw: 0.2, spd: 2.2 }; newZone(); pickLoop();
+  }
+  function newZone() { pick.zw = 0.24 - pick.pins * 0.04; pick.z0 = 0.1 + Math.random() * (0.8 - pick.zw); const z = $('pick').querySelector('.zone'); z.style.left = (pick.z0 * 100) + '%'; z.style.width = (pick.zw * 100) + '%'; $('pick').querySelectorAll('.pins i').forEach((el, i) => el.classList.toggle('on', i < pick.pins)); }
+  function pickLoop() { if (!pick) return; pick.t += 1 / 60 * pick.spd; pick.u = (Math.sin(pick.t) + 1) / 2; $('pick').querySelector('.cur').style.left = (pick.u * 100) + '%'; requestAnimationFrame(pickLoop); }
+  $('pickGo').addEventListener('click', () => {
+    if (!pick) return;
+    if (pick.u >= pick.z0 && pick.u <= pick.z0 + pick.zw) { pick.pins++; pick.spd += 0.5; Sfx.play('unlock'); if (pick.pins >= 3) { const n = pick.node; pick = null; $('pick').classList.add('hidden'); modal = null; G.picked(g, n); flush(); pumpUI(); return; } }
+    else { pick.pins = Math.max(0, pick.pins - 1); Sfx.play('nope'); }
+    newZone();
+  });
+  $('pickX').addEventListener('click', () => { pick = null; $('pick').classList.add('hidden'); closeModal(); });
+  let pad = null;
+  function openPad(node) {
+    setModal('pad'); $('pad').classList.remove('hidden'); pad = { node, code: '' }; $('padDisp').textContent = '';
+    const k = $('padKeys'); k.innerHTML = '';
+    for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLR', '0', 'OK']) { const b = document.createElement('button'); b.textContent = key; b.addEventListener('click', () => padKey(key)); k.appendChild(b); }
+  }
+  function padKey(key) {
+    if (!pad) return;
+    Sfx.play('beep');
+    if (key === 'CLR') pad.code = '';
+    else if (key === 'OK') {
+      if (G.keypad(g, pad.node, pad.code)) { flush(); $('pad').classList.add('hidden'); pad = null; modal = null; say('CLICK. The service door unlocks.'); return; }
+      flush(); const el = $('pad'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); pad.code = '';
+    } else if (pad.code.length < 4) pad.code += key;
+    $('padDisp').textContent = pad.code.replace(/./g, (c, i) => i < pad.code.length ? c : '');
+  }
+  $('padX').addEventListener('click', () => { pad = null; $('pad').classList.add('hidden'); closeModal(); });
+  function openHint() {
+    openDlg([{ who: 'THE BURROW', text: 'THE BURROW HOTLINE. Stuck, anon? We can point you somewhere. For a price. (It\'s an ad.)' }],
+      [{ t: '📺 Watch an ad for a hint', cb: () => showAd(() => say(G.hint(g), 'THE BURROW')) }, { t: 'Hang up', cb: () => closeModal() }]);
+  }
+  function openItem(it) {
+    const I = D.items[it] || { name: it, desc: '' };
+    setModal('get'); const el = $('get'); el.classList.remove('hidden');
+    const c = el.querySelector('canvas'), x = c.getContext('2d'); x.clearRect(0, 0, 24, 24); x.drawImage(Render.icon(it, 24), 0, 0);
+    el.querySelector('h3').textContent = 'YOU GOT: ' + I.name; el.querySelector('p').textContent = I.desc;
+    Sfx.play('item');
+  }
+  $('get').querySelector('.btn').addEventListener('click', () => { $('get').classList.add('hidden'); closeModal(); });
+
+  // ------------------------------------------------------------ black-outs, ads, the ending, chapter screen
+  function openDown() { setModal('down'); $('down').classList.remove('hidden'); }
+  $('reviveAd').addEventListener('click', () => showAd(() => { $('down').classList.add('hidden'); modal = null; G.revive(g, true); flush(); }, true));
+  $('reviveNo').addEventListener('click', () => { $('down').classList.add('hidden'); modal = null; G.revive(g, false); flush(); });
+  function showAd(cb, keepModal) {
+    const prev = modal; modal = 'ad'; const el = $('ad'); el.classList.remove('hidden'); let n = 3; $('adT').textContent = n;
+    const iv = setInterval(() => { n--; $('adT').textContent = n; if (n <= 0) { clearInterval(iv); el.classList.add('hidden'); modal = keepModal ? prev : (prev === 'ad' ? null : prev); if (prev === 'menu' || prev === 'dlg') modal = null; cb(); } }, 800);
+  }
+  function openEnding(id) {
+    setModal('ending'); const el = $('ending'); el.innerHTML = ''; el.classList.remove('hidden'); Sfx.mood('title');
+    const E2 = id && D.endings && D.endings[id];
+    if (E2) {
+      E2.lines.forEach((t, i) => { const p = document.createElement('p'); p.textContent = t; el.appendChild(p); setTimeout(() => p.classList.add('on'), 600 + i * 2000); });
+      setTimeout(() => { el.classList.add('hidden'); modal = null; flush(); writeSave(); say(E2.after); }, 900 + E2.lines.length * 2000 + 1500);
+      return;
+    }
+    const lines = D.ending.concat(['THE NEXT MORNING...']);
+    lines.forEach((t, i) => { const p = document.createElement('p'); p.textContent = t; el.appendChild(p); setTimeout(() => p.classList.add('on'), 600 + i * 2000); });
+    setTimeout(() => { el.classList.add('hidden'); modal = null; G.morning(g); flush(); writeSave(); say('Your computer pings. A new thread is up on the Burrow. And there\'s a flyer you keep thinking about: the boarded-up mall at the end of Main St.'); }, 900 + lines.length * 2000);
+  }
+  function openChapter() {
+    chapterShown = true; setModal('chapter'); $('chapter').classList.remove('hidden'); Sfx.play('bossdead');
+    const s = g.st, mm = Math.floor(s.time / 60);
+    $('chStats').innerHTML = [['Time', mm + ' min'], ['Black-outs', s.deaths], ['Evidence', Object.keys(s.clues).length + '/' + Object.keys(D.clues).length], ['Theories', Object.keys(s.hyps).filter(k => !D.hyps[k].false).length + '/' + Object.values(D.hyps).filter(h => !h.false).length],
+      ['Secrets', s.persist['station/crack'] === 'broken' ? '1/1' : '0/1'], ['Obsession', Math.round(s.obs) + '%']].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+    $('chNext').innerHTML = `<b>NEXT: ${esc(D.chapter2.title)}</b><br>${esc(D.chapter2.text)}`;
+  }
+  $('chX').addEventListener('click', () => { $('chapter').classList.add('hidden'); closeModal(); });
+
+  // ------------------------------------------------------------ hud
+  let hk = '', bossShown = null, objT = 0;
+  const heartImgs = {};
+  function heartCanvas(fill) {
+    if (heartImgs[fill]) return heartImgs[fill];
+    const c = document.createElement('canvas'); c.width = 9; c.height = 8; const x = c.getContext('2d');
+    const rows = ['011011000', '111111100', '111111100', '011111000', '001110000', '000100000'];
+    x.fillStyle = '#141626'; x.fillRect(0, 0, 9, 8);
+    rows.forEach((r, j) => { for (let i = 0; i < 9; i++) if (r[i] === '1') { x.fillStyle = (fill === 2 || (fill === 1 && i < 4)) ? (j < 2 && i < 3 ? '#ffb0b8' : '#f03a50') : '#4a2a36'; x.fillRect(i, j + 1, 1, 1); } });
+    return heartImgs[fill] = c;
+  }
+  let bodyModal = false;
+  function hud() {
+    if (bodyModal !== !!modal) { bodyModal = !!modal; document.body.classList.toggle('modal', bodyModal); }
+    const p = g.p, s = g.st;
+    const key = p.hp + '/' + s.maxHp;
+    if (key !== hk) { hk = key; const box = $('hearts'); box.innerHTML = ''; for (let i = 0; i < s.maxHp / 2; i++) { const v = p.hp - i * 2, c = document.createElement('canvas'); c.width = 9; c.height = 8; c.className = 'px'; c.getContext('2d').drawImage(heartCanvas(v >= 2 ? 2 : v === 1 ? 1 : 0), 0, 0); box.appendChild(c); } }
+    $('coins').textContent = '$' + s.coins;
+    $('keys').textContent = g.mapId === 'station' ? '🗝 ' + s.keys : '';
+    const ob = $('obs'), lv = G.obsLevel(g); ob.className = lv === 2 ? 'high' : lv === 1 ? 'mid' : ''; ob.querySelector('i').style.width = Math.max(4, s.obs) + '%'; $('obsTxt').textContent = lv === 2 ? 'PARANOID' : lv === 1 ? 'OBSESSED' : 'CURIOUS';
+    if ((objT -= 1 / 60) <= 0) {
+      objT = 0.5; const list = activeTasks(), q = trackedTask(list);
+      $('obj').innerHTML = q ? '<b>►</b> ' + esc(q.steps[q.cur].text) : '';
+      $('taskN').textContent = list.length;
+      if (taskSeen) for (const x of list) if (!taskSeen.includes(x.id)) { toast('NEW TASK: ' + x.title, 'clue'); const b = $('tasksBtn'); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 4000); }
+      taskSeen = list.map(x => x.id);
+      const sig = list.map(x => x.id + x.cur).join() + '|' + (q ? q.id : '');
+      if (tasksOpen && sig !== tasksSig) renderTasks();
+    }
+    // the action button: talk / open / check when something is in front of you and no fight is near
+    const tg = G.target(g), fight = g.foes.some(f => f.alive && f.st !== 'idle' && f.ai !== 'relay' && !(f.disguised) && Math.hypot(f.x - p.x, f.y - p.y) < 34);
+    actMode = tg && !fight ? 'act' : 'atk';
+    const wid = G.weaponOf(g).id, armed = !!s.items[wid] && !p.swim, ab = $('actBtn'), lbl = p.swim ? 'SWIM' : (armed ? '' : '—');
+    if (ab.dataset.l !== lbl + wid) { ab.dataset.l = lbl + wid; ab.querySelector('span').textContent = lbl; const c = ab.querySelector('canvas'); c.style.display = armed ? '' : 'none'; ab.classList.toggle('off', !armed); if (armed) { const x = c.getContext('2d'); x.clearRect(0, 0, 24, 24); x.drawImage(Render.icon(wid, 24), 0, 0); } }
+    // hold to charge a spin: the ring fills, and blinks when it's ready
+    const chg = armed && p.charging && p.swingT <= 0 && p.rollT <= 0 ? Math.min(1, p.chargeT / C.player.spin.charge) : 0;
+    ab.style.setProperty('--p', chg.toFixed(2)); ab.classList.toggle('ready', chg >= 1);
+    // USE: only when something is in front of you
+    { const M = D.maps[g.mapId]; if (M && M.layer != null && depthL != null && depthL !== M.layer + (g.p.el >= 12 ? 1 : 0)) showDepth(g.mapId); }
+    const ub = $('useBtn'), ul = tg ? G.label(tg, g) : '', up2 = $('usePrompt');
+    up2.classList.toggle('on', !!tg); if (tg && up2.dataset.l !== ul) { up2.dataset.l = ul; up2.querySelector('span').textContent = ul; }
+    ub.classList.toggle('hidden', !tg);
+    if (ub.dataset.l !== ul) { ub.dataset.l = ul; if (ul) { ub.querySelector('span').textContent = ul; ub.querySelector('em').textContent = USE_ICON[ul] || '✋'; ub.classList.remove('pop'); void ub.offsetWidth; ub.classList.add('pop'); } }
+    // the weapon swap button shows what you'd switch to next
+    const own = C.weaponOrder.filter(id => s.items[id]), wb = $('wpnBtn'); wb.classList.toggle('hidden', own.length < 2);
+    if (own.length >= 2) { const nx = own[(own.indexOf(wid) + 1) % own.length]; if (wb.dataset.n !== nx) { wb.dataset.n = nx; const x = wb.querySelector('canvas').getContext('2d'); x.clearRect(0, 0, 24, 24); x.drawImage(Render.icon(nx, 24), 0, 0); } }
+    const rb = $('rollBtn'), rcd = p.rollCd > 0 ? Math.min(1, p.rollCd / (C.player.roll.time + C.player.roll.cd)) : 0; rb.classList.toggle('off', p.rollCd > 0 || p.swim); rb.style.setProperty('--p', rcd.toFixed(2));
+    const cb = $('camBtn'); cb.classList.toggle('hidden', !s.items.camera); cb.classList.toggle('off', p.cam < 1 || p.swim);
+    if (s.items.camera) cb.style.setProperty('--p', p.cam < C.player.camera.charges ? (p.camT / C.player.camera.recharge).toFixed(2) : '0');
+    if (s.items.camera) { const pk = cb.querySelector('.pips'); if (pk.dataset.n !== String(p.cam)) { pk.dataset.n = p.cam; pk.innerHTML = ''; for (let i = 0; i < C.player.camera.charges; i++) { const el = document.createElement('i'); if (i < p.cam) el.className = 'on'; pk.appendChild(el); } if (!cb.dataset.i) { cb.dataset.i = 1; const x = cb.querySelector('canvas').getContext('2d'); x.drawImage(Render.icon('camera', 24), 0, 0); } } }
+    // boss bar
+    const boss = g.foes.find(f => f.alive && f.boss && f.st !== 'idle' && f.room === g.room);
+    $('bossBar').classList.toggle('hidden', !boss);
+    if (boss) { $('bossName').textContent = boss.name + (boss.type === 'rex' && boss.phase > 1 ? (boss.phase === 2 ? ' (TRUE FORM)' : ' (ON AIR)') : ''); $('bossHp').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%'; }
+    // the stick
+    const st = input.stick, se = $('stick');
+    if (st) { se.classList.remove('hidden', 'rest'); se.style.left = st.ox + 'px'; se.style.top = st.oy + 'px'; const dx = st.x - st.ox, dy = st.y - st.oy, l = Math.hypot(dx, dy), k = l > J.stickR ? J.stickR / l : 1; se.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; }
+    else if (TOUCH && !modal) { se.classList.remove('hidden'); se.classList.add('rest'); se.style.left = (settings.lefty ? innerWidth * 0.82 : innerWidth * 0.16) + 'px'; se.style.top = (innerHeight * 0.7) + 'px'; se.firstChild.style.transform = ''; }
+    else se.classList.add('hidden');
+    // first-minute hint
+    const hint = !s.flags.read_dana && g.mapId === 'home' && s.time < 90 ? 'WALK TO YOUR COMPUTER · TAP ' + (('ontouchstart' in window) ? 'THE BIG BUTTON' : 'SPACE') : '';
+    const he = $('hint'); he.classList.toggle('hidden', !hint || modal); if (hint) he.textContent = hint;
+  }
+  // ------------------------------------------------------------ tasks (top left): follow the story, or ignore it and explore
+  let tasksOpen = false, taskSeen = null, tasksSig = '', guide = null, guideT = 0;
+  const activeTasks = () => G.journal(g).filter(q => !q.done);
+  function trackedTask(list) { const t = g.st.track && list.find(q => q.id === g.st.track); return t || list.find(q => !q.side) || list[0]; }
+  function renderTasks() {
+    const el = $('tasks'), list = activeTasks(), tr = trackedTask(list);
+    tasksSig = list.map(x => x.id + x.cur).join() + '|' + (tr ? tr.id : '');
+    el.innerHTML = '<div class="th"><b>TASKS</b><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
+    for (const q of list) {
+      const d = document.createElement('div'); d.className = 'tk' + (q.side ? ' side' : '') + (tr && q.id === tr.id ? ' on' : '');
+      const hq = tr && q.id === tr.id ? (D.quests.find(x => x.id === q.id) || { steps: [] }).steps[q.cur] : null;
+      d.innerHTML = `<b>${esc(q.title)}</b><span>${esc(q.steps[q.cur].text)}</span>` + (hq && hq.hint ? `<i>💡 ${esc(hq.hint)}</i>` : '');
+      d.addEventListener('click', (e) => { e.stopPropagation(); g.st.track = q.id; objT = 0; renderTasks(); Sfx.play('tap'); });
+      el.appendChild(d);
+    }
+    if (!list.length) el.insertAdjacentHTML('beforeend', '<div class="tk"><span>Nothing pressing. New Avalon is still full of secrets.</span></div>');
+    const done = G.journal(g).filter(q => q.done).length;
+    el.insertAdjacentHTML('beforeend', `<div class="tf">${done} done · ${G.places(g).length}/${D.places.length} places found · the gold arrow points the way</div>`);
+  }
+  function toggleTasks(on) { tasksOpen = on == null ? !tasksOpen : on; $('tasks').classList.toggle('hidden', !tasksOpen); if (tasksOpen) renderTasks(); }
+  for (const id of ['tasksBtn', 'obj', 'tasks']) $(id).addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('tasksBtn').addEventListener('click', (e) => { e.stopPropagation(); Sfx.unlock(); if (screen === 'play') { toggleTasks(); Sfx.play('tap'); } });
+  $('obj').addEventListener('click', (e) => { e.stopPropagation(); if (screen === 'play') toggleTasks(true); });
+  let areaT = 0;
+  // which floor of the city you're on: a little gauge that shows up whenever you change floors
+  let depthT = null, depthL = null;
+  Render.onAmbient = (t, x, y) => { if (!g || screen !== 'play') return; const d = Math.hypot(x - g.p.x, y - g.p.y); if (d < 120) Sfx.play(t, Math.max(0.25, 1 - d / 140)); };
+  function showDepth(id) {
+    const M = D.maps[id], el = $('depth'); if (!el) return;
+    if (!M || M.layer == null) { el.classList.remove('on'); return; }
+    const L = M.layer + (g && g.p.el >= 12 ? 1 : 0); depthL = L;
+    for (const i of el.children) i.classList.toggle('cur', +i.dataset.l === L);
+    el.classList.add('on'); clearTimeout(depthT); depthT = setTimeout(() => el.classList.remove('on'), 3400);
+  }
+  function area(name, sub, red) {
+    const el = $('area'); el.innerHTML = esc(name || '') + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.color = red ? '#ff6b5a' : '#fff';
+    el.classList.add('stroke'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  }
+  function toast(text, cls) {
+    const d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
+    $('toasts').prepend(d); while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+    setTimeout(() => d.remove(), cls === 'big' ? 5000 : 3500);
   }
 
   // ------------------------------------------------------------ screens
-  function show(id) {
-    for (const s of ['home', 'out', 'result']) $(s).classList.toggle('hidden', s !== id);
-    if (id) { $('hint').classList.add('hidden'); $('banner').classList.add('hidden'); }
+  function toTitle() {
+    screen = 'title'; g = null; modal = null;
+    $('hud').classList.add('hidden'); $('bossBar').classList.add('hidden'); $('hint').classList.add('hidden'); $('title').classList.remove('hidden');
+    $('contBtn').classList.toggle('hidden', !readSave());
+    if (!titleG) titleG = G.newGame(7, { map: 'avalon', at: 'park' });
+    Sfx.mood('title');
   }
-  function goHome() {
-    screen = 'home'; tryHero = null; show('home');
-    $('hud').classList.add('hidden'); $('hint').classList.add('hidden'); document.body.classList.remove('playing');
-    $('feed').innerHTML = '';
-    newDemo(); homeUi();
+  function startGame(fromSave) {
+    taskSeen = null; tasksOpen = false; $('tasks').classList.add('hidden');
+    let ng = null;
+    if (fromSave) { try { ng = G.load(readSave(), seed()); } catch (e) { ng = null; } }
+    if (!ng) ng = G.newGame(seed());
+    g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay;
+    screen = 'play'; modal = null; hk = '';
+    $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+    Render.reset(g);
+    Sfx.mood(D.maps[g.mapId].music || 'night');
+    if (!fromSave || !g.st.flags.read_dana) { area(D.maps[g.mapId].name, AREA_SUB[g.mapId]); if (!fromSave) openDlg([{ who: null, text: '2:07 A.M. New Avalon. You should be asleep.' }, { who: null, text: 'Your computer hums. The Burrow is open in a tab. It always is.' }], null); }
+    else area(D.maps[g.mapId].name, AREA_SUB[g.mapId]);
   }
-  function startMatch(k) {
-    kind = k; screen = 'match'; paraUsed = false; reviveUsed = false; outShown = false; resultT = -1; outT = -1; banked = null; lastAlive = -1; lastKos = -1; lastStory = ''; lastBoss = '';
-    input.L = input.R = input.P = null; input.fireQ = input.supQ = null; input.rollQ = false;
-    makeMatch((Math.random() * 1e9) | 0, k, true);
-    boost = 0; $('bossBar').classList.add('hidden');
-    show(null); $('hud').classList.remove('hidden'); document.body.classList.add('playing');
-    $('hint').classList.toggle('hidden', save.matches >= 2);
-    if (save.matches < 2) setTimeout(() => $('hint').classList.add('hidden'), 9000);
-    $('feed').innerHTML = '';
-  }
-  function showOut() {
-    if (screen !== 'match' || outShown || (me && me.alive)) return;
-    outShown = true;
-    if (g.story) {
-      const S = g.story, L = S.L; let foes = S.pending.length; for (const f of g.fighters) if (f.team !== 0 && f.alive) foes++;
-      $('outTitle').textContent = 'SPLASHED!';
-      $('outBy').textContent = 'The guards threw you in the sea at ' + Math.round(me.pct) + '%';
-      $('outPlace').textContent = 'LV ' + L.n + ' ' + L.name + ' · ' + foes + ' guard' + (foes === 1 ? '' : 's') + ' left';
-      $('paraBtn').textContent = '📺 Keep going (+1 ❤️)'; $('paraBtn').classList.toggle('hidden', reviveUsed);
-      $('outNext').textContent = 'TRY AGAIN'; $('watchBtn').textContent = 'Home'; $('watchBtn').classList.remove('hidden');
-      show('out'); Sfx.play('lost');
-      return;
-    }
-    $('outTitle').textContent = 'OFF THE EDGE!'; $('paraBtn').textContent = '📺 Parachute back in'; $('outNext').textContent = 'CONTINUE'; $('watchBtn').textContent = 'Watch the rest';
-    const by = me.lastBy >= 0 && g.t - me.lastHitT < F.creditTime + 1.5 ? g.fighters[me.lastBy] : null;
-    $('outBy').textContent = by ? `Knocked off by ${by.name} (${by.H.name}) at ${Math.round(me.pct)}%` : `You fell off at ${Math.round(me.pct)}%`;
-    $('outPlace').textContent = `#${me.place} of ${g.fighters.length}`;
-    const canPara = kind === 'royale' && !paraUsed && g.phase === 'play' && g.alive >= C.ads.parachuteMinAlive;
-    $('paraBtn').classList.toggle('hidden', !canPara);
-    $('watchBtn').classList.toggle('hidden', g.phase !== 'play');
-    show('out'); Sfx.play('lost');
-  }
-  function showResult() {
-    if (screen !== 'match') return;
-    if (g.story) return showStoryResult();
-    screen = 'result';
-    $('againBtn').textContent = 'PLAY AGAIN';
-    const place = me.place || 1, win = place === 1;
-    const coins = kind === 'duel' ? (win ? C.rewards.duelWin : C.rewards.duelLoss) + me.kos * C.rewards.ko
-      : (C.rewards.place.find(([p]) => place <= p) || [0, 5])[1] + me.kos * C.rewards.ko;
-    let tro = kind === 'duel' ? (win ? 10 : -5) : (C.trophies.place.find(([p]) => place <= p) || [0, -6])[1] + me.kos * C.trophies.ko;
-    if (tro < 0 && save.trophies < C.trophies.freeBelow) tro = 0;
-    save.coins += coins; save.trophies = Math.max(0, save.trophies + tro); save.matches++; persist();
-    banked = { coins, tripled: false };
-    $('resTitle').textContent = kind === 'duel' ? (win ? 'DUEL WON' : 'DUEL LOST') : 'YOU PLACED';
-    $('resPlace').textContent = kind === 'duel' ? (win ? '🏆' : '💫') : '#' + place;
-    $('resPlace').style.color = win ? '#ffd23f' : '#ffffff';
-    $('resStats').innerHTML = `<div>${me.kos}<small>KOs</small></div><div>${Math.round(me.dealt)}%<small>DAMAGE DEALT</small></div><div>${me.hits ? Math.round(me.hits / Math.max(1, me.shots) * 100) : 0}%<small>HITS / SHOT</small></div>`;
-    $('resCoins').textContent = '🪙 +' + coins;
-    $('resTro').textContent = (tro >= 0 ? '🌍 +' : '🌍 ') + tro + '  ·  ' + save.trophies;
-    $('tripleBtn').classList.remove('hidden');
-    show('result'); $('hud').classList.add('hidden'); document.body.classList.remove('playing');
-    if (win) Sfx.play('coin');
-  }
-
-  function showStoryResult() {
-    screen = 'result';
-    const S = g.story, L = S.L, Rw = C.story.rewards, quick = g.t <= L.par, stars = 1 + (S.falls === 0 ? 1 : 0) + (quick ? 1 : 0);
-    const coins = Rw.clear + Rw.perLevel * L.n + (L.boss ? Rw.boss : 0) + me.kos * Rw.ko + stars * Rw.star;
-    save.coins += coins; save.matches++;
-    save.level = Math.max(save.level, L.n + 1); save.stars[L.n] = Math.max(save.stars[L.n] || 0, stars); selLevel = L.n + 1;
-    persist();
-    banked = { coins, tripled: false };
-    $('resTitle').textContent = 'LEVEL ' + L.n + ' CLEAR!';
-    $('resPlace').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars); $('resPlace').style.color = '#ffd23f';
-    const tm = Math.round(g.t);
-    $('resStats').innerHTML = '<div>' + me.kos + '<small>SPLASHED</small></div><div>' + Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0') + '<small>' + (quick ? '★ ' : '') + 'PAR ' + L.par + 's</small></div><div>' + (S.falls ? S.falls : '★ 0') + '<small>FALLS</small></div>';
-    $('resCoins').textContent = '🪙 +' + coins;
-    const nx = G.storyLevel(L.n + 1);
-    $('resTro').textContent = 'NEXT: LV ' + nx.n + ' · ' + nx.name + (nx.boss ? ' (BOSS)' : '');
-    $('againBtn').textContent = 'NEXT LEVEL';
-    $('tripleBtn').classList.remove('hidden');
-    show('result'); $('hud').classList.add('hidden'); document.body.classList.remove('playing');
-    Sfx.play('coin');
-  }
-
-  // ------------------------------------------------------------ home: the level track
-  function trackUi() {
-    const box = $('track'); box.innerHTML = '';
-    const n0 = Math.floor((selLevel - 1) / 12) * 12;
-    for (let i = 1; i <= 12; i++) {
-      const n = n0 + i, L = G.storyLevel(n), el = document.createElement('button'), done = n < save.level, open = n <= save.level;
-      el.className = 'dot' + (done ? ' done' : '') + (n === selLevel ? ' sel' : '') + (open ? '' : ' locked') + (L.boss ? ' boss' : '');
-      el.innerHTML = L.boss ? (L.boss === 'zorp' ? '👽' : L.boss === 'king' ? '👑' : '🦎') : (done ? '★'.repeat(save.stars[n] || 1) : String(n));
-      if (open) el.addEventListener('click', () => { Sfx.play('tap'); selLevel = n; trackUi(); });
-      box.appendChild(el);
-    }
-    const L = G.storyLevel(selLevel);
-    $('levelName').textContent = 'LEVEL ' + selLevel + ' · ' + L.name + (L.loop ? ' +' + L.loop : '');
-    $('boostOn').classList.toggle('hidden', !boost);
-  }
-
-  // ------------------------------------------------------------ home: heroes
-  function homeUi() {
-    $('homeCoins').textContent = save.coins; $('homeRank').textContent = '🌍 ' + save.trophies;
-    trackUi();
-    const box = $('heroes'); box.innerHTML = '';
-    for (const h of C.heroOrder) {
-      const H = C.heroes[h], owned = !!save.owned[h], el = document.createElement('button');
-      el.className = 'hero' + (save.hero === h && !tryHero ? ' sel' : '') + (tryHero === h ? ' try sel' : '') + (owned ? '' : ' locked');
-      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
-      el.appendChild(cv);
-      el.insertAdjacentHTML('beforeend', `<b>${H.name}</b><small>${H.tag}</small>` + (owned ? '' : `<div class="lock">🔒<i>${C.unlock[h]} 🪙</i><u>📺 try</u></div>`));
-      el.addEventListener('click', () => heroTap(h));
-      box.appendChild(el);
-      heroPortrait(cv, h);
-    }
-  }
-  function heroPortrait(cv, h) {
-    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 64, 64);
-    const s = Render.heroSprite(h, Math.PI / 2 + 0.35, 0), k = Math.max(2, Math.floor(60 / s.can.height));
-    x.drawImage(s.can, Math.round(32 - s.ox * k), Math.round(58 - s.oy * k), s.can.width * k, s.can.height * k);
-  }
-  function heroTap(h) {
-    Sfx.unlock();
-    if (save.owned[h]) { save.hero = h; tryHero = null; persist(); Sfx.play('tap'); homeUi(); return; }
-    if (save.coins >= C.unlock[h]) { save.coins -= C.unlock[h]; save.owned[h] = true; save.hero = h; tryHero = null; persist(); Sfx.play('buy'); homeUi(); return; }
-    ad(`Play ${C.heroes[h].name} this match`, () => { tryHero = h; homeUi(); });
-  }
-
-  // ------------------------------------------------------------ simulated rewarded ads
-  let adOn = false;
-  function ad(label, done) {
-    adOn = true; $('ad').classList.remove('hidden'); $('adReward').textContent = label;
-    let n = C.ads.duration; $('adCountdown').textContent = n;
-    const iv = setInterval(() => { n--; $('adCountdown').textContent = n; if (n <= 0) { clearInterval(iv); $('ad').classList.add('hidden'); adOn = false; last = performance.now(); done(); } }, 1000);
-  }
-
-  // ------------------------------------------------------------ buttons
-  function phoneFullscreen() {
-    if (qs.has('nofs') || !matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
-    const el = document.documentElement;
-    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(() => window.screen.orientation && window.screen.orientation.lock ? window.screen.orientation.lock('landscape') : null).catch(() => {});
-  }
-  $('playBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); phoneFullscreen(); startMatch('story'); });
-  $('arenaBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); phoneFullscreen(); startMatch('royale'); });
-  $('boostBtn').addEventListener('click', () => { Sfx.unlock(); if (boost) return; ad('+1 ❤️ next level', () => { boost = 1; trackUi(); }); });
-  $('duelBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); phoneFullscreen(); startMatch('duel'); });
-  $('paraBtn').addEventListener('click', () => {
-    if (g.story) { ad('Keep going', () => { if (G.storyRevive(g)) { reviveUsed = true; outShown = false; outT = -1; follow = me; Sfx.play('revive'); banner('BACK IN!'); show(null); $('hud').classList.remove('hidden'); document.body.classList.add('playing'); } }); return; }
-    ad('Parachute back in', () => {
-      if (g.phase === 'play' && g.alive >= 2 && G.respawn(g, me.id)) { paraUsed = true; outShown = false; outT = -1; follow = me; Sfx.play('revive'); banner('BACK IN!'); show(null); $('hud').classList.remove('hidden'); document.body.classList.add('playing'); }
-      else showResult();
-    });
+  $('newBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); if (readSave() && !confirm('Start over? Your saved game will be replaced when you next save.')) return; startGame(false); });
+  $('contBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); startGame(true); });
+  $('setBtn0').addEventListener('click', () => {
+    Sfx.unlock(); const body = $('menuBody'); setModal('menu0'); $('menu').classList.remove('hidden'); $('menuTabs').innerHTML = '<button class="on">SETTINGS</button>'; body.innerHTML = '';
+    const row = (label, key, cb) => { const el = document.createElement('div'); el.className = 'set'; el.innerHTML = `<span>${label}</span>`; const b = document.createElement('button'); b.className = 'btn small' + (settings[key] ? '' : ' ghost'); b.textContent = settings[key] ? 'ON' : 'OFF'; b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); if (cb) cb(); b.textContent = settings[key] ? 'ON' : 'OFF'; b.className = 'btn small' + (settings[key] ? '' : ' ghost'); }); el.appendChild(b); body.appendChild(el); };
+    settingsRows(row, body);
+    const er = document.createElement('button'); er.className = 'btn ghost small'; er.style.marginTop = '10px'; er.textContent = 'ERASE SAVED GAME'; er.addEventListener('click', () => { if (confirm('Erase your saved game? This cannot be undone.')) { try { localStorage.removeItem(SKEY); } catch (e) { /* ignore */ } $('contBtn').classList.add('hidden'); toast('Save erased.'); } }); body.appendChild(er);
   });
-  $('outNext').addEventListener('click', () => { Sfx.play('tap'); if (g.story) { startMatch('story'); return; } show(null); showResult(); });
-  $('watchBtn').addEventListener('click', () => { Sfx.play('tap'); if (g.story) { goHome(); return; } show(null); });
-  $('tripleBtn').addEventListener('click', () => ad('x3 coins', () => { if (banked && !banked.tripled) { banked.tripled = true; save.coins += banked.coins * 2; persist(); $('resCoins').textContent = '🪙 +' + banked.coins * 3; Sfx.play('coin'); } $('tripleBtn').classList.add('hidden'); }));
-  $('againBtn').addEventListener('click', () => { Sfx.play('tap'); startMatch(kind); });
-  $('resHome').addEventListener('click', () => { Sfx.play('tap'); goHome(); });
-  $('muteBtn').addEventListener('click', () => { save.muted = !save.muted; Sfx.setMuted(save.muted); $('muteBtn').textContent = save.muted ? '🔇' : '🔊'; persist(); });
-  $('muteBtn').textContent = save.muted ? '🔇' : '🔊';
+  $('menuX').addEventListener('click', () => { if (modal === 'menu0') { $('menu').classList.add('hidden'); modal = null; } });
+  window.addEventListener('beforeunload', writeSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) writeSave(); });
 
-  FE.startMatch = startMatch; FE.goHome = goHome; FE.showResult = () => showResult(); FE.setLevel = n => { selLevel = n; };
-  goHome();
+  toTitle();
+  if (RH.autopilot) startGame(false);
   requestAnimationFrame(frame);
 })();

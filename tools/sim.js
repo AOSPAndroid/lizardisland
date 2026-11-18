@@ -1,183 +1,452 @@
-// Balance checks for Flat Earth: node tools/sim.js   (STATS=1 for more numbers, N=k to scale the sample)
-// Bots play headless matches with the real rules. The point of the checks: skill must matter
-// (better aim, rolls and edge play win), every hero must be viable, and matches must stay short.
+// Checks for The Rabbit Hole: node tools/sim.js   (N=k scales the samples, STATS=1 prints more)
+// 1. the content holds together (every exit, script, clue, theory and item resolves)
+// 2. the rules are deterministic
+// 3. the autopilot can finish Chapter 1 (decent and first-timer thumbs)
+// 4. fights: skill matters, the miniboss and the boss are beatable but not free, the camera matters
+// 5. investigation: theories, false links only when paranoid, the HUM gate, obsession over a run
 'use strict';
-require('../js/config.js'); require('../js/game.js'); require('../js/bots.js');
-const C = globalThis.CONFIG, G = globalThis.Game, B = globalThis.Bots;
+require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/game.js'); require('../js/bots.js');
+const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
-const HEROES = C.heroOrder;
-const pick = (r, mix) => { let u = r(), acc = 0; for (const k in mix) { acc += mix[k]; if (u < acc) return k; } return Object.keys(mix)[0]; };
-
-// seats: [{ hero, skill, flags, idle }]
-function runMatch(seed, mode, seats) {
-  const g = G.newMatch({ seed, mode, seats: seats.map((s, i) => ({ hero: s.hero, name: 'p' + i, human: i === 0 })) });
-  const brains = g.fighters.map((f, i) => seats[i].idle ? null : B.makeBrain(f, seats[i].skill, seats[i].flags, seed * 31 + i * 7 + 1));
-  const cmds = [];
-  let steps = 0;
-  while (g.phase !== 'over' && steps < 60 * 400) {
-    for (const f of g.fighters) cmds[f.id] = brains[f.id] ? B.think(g, f, brains[f.id]) : G.NONE;
-    G.step(g, cmds); steps++;
-    for (const e of g.events) if (e.type === 'fall') falls.push(e.pct);
-  }
-  return g;
-}
-const falls = [];
-
-function duelRate(a, b, n, seed0) {
-  let wa = 0, games = 0;
-  for (let i = 0; i < n; i++) {
-    const r = G.rng32(seed0 + i * 977), ha = a.hero || HEROES[(r() * 4) | 0], hb = b.hero || HEROES[(r() * 4) | 0];
-    for (const swap of [false, true]) {        // same heroes, both seats
-      const A = { hero: swap ? hb : ha, skill: a.skill, flags: a.flags }, Bs = { hero: swap ? ha : hb, skill: b.skill, flags: b.flags };
-      const g = runMatch(seed0 + i * 13 + (swap ? 5 : 0), 'duel', [A, Bs]);
-      games++; if (g.winner === 0) wa++;
-    }
-  }
-  return wa / games;
-}
-
 const results = [];
-function check(name, ok, detail) { results.push({ name, ok }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  (' + detail + ')' : '')); }
-const pc = x => (x * 100).toFixed(0) + '%';
-const med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const check = (name, ok, detail) => { results.push({ name, ok }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  (' + detail + ')' : '')); };
+const pc = x => Math.round(x * 100) + '%';
+const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
 
-// 1. determinism
+// ------------------------------------------------------------------ 1. content
 {
-  const seats = HEROES.concat(HEROES).map((h, i) => ({ hero: h, skill: i % 3 ? 'regular' : 'veteran' }));
-  const a = runMatch(42, 'royale', seats), b = runMatch(42, 'royale', seats);
-  check('same seed, same match', G.hash(a) === G.hash(b) && a.tick === b.tick, a.tick + ' ticks');
-}
-
-// 2. royale matches: a decent thumb (the 'hero' bot) in seat 0 against the tier-3 mix
-const royale = (n, heroSeat, tier) => {
-  const out = { wins: 0, places: [], lens: [], timeouts: 0, supers: 0, fighters: 0, kos: 0, heroKos: 0 };
-  for (let i = 0; i < n; i++) {
-    const r = G.rng32(5000 + i * 101), mix = C.tiers[tier].mix;
-    const seats = [Object.assign({ hero: HEROES[i % 4] }, heroSeat)];
-    for (let k = 1; k < 8; k++) seats.push({ hero: HEROES[(r() * 4) | 0], skill: pick(r, mix) });
-    const g = runMatch(7000 + i, 'royale', seats);
-    if (g.t >= g.M.maxTime) out.timeouts++;
-    out.lens.push(g.t); out.places.push(g.fighters[0].place); if (g.winner === 0) out.wins++;
-    for (const f of g.fighters) { out.supers += f.supers; out.fighters++; out.kos += f.kos; }
-    out.heroKos += g.fighters[0].kos;
-  }
-  return out;
-};
-const NR = Math.round(60 * SCALE), ND = Math.round(60 * SCALE);
-falls.length = 0;
-const man = royale(NR, { skill: 'hero' }, 2);
-const man1 = royale(NR, { skill: 'hero' }, 1);
-const koPct = med(falls);
-const tap = royale(NR, { skill: 'hero', flags: { tap: true } }, 2);
-const idle = royale(Math.round(30 * SCALE), { idle: true }, 2);
-const rookieMe = royale(NR, { skill: 'rookie' }, 0);
-check('matches end on time', man.timeouts === 0 && tap.timeouts === 0, 'median ' + med(man.lens).toFixed(0) + ' s, longest ' + Math.max(...man.lens).toFixed(0) + ' s');
-check('median match 55-120 s', med(man.lens) >= 55 && med(man.lens) <= 120, med(man.lens).toFixed(0) + ' s');
-const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-check('a decent thumb wins 15-40% at tier 1, >= 10% at tier 2', man1.wins / NR >= 0.15 && man1.wins / NR <= 0.4 && man.wins / NR >= 0.1, 'tier 1 ' + pc(man1.wins / NR) + ' (avg place ' + avg(man1.places).toFixed(1) + '), tier 2 ' + pc(man.wins / NR) + ' (avg place ' + avg(man.places).toFixed(1) + ')');
-const handVsTap = duelRate({ skill: 'hero' }, { skill: 'hero', flags: { tap: true } }, ND, 1500);
-check('aiming by hand beats tap-to-aim', handVsTap >= 0.6 && avg(man.places) <= avg(tap.places) + 0.1, 'duels ' + pc(handVsTap) + ', royale avg place ' + avg(man.places).toFixed(1) + ' vs taps ' + avg(tap.places).toFixed(1));
-check('a first-timer still places mid-table at tier 0', rookieMe.places.reduce((a, b) => a + b) / NR <= 5.2, 'rookie avg place ' + (rookieMe.places.reduce((a, b) => a + b) / NR).toFixed(1) + ', wins ' + pc(rookieMe.wins / NR));
-check('standing still loses', idle.places.reduce((a, b) => a + b) / idle.places.length >= 5.5, 'idle avg place ' + (idle.places.reduce((a, b) => a + b) / idle.places.length).toFixed(1));
-check('falls happen at 60-200% damage (median)', koPct >= 60 && koPct <= 200, koPct.toFixed(0) + '%');
-check('supers get used (>= 1 per fighter per match)', man.supers / man.fighters >= 1, (man.supers / man.fighters).toFixed(1));
-
-// 3. skill ladder in 1v1 duels (random heroes, both seats)
-const vr = duelRate({ skill: 'veteran' }, { skill: 'rookie' }, ND, 100);
-const gr = duelRate({ skill: 'regular' }, { skill: 'rookie' }, ND, 300);
-const vg = duelRate({ skill: 'veteran' }, { skill: 'regular' }, ND, 500);
-check('skill ladder: veteran > regular > rookie', vr >= 0.85 && gr >= 0.65 && vg >= 0.6, 'vet-rookie ' + pc(vr) + ', reg-rookie ' + pc(gr) + ', vet-reg ' + pc(vg));
-// 4. each skill matters on its own (veteran vs a veteran missing one skill)
-const noRoll = duelRate({ skill: 'veteran' }, { skill: 'veteran', flags: { noRoll: true } }, ND, 700);
-const noLead = duelRate({ skill: 'veteran' }, { skill: 'veteran', flags: { noLead: true } }, ND, 900);
-const noRec = duelRate({ skill: 'veteran' }, { skill: 'veteran', flags: { noRecover: true } }, Math.round(ND * 1.7), 1100);
-const noSup = duelRate({ skill: 'veteran' }, { skill: 'veteran', flags: { noSuper: true } }, Math.round(ND * 1.7), 1300);
-check('dodge rolls matter', noRoll >= 0.6, pc(noRoll) + ' vs no rolls');
-check('leading shots matters', noLead >= 0.6, pc(noLead) + ' vs no leading');
-check('edge recovery matters (small but real)', noRec >= 0.53, pc(noRec) + ' vs no recovery');
-console.log('info  supers in bot hands: ' + pc(noSup) + ' vs no supers (small; not a check)');
-// 5. heroes: round robin between veterans, every hero 38-62%
-{
-  const wins = {}, games = {};
-  for (const h of HEROES) { wins[h] = 0; games[h] = 0; }
-  const NH = Math.round(14 * SCALE);
-  for (let i = 0; i < HEROES.length; i++) for (let j = i + 1; j < HEROES.length; j++) {
-    const a = HEROES[i], b = HEROES[j], w = duelRate({ skill: 'veteran', hero: a }, { skill: 'veteran', hero: b }, NH, 2000 + i * 100 + j * 10);
-    wins[a] += w; wins[b] += 1 - w; games[a]++; games[b]++;
-  }
-  const rates = HEROES.map(h => wins[h] / games[h]);
-  check('every hero is viable (38-62% in duels)', rates.every(x => x >= 0.38 && x <= 0.62), HEROES.map((h, i) => h + ' ' + pc(rates[i])).join(', '));
-}
-// 5b. heroes in the 8-player mode: two of each, mixed skills; every hero's average place 3.8-5.2
-{
-  const st = {}; for (const h of HEROES) st[h] = [0, 0, 0];
-  for (let i = 0; i < Math.round(80 * SCALE); i++) {
-    const r = G.rng32(700 + i), seats = [];
-    for (let k = 0; k < 8; k++) seats.push({ hero: HEROES[k % 4], skill: ['rookie', 'regular', 'regular', 'veteran'][(r() * 4) | 0] });
-    const g = runMatch(900 + i, 'royale', seats);
-    for (const f of g.fighters) { st[f.hero][0] += f.place; st[f.hero][1]++; if (f.place === 1) st[f.hero][2]++; }
-  }
-  const pl = HEROES.map(h => st[h][0] / st[h][1]);
-  check('every hero is viable in the 8-player mode (avg place 3.8-5.2)', pl.every(x => x >= 3.8 && x <= 5.2), HEROES.map((h, i) => h + ' ' + pl[i].toFixed(1) + ' (' + pc(st[h][2] / st[h][1]) + ' wins)').join(', '));
-}
-// 6. recoveries: veterans roll back from the edge, rookies mostly don't
-{
-  const st = { veteran: [0, 0], rookie: [0, 0] };
-  for (let i = 0; i < Math.round(30 * SCALE); i++) {
-    const r = G.rng32(9000 + i);
-    const seats = []; for (let k = 0; k < 8; k++) seats.push({ hero: HEROES[(r() * 4) | 0], skill: k % 2 ? 'veteran' : 'rookie' });
-    const g = runMatch(9100 + i, 'royale', seats);
-    for (const f of g.fighters) { const s = seats[f.id].skill; st[s][0] += f.saves; st[s][1] += f.teeters; }
-  }
-  const v = st.veteran[0] / Math.max(1, st.veteran[1]), k = st.rookie[0] / Math.max(1, st.rookie[1]);
-  check('veterans save themselves at the edge (>= 35%), rookies less', v >= 0.35 && k < v - 0.15, 'veteran ' + pc(v) + ' of ' + st.veteran[1] + ', rookie ' + pc(k) + ' of ' + st.rookie[1]);
-}
-// 7. the island story: every level ends, the curve rises, skill matters
-function runStory(level, hero, seed, skill, flags) {
-  const g = G.newMatch({ seed, mode: 'story', level, seats: [{ hero, name: 'YOU', human: true }] });
-  const br = [], cmds = [];
-  let steps = 0;
-  while (g.phase !== 'over' && steps < 60 * 420) {
-    for (const f of g.fighters) { if (!br[f.id]) br[f.id] = B.makeBrain(f, f.team === 0 ? skill : f.skill, f.team === 0 ? flags : null, seed * 7 + f.id * 13); cmds[f.id] = f.alive ? B.think(g, f, br[f.id]) : G.NONE; }
-    G.step(g, cmds); steps++;
-  }
-  return g;
-}
-{
-  const a = runStory(5, 'grey', 77, 'hero'), b = runStory(5, 'grey', 77, 'hero');
-  check('story: same seed, same level', G.hash(a) === G.hash(b) && a.tick === b.tick, a.tick + ' ticks');
-  const NS = Math.round(16 * SCALE), nL = C.story.levels.length, rate = {}, times = {}, vet = {};
-  let timeouts = 0;
-  for (let L = 1; L <= nL; L++) {
-    let w = 0, wv = 0; times[L] = [];
-    for (let i = 0; i < NS; i++) {
-      const g = runStory(L, HEROES[i % 4], 3000 + L * 101 + i, 'hero');
-      if (g.story.cleared) { w++; times[L].push(g.t); }
-      if (g.t >= g.M.maxTime - 0.1) timeouts++;
-      if (L >= 4) { const v = runStory(L, HEROES[i % 4], 3000 + L * 101 + i, 'rookie'); if (v.story.cleared) wv++; }
+  const errs = [];
+  const scripts = new Set(Object.keys(D.scripts)), clueSrc = new Set(), itemSrc = new Set(['key', 'heartc']);
+  const scanDo = (d, where) => { if (!d) return; for (const c of arr(d.clue)) { if (!D.clues[c]) errs.push(where + ': unknown clue ' + c); clueSrc.add(c); } for (const it of arr(d.give).concat(arr(d.buy))) { if (!D.items[it]) errs.push(where + ': unknown item ' + it); itemSrc.add(it); } };
+  for (const [name, nodes] of Object.entries(D.scripts)) for (const n of nodes) { scanDo(n.do, name); if (n.pick) scanDo(n.pick.do, name); for (const c of n.choices || []) { scanDo(c.do, name); if (c.do && c.do.buy2) itemSrc.add(c.do.buy2); } if (n.read && !D.reads[n.read]) errs.push(name + ': unknown read ' + n.read); }
+  for (const [k, r] of Object.entries(D.reads)) { scanDo(r.do, 'read ' + k); if (!r.pages || !r.pages.length) errs.push('read ' + k + ': no pages'); }
+  for (const [k, K] of Object.entries(D.kindReads)) if (K && !D.pools[K.pool]) errs.push('kind read ' + k + ': unknown pool');
+  for (const [id, I] of Object.entries(D.items)) if (I.onGet) scanDo(I.onGet, 'item ' + id);   // a found item can carry evidence
+  for (const t of D.forum.threads) { if (t.op.clue) clueSrc.add(t.op.clue); for (const p of t.posts) if (p.clue) clueSrc.add(p.clue); if (!D.forum.boards.some(b => b.id === t.board)) errs.push('thread ' + t.id + ': unknown board'); }
+  for (const id in D.maps) {
+    const M = D.maps[id], mc = G.compiled(id);
+    for (const o of M.objs) {
+      const where = id + '/' + (o.id || o.kind || o.k);
+      if (o.k === 'exit') { if (!D.maps[o.to]) errs.push(where + ': exit to unknown map ' + o.to); else if (!G.compiled(o.to).spawns[o.at]) errs.push(where + ': unknown spawn ' + o.at + ' in ' + o.to); if (o.deny && !scripts.has(o.deny)) errs.push(where + ': unknown deny script'); if (o.walk && !o.show && G.SOLID[mc.grid[o.y * mc.w + o.x]]) errs.push(where + ': walk-in exit on a wall'); }
+      if (o.k === 'prop' && o.act && !scripts.has(o.act)) errs.push(where + ': unknown script ' + o.act);
+      if (o.read && !D.reads[o.read]) errs.push(where + ': unknown read ' + o.read);
+      if ((o.k === 'push' || o.k === 'plate') && G.SOLID[mc.grid[o.y * mc.w + o.x]]) errs.push(where + ': ' + o.k + ' inside a wall');
+      if (o.k === 'weak' && !G.SOLID[mc.grid[o.y * mc.w + o.x]]) errs.push(where + ': weak wall on an open tile');
+      if (o.k === 'prop' && !D.props[o.kind]) errs.push(where + ': unknown prop ' + o.kind);
+      if (o.k === 'npc' && !scripts.has(o.dlg)) errs.push(where + ': unknown dialogue ' + o.dlg);
+      if (o.k === 'foe' && !C.foes[o.type]) errs.push(where + ': unknown foe ' + o.type);
+      if (o.k === 'chest') { const gv = o.give; if (!gv.startsWith('coins:') && !D.items[gv]) errs.push(where + ': unknown chest item ' + gv); itemSrc.add(gv); }
+      if (o.k === 'spawn') { const si = Math.floor(o.y + 0.5) * mc.w + Math.floor(o.x + 0.5), ch = mc.grid[si]; if (G.SOLID[ch] && !(mc.elev.zhi[si] === mc.elev.zhi[si])) errs.push(where + ': spawn inside a wall'); }   // a spawn on a walkable roof is fine
     }
-    rate[L] = w / NS; vet[L] = wv / NS;
   }
-  const rk = []; for (let i = 0; i < NS; i++) rk.push(runStory(1, HEROES[i % 4], 9100 + i, 'rookie').story.cleared ? 1 : 0);
-  const rookie1 = rk.reduce((x, y) => x + y) / NS;
-  const bosses = C.story.levels.map((l, i) => l.boss ? i + 1 : 0).filter(Boolean), normal = C.story.levels.map((l, i) => i + 1).filter(L => !bosses.includes(L));
-  const avgR = Ls => Ls.reduce((s, L) => s + rate[L], 0) / Ls.length, avgV = Ls => Ls.reduce((s, L) => s + vet[L], 0) / Ls.length;
-  const t50 = L => times[L].length ? med(times[L]) : 0;
-  console.log('  story clears (decent thumb): ' + Object.keys(rate).map(L => 'L' + L + ' ' + pc(rate[L])).join(', '));
-  check('story: no level stalls (all end before the time limit)', timeouts === 0, timeouts + ' time-outs');
-  check('story: the first three levels are a sure thing (>= 85%)', [1, 2, 3].every(L => rate[L] >= 0.85), [1, 2, 3].map(L => pc(rate[L])).join(' / '));
-  check('story: a first-timer clears the beach (>= 70%)', rookie1 >= 0.7, pc(rookie1));
-  check('story: later levels are a challenge (30-90%)', normal.filter(L => L > 4).every(L => rate[L] >= 0.3 && rate[L] <= 0.9), normal.filter(L => L > 4).map(L => 'L' + L + ' ' + pc(rate[L])).join(', '));
-  check('story: bosses are beatable but hard (20-80%)', bosses.every(L => rate[L] >= 0.2 && rate[L] <= 0.8), bosses.map(L => 'L' + L + ' ' + pc(rate[L])).join(', '));
-  const late = [4, 5, 6, 7, 8, 9, 10, 11, 12];
-  check('story: skill matters (a first-timer clears 20+ points less of levels 4-12)', avgR(late) >= avgV(late) + 0.2, 'decent ' + pc(avgR(late)) + ' vs first-timer ' + pc(avgV(late)));
-  check('story: clears take 25-100 s (median per level)', Object.keys(times).every(L => !times[L].length || (t50(L) >= 25 && t50(L) <= 100)), Object.keys(times).map(L => Math.round(t50(L))).join(' '));
+  for (const [id, H] of Object.entries(D.hyps)) { for (const c of [H.a, H.b]) if (!D.clues[c]) errs.push('hyp ' + id + ': unknown clue ' + c); else if (!clueSrc.has(c)) errs.push('hyp ' + id + ': clue ' + c + ' can never be found'); }
+  for (const c in D.clues) if (!clueSrc.has(c)) errs.push('clue ' + c + ' can never be found');
+  for (const q of D.quests) for (const s of q.steps) { for (const c of arr(s.done.clue)) if (!D.clues[c]) errs.push('quest ' + q.id + ': unknown clue ' + c); for (const h of arr(s.done.hyp)) if (!D.hyps[h]) errs.push('quest ' + q.id + ': unknown hyp ' + h); }
+  for (const p of D.places) if (!G.compiled(p.map).spawns[p.at]) errs.push('place ' + p.id + ': unknown spawn');
+  check('content: every exit, script, clue, theory and item resolves', !errs.length, errs.length ? errs.slice(0, 6).join('; ') : Object.keys(D.maps).length + ' maps, ' + Object.keys(D.scripts).length + ' scripts, ' + Object.keys(D.clues).length + ' clues, ' + Object.keys(D.hyps).length + ' theories');
 }
+
+// ------------------------------------------------------------------ helpers
+function play(skill, seed, limit) {
+  const g = G.newGame(seed), b = B.make(skill, seed * 7 + 1);
+  let downs = 0, steps = 0, maxObs = 0, obsBeforeEnd = 0;
+  const L = (limit || 30 * 60) * 60;
+  while (steps < L) {
+    G.step(g, B.think(g, b)); steps++;
+    while (g.ui.length) { const u = g.ui.shift(); if (u.type === 'ending') obsBeforeEnd = g.st.obs; B.ui(g, b, u); }
+    if (g.p.down) { downs++; G.revive(g, false); }
+    maxObs = Math.max(maxObs, g.st.obs);
+    if (g.st.hyps.h_relay) break;
+  }
+  return { done: !!g.st.hyps.h_relay, rescued: !!g.st.flags.rescued, t: g.t, downs, maxObs, obsBeforeEnd, g };
+}
+const FULL = { flags: { read_dana: 1, met_pruitt: 1, in_dana: 1, know_station: 1, know_code: 1, gate_open: 1, service_open: 1, station_in: 1 }, items: { bat: true, flashlight: true, hat: true, lockpicks: true }, coins: 20, obs: 40 };
+const clone = o => JSON.parse(JSON.stringify(o));
+// one fight: drop the hero into a room of the station with a given kit
+function fight(skill, seed, setup, opts) {
+  const st = clone(FULL); setup(st);
+  const g = G.newGame(seed, { map: 'station', at: opts.at, st, hp: opts.hp || st.maxHp || C.player.hp });
+  const b = B.make(skill, seed * 13 + 5, opts.noCam ? { S: Object.assign({}, B.SKILL[skill], { camera: false }) } : null);
+  b.plan = [{ map: 'station', room: opts.room, done: g2 => false }];
+  let steps = 0, phases = 1;
+  while (steps < (opts.limit || 150) * 60) {
+    G.step(g, B.think(g, b)); steps++;
+    while (g.ui.length) B.ui(g, b, g.ui.shift());
+    for (const e of g.events) if (e.type === 'phase') phases = Math.max(phases, e.n);
+    if (g.p.down) return { win: false, t: g.t, phases, hp: 0 };
+    if (opts.win(g)) return { win: true, t: g.t, phases, hp: g.p.hp };
+  }
+  return { win: false, t: g.t, phases, timeout: true, hp: g.p.hp };
+}
+const at = (tx, ty) => ({ x: (tx + 0.5) * T, y: (ty + 0.5) * T });
+function rate(skill, n, setup, opts) {
+  const rs = []; for (let i = 0; i < n; i++) rs.push(fight(skill, 1000 + i * 97, setup, opts));
+  return { win: rs.filter(r => r.win).length / n, t: med(rs.filter(r => r.win).map(r => r.t)), phases: Math.max(...rs.map(r => r.phases)), timeouts: rs.filter(r => r.timeout).length, rs };
+}
+
+// ------------------------------------------------------------------ 2. determinism
+{
+  const a = G.newGame(42), b = G.newGame(42), ba = B.make('decent', 9), bb = B.make('decent', 9);
+  for (let i = 0; i < 60 * 90; i++) { G.step(a, B.think(a, ba)); while (a.ui.length) B.ui(a, ba, a.ui.shift()); G.step(b, B.think(b, bb)); while (b.ui.length) B.ui(b, bb, b.ui.shift()); }
+  check('same seed + same inputs = same game', G.hash(a) === G.hash(b) && a.mapId === b.mapId, a.mapId + ' after 90 s');
+}
+
+// ------------------------------------------------------------------ 3. the whole chapter
+const runsD = [], runsS = [];
+for (let i = 0; i < 4 * SCALE; i++) runsD.push(play('decent', 11 + i * 31));
+for (let i = 0; i < 4 * SCALE; i++) runsS.push(play('sloppy', 211 + i * 31, 45 * 60));
+{
+  const done = runsD.filter(r => r.done).length;
+  check('a decent thumb finishes Chapter 1', done === runsD.length, done + '/' + runsD.length + ', median ' + Math.round(med(runsD.map(r => r.t)) / 60 * 10) / 10 + ' min of play');
+  check('...with a few black-outs at most (median <= 3, mostly the boss)', med(runsD.map(r => r.downs)) <= 3, 'black-outs ' + runsD.map(r => r.downs).join(','));
+  const doneS = runsS.filter(r => r.done).length;
+  check('a first-timer also gets there (>= 3/4, black-outs allowed)', doneS >= Math.ceil(runsS.length * 0.75), doneS + '/' + runsS.length + ', black-outs ' + runsS.map(r => r.downs).join(','));
+  check('first-timers black out more than decent thumbs', runsS.reduce((s, r) => s + r.downs, 0) > runsD.reduce((s, r) => s + r.downs, 0), runsS.reduce((s, r) => s + r.downs, 0) + ' vs ' + runsD.reduce((s, r) => s + r.downs, 0));
+  const obs = runsD.map(r => Math.round(r.obsBeforeEnd));
+  check('obsession climbs as you dig (40-85 by the end of the case)', obs.every(o => o >= 40 && o <= 85), 'at the rescue: ' + obs.join(','));
+}
+
+// ------------------------------------------------------------------ 4. fights
+const NF = 8 * SCALE;
+{
+  // the generator room in the dark: suits + rats
+  const setup = st => { Object.assign(st.flags, { news_clear: 1, onair_open: 1, dale_dead: 1, ctrl_open: 1 }); st.items.camera = true; };
+  const opts = { at: at(10.5, 23.4), room: 'gen', win: g => !g.foes.some(f => f.alive && f.room === 'gen'), limit: 90 };
+  const d = rate('decent', NF, setup, opts), s = rate('sloppy', NF, setup, opts), i = rate('idle', 4, setup, opts);
+  const lost = r => r.rs.reduce((a, x) => a + (C.player.hp - x.hp), 0) / r.rs.length;
+  check('generator room: decent clears it without blacking out (>= 80%)', d.win >= 0.8, pc(d.win) + ', ' + Math.round(d.t) + ' s');
+  check('generator room: a first-timer gets through too (>= 70%)', s.win >= 0.7, pc(s.win) + ', half-hearts lost ' + lost(d).toFixed(1) + ' vs ' + lost(s).toFixed(1));
+  check('generator room: standing still gets you knocked out', i.win === 0 && i.rs.every(r => !r.timeout), i.rs.map(r => Math.round(r.t) + 's').join(','));
+}
+{
+  // Big Dale (miniboss)
+  const setup = st => { Object.assign(st.flags, { news_clear: 1, onair_open: 1 }); st.items.camera = true; st.persist = { 'station/keychest': 'open', 'station/archdoor': 'open', 'station/camchest': 'open' }; };
+  const opts = { at: at(40, 16.5), room: 'studio', win: g => !!g.st.flags.dale_dead, limit: 120 };
+  const d = rate('decent', NF, setup, opts), s = rate('sloppy', NF, setup, opts), nc = rate('decent', NF, setup, Object.assign({ noCam: true }, opts));
+  check('Big Dale: decent wins (>= 70%)', d.win >= 0.7, pc(d.win) + ', ' + Math.round(d.t) + ' s');
+  check('Big Dale: a first-timer can win but not always (20-85%)', s.win >= 0.2 && s.win <= 0.85, pc(s.win));
+  check('Big Dale: a real fight (15-75 s)', d.t >= 15 && d.t <= 75, Math.round(d.t) + ' s');
+  check('Big Dale: the camera helps (wins more or faster)', d.win > nc.win || (d.win >= nc.win && d.t < nc.t * 0.95), 'with ' + pc(d.win) + ' ' + Math.round(d.t) + ' s, without ' + pc(nc.win) + ' ' + Math.round(nc.t) + ' s');
+}
+{
+  // Rex Varnish (boss) with 4 hearts (the lobby's secret heart is optional)
+  const setup = st => { Object.assign(st.flags, { news_clear: 1, onair_open: 1, dale_dead: 1, ctrl_open: 1 }); Object.assign(st.items, { camera: true, masterkey: true }); st.persist = { 'station/bigdoor': 'open', 'station/dale': 'dead' }; };
+  const opts = { at: at(23, 38.5), room: 'hall', win: g => !!g.st.flags.rex_dead, limit: 220 };
+  const d = rate('decent', NF * 2, setup, opts), s = rate('sloppy', NF * 2, setup, opts);
+  check('Rex Varnish: decent wins without blacking out (45-90%)', d.win >= 0.45 && d.win <= 0.9, pc(d.win) + ', ' + Math.round(d.t) + ' s');
+  check('Rex Varnish: first-timers mostly black out (5-50%)', s.win >= 0.05 && s.win <= 0.5, pc(s.win));
+  check('Rex Varnish: a long fight (45-160 s)', d.t >= 45 && d.t <= 160, Math.round(d.t) + ' s');
+  check('Rex Varnish: all three phases show up', d.phases === 3, 'max phase ' + d.phases);
+}
+
+// ------------------------------------------------------------------ 5. investigation
+{
+  const g = G.newGame(5, { st: { clues: { van_photo: { n: 0 }, ufo_lights: { n: 1 }, parking_stub: { n: 2 } }, obs: 30 } });
+  const r1 = G.connect(g, 'van_photo', 'ufo_lights'), r2 = G.connect(g, 'van_photo', 'parking_stub');
+  g.st.obs = 70; const r3 = G.connect(g, 'van_photo', 'ufo_lights');
+  check('a calm mind rejects a false link, a paranoid one buys it', !r1.ok && r2.ok && r3.ok && r3.false, [r1.ok, r2.ok, r3.ok].join('/'));
+  G.runScript(g, 'bed', null); while (g.ui.length) g.ui.shift();
+  check('sleeping calms you down and casts doubt on paranoid theories', g.st.obs <= C.obsession.sleepTo && g.st.hyps.f_vanufo.doubt, 'obs ' + Math.round(g.st.obs));
+}
+{
+  // the HUM: without the hat you can't cross the tunnel; with it you can
+  const cross = hat => {
+    const st = clone(FULL); if (!hat) delete st.items.hat;
+    const g = G.newGame(3, { map: 'station', at: at(10.5, 13), st });
+    for (let i = 0; i < 60 * 3; i++) G.step(g, { mx: 0, my: 1 });
+    return g.p.y > 18 * T;
+  };
+  check('the HUM blocks you without a tinfoil hat', !cross(false) && cross(true));
+}
+{
+  const g = G.newGame(1); let ok = true;
+  for (const q of D.quests.filter(q => !q.side)) for (const s of q.steps) if (!s.hint) ok = false;
+  check('every main step has a hint (for the hint ad)', ok);
+}
+// ------------------------------------------------------------------ 6. one world, places with no fights, things to read
+{
+  // every place can be reached from your bedroom through physical doors, ladders, stairs and manholes
+  const seen = new Set(['home']), q = ['home'];
+  while (q.length) { const m = q.shift(); for (const o of D.maps[m].objs) if (o.k === 'exit' && !seen.has(o.to)) { seen.add(o.to); q.push(o.to); } }
+  const lost = Object.keys(D.maps).filter(m => !seen.has(m));
+  check('one connected world: every place has a way in', !lost.length, lost.length ? 'unreachable: ' + lost.join(',') : Object.keys(D.maps).length + ' places, overworld ' + D.maps.avalon.size.join('x') + ' tiles');
+  const peaceful = Object.keys(D.maps).filter(m => D.maps[m].peaceful), fights = peaceful.filter(m => D.maps[m].objs.some(o => o.k === 'foe'));
+  check('peaceful places really have no fights', peaceful.length >= 8 && !fights.length, peaceful.length + ' peaceful: ' + peaceful.join(',') + (fights.length ? ' | fights in ' + fights.join(',') : ''));
+  let n = 0; for (const id in D.maps) for (const o of D.maps[id].objs) { const K = D.kindReads[o.kind]; if (o.k === 'prop' && (o.read || (!o.act && K && (!K.only || K.only === id)))) n++; }
+  check('the world is dense with things to read (>= 150)', n >= 150, n + ' examinable things, ' + Object.keys(D.reads).length + ' written texts, ' + Object.values(D.pools).reduce((a, p) => a + p.length, 0) + ' pooled');
+}
+{
+  // the Stolen Ledger: a whole investigation, start to finish, without a single fight inside its places
+  const rs = [];
+  for (let i = 0; i < 3 * SCALE; i++) {
+    const g = G.newGame(31 + i * 17), b = B.make('decent', 99 + i); b.plan = B.LEDGER;
+    let hurtInside = 0, steps = 0;
+    while (steps < 25 * 60 * 60 && !g.st.flags.ledger_returned) {
+      G.step(g, B.think(g, b)); steps++;
+      for (const e of g.events) if (e.type === 'hurt' && D.maps[g.mapId].peaceful) hurtInside++;
+      while (g.ui.length) B.ui(g, b, g.ui.shift());
+      if (g.p.down) G.revive(g, false);
+    }
+    rs.push({ done: !!g.st.flags.ledger_returned, t: g.t, hurt: hurtInside, debunk: !!g.st.hyps.h_smear });
+  }
+  check('the Stolen Ledger can be solved (talk, read, pry, connect, return)', rs.every(r => r.done && r.debunk), rs.map(r => (r.done ? Math.round(r.t) + 's' : 'STUCK')).join(','));
+  check('...and its places never hurt you', rs.every(r => r.hurt === 0), 'hits taken inside: ' + rs.map(r => r.hurt).join(','));
+}
+{
+  // the museum's guardian: push the statue onto the sun, and stairs appear
+  const g = G.newGame(4, { map: 'museum', at: { x: 26.5 * T, y: 17.5 * T, face: -Math.PI / 2 }, st: { items: { bat: true, flashlight: true } } });
+  let steps = 0; while (steps < 60 * 12 && !g.st.flags.mus_plate) { const b = g.objs.find(o => o.id === 'guardian'); G.step(g, { mx: (b.x - g.p.x) * 0.2, my: -1 }); steps++; }
+  const stairs = g.objs.find(o => o.id === 'vaultstairs');
+  check('push puzzle: the guardian slides onto the sun and the stairs appear', !!g.st.flags.mus_plate && stairs.live, Math.round(steps / 60) + ' s of pushing');
+  // the hidden grove: a bush blocks a gap in the trees until you push it
+  const h = G.newGame(4, { map: 'avalon', at: { x: 46.5 * T, y: 74.6 * T, face: -Math.PI / 2 }, st: { items: { bat: true, flashlight: true }, flags: { day: true } } });
+  let k = 0; while (k < 60 * 8 && h.p.y > 70 * T) { G.step(h, { mx: (46.5 * T - h.p.x) * 0.2, my: -1 }); k++; }
+  check('the hidden grove opens when you push the bush', h.p.y < 71 * T, Math.round(k / 60) + ' s');
+}
+{
+  // you change as you sink: the bedroom at stage 0 vs stage 2
+  const a = G.newGame(1), b2 = G.newGame(1, { st: { flags: { station_in: 1 } } });
+  const has = (g, kind) => g.objs.some(o => o.kind === kind);
+  check('your bedroom changes as you go deeper', !has(a, 'foilwindow') && has(b2, 'foilwindow') && has(b2, 'bedmessy') && !has(a, 'wallnotes') && has(b2, 'wallnotes'));
+  const c2 = G.newGame(1, { st: { obs: 80 } }), r = D.reads.home_window;
+  G.openRead(c2, 'home_window', r); const u = c2.ui.pop();
+  check('your inner voice gets less reliable when paranoid', u && u.think === r.think[2], u && u.think);
+}
+
+{
+  // weapons: every one can be found, each plays differently, and the specials work
+  const src = {};
+  const scan = (v, where) => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { v.forEach(x => scan(x, where)); return; } if (v.give) [].concat(v.give).forEach(it => { src[it] = src[it] || where; }); for (const k in v) if (k !== 'give') scan(v[k], where); };
+  for (const id in D.maps) for (const o of D.maps[id].objs) if (o.k === 'chest' && o.give) src[o.give] = src[o.give] || id + '/' + o.id;
+  for (const s in D.scripts) scan(D.scripts[s], 'script ' + s);
+  const ws = Object.keys(C.weapons), missing = ws.filter(w => w !== 'bat' && !src[w]);
+  check('every weapon can be found in the world (' + ws.length + ')', !missing.length && ws.every(w => D.items[w]), missing.length ? 'missing: ' + missing.join(',') : ws.filter(w => w !== 'bat').map(w => w + '@' + src[w].split('/').pop()).join(' '));
+  const sig = w => { const W = C.weapons[w]; return [W.dmg, W.reach, W.arc, W.time, W.kb, W.stun, !!W.block, !!W.reflect, !!W.dig].join('|'); };
+  const dps = w => { const W = C.weapons[w]; return W.dmg / (W.time + W.rest); };
+  const best = ws.slice().sort((a, b) => dps(b) - dps(a));
+  check('...each one plays differently (no two alike, reach 8-18, the bat is never the best)', new Set(ws.map(sig)).size === ws.length && ws.every(w => C.weapons[w].reach >= 8 && C.weapons[w].reach <= 18) && best[0] !== 'bat', 'damage/s: ' + best.map(w => w + ' ' + dps(w).toFixed(1)).join(', '));
+  // the umbrella stops a shot from the front; the tinfoil sword sends it back into whoever threw it
+  // mode: 'none' (stand there), 'guard' (hold the button without swinging), 'swing' (swing as it arrives)
+  const shotAt = (wp, mode) => {
+    const g = G.newGame(3, { map: 'station', at: { x: 23.5 * T, y: 39 * T, face: 0 }, st: { items: { bat: true, [wp]: true }, weapon: wp } });
+    g.foes.length = 0; g.p.face = 0;
+    const F = C.foes.suit, fx = g.p.x + 40, fy = g.p.y;
+    const f = { k: 'foe', id: 99, key: 'test/99', d: { type: 'suit' }, type: 'suit', F, ai: F.ai, x: fx, y: fy, hx: fx, hy: fy, r: F.r, hp: F.hp, maxHp: F.hp, face: Math.PI, kvx: 0, kvy: 0, stun: 0, st: 'idle', t: 0, cd: 9, hurtT: 0, alive: true, room: -1,
+      alert: false, disguised: false, look: null, name: F.name, boss: false, phase: 1, inv: false, armed: false, patrol: null, pi: 0, walk: 0, mvx: 0, mvy: 0, life: 0, sd: 1, barkT: 9, wx: fx, wy: fy, wanderT: 0 };
+    g.foes.push(f);
+    g.shots.push({ id: ++g.nid, x: g.p.x + 18, y: g.p.y, vx: -70, vy: 0, r: 1.6, dmg: 1, life: 2, kind: 'card', a: Math.PI, deflect: true });
+    const hp0 = g.p.hp;
+    if (mode === 'guard') g.p.charging = true;
+    for (let i = 0; i < 70; i++) G.step(g, { mx: 0, my: 0, atk: mode === 'swing' && i === 8, held: mode === 'guard' });
+    return { hurt: g.p.hp < hp0, foeHurt: f.hp < F.hp || !f.alive };
+  };
+  const um = shotAt('umbrella', 'guard'), bare = shotAt('bat', 'guard'), foil = shotAt('foilsword', 'swing');
+  check('the umbrella blocks a shot from the front (the bat cannot)', !um.hurt && bare.hurt, 'umbrella hurt ' + um.hurt + ', bat hurt ' + bare.hurt);
+  check('the tinfoil sword sends a shot back into a guard', foil.foeHurt && !foil.hurt, 'guard hurt ' + foil.foeHurt);
+  // the trowel digs up every X mark; with the bat you can't
+  const digs = D.maps.avalon.objs.filter(o => o.k === 'dig'); let dug = 0, bad = [];
+  for (const d of digs) {
+    const g = G.newGame(5, { map: 'avalon', at: { x: (d.x - 0.6) * T, y: (d.y + 0.5) * T, face: 0 }, st: { items: { bat: true, trowel: true }, weapon: 'trowel', flags: { day: true } } });
+    const o = g.objs.find(x => x.id === d.id), t = Math.floor(o.x / T) + Math.floor(o.y / T) * g.w;
+    if (g.block[t]) bad.push(d.id);
+    const before = JSON.stringify(g.st.items) + g.st.coins + (g.st.pieces || 0);
+    for (let i = 0; i < 40; i++) G.step(g, { mx: 0, my: 0, atk: i === 2 });
+    while (g.ui.length) g.ui.shift();
+    if (!o.live && g.st.persist['avalon/' + d.id] === 'dug' && (JSON.stringify(g.st.items) + g.st.coins + (g.st.pieces || 0) !== before || g.pickups.some(k => k.kind === 'coin') || /^read:/.test(d.give))) dug++;
+  }
+  const gb = G.newGame(5, { map: 'avalon', at: { x: (digs[0].x - 0.6) * T, y: (digs[0].y + 0.5) * T, face: 0 }, st: { items: { bat: true }, flags: { day: true } } });
+  for (let i = 0; i < 40; i++) G.step(gb, { mx: 0, my: 0, atk: i === 2 });
+  check('the trowel digs up every X mark (and the bat does not)', dug === digs.length && !bad.length && gb.objs.find(x => x.id === digs[0].id).live, dug + '/' + digs.length + (bad.length ? ' blocked: ' + bad.join(',') : ''));
+}
+
+{
+  // the four new levels: each one can be finished by the autopilot from a fitting kit
+  const runLevel = (plan, kit, done, seconds, seed, skill) => {
+    const g = G.newGame(seed, { map: kit.map, at: kit.at, st: JSON.parse(JSON.stringify(kit.st)) }), b = B.make(skill || 'decent', seed * 3 + 1); b.plan = plan;
+    let steps = 0, hurtPeace = 0, downs = 0;
+    while (steps < seconds * 60 && !done(g)) {
+      G.step(g, B.think(g, b)); steps++;
+      for (const e of g.events) if (e.type === 'hurt' && D.maps[g.mapId].peaceful) hurtPeace++;
+      while (g.ui.length) B.ui(g, b, g.ui.shift());
+      if (g.p.down) { downs++; G.revive(g, false); }
+    }
+    return { done: done(g), t: Math.round(g.t), downs, hurtPeace, task: (B.currentTask(g, b) || {}).obj || (B.currentTask(g, b) || {}).room || '-' };
+  };
+  const base = { bat: true, flashlight: true, hat: true };
+  const LV = [
+    ['the Blackout Archives', B.ARCHIVES, { map: 'avalon', at: 'halldoor', st: { items: Object.assign({ camera: true }, base), flags: { day: true }, maxHp: 8 } }, g => !!g.st.hyps.h_blackout, 420],
+    ['the Lodge of the Level', B.LODGE, { map: 'avalon', at: 'lodgedoor', st: { items: Object.assign({ trowel: true }, base), weapon: 'bat', flags: { day: true } } }, g => !!g.st.items.compass && !!g.st.flags.relay_lodge, 240],
+    ['NOT A BUNKER', B.BUNKER, { map: 'avalon', at: 'bunkerhatch', st: { items: Object.assign({ crowbar: true }, base), flags: { day: true } } }, g => !!g.st.hyps.h_islands, 420],
+    ['the Pyramid of Avalon', B.PYRAMID, { map: 'avalon', at: 'pyrdoor', st: { items: Object.assign({ trowel: true, camera: true, crowbar: true }, base), weapon: 'bat', flags: { day: true }, maxHp: 8 } }, g => !!g.st.hyps.h_builders, 600],
+    ['Chapter 2: the Dead Mall', B.MALL, { map: 'avalon', at: 'malldoor', st: { items: Object.assign({ crowbar: true, camera: true }, base), flags: { day: true }, maxHp: 8 } }, g => !!g.st.hyps.h_mall, 600],
+  ];
+  for (const L of D.levels) LV.push([L.name, L.plan, L.kit, L.done, L.secs]);
+  for (const [name, plan, kit, done, secs] of LV) {
+    const rs = [0, 1, 2].map(i => runLevel(plan, kit, done, secs, 50 + i * 7));
+    check(name + ': the autopilot finishes it', rs.every(r => r.done), rs.map(r => r.done ? r.t + 's/' + r.downs + ' black-outs' : 'STUCK at ' + r.task).join(', '));
+    if (plan === B.LODGE) check('...the Lodge never hurts you', rs.every(r => r.hurtPeace === 0));
+    else if (D.levels.some(L => L.plan === plan && L.peaceful)) check('...' + name + ' never hurts you (no fights)', rs.every(r => r.hurtPeace === 0), 'hits: ' + rs.map(r => r.hurtPeace).join(','));
+  }
+  // Mr. Galleria: hard plastic while you stare at him
+  const gm = G.newGame(9, { map: 'mall', at: { x: 21.5 * T, y: 8.5 * T, face: -Math.PI / 2 }, st: { items: { bat: true, flashlight: true }, flags: { mall_power: true, day: true } } });
+  for (let i = 0; i < 30; i++) G.step(gm, { mx: 0, my: -0.01 });
+  const boss = gm.foes.find(f => f.type === 'galleria'); boss.x = gm.p.x; boss.y = gm.p.y - 10; boss.cyc = 99; const hp0 = boss.hp;
+  for (let i = 0; i < 40; i++) G.step(gm, { mx: 0, my: 0, atk: i % 20 === 1 });
+  check('Mr. Galleria shrugs off hits while you look at him', boss.hp === hp0 && boss.frozen, 'hp ' + boss.hp + '/' + hp0);
+}
+{
+  // the main story runs through every level: each one hides a HUM relay, and 12 open the tower
+  const relays = []; for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay) relays.push(id);
+  const levels = ['station', 'archives', 'bunker', 'lodge', 'pyramid'].concat(D.levels.filter(L => L.id !== 'tower').map(L => L.id));
+  const missing = levels.filter(id => !relays.includes(id));
+  const scriptsGive = relays.every(id => { const sc = D.scripts[D.maps[id].objs.find(o => o.relay).act]; return sc && sc.some(n => n.do && n.do.give === 'node'); });
+  check('the main story reaches every level: each hides a HUM relay (' + (relays.length + 1) + ' with the mall)', !missing.length && scriptsGive && relays.length + 1 >= D.storyNeed + 8, missing.length ? 'no relay: ' + missing.join(',') : relays.length + 1 + ' relays, ' + D.storyNeed + ' needed');
+  const t0 = G.newGame(3, { map: 'station', at: 'towerhatch', st: { items: { bat: true, flashlight: true, node: D.storyNeed - 1 }, flags: { rex_dead: 1, station_in: 1 }, persist: { 'station/rex': 'dead' } } });
+  const hatch = t0.objs.find(o => o.id === 'towerhatch'), shut = !G.cond(t0, hatch.d.needs); t0.st.items.node = D.storyNeed;
+  check('the tower opens only with ' + D.storyNeed + ' relay cores', shut && G.cond(t0, hatch.d.needs));
+  // story items: every page, memo, nameplate and keepsake sits on open floor, and every collection adds up
+  const bad = [], count = {};
+  for (const si of D.storyItems) {
+    count[si.item] = (count[si.item] || 0) + 1;
+    const gm = G.newGame(2, { map: si.map, st: { flags: { day: true } } }), o = gm.objs.find(x => x.id === si.id), t = o && G.tileOf(gm, o.x, o.y);
+    if (!o || t < 0 || (gm.block[t] && gm.grid[t] !== 'G')) bad.push(si.map + '/' + si.id);
+  }
+  check('story items: 6 notebook pages, 8 memos, 5 nameplates, 3 lanterns, on open floor', !bad.length && count.page === 6 && count.memo === 8 && count.seat === 5 && count.lantern === 3, bad.length ? 'blocked: ' + bad.join(',') : JSON.stringify(count));
+  const b5 = G.newGame(4, { map: 'tower', st: { items: { seat: 5 } } }).foes.find(f => f.type === 'board'), b0 = G.newGame(4, { map: 'tower' }).foes.find(f => f.type === 'board');
+  check('every empty chair weakens the Board', b5.hp < b0.hp, 'hp ' + b0.hp + ' -> ' + b5.hp + ' with 5 nameplates');
+}
+{
+  // swimming: slow, no swinging, and the guards stay on the shore
+  const g = G.newGame(6, { map: 'avalon', at: { x: 46.5 * T, y: 25.5 * T, face: Math.PI / 2 }, st: { items: { bat: true }, flags: { day: true } } });
+  let t0 = 0, y0 = 0; for (let i = 0; i < 60 * 4 && !(g.p.swim && g.p.y > 27.6 * T); i++) { G.step(g, { mx: 0, my: 1 }); if (g.p.swim && !t0) { t0 = i; y0 = g.p.y; } }
+  const sy = g.p.y, swimV = (sy - y0) / Math.max(1, (60 * 4 - t0)) ;
+  const land = G.newGame(6, { map: 'avalon', at: { x: 46.5 * T, y: 24.5 * T }, st: { items: { bat: true }, flags: { day: true } } });
+  const ly0 = land.p.x; for (let i = 0; i < 60; i++) G.step(land, { mx: 1, my: 0 }); const landV = (land.p.x - ly0) / 60;
+  const wv0 = g.p.x; for (let i = 0; i < 60; i++) G.step(g, { mx: 1, my: 0 }); const waterV = (g.p.x - wv0) / 60;
+  G.step(g, { mx: 0, my: 0, atk: true }); const swung = g.p.swingT > 0;
+  check('you can swim: slowly (about 40% speed) and without swinging', g.p.swim && waterV > landV * 0.3 && waterV < landV * 0.55 && !swung, 'water ' + (waterV * 60).toFixed(0) + ' vs land ' + (landV * 60).toFixed(0) + ' units/s');
+  // what swimming opens up: three little secrets, and never a way around a gate
+  const bfs = (gm, swim) => { const W = gm.w, seen = new Uint8Array(W * gm.h), q = [Math.floor(gm.p.y / T) * W + Math.floor(gm.p.x / T)]; seen[q[0]] = 1;
+    while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= gm.h) continue; const j = ny * W + nx; if (seen[j] || (gm.block[j] && !(swim && gm.grid[j] === '~'))) continue; seen[j] = 1; q.push(j); } }
+    return seen; };
+  let exitsOnly = [], secrets = 0;
+  for (const id in D.maps) {
+    const gm = G.newGame(1, { map: id, st: { flags: { day: true } } }), a = bfs(gm, false), b = bfs(gm, true);
+    const only = i => b[i] && !a[i] && gm.grid[i] !== '~';
+    for (const o of gm.objs) {
+      const ti = Math.floor(o.y / T) * gm.w + Math.floor(o.x / T);
+      if (o.k === 'exit' && only(ti) && !o.d.swimOnly) exitsOnly.push(id + '/' + o.id);
+      if (o.k === 'chest' && only(ti)) secrets++;
+    }
+  }
+  check('swimming reaches 3 hidden chests and never skips a door or a gate', secrets === 3 && !exitsOnly.length, secrets + ' swim-only chests' + (exitsOnly.length ? ', exits: ' + exitsOnly.join(',') : ''));
+}
+
+{
+  // the city has floors: up high (roofs, the Stacks: part of the street map), streets, sewers (-1), the old metro (-2), the Hollow (-3)
+  const FLOORS = ['sewers', 'metro', 'hollow'];
+  // every ladder, hatch and manhole between floors works both ways
+  const oneWay = [];
+  for (const id in D.maps) for (const o of D.maps[id].objs) {
+    if (o.k !== 'exit' || !(FLOORS.includes(id) || FLOORS.includes(o.to))) continue;
+    if (!D.maps[o.to].objs.some(b => b.k === 'exit' && b.to === id)) oneWay.push(id + '/' + o.id + '->' + o.to);
+  }
+  const links = []; for (const id of FLOORS) for (const o of D.maps[id].objs) if (o.k === 'exit') links.push(o);
+  check('every ladder, hatch and manhole between the city\'s floors goes both ways', !oneWay.length && links.length >= 12, oneWay.length ? oneWay.join(', ') : links.length + ' ladders, stairs and doors');
+
+  // each floor holds together: from where you arrive you can reach every ladder, chest, person and relay (swimming allowed)
+  const cut = [];
+  for (const id of FLOORS) {
+    const spawns = Object.values(G.compiled(id).spawns), g = G.newGame(5, { map: id, at: spawns[0].id }), seen = new Uint8Array(g.w * g.h);
+    const q = [Math.floor(g.p.y / T) * g.w + Math.floor(g.p.x / T)]; seen[q[0]] = 1;
+    while (q.length) { const t = q.pop(), x = t % g.w, y = (t - x) / g.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X2 = x + dx, Y2 = y + dy; if (X2 < 0 || Y2 < 0 || X2 >= g.w || Y2 >= g.h) continue; const i = Y2 * g.w + X2; if (seen[i] || (g.block[i] && g.grid[i] !== '~')) continue; seen[i] = 1; q.push(i); } }
+    for (const o of D.maps[id].objs) {
+      if (!['exit', 'spawn', 'chest', 'npc'].includes(o.k) && !(o.k === 'prop' && (o.relay || o.act))) continue;
+      const tx = Math.floor(o.x + 0.5), ty = Math.floor(o.y + 0.5) + (o.wall ? 1 : 0), ok = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => seen[(ty + dy) * g.w + tx + dx]);
+      if (!ok) cut.push(id + '/' + (o.id || o.kind));
+    }
+  }
+  check('every floor is one place: each ladder, chest, person and relay can be reached on foot (or swimming)', !cut.length, cut.length ? cut.slice(0, 6).join(', ') : FLOORS.join(', '));
+
+  // ---- the guide arrow: every task step points somewhere, and Chapter 1 walks you through doors in the right order
+  {
+    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true }); let n = 0; const lost = [];
+    for (const q of D.quests) q.steps.forEach((st, i) => { n++; if (!G.stepRef(g, st)) lost.push(q.id + '#' + i); });
+    const c = G.newGame(4), at = () => { const o = G.objective(c, 'missing'); return o ? c.mapId + (o.here ? ':' : '>') + Math.round(o.x / T) + ',' + Math.round(o.y / T) : 'none'; }, route = [];
+    route.push(at()); c.st.flags.read_dana = true; route.push(at()); c.st.flags.met_pruitt = true; route.push(at()); c.st.items.flashlight = true; route.push(at()); G.enter(c, 'avalon', 'home'); route.push(at());
+    const want = ['home:7,1', 'home>10,12', 'home:14,1', 'home>10,12', 'avalon>36,2'];
+    check('the guide arrow: ' + (n - lost.length) + '/' + n + ' task steps point somewhere; Chapter 1 goes computer, door, flashlight, door, fire escape', lost.length <= 3 && route.join() === want.join(), route.join(' ') + (lost.length ? ' | no target: ' + lost.join(',') : ''));
+  }
+  // ---- AVALON HOLDINGS HQ: staff take you for a colleague while you wear the lanyard; hit one and their whole room turns on you
+  {
+    const room = (lan) => { const g = G.newGame(12, { map: 'hq', at: 'door', st: { items: { bat: true, lanyard: lan }, flags: { day: true }, maxHp: 12 } }); const r = g.mc.rooms[1], staff = g.foes.filter(f => f.type === 'staff' && f.room === r.id); g.foes = staff; return { g, r, staff }; };
+    const sit = ({ g, r, staff }, sec) => { let hits = 0; const a = staff[0]; for (let k = 0; k < sec * 60; k++) { g.p.x = a.x + 6; g.p.y = a.y; g.p.hp = Math.max(g.p.hp, 3); g.room = r.id; const hp = g.p.hp; G.step(g, null); while (g.ui.length) g.ui.shift(); if (g.p.hp < hp) hits++; } return hits; };
+    const calm = room(true), calmHits = sit(calm, 8), rude = room(false), rudeHits = sit(rude, 8);
+    const brawl = room(true), A2 = brawl.staff[0]; brawl.g.p.x = A2.x + 5; brawl.g.p.y = A2.y; brawl.g.room = brawl.r.id; G.faceTo(brawl.g.p, -1, 0);
+    for (let k = 0; k < 40; k++) { G.step(brawl.g, { mx: 0, my: 0, atk: k === 2, held: false, roll: false, item: false, act: false }); while (brawl.g.ui.length) brawl.g.ui.shift(); }
+    const turned = brawl.staff.length > 1 && brawl.staff.every(f => f.alarmed || !f.alive);
+    const memos = D.storyItems.filter(x => x.item === 'deptmemo').length;
+    check('Avalon Holdings HQ: staff leave you be with the lanyard, attack without it, and hitting one turns the whole room; 8 department memos to find', !calmHits && rudeHits > 0 && turned && memos === 8, 'lanyard ' + calmHits + ' hits, no lanyard ' + rudeHits + ', room turned ' + turned + ', memos ' + memos);
+  }
+  // ---- heights in one map (no loading): roofs, bridges, stairs, ladders, the Stacks
+  const walkFor = (g, cmd, sec) => { for (let k = 0; k < sec * 60; k++) { G.step(g, Object.assign({ mx: 0, my: 0, atk: false, held: false, roll: false, item: false, act: false }, cmd)); while (g.ui.length) g.ui.shift(); } };
+  const street = (x, y, el) => { const g = G.newGame(8, { map: 'avalon', at: 'home', st: { flags: { day: true }, maxHp: 12 } }); g.foes = []; g.p.x = x * T; g.p.y = y * T; g.p.el = el; return g; };
+  { // up the SUDZ fire escape onto the roof and back down, same map the whole time
+    const g = street(14.5, 9.6, 0); walkFor(g, { my: -1 }, 2.5); const up = g.p.el, onRoof = g.p.y < 8 * T, sameMap = g.mapId === 'avalon';
+    walkFor(g, { my: 1 }, 2.5); const down = g.p.el, back = g.p.y > 9 * T;
+    check('fire escapes: walk up a ladder onto the roof and back down to the street, with no loading', sameMap && up > 15 && onRoof && down < 1 && back, 'roof at height ' + up.toFixed(0) + ', back at ' + down.toFixed(0));
+  }
+  { // a roof edge holds; the street under a bridge and the bridge over the street are both walkable
+    const g1 = street(8.5, 5, 16); walkFor(g1, { my: 1 }, 2); const edge = g1.p.el > 15 && g1.p.y < 9 * T;
+    const g2 = street(84, 11.5, 0); walkFor(g2, { mx: 1 }, 2.5); const under = g2.p.x > 91 * T && g2.p.el < 1;
+    const g3 = street(88.6, 9.3, 16); walkFor(g3, { my: 1 }, 2); const over = g3.p.y > 14.5 * T && g3.p.el > 15;
+    check('roof edges hold, and Main St runs under the rope bridge while you walk over it', edge && under && over, 'edge ' + edge + ', under ' + under + ', over ' + over);
+  }
+  { // THE STACKS: from Old Town, every street of the hill is reachable on foot, and the 300 Steps go all the way up
+    const g = G.newGame(9, { map: 'avalon', at: 'stacks', st: { flags: { day: true } } }), E = g.mc.elev, N = g.w * g.h, seen = new Uint8Array(2 * N);
+    const surf = (i, Ly, dx, dy) => { if (Ly) { const z = E.zhi[i]; return z === z ? z : null; } if (E.ramp[i] >= 0) { const x = i % g.w, y = (i - x) / g.w; return G.rampZ(E.ramps[E.ramp[i]], (x + 0.5 + dx * 0.5) * T, (y + 0.5 + dy * 0.5) * T); } return (!g.block[i] || g.grid[i] === '~') ? E.zb[i] : null; };
+    const s0 = Math.floor(g.p.y / T) * g.w + Math.floor(g.p.x / T), q = [s0]; seen[s0] = 1; const zs = new Set();
+    while (q.length) { const n = q.pop(), Ly = n >= N ? 1 : 0, i = n - Ly * N, x = i % g.w, y = (i - x) / g.w; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const za = surf(i, Ly, dx, dy); if (za === null) continue; const X2 = x + dx, Y2 = y + dy; if (X2 < 0 || Y2 < 0 || X2 >= g.w || Y2 >= g.h) continue; const j = Y2 * g.w + X2; for (const L2 of [0, 1]) { const zb2 = surf(j, L2, -dx, -dy); if (zb2 === null || Math.abs(zb2 - za) > G.STEP || seen[j + L2 * N]) continue; seen[j + L2 * N] = 1; q.push(j + L2 * N); if (X2 >= 128) zs.add(Math.round(zb2 / 16) * 16); } } }
+    const miss = [];
+    for (const o of g.objs) {
+      if (!['chest', 'npc', 'exit'].includes(o.k) && !(o.k === 'prop' && (o.d.relay || o.d.act || o.d.read))) continue;
+      if ((o.k === 'exit' && o.d.walk) || !((o.el || 0) > 0.5 || o.x >= 128 * T)) continue;     // everything up high, and everything in the Stacks
+      const i = G.tileOf(g, o.x, o.y), ok = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const j = i + dy * g.w + dx; return [0, 1].some(Ly => seen[j + Ly * N] && Math.abs((surf(j, Ly, 0, 0) || 0) - (o.el || 0)) < 9); });
+      if (!ok) miss.push((o.id || o.kind) + '@' + Math.round(o.x / T) + ',' + Math.round(o.y / T) + '^' + Math.round(o.el || 0));
+    }
+    check('one map, many heights: every roof, bridge, street of the Stacks and everything on them is reachable on foot', !miss.length && [0, 16, 32, 48, 64].every(z => zs.has(z)), miss.length ? miss.slice(0, 6).join(', ') : 'Stacks heights ' + [...zs].sort((a, b) => a - b).join('/'));
+    const g2 = G.newGame(9, { map: 'avalon', at: 'stacks', st: { flags: { day: true } } }); g2.foes = []; g2.p.x = 186.5 * T; g2.p.y = 49 * T; g2.p.el = 0; walkFor(g2, { my: -1 }, 14);
+    check('THE 300 STEPS: walk straight up from the lower road to the Summit, through every street, in one map', g2.p.el > 63 && g2.st.flags.stk_t1 && g2.st.flags.stk_t2 && g2.st.flags.stk_t3 && g2.st.flags.stk_top, 'height ' + g2.p.el.toFixed(0));
+  }
+  { // MIDTOWN: the EL train hits you on its track, never on the platform or on Central Ave under it; the skybridge joins the Stacks to the Skyline Tower
+    const el = (x, y, z) => { const g = G.newGame(10, { map: 'avalon', at: 'midtown', st: { maxHp: 12 } }); g.foes = []; let hits = 0; for (let k = 0; k < 60 * 15; k++) { g.p.x = x * T; g.p.y = y * T; g.p.el = z; g.p.hp = Math.max(g.p.hp, 3); const hp = g.p.hp; G.step(g, null); while (g.ui.length) g.ui.shift(); if (g.p.hp < hp) hits++; } return hits; };
+    const onTrack = el(240, 25, 24), onPlatform = el(216, 21.6, 24), below = el(240, 25, 0);
+    const g = G.newGame(10, { map: 'avalon', at: 'midtown' }); g.foes = []; g.p.x = 190.5 * T; g.p.y = 10 * T; g.p.el = 64; walkFor(g, { mx: 1 }, 4);
+    check('MIDTOWN: the EL train hits you on its track, not on the platform or the avenue under it; the skybridge reaches the Skyline Tower', onTrack > 0 && !onPlatform && !below && g.p.x > 202 * T && g.p.el > 63, 'track ' + onTrack + ', platform ' + onPlatform + ', below ' + below + ', skybridge to x ' + (g.p.x / T).toFixed(0));
+  }
+  { // other floors can't touch you: a suit on the street can't hit you on the bridge above it
+    const g0 = G.newGame(8, { map: 'avalon', at: 'museum', st: { flags: { day: false }, maxHp: 12 } }), suit = g0.foes.find(x => x.type === 'suit');
+    let hits = 0;
+    if (suit) { g0.foes = [suit]; suit.x = 88.6 * T; suit.y = 12.6 * T; suit.el = 0; suit.alive = true; g0.p.x = 88.6 * T; g0.p.y = 11.5 * T; g0.p.el = 16; for (let k = 0; k < 6 * 60; k++) { const hp = g0.p.hp; G.step(g0, null); while (g0.ui.length) g0.ui.shift(); if (g0.p.hp < hp) hits++; g0.p.x = 88.6 * T; g0.p.y = 11.5 * T; } }
+    check('someone on another level can\'t hit you (a suit on Main St, you on the bridge above)', !!suit && !hits, suit ? hits + ' hits in 6 s' : 'no suit found');
+  }
+
+  // the 11:40: it hits you on the rails, never on the platform or the service ledge
+  const train = (y) => { const g = G.newGame(6, { map: 'metro', at: 'civicup', st: { maxHp: 12 } }); g.foes = []; g.p.x = 50.5 * T; g.p.y = y * T; let hits = 0, hp0 = g.p.hp; for (let k = 0; k < 60 * 16; k++) { g.p.x = 50.5 * T; g.p.y = y * T; g.p.hp = Math.max(g.p.hp, 3); const before = g.p.hp; G.step(g, null); if (g.p.hp < before) hits++; } return hits; };
+  const onRails = train(25), onLedge = train(22.5), onPlatform = train(19);
+  check('the old metro\'s train hits you on the rails, never on the ledge or the platform', onRails > 0 && !onLedge && !onPlatform, 'rails ' + onRails + ' hits, ledge ' + onLedge + ', platform ' + onPlatform);
+
+  // four more relays: the roof, the Cistern, the metro, and the Root (which needs the theory first)
+  const relayOf = (map, flags, id) => { const g = G.newGame(7, { map, st: { flags: Object.assign({ day: true }, flags || {}) } }), o = g.objs.find(x => x.d && x.d.relay && (!id || x.id === id)); G.runScript(g, o.d.act, o); while (g.ui.length) g.ui.shift(); return g.st.items.node || 0; };
+  const got = [relayOf('avalon', null, 'roofs_relay'), relayOf('avalon', null, 'stacks_relay'), relayOf('avalon', null, 'midtown_relay'), relayOf('sewers'), relayOf('metro')], rootNo = relayOf('hollow'), rootYes = relayOf('hollow', { know_root: true });
+  check('relays above and below: City Hall roof, the Stacks, the Skyline, the Cistern and the metro give a core; the Root only once you know the HUM has a root', got.every(n => n === 1) && rootNo === 0 && rootYes === 1, 'cores ' + got.join(',') + ', root ' + rootNo + '/' + rootYes);
+}
+
 if (STATS) {
-  console.log('\nroyale (hero seat, tier 2): wins ' + pc(man.wins / NR) + ', KOs/match ' + (man.heroKos / NR).toFixed(2) + ', places ' + JSON.stringify(man.places.reduce((m, p) => (m[p] = (m[p] || 0) + 1, m), {})));
-  console.log('match length p10/p50/p90: ' + [0.1, 0.5, 0.9].map(q => man.lens.slice().sort((a, b) => a - b)[Math.floor(q * NR)].toFixed(0)).join(' / ') + ' s');
-  const fs = falls.slice().sort((a, b) => a - b);
-  console.log('fall % p10/p50/p90: ' + [0.1, 0.5, 0.9].map(q => fs[Math.floor(q * fs.length)].toFixed(0)).join(' / '));
+  console.log('\nruns (decent):', runsD.map(r => Math.round(r.t) + 's/' + r.downs).join(' '));
+  console.log('runs (sloppy):', runsS.map(r => Math.round(r.t) + 's/' + r.downs + (r.done ? '' : '!')).join(' '));
 }
-const bad = results.filter(r => !r.ok).length;
-console.log(bad ? `\n${bad} FAIL` : '\nALL PASS');
+const fails = results.filter(r => !r.ok).length;
+console.log('\n' + (fails ? fails + ' FAIL' : 'ALL PASS') + ' (' + results.length + ' checks)');
+process.exitCode = fails ? 1 : 0;
