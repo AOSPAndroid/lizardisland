@@ -65,7 +65,7 @@
   function build(g, id) {
     const mc = compiled(id), M = mc.M, st = g.st;
     g.mapId = id; g.mc = mc; g.w = mc.w; g.h = mc.h; g.grid = mc.grid.slice(); g.lightsT = 0;
-    g.objs = []; g.foes = []; g.shots = []; g.rings = []; g.pickups = []; g.alarm = {};
+    g.objs = []; g.foes = []; g.shots = []; g.rings = []; g.pickups = []; g.alarm = {}; g.camCalls = {}; g.camOff = {};
     M.objs.forEach((d, i) => {
       const oid = d.id || ('o' + i), key = id + '/' + oid;
       if (d.if && !cond(g, d.if)) return;
@@ -671,6 +671,7 @@
       else if (f.ai === 'rex') { if (!f.inv) { f.stun = F.flashStun; ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); } else ev(g, 'clank', { x: f.x, y: f.y }); }
       else { if (f.disguised) reveal(g, f, false); if (f.masked) unmask(g, f, p.x, p.y); f.stun = Math.max(f.stun, CM.stun); if (f.st !== 'idle') f.st = 'move'; ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); }
     }
+    for (const o of g.objs) if (o.k === 'prop' && o.d.cam && o.live && inCone(o.x, o.y, 2)) { o.blindT = g.t + 8; o.seenT = 0; ev(g, 'stunned', { id: o.id, x: o.x, y: o.y }); }   // a camera hates a flash
     for (const o of g.objs) if (o.k === 'sensor' && inCone(o.x, o.y, 1.5)) { if (o.lit < 1e8) { o.lit = (C.sensors[o.group] || C.sensors.film).hold; ev(g, 'sensor', { x: o.x, y: o.y, group: o.group }); } }
   }
   // the ground under you: the HUM, dark rooms, walk-in exits, zones
@@ -710,7 +711,7 @@
   function actable(g, o) {
     if (!o.live) return false;
     if (o.k === 'npc') return true;
-    if (o.k === 'prop') return !!o.d.act || !!readOf(g, o);
+    if (o.k === 'prop') return !!o.d.act || !!o.d.hack || !!readOf(g, o);
     if (o.k === 'weak') return true;
     if (o.k === 'dig') return true;
     if (o.k === 'chest') return !o.open && cond(g, o.d.appear);
@@ -745,7 +746,7 @@
     faceAngle(p, Math.atan2(o.y - p.y, o.x - p.x));
     switch (o.k) {
       case 'npc': o.face = Math.atan2(p.y - o.y, p.x - o.x); runScript(g, o.d.dlg, o); break;
-      case 'prop': if (o.d.act) runScript(g, o.d.act, o); else { const r = readOf(g, o); if (r) openRead(g, r.key, r.R); } break;
+      case 'prop': if (o.d.hack) hack(g, o); else if (o.d.act) runScript(g, o.d.act, o); else { const r = readOf(g, o); if (r) openRead(g, r.key, r.R); } break;
       case 'dig':
         if (!s.items.trowel) { runScript(g, 'digspot', o); break; }
         dig(g, o); break;
@@ -814,6 +815,14 @@
     const ok = (t.op.clue === clue) || posts(g, t).some(p => p.clue === clue);
     return ok && addClue(g, clue);
   }
+  // the hole has no bottom: every answer raises questions. Some close when a later theory is connected; some never do.
+  function questions(g) {
+    const out = [], s = g.st;
+    for (const a of D.asks || []) { if (a.when && !cond(g, a.when)) continue; out.push({ q: a.q, open: !(a.ans && cond(g, a.ans)), never: !a.ans }); }
+    const seen = {};
+    for (const id in s.hyps) { const H = D.hyps[id], r = H && H.rival; if (!r || !s.hyps[r] || seen[r]) continue; seen[id] = 1; out.push({ q: 'Both fit the evidence and they cannot both be true: "' + H.title + '" and "' + D.hyps[r].title + '".', open: true, never: true, rival: true }); }
+    return out;
+  }
   function journal(g) {
     const out = [];
     for (const q of D.quests) {
@@ -842,6 +851,7 @@
       if (o.set && typeof o.set === 'string') add('flag', o.set, ref);                 // zones, pressure plates, boarded-up doors
       if (o.k === 'chest' && o.give) { add('item', o.give, ref); if (D.items[o.give]) scanDo(D.items[o.give].onGet, ref); }
       if (o.k === 'foe' && o.dead) add('flag', o.dead, ref);
+      if (o.k === 'prop' && o.hackSet) add('flag', o.hackSet, ref);                    // public screens: take them back with the deck
       if (o.k === 'foe' && o.unmaskSet) add('flag', o.unmaskSet, ref);                 // the neighbours: knock the face off                           // bosses: beat them
       if (o.k === 'door' && o.when && o.when.flag) add('flag', o.when.flag, ref);      // a puzzle gate: go to the gate
       if (o.relay) add('flag', o.relay, ref);
@@ -978,8 +988,56 @@
     f.disguised = false; addObs(g, O.reveal); ev(g, 'reveal', { id: f.id, x: f.x, y: f.y }); bark(g, f, D.text.revealed);
     if (attack) { f.st = 'wind'; f.t = f.F.windup * 0.8; f.face = Math.atan2(g.p.y - f.y, g.p.x - f.x); } else f.st = 'move';
   }
+  // ---- machines. A terminal (prop with `hack`) needs the deck: every robot in the room shuts down for a while and
+  // takes more damage, the room's cameras go dark, and the first time you also get whatever was on the screen.
+  function hack(g, o) {
+    if (!g.st.items.deck) { runScript(g, 'hackdeny', o); return; }
+    if (o.d.hackSet && !g.st.flags[o.d.hackSet]) { setFlag(g, o.d.hackSet); ev(g, 'msg', { text: 'THE SCREEN IS YOURS. IT SAYS: LOOK UP.', big: true }); }
+    const r = readOf(g, o);
+    if (g.t < (o.hackT || 0)) { if (r) openRead(g, r.key, r.R); else ev(g, 'clank', { x: o.x, y: o.y }); return; }
+    o.hackT = g.t + 10;
+    const room = roomAt(g, o.x, o.y); let n = 0;
+    for (const f of g.foes) {
+      if (!f.alive || !f.F.robot || (room ? f.room !== room : Math.hypot(f.x - o.x, f.y - o.y) > 96)) continue;
+      const tt = f.boss ? 3 : 7; f.stun = Math.max(f.stun, tt); f.hackT = g.t + tt; f.mvx = f.mvy = 0; if (f.st !== 'idle') f.st = 'move';
+      ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); n++;
+    }
+    (g.camOff = g.camOff || {})[room || 'map'] = g.t + 20;
+    ev(g, 'hack', { x: o.x, y: o.y, n });
+    ev(g, 'msg', { text: n ? 'HACKED. ' + n + (n > 1 ? ' MACHINES ARE' : ' MACHINE IS') + ' REBOOTING. THE CAMERAS ARE DARK.' : 'HACKED. THE CAMERAS IN HERE ARE DARK.' });
+    if (r && !o.hackRead) { o.hackRead = 1; openRead(g, r.key, r.R); }
+  }
+  // a camera (prop with `cam: { a, sweep, len, half, call, n, max }`) sweeps a cone. Stand in it and it calls drones.
+  // The flash blinds one for a while; a hacked terminal switches off every camera in the room.
+  const camAngle = (g, o) => (o.d.cam.a == null ? Math.PI / 2 : o.d.cam.a) + Math.sin(g.t * (o.d.cam.rate || 0.8) + o.x * 0.013 + o.y * 0.007) * (o.d.cam.sweep == null ? 0.85 : o.d.cam.sweep);
+  const camOn = (g, o) => !(g.t < (o.blindT || 0)) && !(g.camOff && g.t < (g.camOff[o.room || 'map'] || 0));
+  function camsStep(g) {
+    const p = g.p; if (p.down) return;
+    for (const o of g.objs) {
+      if (o.k !== 'prop' || !o.d.cam || !o.live) continue;
+      if (o.room === undefined) o.room = roomAt(g, o.x, o.y);
+      if (o.room ? o.room !== g.room : Math.hypot(o.x - p.x, o.y - p.y) > 120) continue;
+      if (!camOn(g, o)) { o.seenT = 0; continue; }
+      const cm = o.d.cam, dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy);
+      const seen = d < (cm.len || 36) && Math.abs(angDiff(camAngle(g, o), Math.atan2(dy, dx))) < (cm.half || 0.3) && los(g, o.x, o.y, p.x, p.y);
+      o.seenT = seen ? (o.seenT || 0) + DT : Math.max(0, (o.seenT || 0) - DT * 2);
+      if (o.seenT < (cm.hold || 0.55) || g.t < (o.cdT || 0)) continue;
+      o.cdT = g.t + 14; o.seenT = 0;
+      const key = o.room || 'map'; g.camCalls = g.camCalls || {};
+      ev(g, 'spotted', { x: o.x, y: o.y });
+      if ((g.camCalls[key] || 0) >= (cm.max == null ? 2 : cm.max)) continue;
+      g.camCalls[key] = (g.camCalls[key] || 0) + 1;
+      ev(g, 'msg', { text: 'YOU HAVE BEEN SEEN. UNITS ARE ON THEIR WAY.', big: true });
+      for (let i = 0; i < (cm.n || 2); i++) {
+        const a = i / (cm.n || 2) * TAU + g.rand(), x = o.x + Math.cos(a) * 14, y = o.y + Math.sin(a) * 14, t = tileOf(g, x, y);
+        if (t < 0 || g.block[t]) continue;
+        const nf = mkFoe(g, { type: cm.call || 'huntdrone' }, 'sum' + (++g.nid), g.mapId + '/sum' + g.nid, x, y); nf.st = 'move'; nf.alert = true; g.foes.push(nf);
+      }
+    }
+  }
   function hurtFoe(g, f, dmg, fx, fy, kb, stun) {
     if (!f.alive) return false;
+    if (f.F.robot && g.t < (f.hackT || 0)) dmg += 1;                // a machine that is rebooting has its plating open
     if (f.masked) { unmask(g, f, fx, fy); return true; }
     if (f.F.calm && !f.alarmed) raiseAlarm(g, f.room, f);
     else if (f.room && !(g.alarm && g.alarm[f.room]) && g.foes.some(o => o.alive && o.masked && o.room === f.room)) raiseAlarm(g, f.room, f, 'fight');
@@ -1483,7 +1541,7 @@
     for (const o of g.objs) if (o.k === 'trap' && (o.room == null || o.room === g.room) && !p.down) trapStep(g, o);
     pushesStep(g);
     if (g.shows.length && g.tick % 15 === 0) for (const o of g.shows) o.live = cond(g, o.d.show);
-    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); roomClear(g); hallucinate(g);
+    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); roomClear(g); hallucinate(g);
     g.foes = g.foes.filter(f => f.alive || f.ai === 'relay');
   }
 
@@ -1514,7 +1572,7 @@
 
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
-    journal, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, compiled, SOLID, los, calmNow, maskTarget, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
+    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

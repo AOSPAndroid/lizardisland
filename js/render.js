@@ -592,6 +592,21 @@
     detective: civ({ body: [150, 130, 100], legs: [60, 56, 50], hair: [70, 60, 50], beard: [90, 80, 70], hat: brimHat([90, 76, 60], 1.1) }),
   });
   Object.assign(BOX, { imp: [2.6, 3.6, 8.6], demon: [4.4, 5.6, 16], governor: [4.6, 5.2, 17.2], speaker: [6.2, 6.8, 22.4], treasurer: [4.2, 4.8, 15.6], ceo: [4.2, 6.9, 14.7], chief: [3.6, 6.0, 12.8], detective: [3.0, 3.4, 11] });
+
+  // ---------------------------------------------------------------- the Salt family, the Countdown, the Handler
+  const numMask = gold => (x, y, hz) => { const r = Math.hypot(x, y * 1.02, hz * 0.98); if (y < -0.35 && r < 1.4 && r > 0.9 && hz > -1.0) { if (Math.abs(hz - 0.12) < 0.14 && Math.abs(Math.abs(x) - 0.47) < 0.2) return [14, 14, 18]; if (hz > 0.55 && hz < 0.95 && Math.abs(x) < 0.16) return [20, 20, 24]; return gold ? [226, 190, 80] : [238, 238, 232]; } return null; };
+  Object.assign(SHAPE, {
+    mobster: civ({ bodyFn: (x, y, z) => (y < -0.55 && Math.abs(x) < 0.36 && z > 3.6) ? (Math.abs(x) < 0.12 ? [20, 20, 24] : [240, 240, 244]) : (Math.floor(x * 3 + 9) % 3 === 0 ? [70, 72, 86] : [44, 46, 58]), legs: [44, 46, 58], arm: [44, 46, 58], hair: [30, 26, 24], style: 'slick', hat: brimHat([36, 36, 44], 1.15) }),
+    enforcer: civ({ body: [60, 44, 36], legs: [36, 34, 38], arm: [60, 44, 36], skin: SKIN2, hair: [20, 18, 18], hat: capHat([30, 30, 34]), bw: 1.4, scale: 1.16 }),
+    gunner: civ({ body: [150, 132, 104], legs: [50, 46, 44], arm: [150, 132, 104], hair: [60, 44, 30], hat: brimHat([84, 70, 56], 1.1), extra: (x, y, z, up) => (!up && x > 1.25 && x < 1.7 && y < -0.2 && y > -1.9 && Math.abs(z - 3.6) < 0.22) ? [40, 40, 46] : null }),
+    counter: civ({ body: [92, 98, 84], legs: [70, 74, 62], arm: [92, 98, 84], hair: [50, 44, 38], hat: numMask(false) }),
+    countgun: civ({ bodyFn: (x, y, z) => (Math.abs(z - 4.7) < 0.25 && x > 0.5) ? [190, 40, 44] : [78, 84, 72], legs: [60, 64, 54], arm: [78, 84, 72], hair: [50, 44, 38], hat: numMask(false), extra: (x, y, z, up) => (!up && x > 1.25 && x < 1.7 && y < -0.2 && y > -2.2 && Math.abs(z - 3.6) < 0.22) ? [40, 40, 46] : null }),
+    oldsalt: civ({ body: [236, 232, 220], legs: [236, 232, 220], arm: [236, 232, 220], skin: SKIN2, hair: [230, 230, 232], beard: [230, 230, 232], hat: capHat([30, 40, 70]), bw: 1.45, scale: 1.5 }),
+    lucky: civ({ bodyFn: (x, y, z) => (Math.abs(x) > 0.42 || y > 0) ? [30, 80, 54] : [240, 240, 240], legs: [30, 30, 36], arm: [240, 240, 240], hair: [150, 60, 40], style: 'slick', smile: true, hat: (x, y, hz) => (hz > 0.4 && hz < 0.56 && y < -0.4 && y > -1.8 && Math.abs(x) < 1.0) ? [40, 150, 80] : null, scale: 1.42 }),
+    announcer: civ({ body: [24, 24, 30], legs: [24, 24, 30], arm: [24, 24, 30], hair: [30, 28, 26], hat: numMask(true), scale: 1.5 }),
+    handler: civ({ bodyFn: suitBody(7, [112, 116, 124]), legs: [112, 116, 124], arm: [112, 116, 124], hair: [70, 70, 74], style: 'slick', glasses: [10, 10, 14], scale: 1.46, extra: (x, y, z, up) => (!up && x < -1.05 && x > -1.3 && Math.abs(y) < 0.2 && z > 5.6 && z < 6.4) ? [220, 230, 255, 255, 1] : null }),
+  });
+  Object.assign(BOX, { mobster: [3.0, 3.4, 11], enforcer: [3.6, 4.0, 12.8], gunner: [3.0, 3.4, 11], counter: [3.0, 3.4, 11], countgun: [3.0, 3.4, 11], oldsalt: [4.6, 5.2, 16.6], lucky: [4.4, 5.0, 15.8], announcer: [4.6, 5.2, 16.6], handler: [4.4, 5.0, 16.2] });
   const tintShape = (base, fn) => fr => { const f = SHAPE[base](fr); return (x, y, z) => { const c = f(x, y, z); return c ? fn(c) : c; }; };
   const GREYA = [168, 176, 182];
   Object.assign(SHAPE, {
@@ -699,7 +714,122 @@
   // ---------------------------------------------------------------- props (front faces +y, the camera)
   const WOOD = [150, 104, 62], WOOD2 = [122, 82, 48], GREY = [120, 124, 134];
   const box3 = (x, y, z, hx, hy, z0, z1) => Math.abs(x) <= hx && Math.abs(y) <= hy && z >= z0 && z < z1;
+  // leafy things are built from overlapping lobes, each lit from the top-left, with leaf clusters and a dark underside
+  const LOBES = [[0, 0, 10.6, 4.7], [-2.9, 0.5, 9.2, 3.5], [2.9, -0.3, 9.4, 3.5], [0.3, 2.5, 9.0, 3.3], [-0.2, -2.6, 9.6, 3.3], [-1.6, -1.4, 12.2, 2.9], [1.7, 1.2, 12.4, 2.8]];
+  function OAK(x, y, z, pal) {
+    const r = Math.hypot(x, y);
+    if (z < 7.6 && r < (z < 1.4 ? 1.75 - z * 0.48 : 1.08 - z * 0.03)) return (Math.floor(Math.atan2(y, x) * 2.6 + z * 0.35 + 20) % 2) ? [96, 72, 52] : [72, 54, 42];
+    if (z < 4.4) return null;
+    let best = 9, bl = null;
+    for (const L of LOBES) { const d = Math.hypot(x - L[0], y - L[1], (z - L[2]) * 1.12) / L[3]; if (d < best) { best = d; bl = L; } }
+    if (best >= 1 + (vnoise(x * 1.3 + 20, y * 1.3 + 20 + z * 0.7, 4) - 0.5) * 0.24) return null;
+    const cl = hash2(Math.floor(x * 1.15 + 30), Math.floor(y * 1.15 + 30), Math.floor(z * 1.15)), sp = hash2(Math.floor(x * 2.6 + 30), Math.floor(y * 2.6 + 30), Math.floor(z * 2.6) + 7);
+    const lit = -(x - bl[0]) / bl[3] * 0.5 - (y - bl[1]) / bl[3] * 0.38 + (z - bl[2]) / bl[3] * 0.78 + (z - 10) * 0.05 + (cl - 0.5) * 0.5;
+    if (best > 0.9 && lit < 0.2) return pal[4];
+    return lit > 0.72 ? (sp > 0.5 ? pal[0] : pal[1]) : lit > 0.3 ? (sp > 0.82 ? pal[0] : pal[1]) : lit > -0.1 ? pal[2] : lit > -0.5 ? pal[3] : pal[4];
+  }
+  function PINE(x, y, z, snow) {                          // four ragged tiers on a short trunk; in the snow, white on every tier's shoulders
+    const r = Math.hypot(x, y);
+    if (z < 4.2 && r < 0.85) return (Math.floor(z * 1.5) % 2) ? [86, 64, 48] : [66, 48, 38];
+    for (let k = 3; k >= 0; k--) {
+      const zb = 3 + k * 3.1, u = (z - zb) / 4.6; if (u < 0 || u > 1) continue;
+      const rr = (5.4 - k * 1.15) * (1 - u) * (1 + (vnoise(Math.atan2(y, x) * 2.2 + k * 7, z * 0.9, 9) - 0.5) * 0.34); if (r >= rr) continue;
+      const edge = r / (rr + 0.01), lit = (-x * 0.6 - y * 0.4) / (r + 0.01) * 0.6 * edge + u * 0.5 + (hash2(Math.floor(x * 2 + 30), Math.floor(y * 2 + 30), Math.floor(z * 2)) - 0.5) * 0.4;
+      if (snow && u > 0.4 && lit > 0) return lit > 0.5 ? [246, 250, 255] : [212, 224, 240];
+      if (u < 0.12 && edge > 0.5) return [18, 40, 34];
+      return lit > 0.55 ? [78, 128, 88] : lit > 0.2 ? [54, 100, 72] : lit > -0.15 ? [38, 76, 58] : [24, 52, 44];
+    }
+    return null;
+  }
+  const BRANCH = [[0, 0, 6, 2.8, 1.0, 11.5], [0, 0, 6.5, -2.6, -0.6, 11], [0, 0, 7.5, 0.6, -2.4, 12.4], [0, 0, 8, -0.8, 2.2, 12.6], [2.8, 1.0, 11.5, 4.4, 0.4, 13.4], [-2.6, -0.6, 11, -4.2, 0.6, 12.8], [0.6, -2.4, 12.4, 1.8, -3.6, 14]];
+  const segD = (x, y, z, q) => { const ax = q[3] - q[0], ay = q[4] - q[1], az = q[5] - q[2], t = clamp(((x - q[0]) * ax + (y - q[1]) * ay + (z - q[2]) * az) / (ax * ax + ay * ay + az * az), 0, 1); return Math.hypot(x - q[0] - ax * t, y - q[1] - ay * t, z - q[2] - az * t); };
+  const BLOBES = [[0, 0, 1.9, 2.6], [-1.9, 0.3, 1.5, 2.0], [1.9, -0.2, 1.6, 2.0], [0.2, 1.2, 1.4, 1.9]];
+  function BUSH(x, y, z, berries) {
+    let best = 9, bl = null;
+    for (const L of BLOBES) { const d = Math.hypot(x - L[0], y - L[1], (z - L[2]) * 1.15) / L[3]; if (d < best) { best = d; bl = L; } }
+    if (best >= 1 + (vnoise(x * 1.5 + 9, y * 1.5 + 9 + z, 5) - 0.5) * 0.24) return null;
+    const lit = -(x - bl[0]) / bl[3] * 0.5 - (y - bl[1]) / bl[3] * 0.38 + (z - bl[2]) / bl[3] * 0.8 + (hash2(Math.floor(x * 1.6 + 20), Math.floor(y * 1.6 + 20), Math.floor(z * 1.6)) - 0.5) * 0.5;
+    const sp = hash2(Math.floor(x * 2.4 + 20), Math.floor(y * 2.4 + 20), Math.floor(z * 2.4) + 3);
+    if (berries && sp > 0.94 && lit > -0.2) return [180, 46, 54]; if (!berries && sp > 0.985 && z > 2.4) return [200, 192, 204];
+    return lit > 0.6 ? [114, 152, 82] : lit > 0.2 ? [84, 124, 64] : lit > -0.2 ? [60, 96, 54] : [40, 68, 44];
+  }
+  // how far a prop's picture reaches (when it is wider than what you bump into), and the shadow it throws
+  const PROP_R = { sprayplane: [9.6, 10.6], bigscreen: [13, 2.4], campole: [1.8, 3.2], ufowreck: [18, 18], ufoold: [26, 26], ufoice: [16.6, 16.6], ufosunk: [18, 18], ufoparked: [13.6, 13.6], ufofly: [10.4, 10.4], tree: [7.6, 7.6], tree4: [7.6, 7.6], tree2: [6.4, 6.4], tree2s: [6.4, 6.4], tree3: [6.2, 6.2], bush: [4.6, 4.2], bushb: [4.6, 4.2], stone: [3.6, 3.2] };
+  const PROP_SH = { sprayplane: 9, bigscreen: 12, campole: 1.4, ufoparked: 11, ufowreck: 14, ufoold: 21, ufoice: 13, ufopod: 2.6, tree: 5.4, tree4: 5.4, tree2: 4.4, tree2s: 4.4, tree3: 2.8, bush: 3.6, bushb: 3.6, bush2: 3.4, stone: 2.6 };
+  // a saucer: a lens-shaped hull with a rim and a dome. Level or crashed at a tilt, whole or holed (the deck and ribs show),
+  // clean or mossy, scorched, snowed on, iced in, or standing on three legs with its lights on
+  function UFO(x, y, z, o) {
+    if (z < 0) return null;
+    const R0 = o.r, r = Math.hypot(x, y), c = o.c + x * (o.tilt || 0), k = 1.7 * (0.6 + R0 / 22), q = 10 / R0, ang = Math.atan2(y, x);
+    if (o.legs && z < c - 0.4) for (const a of [0.5, 2.6, 4.7]) { const d = Math.hypot(x - Math.cos(a) * R0 * 0.6, y - Math.sin(a) * R0 * 0.6); if (d < (z < 0.5 ? 1.4 : 0.55)) return z < 0.5 ? [60, 64, 74] : [104, 110, 122]; }
+    const t = k * (1 - (r / R0) * (r / R0)), dz = z - c, rim = r < R0 && r > R0 - 1.8 && Math.abs(dz) < 0.8;
+    if (r < R0 && (Math.abs(dz) < t || rim)) {
+      if (o.holes && vnoise(x * 0.5 * q + 40, y * 0.5 * q + 40, 121) > 1 - o.holes) {       // a hole in the plating: the deck inside, and the ribs
+        if (Math.abs(dz) < 0.4) return o.lights && hash2(Math.floor(x), Math.floor(y), 77) > 0.9 ? E(o.lights) : [40, 44, 54];
+        return (Math.abs(dz) < t - 0.4 && Math.abs((((ang * 8 / Math.PI) % 1) + 1) % 1 - 0.5) < 0.1) ? [74, 78, 90] : null;
+      }
+      const panel = Math.abs((((ang * 6 / Math.PI) % 1) + 1) % 1 - 0.5) < 0.05 || Math.abs(r - R0 * 0.62) < 0.25 || Math.abs(r - R0 * 0.4) < 0.22;
+      let col = dz > 0 ? (panel ? [118, 124, 136] : [172, 178, 190]) : (panel ? [80, 84, 96] : [110, 116, 128]);
+      if (rim) { const seg = Math.floor((ang + Math.PI) * R0 / 3.2); col = [66, 70, 82]; if (o.lights && Math.abs(dz) < 0.5 && seg % 2 === 0 && (!o.holes || hash2(seg, 7, 5) > 0.55)) col = E(o.lights); }
+      if (o.under && dz < -t + 0.6 && r < R0 * 0.34) col = E(o.under);
+      if (o.old && !col[4]) col = tint([col[0] * 0.92, col[1] * 0.9, col[2] * 0.84], 0.72 + vnoise(x * 0.3 + 3, y * 0.3 + 3, 129) * 0.3);
+      if (o.moss && dz > -0.4 && vnoise(x * 0.4 + 9, y * 0.4 + 9, 122) > 0.46) col = vnoise(x * 1.1 + 3, y * 1.1 + 3, 123) > 0.5 ? [78, 110, 62] : [54, 86, 50];
+      if (o.scorch && !col[4] && vnoise(x * 0.32 + 70, y * 0.32 + 70, 124) > 0.56) col = tint(col, 0.36);
+      if (o.snow && (dz > t - 0.8 || (rim && dz > 0.1))) col = vnoise(x * 0.9 + 5, y * 0.9 + 5, 128) > 0.5 ? [244, 249, 253] : [216, 229, 244];
+      return col;
+    }
+    const DR = R0 * 0.36, zc = c + k * 0.5, dr = Math.hypot(x, y, (z - zc) * 1.1);
+    if (dr < DR && z > c) {                                                       // the dome: glass in a frame
+      if (o.holes && vnoise(x * 0.9 * q + 5, z * 0.9 + y * q, 125) > 0.62) return dr > DR - 0.6 && dr < DR - 0.2 ? [60, 84, 94] : null;
+      if (o.moss && vnoise(x * 0.8 + 9, y * 0.8 + 9, 126) > 0.56) return [70, 102, 60];
+      if (o.snow && z > zc + DR * 0.45) return [240, 246, 252];
+      if (dr > DR - 0.7 && (Math.abs(x) < 0.4 || Math.abs(y) < 0.4)) return [112, 118, 130];
+      return o.glow ? [200, 244, 255, 230] : (o.old ? [96, 140, 150, 200] : [150, 214, 230, 190]);
+    }
+    if (o.ice && r < R0 + 1.8 && z < 2.2 + vnoise(x * 0.4 + 11, y * 0.4 + 11, 127) * 3.4) return vnoise(x * 1.3, y * 1.3, 130) > 0.72 ? [226, 242, 252, 200] : [176, 220, 246, 165];
+    return null;
+  }
   const PROP = {
+    sprayplane: (x, y, z) => {                                 // a crop duster with no seat in it: red stripe, spray bars under the wings
+      const ay = Math.abs(y);
+      if (z < 1.6) { if ((Math.abs(x - 3) < 0.55 && Math.abs(ay - 2.2) < 0.5) || (Math.abs(x + 7.4) < 0.4 && ay < 0.4)) return z < 1 ? [30, 30, 34] : [90, 94, 104]; return null; }
+      if (x > -8.4 && x < 7.4 && Math.hypot(y, (z - 3.2) * 1.1) < 1.5 - Math.max(0, -x - 2) * 0.13) { if (x > 6.6) return [40, 40, 46]; if (x > 3.2 && x < 5.4 && z > 3.5) return [44, 50, 60]; return Math.abs(z - 3.2) < 0.3 ? [200, 60, 50] : [226, 226, 220]; }
+      if (z > 2.4 && z < 2.9 && x > 0.6 && x < 4.4 && ay < 9.6) return ay > 8.8 ? [200, 60, 50] : [214, 214, 208];
+      if (z > 1.9 && z <= 2.4 && x > 1.6 && x < 3.2 && ay > 2 && ay < 9 && Math.floor(ay * 1.4) % 2 === 0) return [70, 160, 96];
+      if (x < -6.4 && x > -8.4 && ((z > 3 && z < 3.4 && ay < 3.2) || (ay < 0.3 && z >= 3.4 && z < 6.4))) return z > 5.6 ? [200, 60, 50] : [214, 214, 208];
+      if (x >= 7.4 && x < 7.8 && Math.hypot(y, z - 3.2) < 2.3 && (ay < 0.3 || Math.abs(z - 3.2) < 0.3)) return [50, 50, 56];
+      return null;
+    },
+    terminal: (x, y, z) => {                                   // something you can talk to, if you have the deck
+      if (box3(x, y, z, 2.6, 1.6, 0, 3.2)) return z < 0.5 ? [30, 32, 40] : [72, 78, 94];
+      if (z >= 3.2 && z < 3.8 && Math.abs(x) < 2.3 && y > -0.2 && y < 1.5) return (Math.floor(x * 3 + 9) + Math.floor(y * 3 + 9)) % 2 ? [40, 42, 52] : [58, 62, 74];
+      if (box3(x, y + 0.9, z, 2.4, 0.5, 3.2, 7.2)) { if (y > -0.7 && Math.abs(x) < 2 && z > 3.8 && z < 6.8) return hash2(Math.floor(x * 4 + 40), Math.floor(z * 3), 5) > 0.55 ? E([110, 255, 150]) : E([20, 70, 40]); return [46, 50, 62]; }
+      return null;
+    },
+    bigscreen: (x, y, z) => {                                  // a public screen on two posts, with a camera on top (what is on it is drawn live)
+      const ax = Math.abs(x);
+      if (z < 7 && Math.abs(ax - 9.6) < 0.6 && Math.abs(y) < 0.6) return z < 0.8 ? [36, 38, 46] : [56, 60, 70];
+      if (z >= 7 && z < 22 && ax < 12 && Math.abs(y) < 1) { if (y > 0.6 && ax < 11.4 && z > 7.6 && z < 21.4) return [8, 10, 18]; return (z > 21.4 || z < 7.6) && Math.floor(ax) % 4 === 0 ? [70, 76, 90] : [44, 48, 58]; }
+      if (z >= 22 && z < 23.8 && ax < 1.1 && Math.abs(y) < 1.1) return y > 0.6 && ax < 0.6 ? E([255, 50, 40]) : [30, 32, 40];
+      return null;
+    },
+    campole: (x, y, z) => { const r = Math.hypot(x, y); if (z < 0.8 && r < 1.2) return [44, 46, 54]; if (r < 0.4 && z < 13) return [70, 74, 86]; if (z >= 12 && z < 14 && Math.abs(x) < 0.9 && y > -0.6 && y < 2.4) return y > 2 ? (Math.abs(x) < 0.5 && z > 12.5 && z < 13.5 ? E([255, 40, 40]) : [20, 20, 26]) : [210, 214, 222]; return null; },
+    robotbay: (x, y, z) => { if (!box3(x, y, z, 2.6, 1.8, 0, 11)) return null; if (Math.abs(x) > 2.2 || z > 10.4 || z < 0.5 || y < 1.2) return z > 10.4 && y > 1.2 ? E([90, 190, 255]) : [50, 54, 66]; if (Math.abs(x) < 1.2 && z > 1 && z < 9) return z > 7 && z < 7.6 && Math.abs(x) < 0.8 ? E([255, 50, 40]) : [84, 90, 106]; return [16, 18, 26]; },
+    ufowreck: (x, y, z) => UFO(x, y, z, { r: 16, c: 2.4, tilt: 0.3, holes: 0.3, scorch: 1, lights: [120, 255, 160] }),
+    ufoold: (x, y, z) => UFO(x, y, z, { r: 24, c: 3.2, tilt: -0.14, holes: 0.3, moss: 1, old: 1 }),
+    ufoice: (x, y, z) => UFO(x, y, z, { r: 14, c: 2.4, tilt: 0.1, snow: 1, ice: 1, holes: 0.1 }),
+    ufosunk: (x, y, z) => UFO(x, y, z, { r: 16, c: 0.3, tilt: 0.2, moss: 1, old: 1, holes: 0.2 }),
+    ufoparked: (x, y, z) => UFO(x, y, z, { r: 12, c: 6, legs: 1, glow: 1, lights: [255, 220, 120], under: [255, 236, 170] }),
+    ufofly: (x, y, z) => UFO(x, y, z, { r: 9, c: 3, glow: 1, lights: [160, 255, 190], under: [190, 255, 210] }),
+    ufodebris: (x, y, z) => { for (const [cx, cy, a, L] of [[-2.4, 0.6, 0.5, 2.6], [2.0, -0.8, -0.7, 2.1], [0.4, 1.8, 0.2, 1.6]]) { const u = (x - cx) * Math.cos(a) + (y - cy) * Math.sin(a), v = -(x - cx) * Math.sin(a) + (y - cy) * Math.cos(a); if (Math.abs(u) < L && Math.abs(v) < 1 && Math.abs(z - (0.4 + (u + L) * 0.36)) < 0.34) return vnoise(x + 4, y + 4, 131) > 0.66 ? [58, 60, 68] : (Math.floor(u * 2 + 9) % 3 === 0) ? [96, 102, 114] : [164, 170, 182]; } return null; },
+    ufopod: (x, y, z) => { const d = Math.hypot(x, y, (z - 2.6) * 0.85); if (d >= 3) return null; if (z > 3 && Math.hypot(x, y + 0.6) < 1.9) return z < 3.5 ? E([150, 255, 190]) : null; if (z < 0.6) return [70, 74, 86]; return (Math.floor(Math.atan2(y, x) * 3 + 20) % 2) ? [150, 156, 168] : [184, 190, 202]; },
+    ufohatch: (x, y, z) => {                                   // the way in: a ramp up to a lit doorway
+      if (Math.abs(x) > 3.4 || y < -3 || y > 4) return null;
+      const rz = (4 - y) * 0.5;
+      if (y >= -1.6 && Math.abs(x) < 2.5 && z < rz && z > rz - 0.8) return (Math.floor(y * 1.5 + 9) % 2) ? [124, 130, 142] : [98, 104, 116];
+      if (y < -1.6 && z < 8.6) { if (Math.abs(x) > 2.5 || z > 7.4) return [84, 90, 102]; if (z > 2.4) return y < -2.4 ? E([150, 255, 190]) : null; return [98, 104, 116]; }
+      return null;
+    },
     bed: (x, y, z) => { if (!box3(x, y, z, 5, 7.5, 0, 3.4)) return null; if (z < 1.2) return WOOD2; if (y < -5) return z > 2.4 ? [236, 236, 230] : [210, 210, 204]; if (z > 2.2) return (Math.floor((y + 9) * 0.8) % 2) ? [70, 90, 140] : [60, 78, 124]; return [230, 228, 220]; },
     desk: (x, y, z) => {
       if (box3(x, y, z, 7, 3.5, 3, 3.6)) return WOOD;
@@ -737,13 +867,18 @@
     can: (x, y, z) => { const r = Math.hypot(x, y); if (z < 4 && r < 2.1) return z > 3.5 ? [70, 110, 80] : (Math.floor(Math.atan2(y, x) * 4) % 2 ? [60, 96, 70] : [52, 86, 62]); if (z >= 4 && z < 4.4 && r < 0.6) return [60, 60, 60]; return null; },
     newsbox: (x, y, z) => { if (!box3(x, y, z, 2.4, 1.9, 0, 4.6)) return null; if (y > 1.6 && Math.abs(x) < 1.7 && z > 2.6 && z < 4) return [220, 230, 240]; return z < 0.6 ? [40, 40, 50] : [60, 110, 200]; },
     hydrant: (x, y, z) => { const r = Math.hypot(x, y); if (z < 3 && r < 1.1) return [220, 50, 50]; if (z >= 3 && z < 3.6 && r < 0.8) return [240, 220, 200]; if (Math.abs(z - 2) < 0.4 && Math.abs(y) < 0.4 && Math.abs(x) < 1.6) return [200, 40, 40]; return null; },
-    tree: (x, y, z) => {
-      const r = Math.hypot(x, y); if (z < 7 && r < 1.1 - z * 0.03) return Math.abs(x + 0.4) < 0.25 ? [100, 80, 62] : [74, 56, 44];
-      const rr = Math.hypot(x, y * 1.05, (z - 10) * 1.15), bump = (vnoise(x * 0.9 + 20, y * 0.9 + 20 + z * 0.4, 4) - 0.5) * 1.2;
-      if (z > 5.2 && rr < 5.7 + bump) { const lit = (-x * 0.55 - y * 0.45 + (z - 10) * 0.8) / 5.7, n = hash2(Math.floor(x * 1.5 + 20), Math.floor(y * 1.5 + 20), Math.floor(z * 1.5));
-        return lit > 0.5 ? [100, 140, 74] : lit > 0.12 ? (n > 0.75 ? [80, 120, 62] : [68, 106, 56]) : lit > -0.35 ? [50, 84, 46] : [36, 62, 38]; }
-      return null; },
-    bush: (x, y, z) => { const r = Math.hypot(x / 3.5, y / 3, (z - 1.8) / 2.2); if (r < 1 + (vnoise(x + 9, y + 9 + z, 5) - 0.5) * 0.2) { const lit = -x / 3.5 * 0.5 - y / 3 * 0.4 + (z - 1.8) / 2.2 * 0.8; if (hash2(Math.floor(x * 2 + 20), Math.floor(y * 2 + 20), 7) > 0.975 && z > 2.6) return [176, 168, 180]; return lit > 0.45 ? [96, 136, 72] : lit > -0.1 ? [66, 104, 56] : [44, 76, 42]; } return null; },
+    tree: (x, y, z) => OAK(x, y, z, [[132, 172, 86], [98, 146, 72], [70, 116, 58], [46, 84, 48], [28, 54, 38]]),
+    tree4: (x, y, z) => OAK(x, y, z, [[196, 150, 70], [170, 118, 56], [136, 88, 48], [96, 62, 42], [58, 40, 34]]),    // turning: ochre and rust
+    tree2: (x, y, z) => PINE(x, y, z, false),
+    tree2s: (x, y, z) => PINE(x, y, z, true),
+    tree3: (x, y, z) => {                                  // a dead one: grey bark, bare branches
+      const r = Math.hypot(x, y);
+      if (z < 9 && r < (z < 1.2 ? 1.5 - z * 0.4 : 1.0 - z * 0.045)) return (Math.floor(Math.atan2(y, x) * 2.6 + z * 0.4 + 20) % 2) ? [108, 96, 88] : [82, 72, 68];
+      for (let i = 0; i < BRANCH.length; i++) if (segD(x, y, z, BRANCH[i]) < (i < 4 ? 0.52 : 0.38)) return i % 2 ? [100, 88, 82] : [80, 70, 66];
+      return null;
+    },
+    bush: (x, y, z) => BUSH(x, y, z, false),
+    bushb: (x, y, z) => BUSH(x, y, z, true),
     busstop: (x, y, z) => { if (box3(x, y, z, 8, 2, 8, 8.6)) return [120, 130, 150]; if (z < 8 && (Math.abs(Math.abs(x) - 7.6) < 0.35) && Math.abs(y + 1.6) < 0.35) return [90, 96, 110]; if (box3(x, y + 1.7, z, 7.4, 0.3, 1.5, 7.6)) return Math.abs(x - 4) < 3 && z > 2.5 ? E([200, 230, 255]) : [150, 200, 230, 160]; if (box3(x, y, z, 5, 0.8, 1.6, 2)) return [100, 104, 116]; return null; },
     payphone: (x, y, z) => { if (Math.hypot(x, y) < 0.4 && z < 4) return [80, 84, 96]; if (box3(x, y, z, 1.8, 1.5, 4, 8)) { if (y > 1.2 && Math.abs(x + 0.6) < 0.5 && z > 5 && z < 7.4) return [30, 30, 30]; if (y > 1.2 && x > 0.2 && x < 1.4 && z > 5.2 && z < 7.2) return [190, 190, 196]; return [60, 110, 200]; } return null; },
     tower: (x, y, z) => {
@@ -790,7 +925,13 @@
     campfire: (x, y, z) => { const r = Math.hypot(x, y); if (z < 0.6 && r < 2.6 && r > 1.8) return [110, 106, 100]; if (z < 1.2 && r < 1.6 && Math.abs(x - y) < 0.4) return [100, 70, 40]; if (z < 1.2 && r < 1.6 && Math.abs(x + y) < 0.4) return [100, 70, 40]; if (z < 0.5 && r < 1.4) return E([255, 120, 40]); return null; },
     hatch: (x, y, z) => { if (box3(x, y, z, 4.4, 4.4, 0, 0.8)) return Math.abs(x) > 4 || Math.abs(y) > 4 ? [70, 74, 80] : [104, 108, 116]; const r = Math.hypot(x, y); if (z >= 0.8 && z < 1.4 && Math.abs(r - 1.6) < 0.3) return [200, 60, 50]; if (z >= 0.8 && z < 1.4 && (Math.abs(x) < 0.2 || Math.abs(y) < 0.2) && r < 1.6) return [200, 60, 50]; return null; },
     totem: (x, y, z) => { if (Math.hypot(x, y) < 1.4 && z < 12) { if (y < -1.0 && ((Math.abs(z - 9) < 1 && Math.abs(x) < 0.8) || (Math.abs(z - 4) < 0.5 && Math.abs(x) < 1))) return [60, 40, 26]; return Math.floor(z / 2) % 2 ? [150, 110, 70] : [130, 92, 58]; } if (z > 10 && z < 12.6 && Math.abs(y) < 0.3 && Math.abs(Math.abs(x) - 0.6) < 0.25) return [150, 110, 70]; return null; },
-    stone: (x, y, z) => { if (z < 6 && Math.hypot(x / 1.8, y / 1.4) < 1 - z * 0.04) return (z > 4.5 && vnoise(x + 9, y + 9, 3) > 0.4) ? [80, 140, 70] : (hash2(Math.floor(x * 2 + 9), Math.floor(z * 2), 3) > 0.5 ? [120, 118, 112] : [104, 102, 98]); return null; },
+    stone: (x, y, z) => {                                  // a boulder: lit top-left, moss on top, a crack or two
+      const top = 4.8 - Math.pow(Math.hypot(x / 2.4, y / 2.0), 2.4) * 4.8 + (vnoise(x * 1.1 + 9, y * 1.1 + 9, 3) - 0.5) * 0.9; if (top <= 0 || z >= top) return null;
+      const lit = -x * 0.16 - y * 0.1 + (z / 4.8) * 0.5 + (vnoise(x * 0.9 + 3, y * 0.9 + z, 6) - 0.5) * 0.5;
+      if (z > top - 0.7 && vnoise(x + 9, y + 9, 13) > 0.6) return lit > 0.3 ? [98, 122, 76] : [74, 98, 62];
+      if (Math.abs(vnoise(x * 1.3 + 5, z * 1.3 + y, 15) - 0.5) < 0.03) return [66, 66, 70];
+      return lit > 0.45 ? [168, 166, 160] : lit > 0.1 ? [138, 136, 132] : [104, 104, 106];
+    },
     lighthouse: (x, y, z) => { const r = Math.hypot(x, y); if (z < 1.2 && r < 6) return [130, 126, 120]; if (z < 34 && r < 4 - z * 0.05) return Math.floor(z / 5) % 2 ? [220, 50, 50] : [240, 240, 236]; if (z >= 34 && z < 38 && r < 2.6) return r > 2.2 ? [60, 60, 70] : E([255, 240, 170]); if (z >= 38 && z < 40 && r < 2.8 - (z - 38)) return [60, 60, 70]; return null; },
     bottle: (x, y, z) => { if (Math.hypot(x, z - 0.5) < 0.5 && Math.abs(y) < 1.2) return [70, 150, 90, 220]; if (Math.hypot(x, z - 0.5) < 0.25 && y < -1.2 && y > -1.7) return [70, 150, 90, 220]; return null; },
     stall: (x, y, z) => { if (box3(x, y, z, 7, 3.5, 2.6, 3.2)) return [140, 110, 80]; if (box3(x, y, z, 7, 3.5, 3.2, 3.8) && hash2(Math.floor(x * 1.5 + 20), Math.floor(y * 1.5 + 9), 5) > 0.5) return [170, 190, 200]; if (z < 2.6 && Math.abs(Math.abs(x) - 6.6) < 0.3 && Math.abs(Math.abs(y) - 3.1) < 0.3) return [100, 80, 60]; if (z > 6 && z < 6.8 && Math.abs(x) < 7.6 && Math.abs(y) < 4) return (Math.floor(x + 20) % 2) ? [60, 120, 200] : [240, 240, 240]; if (z <= 6 && z > 3.8 && Math.abs(Math.abs(x) - 7) < 0.25 && Math.abs(Math.abs(y) - 3.6) < 0.25) return [120, 120, 126]; return null; },
@@ -860,7 +1001,7 @@
     bar: (x, y, z) => { if (box3(x, y, z, 3, 8, 0, 4.6)) return z > 4.2 ? [120, 80, 50] : (x < -2.6 ? [90, 60, 36] : [110, 74, 44]); if (box3(x + 1, y, z, 0.4, 7, 4.6, 6) && Math.floor((y + 9) * 1.4) % 2) return [[120, 180, 120, 200], [200, 140, 80, 200], [180, 180, 200, 200]][Math.floor((y + 9)) % 3]; return null; },
     table2: (x, y, z) => { if (z < 3 && Math.hypot(x, y) < 0.4) return [90, 60, 40]; if (z >= 3 && z < 3.6 && Math.hypot(x, y) < 3.6) return [70, 110, 70]; if (z >= 3.6 && z < 3.8 && hash2(Math.floor(x * 2 + 9), Math.floor(y * 2 + 9), 3) > 0.8) return [240, 240, 236]; return null; },
     laptop: (x, y, z) => { if (box3(x, y, z, 2.6, 2, 2.6, 3)) return [60, 60, 66]; if (box3(x, y + 1.9, z, 2.6, 0.2, 3, 5)) return y > -1.8 ? E([120, 200, 255]) : [60, 60, 66]; if (z < 2.6 && box3(x, y, z, 2.8, 2.2, 0, 2.6)) return [130, 96, 60]; return null; },
-    ladderup: (x, y, z) => { if (z < 12 && Math.abs(y) < 0.2 && (Math.abs(Math.abs(x) - 1.2) < 0.2 || (Math.abs(x) < 1.2 && (z % 1.6) < 0.25))) return [130, 120, 100]; return null; },
+    ladderup: (x, y, z) => { if (z >= 12.4 || Math.abs(y) > 0.32) return null; const ax = Math.abs(x); if (Math.abs(ax - 1.3) < 0.28) return x < 0 ? [190, 150, 94] : [136, 102, 64]; if (ax < 1.1 && (z % 1.7) < 0.36 && Math.abs(y) < 0.22) return (z % 1.7) < 0.18 ? [116, 86, 56] : [206, 166, 106]; return null; },
     bedmessy: (x, y, z) => { if (!box3(x, y, z, 5, 7.5, 0, 3.6)) return null; if (z < 1.2) return WOOD2; if (y < -5) return z > 2.4 ? [236, 236, 230] : [210, 210, 204]; if (z > 2.2) return vnoise(x * 1.5 + 9, y * 1.5 + 9, 7) > 0.5 ? [70, 90, 140] : (hash2(Math.floor(x * 2 + 9), Math.floor(y * 2 + 9), 4) > 0.8 ? [244, 240, 226] : [60, 78, 124]); return [230, 228, 220]; },
     bush2: (x, y, z) => { const r = Math.hypot(x / 3.4, y / 3.4, (z - 2) / 2.6); if (r < 1 && vnoise(x + 9, y + 9 + z, 5) > 0.15) return z > 3 ? [96, 168, 80] : [70, 136, 60]; return null; },
     barrel: (x, y, z) => { const r = Math.hypot(x, y); if (z < 6 && r < 3.2 - Math.abs(z - 3) * 0.12) return (Math.abs(z - 1) < 0.3 || Math.abs(z - 5) < 0.3) ? [90, 90, 96] : (Math.floor(Math.atan2(y, x) * 4) % 2 ? [150, 100, 56] : [130, 86, 48]); return null; },
@@ -961,6 +1102,12 @@
       if (z < 1.2 && Math.hypot(x / 7.6, y / 5.4) < 1) return [70, 60, 80];
       return null;
     },
+    slots: (x, y, z) => { if (!box3(x, y, z, 2.0, 1.6, 0, 7)) return null; if (y < -1.3 && z > 3.6 && z < 5.4 && Math.abs(x) < 1.5) return (Math.floor((x + 1.5) / 1.0) % 2) ? E([255, 240, 200]) : E([255, 120, 120]); if (y < -1.3 && z > 5.8 && Math.abs(x) < 1.6) return E([255, 210, 70]); if (x > 1.7 && z > 3 && z < 5.6) return [200, 200, 210]; if (y < -1.3 && z > 1.4 && z < 2.2 && Math.abs(x) < 1.2) return [20, 20, 24]; return z < 1 ? [60, 20, 30] : [150, 30, 44]; },
+    pokertable: (x, y, z) => { const r = Math.hypot(x / 5.2, y / 3.2); if (z >= 2.6 && z < 3.1 && r < 1) return r > 0.86 ? [96, 64, 40] : (hash2(Math.floor(x * 1.2 + 20), Math.floor(y * 1.2 + 20), 81) > 0.93 ? [240, 240, 236] : hash2(Math.floor(x * 2 + 20), Math.floor(y * 2 + 20), 82) > 0.96 ? [200, 50, 50] : [30, 104, 66]); if (z < 2.6 && Math.hypot(x, y) < 1) return [60, 40, 28]; return null; },
+    fishcrate: (x, y, z) => { if (!box3(x, y, z, 3.0, 2.0, 0, 3.4)) return null; if (z > 2.6) { const f = hash2(Math.floor(x * 1.1 + 20), Math.floor(y * 1.6 + 20), 83); return f > 0.62 ? [150, 170, 190] : f > 0.3 ? [214, 232, 244] : [120, 140, 166]; } return (Math.floor(z * 1.6) % 2) ? [150, 108, 66] : [126, 88, 52]; },
+    greenscreen: (x, y, z) => { if (Math.abs(Math.abs(x) - 7.6) < 0.25 && Math.abs(y) < 0.3 && z < 12) return [60, 60, 66]; if (Math.abs(x) < 7.6 && Math.abs(y) < 0.2 && z > 0.6 && z < 11.6) return hash2(Math.floor(x * 1.4 + 20), Math.floor(z * 1.4), 84) > 0.9 ? [70, 190, 90] : [52, 170, 78]; return null; },
+    ammocrate: (x, y, z) => { if (!box3(x, y, z, 3.6, 2.0, 0, 3.6)) return null; if (y < -1.7 && Math.abs(z - 1.9) < 0.7 && Math.abs(x) < 2.4) return (Math.floor(x * 2 + 20) % 2) ? [222, 214, 180] : [88, 96, 70]; if (Math.abs(Math.abs(x) - 2.6) < 0.2 || Math.abs(z - 3.3) < 0.15) return [50, 56, 40]; return [88, 96, 70]; },
+    bombprop: (x, y, z) => { if (box3(x, y, z, 2.0, 1.4, 0, 2.2)) return z > 1.9 ? [150, 110, 70] : [124, 88, 54]; if (z >= 2.2 && z < 3.8 && Math.hypot(x + 0.4, y) < 1.0) return z > 3.5 ? [230, 230, 224] : [190, 40, 44]; if (z >= 3.8 && z < 4.0 && Math.hypot(x + 0.4, y) < 0.9) return Math.abs(x + 0.4) < 0.12 || Math.abs(y) < 0.12 ? [20, 20, 24] : [240, 240, 234]; if (z >= 2.2 && z < 2.5 && Math.abs(y - (x - 1) * 0.6) < 0.16 && x > 0.4 && x < 1.9) return (Math.floor(x * 3) % 2) ? [220, 60, 50] : [60, 90, 200]; return null; },
     body: (x, y, z) => {                                 // somebody in a suit, face down
       if (z < 0.16 && Math.hypot((x + 1) / 4.6, y / 2.6) < 1) return hash2(Math.floor(x * 2 + 20), Math.floor(y * 2 + 20), 61) > 0.25 ? [104, 10, 16] : [70, 6, 10];
       if (box3(x, y, z, 2, 1.25, 0.16, 1.4)) return z > 1.1 && Math.hypot(x - 0.4, y + 0.3) < 0.7 ? [110, 12, 18] : [52, 56, 68];
@@ -1066,12 +1213,12 @@
       return null;
     },
   });
-  const PROP_H = { body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
     shopcounter: 6.8, cooler: 10.2, storeshelf: 6.6, rack: 7.2, sidetable: 4.6, boxes: 7.2, cot: 2.8, streetlamp: 16.8, can: 4.6, newsbox: 4.8, hydrant: 3.8,
-    tree: 15.8, bush: 4.2, busstop: 8.8, payphone: 8.2, tower: 52, intercom: 6.2, cat: 2.4, drone: 1, crate: 6.2, pot: 3.8, cubicle: 6.2, tapeshelf: 10.2,
+    tree: 15.8, tree4: 15.8, tree2: 17.2, tree2s: 17.2, tree3: 14.4, bushb: 4.2, bush: 4.2, busstop: 8.8, payphone: 8.2, tower: 52, intercom: 6.2, cat: 2.4, drone: 1, crate: 6.2, pot: 3.8, cubicle: 6.2, tapeshelf: 10.2,
     studiocam: 6.4, studiolight: 10.2, newsdesk: 4.6, panel: 7.2, server: 10.2, generator: 11.2, core: 14.6, reception: 5.2, monitor: 7.2, sensor: 7.2,
     sign: 7.6, plaque: 3.8, statue: 11.2, guardian: 7.2, memorial: 9.2, newsstand: 5.8, billboard: 16.2, soapbox: 2.4, pigeons: 1.2, stand: 6.2, campfire: 1.4, hatch: 1.6, totem: 12.8,
     stone: 6.2, lighthouse: 40, bottle: 1.2, stall: 7, libdesk: 6.6, readtable: 4.2, microfiche: 8.2, catalog: 5.2, globe: 6.6, box: 3.6, cabinet: 7.2, mapboard: 7.8, ticketdesk: 6.2,
@@ -1145,7 +1292,8 @@
     if (kind === 'car' || kind === 'copcar') { const col = kind === 'copcar' ? null : CAR_COLS[(d && d.col) || 0]; return sprite('car' + kind + ((d && d.col) || 0), () => voxModel(col ? carShape(col) : copShape, 9.4, 4.8, 6.6), -Math.PI / 2); }
     if (kind === 'van') return sprite('van', () => voxModel(vanShape, 12.4, 5.2, 7.6), -Math.PI / 2);
     const pr = kind === 'guardian' ? { w: 7.4, h: 7.4 } : D.props[kind] || { w: 4, h: 4 };
-    return sprite('p' + kind, () => voxModel(PROP[kind] || (() => null), pr.w / 2 + 1, (pr.h || 4) / 2 + 1, PROP_H[kind] || 6), -Math.PI / 2);
+    const rr = PROP_R[kind];
+    return sprite('p' + kind, () => voxModel(PROP[kind] || (() => null), rr ? rr[0] : pr.w / 2 + 1, rr ? rr[1] : (pr.h || 4) / 2 + 1, PROP_H[kind] || 6), -Math.PI / 2);
   }
   function copShape(x, y, z) { const c = carShape(Math.abs(x) < 3.2 ? [236, 236, 240] : [20, 22, 30])(x, y, z); if (c) return c; if (z >= 5.2 && z < 5.9 && Math.abs(x) < 0.6 && Math.abs(y) < 2.6) return y < 0 ? E([255, 60, 60]) : E([70, 120, 255]); return null; }
   function iconSpr(it) { return sprite('i' + it, () => voxModel(ICON[it] || ICON.key, 4.4, 4.4, 5), -Math.PI / 2 - 0.5); }
@@ -1284,14 +1432,18 @@
       case ':': { const c = n > 0.62 ? [156, 152, 144] : n < 0.38 ? [138, 134, 128] : [148, 144, 137]; if (fx < 0.35 || fy < 0.35) return tint(c, 0.78); if (fx < 0.9 || fy < 0.9) return tint(c, 1.06); return c; }
       case '=': { const c = n > 0.6 ? [62, 64, 74] : n < 0.35 ? [50, 52, 62] : [56, 58, 68]; if (hash2(bx, by, 11) < 0.02) return [84, 86, 96]; if (vnoise(wx / 10, wy / 10, 35) > 0.72) return tint(c, 0.82); return c; }
       case ',': return grassCol(g, n, bx, by, wx, wy);
-      case 'd': { const e = edgeTo(g, wx, wy, ','); let c = n > 0.6 ? [148, 126, 98] : n < 0.36 ? [126, 106, 82] : [138, 116, 90]; if (vnoise(wx / 7, wy / 7, 34) > 0.7) c = tint(c, 0.85); if (e) c = tint(c, 0.84); return pebble(bx, by, c, 13) || c; }
+      case 'd': { const e = edgeTo(g, wx, wy, ','); let c = n > 0.6 ? [148, 126, 98] : n < 0.36 ? [126, 106, 82] : [138, 116, 90]; if (vnoise(wx / 7, wy / 7, 34) > 0.7) c = tint(c, 0.85); if (e) c = tint(c, 0.84);
+        if (Math.abs(rnoise(wx / 6, wy / 22, 45) - 0.5) < 0.016) c = tint(c, 0.9);                // faint ruts, wandering along the path
+        const gt = hash2(bx, by, 44); if (gt < 0.0035) return [72, 98, 56]; if (gt > 0.965) c = tint(c, 0.93);   // a tuft of grass; grain
+        return pebble(bx, by, c, 13) || c; }
       case 'b': { const k = Math.floor(wy / 2.6), f = wy - k * 2.6; if (f < 0.45) return [70, 48, 30]; if (fx < 0.8 || fx > T - 0.8) return [96, 66, 40]; return tint([152, 108, 66], 0.92 + hash2(k, 5, 6) * 0.16 + dz * 0.1); }
       case 'p': { const c = n > 0.6 ? [70, 72, 80] : [60, 62, 70]; const sx = ((wx % 20) + 20) % 20; if (sx < 0.7 && fy > 1.2) return [220, 220, 210]; return c; }
       case 'w': { const dk2 = th === 'dana' || th === 'under', k = Math.floor(wy / 2.4), f = wy - k * 2.4, off = (k % 2) * 7; if (f < 0.35 || ((wx + off) % 14) < 0.35) return dk2 ? [70, 50, 34] : [96, 64, 40]; return tint(dk2 ? [130, 96, 66] : th === 'temple' ? [176, 132, 86] : [164, 116, 74], 0.92 + hash2(k, Math.floor((wx + off) / 14), 3) * 0.14 + dz * 0.08); }
       case 'c': { if (th === 'office') { const c = ((Math.floor(wx / 4) + Math.floor(wy / 4)) & 1) ? [82, 90, 106] : [76, 84, 100]; return tint(c, 0.96 + n * 0.08); } if (th === 'station') return n > 0.55 ? [84, 96, 116] : [76, 88, 108]; if (th === 'library') return n > 0.55 ? [60, 104, 76] : [52, 92, 66]; return n > 0.55 ? [118, 52, 60] : [104, 44, 52]; }
       case 'k': return ((Math.floor(wx / 3) + Math.floor(wy / 3)) & 1) ? [222, 222, 214] : [52, 54, 64];
       case 't': { const c = th === 'shop' ? [226, 230, 232] : th === 'museum' ? [222, 216, 204] : th === 'temple' ? [200, 190, 170] : (roomTheme(g, wx, wy) === 'control' ? [96, 104, 116] : [214, 204, 186]); if (fx < 0.35 || fy < 0.35) return tint(c, 0.82); return tint(c, 0.97 + n * 0.06); }
-      case 'n': { let c = n > 0.62 ? [134, 136, 138] : n < 0.36 ? [114, 116, 120] : [124, 126, 130]; if (th === 'under') c = tint(c, 0.72); if (vnoise(wx / 9, wy / 9, 15) > 0.7) c = tint(c, 0.86); return c; }
+      case 'n': { if (th === 'country') { let c = n > 0.62 ? [132, 128, 120] : n < 0.36 ? [104, 102, 98] : [118, 114, 108]; const cr = Math.abs(rnoise(wx / 7, wy / 7, 81) - 0.5); if (cr < 0.016) return [62, 60, 60]; if (cr < 0.04) c = tint(c, 0.86); if (rnoise(wx / 5 + 9, wy / 5, 82) > 0.78) c = mixc(c, [92, 110, 70], 0.5); return pebble(bx, by, c, 83) || c; }
+        let c = n > 0.62 ? [134, 136, 138] : n < 0.36 ? [114, 116, 120] : [124, 126, 130]; if (th === 'under') c = tint(c, 0.72); if (vnoise(wx / 9, wy / 9, 15) > 0.7) c = tint(c, 0.86); return c; }
       case 's': { const c = n > 0.6 ? [44, 44, 52] : [38, 38, 46]; const h4 = hash2(Math.floor(wx / T), Math.floor(wy / T), 4); if (h4 < 0.07 && Math.abs(fx - 4) < 0.35 && Math.abs(fy - 4) < 1.6) return [230, 200, 60]; if (h4 > 0.93 && Math.abs(fy - 4) < 0.35 && Math.abs(fx - 4) < 1.6) return [230, 200, 60]; return c; }
       case 'm': { const gx = ((wx % 2.6) + 2.6) % 2.6, gy = ((wy % 2.6) + 2.6) % 2.6; if (gx < 0.5 || gy < 0.5) return [70, 74, 84]; return n > 0.5 ? [40, 42, 50] : [34, 36, 44]; }
       case 'z': { const f = ((wy % 2.4) + 2.4) % 2.4; return f < 0.5 ? [80, 82, 88] : tint([140, 142, 148], 1 - f * 0.08); }
@@ -1302,7 +1454,7 @@
         const ex = Math.abs(fxx - 1.2) / 1.05, ey = Math.abs(fyy - 1.1) / 0.95; if (ex * ex + ey * ey > 1.05 || fxx < 0.2 || fyy < 0.18) return hh > 0.85 ? [60, 76, 52] : [56, 54, 60];
         if (fyy < 0.62 && fxx > 0.5 && fxx < 1.9) return tint(base, 1.16); if (fyy > 1.62) return tint(base, 0.78); return base;
       }
-      case 'y': { const e = edgeTo(g, wx, wy, ','); let c = n > 0.6 ? [186, 176, 146] : n < 0.35 ? [168, 158, 130] : [178, 168, 138]; if (e) c = tint(c, 0.88); const h1 = hash2(bx, by, 19); if (h1 < 0.003) return [120, 110, 100]; if (h1 > 0.995) return [214, 210, 200]; return c; }
+      case 'y': { const e = edgeTo(g, wx, wy, ','); let c = n > 0.6 ? [186, 176, 146] : n < 0.35 ? [168, 158, 130] : [178, 168, 138]; if (e) c = tint(c, 0.88); if (edgeTo(g, wx, wy, '~')) c = tint(c, 0.8); else if (Math.sin(wy * 1.1 + rnoise(wx / 7, wy / 7, 71) * 5) > 0.94) c = tint(c, 1.07); const h1 = hash2(bx, by, 19); if (h1 < 0.003) return [120, 110, 100]; if (h1 > 0.995) return [214, 210, 200]; return c; }
       case 'X': case 'K': {                                       // Coldblood Tower's top floors: black stone, and (K) red symbols painted on it
         const gx = Math.floor(wx / T), gy = Math.floor(wy / T), dk = ((gx + gy) & 1) ? [34, 26, 32] : [27, 21, 27];
         let c = (fx < 0.3 || fy < 0.3) ? [16, 12, 16] : tint(dk, 0.94 + n * 0.12);
@@ -1319,9 +1471,16 @@
         }
         return c;
       }
-      case 'I': { if (th === 'ice') { const c = n > 0.6 ? [206, 228, 244] : n < 0.35 ? [176, 206, 230] : [192, 218, 238]; if (vnoise(wx / 8, wy / 8, 73) > 0.7) return [226, 240, 252]; return c; } const c = n > 0.6 ? [238, 244, 250] : n < 0.35 ? [216, 226, 238] : [228, 236, 246]; if (hash2(bx, by, 23) < 0.006) return [255, 255, 255]; return c; }
-      case 'C': { const k = Math.floor(wy / 2.2), f = wy - k * 2.2, row = ((k % 2) + 2) % 2; if (f < 0.5) return [96, 76, 44]; const st = hash2(Math.floor(wx / 1.3), k, 29); if (st > 0.55 && fx > 2 && fx < 6) return row ? [150, 170, 70] : [120, 150, 60]; return tint(row ? [190, 160, 76] : [170, 144, 66], 0.94 + n * 0.12); }
-      case 'M': { const v = n + vnoise(wx / 5, wy / 5, 71) * 0.3; if (hash2(bx, by, 31) < 0.01) return [90, 110, 70]; return v > 0.72 ? [72, 86, 60] : v > 0.45 ? [60, 72, 52] : [50, 58, 44]; }
+      case 'I': { if (th === 'ice') { const c = n > 0.6 ? [206, 228, 244] : n < 0.35 ? [176, 206, 230] : [192, 218, 238]; if (vnoise(wx / 8, wy / 8, 73) > 0.7) return [226, 240, 252]; return c; } const dr = rnoise(wx / 9, wy / 5, 74) + dz * 0.2; let c = dr > 0.62 ? [244, 248, 252] : dr < 0.36 ? [204, 216, 236] : [226, 234, 246]; if (Math.abs(rnoise(wx / 11, wy / 6, 75) - 0.5) < 0.012) c = [212, 222, 240]; if (hash2(bx, by, 23) < 0.006) return [255, 255, 255]; return c; }
+      case 'C': {                                             // a field of corn: furrows, and rows of plants with leaves fanning out and a tassel on top
+        const rp = 3.0, k = Math.floor(wy / rp), f = (wy - k * rp) / rp, ox = wx + (k & 1) * 1.1, ck = Math.floor(ox / 2.2), fk = (ox - ck * 2.2) / 2.2, hh = hash2(ck, k, 29);
+        const soil = n > 0.55 ? [104, 82, 54] : [92, 72, 48];
+        if (f > 0.84) return tint(soil, 0.7);
+        if (hh < 0.92) { const dxp = Math.abs(fk - 0.5), top = 0.1 + hh * 0.18;
+          if (f > top && dxp < 0.44 * (0.3 + (f - top) / (0.84 - top) * 0.8)) { if (f < top + 0.16 && dxp < 0.13) return [206, 178, 90]; return dxp < 0.09 ? [66, 100, 48] : hash2(Math.floor(wx * 2), Math.floor(wy * 2), 30) > 0.5 ? [100, 136, 64] : [80, 116, 54]; }
+          if (f > 0.7 && dxp < 0.5) return tint(soil, 0.82); }
+        return soil; }
+      case 'M': { const v = n + vnoise(wx / 5, wy / 5, 71) * 0.3; if (rnoise(wx / 4, wy / 4, 77) > 0.8) return (bx + by) % 5 === 0 ? [70, 96, 96] : n > 0.5 ? [34, 54, 56] : [28, 44, 48]; const rd = hash2(bx, by >> 1, 76); if (rd < 0.014) return [136, 140, 72]; if (rd > 0.992) return [150, 122, 72]; if (hash2(bx, by, 31) < 0.01) return [90, 110, 70]; return v > 0.72 ? [72, 86, 60] : v > 0.45 ? [60, 72, 52] : [50, 58, 44]; }
       case 'T': return [34, 56, 36];
       case 'G': { const v = n + vnoise(wx / 4, wy / 4, 61) * 0.3; return v > 0.7 ? [132, 150, 80] : v > 0.45 ? [110, 128, 66] : [92, 108, 56]; }
       case '%': { const c = n > 0.6 ? [96, 80, 120] : [84, 70, 108]; return c; }
@@ -1357,12 +1516,15 @@
   // grass: three greens, little V-shaped tufts with a sunlit tip, and now and then a flower
   function grassCol(g, n, bx, by, wx, wy) {
     const dz = BAYER[(bx & 3) + ((by & 3) << 2)] / 16 - 0.5;
-    const v = rnoise(wx / 10, wy / 10, 3) * 0.55 + rnoise(wx / 3.5, wy / 3.5, 4) * 0.45 + dz * 0.3;     // dithered, so patches blend
-    let c = v < 0.38 ? [50, 80, 46] : v < 0.6 ? [58, 90, 52] : [68, 102, 58];
-    const dry = rnoise(wx / 15, wy / 15, 33) + dz * 0.12; if (dry > 0.64) c = mixc(c, [92, 88, 62], Math.min(0.75, (dry - 0.64) * 3.2));
+    const v = rnoise(wx / 10, wy / 10, 3) * 0.5 + rnoise(wx / 3.5, wy / 3.5, 4) * 0.34 + rnoise(wx / 26, wy / 26, 36) * 0.16 + dz * 0.3;     // dithered, so patches blend
+    let c = v < 0.34 ? [44, 74, 44] : v < 0.5 ? [52, 84, 48] : v < 0.66 ? [60, 94, 52] : [72, 106, 58];
+    const dry = rnoise(wx / 15, wy / 15, 33) + dz * 0.12; if (dry > 0.64) c = mixc(c, [96, 92, 62], Math.min(0.75, (dry - 0.64) * 3.2));
+    else if (rnoise(wx / 12 + 40, wy / 12 + 7, 37) + dz * 0.1 > 0.7) { c = mixc(c, [40, 78, 58], 0.6); if (hash2(bx >> 1, by >> 1, 38) > 0.84) c = tint(c, 1.24); }   // clover: darker, bluer, with tiny round leaves
     const t = blade(bx, by);
-    if (t === 1) return tint(c, 0.7); if (t === 2) return tint(c, 1.12);
-    if (t === 3) return [150, 146, 136]; if (t === 4) return [132, 116, 74];
+    if (t === 1) return tint(c, 0.64); if (t === 2) return tint(c, 1.22); if (t === 5) return tint(c, 0.82);
+    if (t === 3) { const fk = hash2(Math.floor(bx / 9), Math.floor(by / 9), 39); return fk < 0.4 ? [158, 154, 144] : fk < 0.7 ? [172, 158, 96] : [130, 114, 152]; }   // white, straw-yellow or dusty violet petals
+    if (t === 4) return [136, 118, 70];
+    const st = hash2(bx, by, 40); if (st < 0.0012) return [122, 120, 114]; if (st > 0.9986) return tint(c, 0.58);
     return c;
   }
   // grass blades: little shapes grown from scattered (hashed) roots, so nothing lines up on a grid.
@@ -1372,11 +1534,12 @@
     [[0, 0, 1], [2, 0, 1], [1, 1, 1], [0, -1, 2], [2, -1, 2]],                            // a V tuft
     [[0, 0, 1], [1, 1, 1], [2, 0, 1], [3, 1, 1], [4, 0, 1], [0, -1, 2], [4, -1, 2]],     // a clump
     [[0, 0, 4], [-1, 0, 3], [1, 0, 3], [0, -1, 3], [0, 1, 3], [0, 2, 1]],                // a pale flower (rare)
+    [[0, 0, 1], [0, -1, 1], [0, -2, 2], [1, 0, 5], [-1, 1, 5]],                          // a tall blade with a little shade at its foot
   ];
   function blade(bx, by) {
     for (let s = 0; s < BLADES.length; s++) for (const [dx, dy, k] of BLADES[s]) {
       const h = hash2(bx - dx, by - dy, 8);
-      if (h < 0.018 && (h < 0.001 ? 3 : h < 0.007 ? 0 : h < 0.0125 ? 1 : 2) === s) return k;
+      if (h < 0.03 && (h < 0.0012 ? 3 : h < 0.008 ? 0 : h < 0.015 ? 1 : h < 0.022 ? 2 : 4) === s) return k;
     }
     return 0;
   }
@@ -1439,7 +1602,10 @@
           anyWater = true;
           let k = 0; while (k < CR && wpx(bx, by - k - 1)) k++;          // the crust: earth's side under a bank that faces you
           if (k < CR && !wpx(bx, by - k - 1)) { const u = k / CR, band = k === 0 ? 0 : u < 0.3 ? 1 : u < 0.65 ? 2 : 3, pal = [INK, [92, 72, 54], [72, 62, 56], [34, 48, 60]][band]; const jj = (BAYER[(bx & 3) + ((by & 3) << 2)] / 16 + vnoise(bx / 3, by / 2, 8) * 0.5) > 0.85 ? 0.85 : 1; col = [pal[0] * jj, pal[1] * jj, pal[2] * jj]; }
-          else { col = waterCol(wx, wy, bx, by); const th3 = g.mc.M.theme; if (th3 === 'sewer') { col = mixc(col, [78, 104, 48], 0.55); if (hash2(bx >> 1, by, 71) < 0.03) col = [120, 140, 76]; } else if (th3 === 'hollow') col = mixc(col, [34, 96, 120], 0.38); }
+          else { col = waterCol(wx, wy, bx, by);
+            if (!wpx(bx + 2, by) || !wpx(bx - 2, by) || !wpx(bx, by + 2)) col = hash2(bx >> 1, by, 73) > 0.45 ? [104, 138, 142] : [62, 100, 110];
+            else if (!wpx(bx + 6, by) || !wpx(bx - 6, by) || !wpx(bx, by + 6) || !wpx(bx, by - 10)) col = mixc(col, [52, 96, 104], 0.42);
+            const th3 = g.mc.M.theme; if (th3 === 'sewer') { col = mixc(col, [78, 104, 48], 0.55); if (hash2(bx >> 1, by, 71) < 0.03) col = [120, 140, 76]; } else if (th3 === 'hollow') col = mixc(col, [34, 96, 120], 0.38); }
         } else if (WALLS[ch] && ch !== 'F' && ch !== 'h') col = [20, 20, 28];
         else {
           col = floorCol(g, ch, wx, wy, bx, by);
@@ -1513,6 +1679,9 @@
     country: { top: [50, 56, 44], face: [120, 110, 90], stripe: [100, 90, 74], base: [80, 70, 56] },
     exec: { top: [36, 26, 22], face: [96, 64, 44], stripe: [190, 150, 80], base: [60, 40, 28] },
     state: { top: [60, 60, 66], face: [214, 208, 196], stripe: [150, 120, 60], base: [130, 124, 112] },
+    watch: { top: [18, 22, 30], face: [44, 54, 70], stripe: [90, 220, 240], base: [26, 32, 44] },
+    server: { top: [14, 16, 24], face: [34, 38, 54], stripe: [90, 255, 150], base: [20, 22, 32] },
+    saucer: { top: [40, 52, 58], face: [128, 150, 158], stripe: [120, 230, 170], base: [70, 88, 96] },
     ritual: { top: [20, 10, 14], face: [56, 28, 34], stripe: [140, 16, 24], base: [32, 16, 20] },
     manor: { top: [40, 32, 40], face: [150, 122, 132], stripe: [196, 164, 92], base: [80, 60, 70] },
     bureau: { top: [40, 44, 50], face: [130, 136, 146], stripe: [70, 110, 160], base: [80, 84, 92] },
@@ -1587,6 +1756,14 @@
   function raisedTile(g, tx, ty) { const E = elevOf(g), i = ty * g.w + tx; return WALLS[g.grid[i]] || (E.any && (E.zb[i] > 0 || E.ramp[i] >= 0 || E.deckCh[i])); }
   // retaining walls: big grey blocks, moss in the joints, the odd drain pipe
   function cliffCol(tx, i, jj, h, bx, by) {
+    if (LV && LV.g && LV.g.mc.M.theme === 'country') {
+      const wv = Math.floor(vnoise(bx / 9, tx * 0.37, 91) * 5), band = Math.floor((jj + wv) / 5), hb = hash2(band, Math.floor(bx / 23), 92);
+      let c = hb > 0.66 ? [126, 112, 96] : hb > 0.33 ? [108, 98, 86] : [94, 86, 78];
+      if ((jj + wv) % 5 === 0) c = tint(c, 0.7);
+      if (hash2(Math.floor(bx / 2), band, 93) > 0.93) c = tint(c, 0.62);
+      if (jj < 2 + (hash2(bx, 3, 94) * 3 | 0)) c = hash2(bx, jj, 95) > 0.4 ? [64, 98, 54] : [50, 80, 46];
+      return tint(c, 0.86 + (jj / Math.max(1, h)) * 0.1);
+    }
     const row = Math.floor(jj / 4), off = (row & 1) * 3, blk = Math.floor((i + off) / 6);
     let c = hash2(blk + tx * 3, row + by, 13) > 0.5 ? [112, 110, 104] : [100, 99, 95];
     if (jj % 4 === 0 || (i + off) % 6 === 0) c = [62, 62, 60];
@@ -1683,17 +1860,41 @@
     }
   }
   // stairs and ladders
+  // stairs: every step has a tread (worn in the middle), a lit nosing, the shadow under it and a riser; a low parapet with
+  // posts runs up each open side. Stone in town, timber out in the country. Ladders: two rails, rungs that throw a shadow
+  // on the wall, brackets, and hooks over the top.
+  function stepCol(g, f, bx, stepI, across, wood) {
+    const TR = wood ? [156, 118, 76] : [170, 166, 156], RS = wood ? [86, 62, 42] : [96, 94, 92];
+    if (f >= 0.92) return tint(TR, 0.78);                                              // where the tread meets the next riser
+    if (f >= 0.42) { let c = tint(TR, 0.94 + hash2(bx, stepI, 5) * 0.1); const m = Math.abs(across - 0.5); if (m < 0.22) c = tint(c, 1.06); if (wood ? ((bx + stepI * 5) % 7 === 0) : hash2(bx >> 1, stepI, 6) > 0.955) c = tint(c, 0.84); return c; }
+    if (f >= 0.32) return tint(TR, 1.16);                                              // the nosing catches the light
+    if (f >= 0.22) return tint(RS, 0.6);                                               // and throws a shadow
+    return tint(RS, 0.86 + (0.22 - f) * 0.9);
+  }
+  function parapetCol(e, f, stepI, wood) {
+    const PAR = wood ? [118, 86, 56] : [134, 130, 122];
+    if (e === 0) return OUT(PAR);
+    if ((e === 1 || e === 2) && stepI % 3 === 0 && f > 0.4 && f < 0.8) return wood ? [176, 136, 86] : [84, 88, 100];   // a post
+    return e === 1 ? tint(PAR, 1.2) : e === 2 ? PAR : tint(PAR, 0.66);
+  }
   function paintRamp(g, putT, putF, tx, ty, R, hmax) {
     const x0 = tx * TP, cx = (tx + 0.5) * T, zS = Gm().rampZ(R, cx, (ty + 1) * T - 0.01), zN = Gm().rampZ(R, cx, ty * T);
-    const sideW = !(tx > 0 && elevOf(g).ramp[ty * g.w + tx - 1] >= 0), sideE = !(tx < g.w - 1 && elevOf(g).ramp[ty * g.w + tx + 1] >= 0);
-    const tread = [150, 146, 136], riser = [88, 84, 80];
-    if (R.kind === 'ladder') {                       // a ladder up a retaining wall: the wall, with rungs
-      const zt = Math.max(R.z0, R.z1), h = Math.round(zt * S * ZK), top0 = hmax - h;
-      for (let jj = 0; jj < TP; jj++) for (let i = 0; i < TP; i++) { const bx = x0 + i, by = ty * TP + jj; putT(bx, top0 + jj, floorCol(g, g.grid[ty * g.w + tx] === '~' ? 'n' : g.grid[ty * g.w + tx], (bx + 0.5) / S, (by + 0.5) / S, bx, by)); }
+    const E = elevOf(g), sideW = !(tx > 0 && E.ramp[ty * g.w + tx - 1] >= 0), sideE = !(tx < g.w - 1 && E.ramp[ty * g.w + tx + 1] >= 0), wood = g.mc.M.theme === 'country';
+    if (R.kind === 'ladder') {
+      const zt = Math.max(R.z0, R.z1), h = Math.round(zt * S * ZK), top0 = hmax - h, a = Math.round(TP * 0.24), b = TP - 2 - a;
+      const RL = wood ? [180, 140, 88] : [186, 190, 200], RD = wood ? [112, 80, 50] : [104, 108, 122], RG = wood ? [200, 162, 104] : [210, 214, 224];
+      for (let jj = 0; jj < TP; jj++) for (let i = 0; i < TP; i++) {
+        const bx = x0 + i, by = ty * TP + jj; let col = floorCol(g, g.grid[ty * g.w + tx] === '~' ? 'n' : g.grid[ty * g.w + tx], (bx + 0.5) / S, (by + 0.5) / S, bx, by);
+        if (jj >= TP - 5) { if (i === a || i === b) col = RL; else if (i === a + 1 || i === b + 1) col = RD; else if (jj === TP - 5 && i > a && i < b) col = tint(col, 0.8); }   // the hooks over the lip
+        putT(bx, top0 + jj, col);
+      }
       for (let jj = 0; jj < h; jj++) for (let i = 0; i < TP; i++) {
         const bx = x0 + i; let col = cliffCol(tx, i, jj, h, bx, ty * TP + jj);
-        const rail = i === 2 || i === TP - 3, rung = i > 2 && i < TP - 3 && jj % 4 === 2;
-        if (rail || rung) col = rail ? [150, 120, 70] : [176, 146, 92];
+        const inside = i > a + 1 && i < b;
+        if (i === a || i === b) col = RL; else if (i === a + 1 || i === b + 1) col = RD;
+        else if (inside && jj % 5 === 2) col = RG; else if (inside && jj % 5 === 3) col = tint(col, 0.58);
+        else if (i === a + 2 || i === b + 2) col = tint(col, 0.7);
+        else if (jj % 15 === 7 && (i === a - 1 || i === a - 2 || i === b + 3 || i === b + 4)) col = RD;      // brackets into the wall
         if (jj === h - 1) col = OUT(col);
         putF(bx, top0 + TP + jj, col);
       }
@@ -1702,19 +1903,18 @@
     if (R.dir === 'n' || R.dir === 's') {
       const pN = zN * S * ZK, pS = zS * S * ZK, y0 = Math.round(hmax - pN), y1 = Math.round(hmax + TP - pS);
       for (let ly = y0; ly < y1; ly++) {
-        const u = (ly - y0) / Math.max(1, y1 - y0), z = zN + (zS - zN) * u, f = ((z / 2.4) % 1 + 1) % 1;
+        const u = (ly - y0) / Math.max(1, y1 - y0), z = zN + (zS - zN) * u, f = ((z / 2.4) % 1 + 1) % 1, stepI = Math.floor(z / 2.4);
         for (let i = 0; i < TP; i++) {
-          const bx = x0 + i; let col = f < 0.3 ? riser : tint(tread, 0.95 + hash2(bx, Math.floor(z / 2.4), 5) * 0.1);
-          if ((i === 0 && sideW) || (i === TP - 1 && sideE)) col = OUT(col); else if ((i === 1 && sideW) || (i === TP - 2 && sideE)) col = [120, 116, 110];
-          putT(bx, ly, col);
+          const bx = x0 + i, e = Math.min(sideW ? i : 99, sideE ? TP - 1 - i : 99);
+          putT(bx, ly, e < 4 ? parapetCol(e, f, stepI, wood) : stepCol(g, f, bx, stepI, (i + (sideW ? 0 : TP)) / (TP * (sideW && sideE ? 1 : 2)), wood));
         }
       }
       if (topZ(g, tx, ty + 1, 'n') < zS - 0.5) { const h = Math.round(pS); for (let jj = 0; jj < h; jj++) for (let i = 0; i < TP; i++) putF(x0 + i, y1 + jj, jj === h - 1 ? INK : cliffCol(tx, i, jj, h, x0 + i, ty * TP + jj)); }
       return;
     }
     for (let i = 0; i < TP; i++) {                    // east / west: each column at its own height, steps across
-      const bx = x0 + i, wx = (bx + 0.5) / S, z = Gm().rampZ(R, wx, (ty + 0.5) * T), zp = Math.round(z * S * ZK), f = ((z / 2.4) % 1 + 1) % 1;
-      for (let jj = 0; jj < TP; jj++) { let col = f < 0.3 ? riser : tread; if (jj === 0 || jj === TP - 1) col = OUT(col); putT(bx, hmax - zp + jj, col); }
+      const bx = x0 + i, wx = (bx + 0.5) / S, z = Gm().rampZ(R, wx, (ty + 0.5) * T), zp = Math.round(z * S * ZK), f = ((z / 2.4) % 1 + 1) % 1, stepI = Math.floor(z / 2.4);
+      for (let jj = 0; jj < TP; jj++) { const e = Math.min(jj, TP - 1 - jj); putT(bx, hmax - zp + jj, e < 3 ? parapetCol(e, f, stepI, wood) : stepCol(g, f, jj + ty * TP, stepI, jj / TP, wood)); }
       if (topZ(g, tx, ty + 1, 'n') < z - 0.5) for (let jj = 0; jj < zp; jj++) putF(bx, hmax - zp + TP + jj, jj === zp - 1 ? INK : cliffCol(tx, i, jj, zp, bx, ty * TP + jj));
     }
   }
@@ -1786,31 +1986,81 @@
     return s.face;
   }
   function paintFence(g, put, tx, ty, x0, top0, h, frontVis) {
-    const station = g.mc.M.theme === 'station', post = station ? [90, 96, 110] : [150, 156, 166];
-    const ns = isWallCh(g, tx, ty - 1, 'F') || isWallCh(g, tx, ty + 1, 'F'), ew = isWallCh(g, tx - 1, ty, 'F') || isWallCh(g, tx + 1, ty, 'F');
-    const c = TP >> 1;
-    if (ns) for (let j = 0; j < TP; j++) { put(x0 + c, top0 + j, post); put(x0 + c + 1, top0 + j, INK); }
-    if (ew || !ns) for (let i = 0; i < TP; i++) { put(x0 + i, top0 + c, post); put(x0 + i, top0 + c + 1, INK); }
-    for (let j = 0; j < h; j++) { put(x0 + c, top0 + c + j, post); put(x0 + c + 1, top0 + c + j, INK); }
-    if (frontVis && (ew || !ns)) for (let j = 0; j < h; j++) for (let i = 0; i < TP; i++) { const yy = top0 + c + j; if (station ? (i % 3 === 0) : ((i + j) % 4 === 0 || (i - j + 400) % 4 === 0)) put(x0 + i, yy, [150, 156, 166, station ? 255 : 170]); }
+    const th = g.mc.M.theme, station = th === 'station', wood = th === 'country';
+    const ns = isWallCh(g, tx, ty - 1, 'F') || isWallCh(g, tx, ty + 1, 'F'), ew = isWallCh(g, tx - 1, ty, 'F') || isWallCh(g, tx + 1, ty, 'F'), c = TP >> 1;
+    if (wood) {                                           // a ranch fence: posts and two weathered rails
+      const P1 = [156, 118, 76], P2 = [106, 78, 52];
+      if (ns) for (let j = 0; j < TP; j++) { put(x0 + c - 1, top0 + j, P1); put(x0 + c, top0 + j, P2); put(x0 + c + 1, top0 + j, INK); }
+      if (ew || !ns) for (let i = 0; i < TP; i++) {
+        if (!frontVis) { put(x0 + i, top0 + c, P1); put(x0 + i, top0 + c + 1, INK); continue; }
+        for (const rj of [Math.round(h * 0.22), Math.round(h * 0.6)]) { put(x0 + i, top0 + c + rj, (i * 7 + tx * 3) % 11 === 0 ? P2 : P1); put(x0 + i, top0 + c + rj + 1, P2); put(x0 + i, top0 + c + rj + 2, INK); }
+      }
+      for (let j = -2; j < h; j++) { put(x0 + c - 1, top0 + c + j, j === -2 ? tint(P1, 1.2) : P1); put(x0 + c, top0 + c + j, P2); put(x0 + c + 1, top0 + c + j, INK); }
+      return;
+    }
+    const post = station ? [96, 102, 116] : [158, 164, 174], postD = station ? [60, 64, 76] : [102, 108, 120];
+    if (ns) for (let j = 0; j < TP; j++) { put(x0 + c - 1, top0 + j, post); put(x0 + c, top0 + j, postD); put(x0 + c + 1, top0 + j, INK); }
+    if (ew || !ns) for (let i = 0; i < TP; i++) { put(x0 + i, top0 + c, post); put(x0 + i, top0 + c + 1, postD); }
+    if (frontVis && (ew || !ns)) for (let j = 2; j < h; j++) for (let i = 0; i < TP; i++) { const yy = top0 + c + j; if (j === h - 2) put(x0 + i, yy, postD); else if (station ? (i % 3 === 0) : ((i + j) % 4 === 0 || (i - j + 400) % 4 === 0)) put(x0 + i, yy, [158, 164, 174, station ? 255 : 180]); }
+    for (let j = -1; j < h; j++) { put(x0 + c - 1, top0 + c + j, post); put(x0 + c, top0 + c + j, postD); put(x0 + c + 1, top0 + c + j, INK); }
   }
   const isWallCh = (g, tx, ty, ch) => tx >= 0 && ty >= 0 && tx < g.w && ty < g.h && g.grid[ty * g.w + tx] === ch;
   function paintHedge(g, put, tx, ty, x0, top0, h, frontVis) {
-    for (let j = 0; j < TP; j++) for (let i = 0; i < TP; i++) put(x0 + i, top0 + j, canopy(x0 + i, ty * TP + j, TP * 0.3, [[92, 128, 70], [68, 104, 56], [52, 86, 48], [34, 60, 36], [26, 46, 30]]));
-    if (!isWallCh(g, tx, ty - 1, 'h')) for (let i = 0; i < TP; i++) put(x0 + i, top0, [20, 40, 26]);
-    if (frontVis) for (let j = 0; j < h; j++) for (let i = 0; i < TP; i++) put(x0 + i, top0 + TP + j, j === h - 1 ? INK : (hash2(x0 + i, j, 43) > 0.5 ? [50, 100, 46] : [42, 88, 40]));
+    const PH = [[108, 144, 78], [78, 114, 62], [54, 88, 50], [34, 60, 38], [24, 44, 30]];
+    const nN = !isWallCh(g, tx, ty - 1, 'h'), nW = !isWallCh(g, tx - 1, ty, 'h'), nE = !isWallCh(g, tx + 1, ty, 'h');
+    for (let j = 0; j < TP; j++) for (let i = 0; i < TP; i++) {
+      const bx = x0 + i, by = ty * TP + j; let col = canopy(bx, by, TP * 0.34, PH);
+      if (col !== PH[4] && hash2(bx, by, 44) > 0.988) col = hash2(bx >> 2, by >> 2, 45) > 0.5 ? [216, 198, 208] : [206, 182, 98];     // little flowers
+      if ((nN && j === 0) || (nW && i === 0) || (nE && i === TP - 1)) col = [20, 40, 26]; else if (nN && j === 1) col = tint(col, 1.18);
+      put(bx, top0 + j, col);
+    }
+    if (frontVis) for (let j = 0; j < h; j++) for (let i = 0; i < TP; i++) {
+      const bx = x0 + i; let col = canopy(bx, ty * TP + TP + j, TP * 0.3, [[72, 110, 58], [58, 96, 50], [42, 76, 42], [30, 56, 34], [22, 40, 28]]);
+      if (j > h - 4) col = tint(col, 0.72); if (j === 0) col = [22, 42, 28]; if (j === h - 1) col = INK;
+      put(bx, top0 + TP + j, col);
+    }
+  }
+  function crownAt(bx, by) {
+    const cs = TP * 1.18, iy = Math.floor(by / cs), ix = Math.floor(bx / cs); let best = 9, o = null;
+    for (let ry = iy - 1; ry <= iy + 1; ry++) for (let rx = ix - 1; rx <= ix + 1; rx++) {
+      const h1 = hash2(rx, ry, 64), cx = (rx + 0.5 + (hash2(rx, ry, 65) - 0.5) * 0.7) * cs, cy = (ry + 0.5 + (hash2(rx, ry, 66) - 0.5) * 0.7) * cs, r = cs * (0.5 + h1 * 0.3), d = Math.hypot(bx - cx, by - cy) / r;
+      if (d < best) { best = d; o = [d, (bx - cx) / r, (by - cy) / r, h1, hash2(rx, ry, 67)]; }
+    }
+    return best < 1.02 ? o : null;
+  }
+  // [highlight, light, mid, rim] for: oak, ash, lime, pine, and the odd one that is turning
+  const CROWN = [[[114, 152, 80], [82, 120, 62], [54, 88, 50], [34, 58, 40]], [[98, 138, 92], [68, 108, 76], [46, 80, 60], [28, 52, 42]], [[136, 150, 76], [104, 120, 60], [72, 90, 48], [44, 60, 38]],
+    [[64, 112, 80], [44, 86, 64], [30, 64, 50], [20, 44, 38]], [[174, 134, 66], [140, 100, 52], [100, 72, 44], [62, 46, 36]]];
+  function forestTop(bx, by) {
+    const c = crownAt(bx, by); if (!c) return [14, 26, 22];
+    const d = c[0], dx = c[1], dy = c[2], kind = c[4] < 0.34 ? 0 : c[4] < 0.56 ? 1 : c[4] < 0.74 ? 2 : c[4] < 0.95 ? 3 : 4, pal = CROWN[kind];
+    if (d > 0.9) return pal[3];
+    let lit = -dx * 0.55 - dy * 0.7 + (1 - d) * 0.35;
+    if (kind === 3) lit += Math.cos(Math.atan2(dy, dx) * 7 + c[3] * 9) * 0.3 * d - 0.1;                    // a pine: spokes of needles
+    else lit += canopy(bx, by, TP * 0.3, [0.34, 0.12, -0.08, -0.3, -0.42]);                               // leaf bunches
+    return lit > 0.62 ? pal[0] : lit > 0.18 ? pal[1] : lit > -0.25 ? pal[2] : pal[3];
   }
   function paintForest(g, put, tx, ty, x0, top0, h, frontVis) {
     const isT = (a, b) => isWallCh(g, a, b, 'T');
     for (let j = 0; j < TP; j++) for (let i = 0; i < TP; i++) {
       const bx = x0 + i, by = ty * TP + j, n = vnoise(bx / 5, by / 5, 51);
-      let col = canopy(bx, by, TP * 0.5, [[86, 122, 66], [62, 96, 52], [46, 76, 44], [28, 50, 32], [18, 32, 24]]);
+      let col = forestTop(bx, by);
       if ((!isT(tx, ty - 1) && j < 2 + (n * 3 | 0)) || (!isT(tx - 1, ty) && i < 1 + (n * 2 | 0)) || (!isT(tx + 1, ty) && i > TP - 2 - (n * 2 | 0))) col = j === 0 || i === 0 || i === TP - 1 ? OUT(col) : tint(col, 1.1);
       put(bx, top0 + j, col);
     }
     if (frontVis) for (let j = 0; j < h; j++) for (let i = 0; i < TP; i++) {
-      const bx = x0 + i, v = j / h, trunk = Math.abs(((bx + tx * 7) % 9) - 4) < 1.2 && v > 0.45;
-      let col = trunk ? [76, 54, 36] : (v < 0.5 ? (hash2(bx, j, 53) > 0.5 ? [40, 84, 38] : [34, 72, 34]) : [22, 40, 24]);
+      const bx = x0 + i, v = j / h, gx = bx + tx * 5;
+      const hang = 0.4 + Math.sin(gx * 0.5) * 0.06 + (vnoise(gx / 3.2, ty * 3.1, 54) - 0.5) * 0.2;         // the crowns hang over the edge
+      const cell = Math.floor(gx / 9), off = gx - cell * 9, t0 = 2 + Math.floor(hash2(cell, ty, 55) * 3), tw = 2 + (hash2(cell, ty, 56) > 0.6 ? 1 : 0), has = hash2(cell, ty, 60) > 0.18;
+      const trunk = has && off >= t0 && off <= t0 + tw;
+      let col;
+      if (v < hang) col = v > hang - 0.08 ? [18, 36, 26] : tint(forestTop(bx, ty * TP + TP + j * 0.9), 0.8);
+      else if (trunk) col = off === t0 ? [118, 90, 62] : off === t0 + tw ? [50, 36, 30] : (hash2(gx, j >> 1, 68) > 0.8 ? [68, 50, 38] : [86, 64, 46]);   // bark: lit on the left, a dark right edge
+      else if (has && j >= h - 3 && (off === t0 - 1 || off === t0 + tw + 1)) col = [62, 46, 34];                                                         // roots
+      else if ((gx + 4) % 5 === 0 && hash2(Math.floor((gx + 4) / 5), ty, 69) > 0.45 && v < 0.9) col = [26, 36, 32];                                       // thinner trunks further in
+      else col = v < hang + 0.18 ? [14, 28, 22] : [10, 20, 18];
+      const bh = 2 + (hash2(Math.floor(gx / 4), ty, 62) * 4 | 0);                                          // undergrowth along the foot: ferns, a toadstool now and then
+      if (j >= h - 1 - bh && !trunk) { col = j === h - 1 - bh ? [74, 114, 62] : hash2(gx, j, 63) > 0.6 ? [54, 92, 50] : [38, 68, 42]; if (j === h - bh && gx % 4 === 1 && hash2(Math.floor(gx / 4), ty, 70) > 0.88) col = [180, 54, 58]; }
       if (j === h - 1) col = INK;
       put(bx, top0 + TP + j, col);
     }
@@ -1850,7 +2100,12 @@
         x.fillStyle = '#e03030'; for (let s2 = 0; s2 <= LV.stage; s2++) for (let k = 0; k < w - 6; k++) x.fillRect(x0 + 3 + k, Math.round(top + 6 + s2 * 3 + Math.sin(k * (0.4 + s2 * 0.3) + s2) * 3 + k * 0.15 * (s2 % 2 ? -1 : 1) + (s2 % 2 ? 4 : 0)), 1, 1); break;
       case 'window': fill('#101220', x0 - 1, top + 2, w + 2, h * 0.55 + 2); fill('#2a4c7a', x0, top + 3, w, h * 0.55); fill('#5a80b0', x0 + 1, top + 4, 2, h * 0.3); fill('#101220', cx, top + 3, 1, h * 0.55); break;
       case 'photo': fill('#101220', x0 - 1, top + 3, w + 2, w + 2); fill('#f0ece0', x0, top + 4, w, w); fill('#3a4a6a', x0 + 1, top + 5, w - 2, w - 3); fill('#e03030', cx - 1, top + 5, 1, w - 3); break;
-      case 'ladder': for (let k = 0; k < h + TP; k += 3) fill('#7a7e8a', x0, top - TP + k, w, 1); fill('#5a5e68', x0, top - TP, 1, h + TP); fill('#5a5e68', x0 + w - 1, top - TP, 1, h + TP); break;
+      case 'ladder': { const L1 = '#b6bac4', L2 = '#686c7a', yA = top - TP, hh = h + TP;          // a fire escape: rails, lit rungs, brackets, and its shadow on the wall
+        fill('rgba(8,8,20,0.3)', x0 + 2, yA + 2, w, hh - 2);
+        for (let k = 2; k < hh; k += 4) { fill('#d0d4dc', x0 + 1, yA + k, w - 2, 1); fill(L2, x0 + 1, yA + k + 1, w - 2, 1); }
+        fill(L1, x0, yA, 1, hh); fill(L2, x0 + 1, yA, 1, hh); fill(L1, x0 + w - 2, yA, 1, hh); fill(L2, x0 + w - 1, yA, 1, hh);
+        for (let k = 8; k < hh; k += 14) { fill(L2, x0 - 2, yA + k, 2, 1); fill(L2, x0 + w, yA + k, 2, 1); }
+        fill(L1, x0 - 1, yA, w + 2, 1); fill(L2, x0 - 1, yA + 1, w + 2, 1); break; }
       case 'keypad': fill('#101220', x0 - 1, top + h * 0.3, w + 3, w + 4); fill('#8a8e9a', x0, top + h * 0.3 + 1, w + 1, w + 2); fill(g.st.flags.service_open ? '#40ff70' : '#ff4040', x0 + 1, top + h * 0.3 + 2, 2, 1); break;
       case 'logo': fill('#101220', x0 - 1, top + 2, w + 2, 9); fill('#20283a', x0, top + 3, w, 7); text('WAVE 9', cx, top + 6.5, 1, '#ff5a7a', null, x, true); break;
       case 'portrait': fill('#c8a040', x0 - 1, top + 2, w + 2, h * 0.6 + 2); fill('#2a3050', x0, top + 3, w, h * 0.6); fill('#e8b88c', cx - 2, top + 5, 4, 4); fill('#d0d4dc', cx - 2, top + 4, 4, 1); fill('#20284a', cx - 3, top + 9, 6, h * 0.6 - 7); break;
@@ -1868,6 +2123,9 @@
       case 'stainedglass': { fill('#101220', x0 - 1, top + 1, w + 2, h * 0.7 + 2); const cs = ['#3a6ac8', '#c83a4a', '#e8c040', '#3aa86a', '#8a4ac8']; for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 2; xx++) fill(cs[(yy * 2 + xx + Math.round(tx)) % 5], x0 + xx * (w / 2), top + 2 + yy * (h * 0.7 / 4), w / 2 - 1, h * 0.7 / 4 - 1); break; }
       case 'staffdoor': fill('#101220', x0 - 1, top + h * 0.15, w + 2, h * 0.85); fill('#606878', x0, top + h * 0.15 + 1, w, h * 0.85 - 2); fill('#ff4040', x0 + w - 3, top + h * 0.45, 2, 2); fill('#f0f0f0', x0 + 1, top + h * 0.2, w - 2, 2); break;
       case 'scaledoor': { const r = Math.min(w / 2, h * 0.45); for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const dd = Math.hypot(xx, yy); if (dd > r) continue; x.fillStyle = dd > r - 1 ? '#101220' : ((Math.floor((xx + 40) / 3) + Math.floor((yy + 40) / 2)) & 1) ? '#3a8a5a' : '#2a6a44'; x.fillRect(Math.round(cx + xx), Math.round(top + h * 0.5 + yy), 1, 1); } fill('#80ffb0', cx - 1, top + h * 0.5 - 1, 2, 2); break; }
+      case 'countflag': { fill('#101220', x0 - 1, top + 2, w + 2, h * 0.7 + 2); fill('#e8e8e2', x0, top + 3, w, h * 0.7); const cy2 = top + 3 + h * 0.35, hh = Math.max(3, h * 0.22);
+        for (let k = 0; k <= hh; k++) { const w1 = Math.max(1, Math.round((1 - k / hh) * 4)), w2 = Math.max(1, Math.round((k / hh) * 4)); fill('#14141c', cx - w1, cy2 - hh + k, w1 * 2, 1); fill('#14141c', cx - w2, cy2 + k, w2 * 2, 1); }
+        fill('#14141c', cx - 5, cy2 - hh - 1, 10, 1); fill('#14141c', cx - 5, cy2 + hh + 1, 10, 1); break; }
       case 'bloodglyph': {                                   // red symbols on a wall, dripping
         for (let k = 0; k < 3; k++) {
           const gx = x0 + 3 + k * (w - 6) / 2, gy = top + h * 0.28 + hash2(Math.round(tx), k, 7) * h * 0.18, rr = 2 + hash2(Math.round(tx), k, 8) * 1.6, col = k % 2 ? '#7a0a10' : '#a01218';
@@ -1987,8 +2245,75 @@
   for (const k of ['masked', 'guest', 'villager', 'maskworker', 'bouncer', 'lizguard']) FOE_COLS[k] = ['#62b056', '#e6b896', '#3c6648'];
   for (const k of ['exec', 'vp', 'garth', 'prue', 'vern', 'comptroller', 'cfo']) FOE_COLS[k] = ['#62b056', '#e6b896', '#1c1e26'];
   for (const k of ['imp', 'demon', 'governor', 'speaker', 'treasurer']) FOE_COLS[k] = ['#b01c20', '#80101a', '#ece2cc']; FOE_COLS.ceo = FOE_COLS.chief = ['#62b056', '#6e0c14', '#1c1e26'];
+  for (const k of ['mobster', 'enforcer', 'gunner', 'oldsalt', 'lucky', 'handler']) FOE_COLS[k] = ['#2c2e3a', '#e2bc98', '#f0f0f4']; for (const k of ['counter', 'countgun', 'announcer']) FOE_COLS[k] = ['#5c6254', '#eeeee8', '#14141c'];
   FOE_COLS.faithful = ['#600a12', '#141218', '#d4c8be']; FOE_COLS.eldest = ['#cecebb', '#962030', '#eae4d6'];
-  Object.assign(FOE_COLS, { grey: ['#a8b0b6', '#0a0a0e'], orb: ['#8cffaa', '#e8ffe8'], letter: ['#eee8d8', '#c83232'], postghost: ['#9ab4e0', '#ffffff'], hologhost: ['#8cf0c0', '#ffffff'], fogwisp: ['#ced6e0', '#ffffff'],
+  // ---- the machines (tech.js): riot robots, gun walkers, turrets, hunter drones, a big one, and the thing that runs them
+  Object.assign(SHAPE, {
+    pacifier: fr => (x, y, z) => {                              // a riot robot: armour, a red visor slit, a shock baton
+      const st = fr === 1 ? 0.5 : fr === 2 ? -0.5 : 0, ax = Math.abs(x);
+      if (z < 3.4) { for (const s of [-1, 1]) if (Math.abs(x - s * 0.9) < 0.55 && Math.abs(y - s * st) < 0.7) return z < 0.7 ? [36, 38, 46] : (Math.abs(z - 1.9) < 0.3 ? [28, 30, 38] : [70, 76, 90]); return null; }
+      if (z < 7 && ax < 1.7 && Math.abs(y) < 1.15) { if (y < -0.8 && ax < 0.5 && Math.abs(z - 5.6) < 0.5) return E([255, 60, 50]); if (Math.abs(z - 4.6) < 0.22) return [30, 32, 40]; return z > 5.9 ? [96, 104, 122] : [78, 84, 100]; }
+      if (z > 5.6 && z < 7.2 && ax >= 1.7 && ax < 2.7 && Math.abs(y) < 1) return [52, 56, 68];
+      if (z > 3.4 && z <= 5.6 && Math.abs(ax - 2.2) < 0.4 && Math.abs(y) < 0.5) return [70, 76, 90];
+      { const up = fr === 3, bz0 = up ? 5.4 : 2.4, bz1 = up ? 10 : 5.2; if (Math.abs(x - 2.5) < 0.32 && Math.abs(y + (up ? 1 : 0.7)) < 0.32 && z > bz0 && z < bz1) return z > bz1 - 1.6 ? E([120, 220, 255]) : [30, 30, 36]; }
+      if (z >= 7 && z < 9.2 && ax < 1.15 && Math.abs(y) < 1.1) { if (y < -0.7 && Math.abs(z - 8.1) < 0.3) return E([255, 50, 40]); return z > 8.8 ? [60, 64, 78] : [90, 98, 114]; }
+      if (Math.abs(x + 0.8) < 0.2 && Math.abs(y - 0.6) < 0.2 && z >= 9.2 && z < 10.4) return z > 10 ? E([255, 60, 50]) : [40, 42, 50];
+      return null;
+    },
+    gunbot: fr => (x, y, z) => {                                // a two-legged gun platform: olive hull, amber sensor bar, twin barrels
+      const st = fr === 1 ? 0.6 : fr === 2 ? -0.6 : 0, ax = Math.abs(x);
+      if (z < 3) { for (const s of [-1, 1]) if (Math.abs(x - s * 1.4) < 0.5 && Math.abs(y - s * st - (z > 1.4 ? 0.5 : 0)) < 0.6) return z < 0.6 ? [36, 38, 46] : [84, 80, 60]; return null; }
+      if (z < 6 && ax < 2 && Math.abs(y) < 1.6) { if (y < -1.2 && ax < 1.2 && Math.abs(z - 4.9) < 0.45) return E([255, 170, 40]); if (Math.abs(z - 3.3) < 0.25) return [40, 40, 34]; return (Math.floor(x * 1.2 + 9) + Math.floor(z)) % 5 === 0 ? [92, 90, 66] : [112, 108, 78]; }
+      for (const s of [-1, 1]) if (Math.hypot(x - s * 1.3, z - 4) < 0.45 && y <= -1.6 && y > -4.2) return y < -3.7 ? (fr === 3 ? E([255, 230, 120]) : [20, 20, 22]) : [50, 52, 58];
+      if (z >= 6 && z < 6.8 && ax < 0.9 && Math.abs(y - 0.4) < 0.9) return [70, 68, 52];
+      if (Math.abs(x - 0.6) < 0.18 && Math.abs(y - 0.9) < 0.18 && z >= 6.8 && z < 8.4) return z > 8 ? E([255, 60, 50]) : [40, 42, 50];
+      return null;
+    },
+    turret: fr => (x, y, z) => {                                // bolted to the floor: a post, a head, two barrels
+      const r = Math.hypot(x, y);
+      if (z < 0.8 && r < 2.2) return (Math.floor(Math.atan2(y, x) * 3 + 20) % 2) ? [200, 170, 40] : [30, 30, 34];
+      if (z < 4 && r < 0.7) return [70, 74, 84];
+      if (z >= 4 && z < 6.4 && Math.abs(x) < 1.5 && Math.abs(y) < 1.5) { if (y < -1.1 && Math.abs(x) < 0.5 && Math.abs(z - 5.2) < 0.4) return E([255, 50, 40]); return z > 6 ? [60, 64, 76] : [96, 100, 112]; }
+      for (const s of [-1, 1]) if (Math.hypot(x - s * 0.8, z - 5) < 0.36 && y <= -1.5 && y > -4.2) return y < -3.7 ? (fr === 3 ? E([255, 230, 120]) : [16, 16, 18]) : [44, 46, 52];
+      return null;
+    },
+    huntdrone: fr => (x, y, z) => {                             // four rotors, a red eye, a gun slung underneath
+      if (box3(x, y, z, 1.3, 1.6, 3, 4.2)) return y < -1.2 && Math.abs(x) < 0.6 ? E([255, 50, 40]) : (z > 3.9 ? [50, 54, 64] : [30, 32, 40]);
+      if (z > 3.5 && z < 3.85 && Math.abs(Math.abs(x) * 0.92 - Math.abs(y)) < 0.32 && Math.abs(x) < 2.5) return [60, 64, 74];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) if (z > 4 && z < 4.3 && Math.hypot(x - sx * 2.4, y - sy * 2.2) < 1.3) return (fr + (sx * sy > 0 ? 1 : 0)) % 2 ? [150, 156, 170, 150] : [100, 106, 120, 110];
+      if (Math.hypot(x, z - 2.7) < 0.36 && y < -0.2 && y > -2.6) return [20, 20, 24];
+      return null;
+    },
+    lullaby: fr => (x, y, z) => {                               // LULLABY: a black slab with a sleeping face made of light, and things in orbit
+      const ax = Math.abs(x);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + fr * 0.5, ox = Math.cos(a) * 5.2, oy = Math.sin(a) * 3.2, oz = 7 + Math.sin(a * 2) * 2.4; if (Math.abs(x - ox) < 0.6 && Math.abs(y - oy) < 0.6 && Math.abs(z - oz) < 0.6) return E([150, 220, 255]); }
+      if (ax > 3.4 || Math.abs(y) > 1 || z < 1.6 || z > 14) return null;
+      if (y < -0.6) {
+        for (const s of [-1, 1]) { const ex = x - s * 1.5, ez = z - 9.8; if (Math.abs(Math.hypot(ex, ez * 1.4) - 0.9) < 0.24 && ez < 0.1) return E([170, 230, 255]); }
+        { const mz = z - 7.4; if (Math.abs(Math.hypot(x, mz * 1.2) - 1.5) < 0.22 && mz < -0.2 && ax < 1.3) return E([170, 230, 255]); }
+        return (Math.floor(z * 3) + fr) % 9 === 0 ? [26, 34, 52] : [10, 12, 22];
+      }
+      return ax > 3.1 || z > 13.7 || z < 1.9 ? [70, 76, 92] : [22, 24, 34];
+    },
+  });
+  SHAPE.peacekeeper = fr => { const f = SHAPE.pacifier(fr); return (x, y, z) => {   // the big one: white plating, a blue stripe, guns on the shoulders
+    for (const s of [-1, 1]) if (Math.hypot(x - s * 3.7, z - 12.6) < 0.75 && y < 0.6 && y > -4.6) return y < -4.1 ? [16, 16, 18] : [50, 52, 60];
+    const c = f(x / 1.6, y / 1.6, z / 1.6); if (!c) return null; if (c[4]) return c;
+    if (Math.abs(z - 9.8) < 0.5 && Math.abs(x) < 2.7) return [40, 90, 200];
+    return [Math.min(255, c[0] * 1.5 + 44), Math.min(255, c[1] * 1.5 + 44), Math.min(255, c[2] * 1.4 + 46)];
+  }; };
+  Object.assign(BOX, { pacifier: [3.2, 2.2, 10.8], gunbot: [2.6, 4.6, 8.8], turret: [2.6, 4.6, 6.8], huntdrone: [4, 3.8, 4.8], lullaby: [6.2, 4.2, 14.6], peacekeeper: [5.2, 5.2, 17.6] });
+  Object.assign(FOE_COLS, { pacifier: ['#5a6072', '#ff3c32'], gunbot: ['#706c4e', '#ffaa28'], turret: ['#60646c', '#ff3228'], huntdrone: ['#32343c', '#ff3228'], lullaby: ['#aae6ff', '#0a0c16'], peacekeeper: ['#d8dce6', '#2a5ac8'] });
+  // ---- deeper.js: six more people in charge, each a recoloured relative of somebody you have met
+  { const look = (name, bases, fn, cols) => { const base = bases.find(b => SHAPE[b] && BOX[b]); if (!base) throw new Error('no shape for ' + name); SHAPE[name] = tintShape(base, c => c.length > 3 ? c : fn(c).map(v => Math.max(0, Math.min(255, v)))); BOX[name] = BOX[base]; FOE_COLS[name] = cols; };
+    look('adjuster', ['manager', 'forecaster'], c => [c[0] * 0.55 + 20, c[1] * 0.62 + 40, c[2] * 0.6 + 44], ['#3a5a5c', '#e8f0f0']);
+    look('archivist', ['forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.7 + 10, v * 0.82 + 24, v * 0.7 + 18]; }, ['#4a6a56', '#b8ffd8']);
+    look('loadmaster', ['mixer', 'giant'], c => [c[0] * 0.9 + 50, c[1] * 0.82 + 34, c[2] * 0.4], ['#c8a030', '#2a2a2e']);
+    look('starpriest', ['giant', 'keystone'], c => [c[0] * 0.9 + 46, c[1] * 0.78 + 30, c[2] * 0.42 + 6], ['#d0a84a', '#3a2a14']);
+    look('lastcitizen', ['keystone', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 30, v * 0.5 + 20, v * 0.42 + 14]; }, ['#6a4a34', '#ffb060']);
+    look('surgeon', ['herdsman', 'manager'], c => [c[0] * 0.5 + 120, c[1] * 0.5 + 124, c[2] * 0.5 + 126], ['#e0e6ea', '#c83232']); }
+  SHAPE.castaway = SHAPE.grey; BOX.castaway = BOX.grey;
+  Object.assign(FOE_COLS, { castaway: ['#a8b0b6', '#0a0a0e'], grey: ['#a8b0b6', '#0a0a0e'], orb: ['#8cffaa', '#e8ffe8'], letter: ['#eee8d8', '#c83232'], postghost: ['#9ab4e0', '#ffffff'], hologhost: ['#8cf0c0', '#ffffff'], fogwisp: ['#ced6e0', '#ffffff'],
     frostdrone: ['#96dcff', '#283c50'], sparkdrone: ['#ffe65a', '#283228'], stoneguard: ['#96928a', '#76726a'], hazmat: ['#e8c828', '#3c5460'], snowcrew: ['#e86e28', '#f4f4f0'], tech: ['#e67828', '#fadc28'] });
   R.hitstop = 0;
   R.onEvent = function (e, g) {
@@ -2038,6 +2363,8 @@
       case 'unlock': case 'chest': sparks(e.x, e.y, 14, '#ffd23f', 40, 6); break;
       case 'secret_fx': break;
       case 'sensor': sparks(e.x, e.y, 8, '#7ef0ff', 30, 6); break;
+      case 'hack': sparks(e.x, e.y, 24, '#7dffa0', 50, 7); break;
+      case 'spotted': sparks(e.x, e.y, 14, '#ff4040', 40, 6); break;
       case 'solved': float(p.x, p.y, 'CLICK!', '#7ef0ff', 1.3, 1.4, 14); break;
       case 'hum': fx.push({ kind: 'shock', x: p.x, y: p.y, r: 9, col: '#c46bff', t: 0, life: 0.4 }); shake = Math.max(shake, 2); break;
       case 'roll': dust(e.x, e.y, 4, 12); break;
@@ -2157,7 +2484,7 @@
     for (const it of list) { if (it.row) drawRow(g, it.row, it.cn, it.top); else it.f(); }
     for (const s of g.shots) drawShot(s);
     for (const r of g.rings) drawRing(r);
-    drawBirds(); drawClouds(g);
+    drawBirds(); drawSaucers(g); drawSkyDrones(g); drawClouds(g);
     for (const f of g.foes) if (f.alive && f.type === 'rex' && f.beamA != null && f.st === 'beam') drawBeam(f);
     for (const f of fx) drawFx(f);
     drawParts('air');
@@ -2230,12 +2557,48 @@
     }
     ctx.globalAlpha = clamp(0.5 + ob * 0.45, 0, 1); ctx.drawImage(vigC, 0, 0); ctx.globalAlpha = 1;
   }
+  function treeKind(g, o) {
+    const ti = Gm().tileOf(g, o.x, o.y); if (ti >= 0 && g.grid[ti] === 'I') return 'tree2s';
+    const h = hash2(Math.round(o.x), Math.round(o.y), 77), city = g.mc.M.theme === 'street';
+    return city ? (h < 0.62 ? 'tree' : h < 0.82 ? 'tree4' : h < 0.94 ? 'tree2' : 'tree3') : (h < 0.44 ? 'tree' : h < 0.74 ? 'tree2' : h < 0.88 ? 'tree4' : 'tree3');
+  }
+  // what a public screen shows: an eye that follows you, and an instruction. Hacked, it says something else
+  const SCREEN_SAYS = ['STAY CALM', 'WE SEE YOU', 'ALL IS WELL', 'DO NOT LOOK UP', 'REPORT THE CURIOUS', 'SLEEP WELL'];
+  function drawScreen(g, o) {
+    const cx = X(o.x), yb = Y(o.y + 1), y0 = yb - 21.4 * S * ZK, y1 = yb - 7.6 * S * ZK, w = 11.4 * S, h = y1 - y0, freed = o.d.hackSet && g.st.flags[o.d.hackSet];
+    const k = Math.max(1, Math.min(4, Math.floor(S / 2)));
+    if (!g.st.flags.hum_solved) { if (frame % 240 < 200) text('COMING SOON', cx, y0 + h * 0.5, Math.max(1, k - 1), '#3a4658', null, null, true); return; }
+    if (freed) {
+      ctx.fillStyle = '#06140c'; ctx.fillRect(Math.round(cx - w), Math.round(y0), Math.round(w * 2), Math.round(h));
+      if (frame % 40 < 30) text('LOOK UP', cx, y0 + h * 0.5, Math.max(1, Math.min(k * 2, Math.floor(w * 2 / 30))), '#7dffa0', null, null, true);
+      return;
+    }
+    const p = g.p, dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || 1, ey = y0 + h * 0.38, rx = 4.8 * S, ry = 2.5 * S;
+    ellipse(cx, ey, rx, ry, '#e8eef4'); ellipse(cx + dx / d * rx * 0.42, ey + clamp(dy / d, -1, 1) * ry * 0.3, ry * 0.78, ry * 0.78, '#28303c'); ellipse(cx + dx / d * rx * 0.42, ey + clamp(dy / d, -1, 1) * ry * 0.3, ry * 0.3, ry * 0.3, d < 60 ? '#ff3028' : '#0a0c10');
+    if (frame % 170 < 5) { ctx.fillStyle = '#08101c'; ctx.fillRect(Math.round(cx - rx - 1), Math.round(ey - ry - 1), Math.round(rx * 2 + 2), Math.round(ry * 2 + 2)); }
+    text(SCREEN_SAYS[(Math.floor(frame / 150) + Math.round(o.x)) % SCREEN_SAYS.length], cx, y0 + h * 0.82, k, d < 60 ? '#ff5a50' : '#9ad0ff', null, null, true);
+    ctx.globalAlpha = 0.1; ctx.fillStyle = '#9ad0ff'; for (let yy = Math.round(y0) + (frame >> 1) % 3; yy < y1; yy += 3) ctx.fillRect(Math.round(cx - w), yy, Math.round(w * 2), 1); ctx.globalAlpha = 1;
+  }
+  // a camera's cone on the ground: red while it looks, brighter when it has you, nothing while it is blind or switched off
+  function drawCamCone(g, o) {
+    const G0 = Gm(); if (!G0.camOn(g, o)) { if (frame % 24 < 12) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(X(o.x)) - 1, Math.round(Y(o.y) - 15 * S * ZK), 2, 2); } return; }
+    const cm = o.d.cam, a = G0.camAngle(g, o), L = cm.len || 36, hf = cm.half || 0.3, hot = (o.seenT || 0) > 0;
+    ctx.globalAlpha = hot ? 0.34 : 0.15; ctx.fillStyle = hot ? '#ff3028' : '#ff5a50';
+    ctx.beginPath(); ctx.moveTo(X(o.x), Y(o.y));
+    for (let k = -3; k <= 3; k++) { const aa = a + hf * k / 3; ctx.lineTo(X(o.x + Math.cos(aa) * L), Y(o.y + Math.sin(aa) * L)); }
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
   function drawProp(g, o) {
-    if (o.kind === 'spot' || (AMB && AMB.hide.has(o))) return;
-    const s = propSpr(o.kind, o.d);
+    if (o.kind === 'spot' || o.kind === 'ufohover' || (AMB && AMB.hide.has(o))) return;
+    // every tree is one of a few kinds (oak, turning oak, pine, dead; snowy pines on snow), every third bush has berries
+    const kind = o.kind === 'tree' ? (o._v || (o._v = treeKind(g, o))) : o.kind === 'bush' ? (o._v || (o._v = hash2(Math.round(o.x), Math.round(o.y), 78) > 0.66 ? 'bushb' : 'bush')) : o.kind;
+    if (PROP_SH[kind]) shadow(o.x + 1.2, o.y + 1.4, PROP_SH[kind]);
+    if (o.d && o.d.cam) drawCamCone(g, o);
+    const s = propSpr(kind, o.d);
     let z = 0;
     if (o.kind === 'drone') { z = 14 + Math.sin(frame / 20) * 2; shadow(o.x, o.y, 2); }
     ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - z * S * ZK));
+    if (o.kind === 'bigscreen') drawScreen(g, o);
     if (o.d && o.d.glint && Gm().cond(g, o.d.glint)) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3));
   }
   // "look here": a small golden star that blooms and fades on the top of a prop, every couple of seconds
@@ -2248,7 +2611,7 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy, 1, 1); if (a >= 2) { ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); }
   }
   function drawPush(o) { shadow(o.x, o.y + 1, 3.4); const s = propSpr(o.kind === 'statue' ? 'guardian' : o.kind); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
-  const FLATK = { papers: 1, grate: 1, pentagram: 1, bloodpool: 1, bloodtrail: 1, chalk: 1 };   // props painted on the floor, under everything
+  const FLATK = { papers: 1, grate: 1, pentagram: 1, bloodpool: 1, bloodtrail: 1, chalk: 1, crater: 1, skid: 1 };   // props painted on the floor, under everything
   function drawFlat(g, o) {
     const x = X(o.x), y = Y(o.y);
     if (o.k === 'dig') {
@@ -2268,8 +2631,33 @@
       for (let k = 0; k < 4; k++) { ctx.globalAlpha = 1 - k * 0.24; ctx.fillStyle = '#a89470'; ctx.fillRect(x0 + rx, y0 - Math.round(1.2 * S) + k * Math.round(1.3 * S), Math.round(w) - rx * 2, 1); } ctx.globalAlpha = 1;
       return;
     }
-    if (o.kind === 'stairsdown') { const w = 7 * S; ctx.fillStyle = '#101220'; ctx.fillRect(Math.round(x - w / 2) - 1, Math.round(y - w / 2) - 1, Math.round(w) + 2, Math.round(w) + 2); for (let k = 0; k < 5; k++) { ctx.fillStyle = rgb(tint([120, 110, 100], 1 - k * 0.15)); ctx.fillRect(Math.round(x - w / 2), Math.round(y - w / 2 + k * w / 5), Math.round(w), Math.round(w / 5) - 1); } return; }
+    if (o.kind === 'stairsdown') {                                  // a stairwell: a stone rim, and steps going down into the dark
+      const w = Math.round(7.4 * S), sx = Math.round(x - w / 2), sy = Math.round(y - w / 2), n = 6;
+      ctx.fillStyle = '#0c0d18'; ctx.fillRect(sx - 3, sy - 3, w + 6, w + 6);
+      ctx.fillStyle = '#8e8c86'; ctx.fillRect(sx - 2, sy - 2, w + 4, w + 4); ctx.fillStyle = '#bcb8ae'; ctx.fillRect(sx - 2, sy - 2, w + 4, 1); ctx.fillRect(sx - 2, sy - 2, 1, w + 4);
+      ctx.fillStyle = '#5e5c58'; ctx.fillRect(sx - 2, sy + w + 1, w + 4, 1); ctx.fillRect(sx + w + 1, sy - 2, 1, w + 4);
+      ctx.fillStyle = '#08080f'; ctx.fillRect(sx, sy, w, w);
+      for (let k = 0; k < n; k++) {
+        const yy = sy + w - Math.round((k + 1) * w / n), sh = Math.round(w / n), dk = 1 - k / n * 0.86, ins = Math.round(k * S * 0.22);
+        ctx.fillStyle = rgb(tint([136, 130, 120], dk)); ctx.fillRect(sx + ins, yy, w - ins * 2, sh - 1);
+        ctx.fillStyle = rgb(tint([186, 180, 168], dk)); ctx.fillRect(sx + ins, yy + sh - 2, w - ins * 2, 1);
+      }
+      return;
+    }
     if (o.kind === 'grate') { ctx.fillStyle = '#101220'; ctx.fillRect(Math.round(x - 3 * S), Math.round(y - 2.4 * S), Math.round(6 * S), Math.round(4.8 * S)); ctx.fillStyle = '#6a6e78'; for (let k = 0; k < 5; k++) ctx.fillRect(Math.round(x - 3 * S + 1 + k * 1.2 * S), Math.round(y - 2.4 * S + 1), 1, Math.round(4.8 * S) - 2); return; }
+    if (o.kind === 'crater') {                                      // scorched ground where something came down hard
+      const r = ((o.d && o.d.r) || 20) * S;
+      ctx.globalAlpha = 0.5; ellipse(x, y, r, r * 0.66, '#1c1612'); ctx.globalAlpha = 0.62; ellipse(x, y, r * 0.72, r * 0.46, '#0e0b0a'); ctx.globalAlpha = 1;
+      for (let k = 0; k < 22; k++) { const a = hash2(k, Math.round(o.x), 31) * TAU, d = r * (0.78 + hash2(k, Math.round(o.y), 32) * 0.4); ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.66, (1 + hash2(k, 3, 33) * 2) * S * 0.4, (1 + hash2(k, 4, 33)) * S * 0.3, k % 3 ? '#3a2c22' : '#57483a'); }
+      if (o.d && o.d.smoke && frame % 7 === 0 && Math.random() < 0.6) puff(o.x + (Math.random() - 0.5) * 16, o.y + (Math.random() - 0.5) * 8, { kind: 'dust', r: 1.4, gr: 2.6, vx: 2, vy: -6, life: 1.5 });
+      return;
+    }
+    if (o.kind === 'skid') {                                        // the furrow it ploughed on the way in
+      const L = ((o.d && o.d.r) || 40) * S, n = Math.max(8, Math.round(L / (S * 2.4)));
+      for (let k = 0; k < n; k++) { const u = k / (n - 1), px2 = x - L + u * L * 2, py2 = y + Math.sin(k * 1.3) * S * 0.6, w2 = S * (1.6 + (1 - u) * 1.6); ellipse(px2, py2 - w2 * 0.9, w2 * 1.5, w2 * 0.5, '#6a563e'); ellipse(px2, py2 + w2 * 0.9, w2 * 1.5, w2 * 0.5, '#5c4a36'); }
+      for (let k = 0; k < n; k++) { const u = k / (n - 1), px2 = x - L + u * L * 2, py2 = y + Math.sin(k * 1.3) * S * 0.6, w2 = S * (1.6 + (1 - u) * 1.6); ellipse(px2, py2, w2 * 1.7, w2 * 0.8, '#2a2018'); }
+      return;
+    }
     if (o.kind === 'bloodpool' || o.kind === 'bloodtrail') {       // blood on the floor: a pool, or a smear leading somewhere
       const r = ((o.d && o.d.r) || 5) * S, trail = o.kind === 'bloodtrail', n = trail ? 8 : 5;
       for (let k = 0; k < n; k++) {
@@ -2368,6 +2756,9 @@
     for (const L of M.boats || []) { const len = prep(L); for (let k = 0; k < L.n; k++) A0.boats.push({ L, len, u: (k + rnd()) / L.n * len, v: L.speed || 8, kind: L.kind || 'sailboat' }); }
     for (const o of g.objs) if (o.k === 'prop' && o.kind === 'pigeons') A0.flocks.push({ o, gone: 0 });
     if (M.outdoor && !['sewer', 'metro', 'hollow'].includes(M.theme)) for (let k = 0; k < 6; k++) A0.clouds.push({ x: rnd() * g.w * T, y: rnd() * g.h * T, r: 70 + rnd() * 80, v: 3 + rnd() * 4 });
+    A0.saucers = []; for (let k = 0; k < (M.saucers || 0); k++) A0.saucers.push({ x: rnd() * g.w * T, y: rnd() * g.h * T, a: rnd() * TAU, v: 22 + rnd() * 16, t: rnd() * 20, hover: 0 });
+    for (const o of g.objs) if (o.k === 'prop' && o.kind === 'ufohover') A0.saucers.push({ x: o.x, y: o.y, fixed: 1, t: rnd() * 20, hover: 1e9 });
+    A0.drones = []; if (M.drones && (!M.dronesIf || g.st.flags[M.dronesIf])) for (let k = 0; k < M.drones; k++) A0.drones.push({ x: rnd() * g.w * T, y: rnd() * g.h * T, a: rnd() * TAU, v: 26 + rnd() * 14, t: rnd() * 20 });
     A0.hide = new Set();
     return A0;
   }
@@ -2411,6 +2802,16 @@
     }
     for (const bd of AMB.birds) { bd.t += dt; bd.x += bd.vx * dt; bd.y += bd.vy * dt; bd.z += bd.vz * dt; bd.vz += 4 * dt; }
     AMB.birds = AMB.birds.filter(bd => bd.t < 3);
+    for (const u of AMB.drones || []) {
+      u.t += dt; u.a += Math.sin(u.t * 0.31 + u.v) * 0.5 * dt; u.x += Math.cos(u.a) * u.v * dt; u.y += Math.sin(u.a) * u.v * 0.7 * dt;
+      if (u.x < -40) u.x = g.w * T + 30; else if (u.x > g.w * T + 40) u.x = -30; if (u.y < -40) u.y = g.h * T + 30; else if (u.y > g.h * T + 40) u.y = -30;
+    }
+    for (const u of AMB.saucers || []) {
+      u.t += dt; if (u.fixed) continue; if (u.hover > 0) { u.hover -= dt; continue; }
+      u.a += Math.sin(u.t * 0.23 + u.v) * 0.4 * dt; u.x += Math.cos(u.a) * u.v * dt; u.y += Math.sin(u.a) * u.v * 0.7 * dt;
+      if (u.x < -60) u.x = g.w * T + 50; else if (u.x > g.w * T + 60) u.x = -50; if (u.y < -60) u.y = g.h * T + 50; else if (u.y > g.h * T + 60) u.y = -50;
+      if (Math.random() < dt * 0.04) u.hover = 4 + Math.random() * 5;
+    }
     for (const c of AMB.clouds) { c.x += c.v * dt; c.y += c.v * 0.3 * dt; if (c.x > g.w * T + c.r) c.x = -c.r; if (c.y > g.h * T + c.r) c.y = -c.r; }
   }
   const laneFade = (u, len) => Math.max(0, Math.min(1, Math.min(u, len - u) / 22));
@@ -2443,6 +2844,35 @@
     ctx.globalAlpha = 1;
   }
   let cloudC = null;
+  // saucers over the back country: they wander, stop, shine a light on something, and move on. Some just hang over one
+  // spot (a cow, mostly). Drawn only: nothing in the game knows about them
+  function drawSaucers(g) {
+    if (!AMB || !AMB.saucers || !AMB.saucers.length) return;
+    const spr = propSpr('ufofly');
+    for (const u of AMB.saucers) {
+      const sx = X(u.x), sy = Y(u.y); if (sx < -90 || sx > W + 90 || sy < -70 || sy > H + 200) continue;
+      const zh = ((u.fixed ? 30 : 46) + Math.sin(u.t * 1.4) * 2.5) * S * ZK;
+      ctx.globalAlpha = 0.24; ellipse(sx, sy, 9 * S, 4 * S, '#05050c'); ctx.globalAlpha = 1;
+      if (u.hover > 0) {
+        ctx.globalAlpha = 0.14 + 0.05 * Math.sin(frame / 5); ctx.fillStyle = '#9dffb8';
+        ctx.beginPath(); ctx.moveTo(sx - 2.2 * S, sy - zh + 2 * S); ctx.lineTo(sx + 2.2 * S, sy - zh + 2 * S); ctx.lineTo(sx + 7 * S, sy); ctx.lineTo(sx - 7 * S, sy); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 0.3; ellipse(sx, sy, 7 * S, 3 * S, '#9dffb8'); ctx.globalAlpha = 1;
+      }
+      ctx.drawImage(spr.can, Math.round(sx - spr.ox), Math.round(sy - spr.oy - zh));
+    }
+  }
+  // patrol drones over the city, once the screens have gone up: a shadow, a red eye, a searchlight on the pavement
+  function drawSkyDrones(g) {
+    if (!AMB || !AMB.drones || !AMB.drones.length) return;
+    for (const u of AMB.drones) {
+      const sx = X(u.x), sy = Y(u.y); if (sx < -60 || sx > W + 60 || sy < -50 || sy > H + 200) continue;
+      const zh = (34 + Math.sin(u.t * 1.7) * 1.5) * S * ZK, spr = charSpr('huntdrone', u.a, (frame >> 1) & 1);
+      ctx.globalAlpha = 0.2; ellipse(sx, sy, 3.6 * S, 1.6 * S, '#05050c');
+      ctx.globalAlpha = 0.1; ctx.fillStyle = '#ff4a40'; ctx.beginPath(); ctx.moveTo(sx - S, sy - zh + 4 * S); ctx.lineTo(sx + S, sy - zh + 4 * S); ctx.lineTo(sx + 4.6 * S, sy); ctx.lineTo(sx - 4.6 * S, sy); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.18; ellipse(sx, sy, 4.6 * S, 2 * S, '#ff4a40'); ctx.globalAlpha = 1;
+      ctx.drawImage(spr.can, Math.round(sx - spr.ox), Math.round(sy - spr.oy - zh));
+    }
+  }
   function drawClouds(g) {
     if (!AMB || !AMB.clouds.length || !g.st.flags.day) return;
     if (!cloudC) { const [c, x] = mk(128, 128), gr = x.createRadialGradient(64, 64, 6, 64, 64, 64); gr.addColorStop(0, 'rgba(8,12,30,1)'); gr.addColorStop(0.6, 'rgba(8,12,30,0.6)'); gr.addColorStop(1, 'rgba(8,12,30,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); cloudC = c; }

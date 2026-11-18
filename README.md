@@ -194,7 +194,92 @@ schedule on your board and the HUM goes quiet (an ending, and a tease: the sky s
 | Coldblood Tower: the upper floors | the lift with no buttons (the red card) | the floor numbers stop making sense; blood symbols, bodies tagged REPOSSESSED, the board's ritual round an inverted pentagram (the Chief Executive); the Eldest |
 | The Statehouse | the Exchange, with Dana's press pass | the public session, the Chief of Staff, the records vault of people who asked questions; the Governor |
 | The Committee | the iron door behind the Governor's desk | "the session after the session": robes, the previous administrations, the offering (the Treasurer), the quorum; the Speaker |
-| **The Top of the Tower** (finale) | hatch in the WAVE 9 transmitter hall, with 12 relay cores | every mechanic at once; THE BOARD; the HUM goes quiet |
+| The Fish Market | Salt & Sons, in the old harbor | the Salt family's front: a cold store with more than fish in it, the Thursday pick-up route; Old Man Salt; reward: a casino chip |
+| The Laundromat, Downstairs | stairs beside the laundromat on Main St (the chip) | the family's casino: marked cards, officials who never lose, a tape on everybody; Lucky |
+| The Compound | a chained gate in the back country's east fields (crowbar) | the Countdown, a masked doomsday cell: state-surplus guns, a green screen, scripts approved by "the Dept. of Public Fear"; the Announcer; reward: a numbered mask |
+| The Safehouse | a warehouse on the Exchange waterfront (the mask) | prop bombs and one real one, a calendar of scares two days before every vote; the Handler |
+| The First Ship (no fights) | a hatch under the oldest saucer, in a clearing in the back country's north-west woods | the last of a crew that landed in 1583: the log, the chart of five falls, the thirteenth berth |
+| Calmwater: The Watch Floor | Calmwater Insurance, in the Exchange (only once the HUM is off) | the city's cameras, every face on file with a "curiosity score", two hundred faces marked EXEMPT; Peacekeeper Mk I; reward: the deck (hacking) |
+| The Ledger Building: LULLABY | next door to Calmwater (the deck) | the model that read everything the city hid, writes the scares and the reassurances, and ranks who disappears next; terminals to hack in every room; LULLABY |
+| Calmwater: The Claims Floor | the staff door of Calmwater Insurance, in the Exchange (Tape 41) | the Blackout was insured the day before; forty-one claims still being paid; the Loss Adjuster; reward: the Annex pass |
+| The Meridian Annex | a condemned tower on the Exchange waterfront (the pass) | the forty-one people the HUM was tested on at full strength in 1999, still at their desks; THE ARCHIVIST |
+| Field 12 | a hangar by a runway on the back country's south road (gas mask) | six pilotless crop dusters and what is in their tanks: the city forgets every Thursday; the Loadmaster |
+| The Star Temple | a clearing in the back country's north-east woods (lodge compass) | an eleven-thousand-year-old temple to the Visitors: the mural of the open sky, the frieze of the sending; the Star Priest; reward: a star-shaped stone |
+| The First City | four stones round a slab in the marsh (the stone) | a city under the marsh that owed the same lender and built a door for the sky; the Last Citizen |
+| The Herd Ship | the light over the small crop circle at Quiet Acres (talk to the Driver) | the other kind of saucer: it takes the people the HUM stayed in; the Surgeon |
+| **The Top of the Tower** (not an ending) | hatch in the WAVE 9 transmitter hall, with 12 relay cores | every mechanic at once; THE BOARD; the HUM goes quiet |
+
+### No last page (`js/data/maze.js`)
+
+The game has no final ending. Beating the Board switches the HUM off and the story carries on: the journal gets
+an **OPEN QUESTIONS** page, and every theory you connect adds more to it. Some questions close when a later
+theory answers them (usually in a different branch); about half can never be closed. Some theories are
+**rivals**: both fit the evidence and they cannot both be true ("THE COUNTDOWN IS A PRODUCTION" against "SOME
+OF THEM MEAN IT"), and the game does not say which.
+
+Two more arcs feed the maze, and one office holds both leashes:
+
+- **The Salt family**, the harbor mob. They look like they run the city. They are on a government retainer,
+  and what they are paid for is carrying the bodies out on Thursdays.
+- **The Countdown**, a masked doomsday cell that posts threat videos. Their guns are state surplus, their
+  speeches are scripts, their leader is an actor from Lunar Pictures. Some of the original members still mean it.
+- **The Handler**, one agent of the Bureau of Continuity, pays both, and books each scare two days before a vote.
+
+Both groups are invented, like everything else here: neither stands in for any real organisation, people or faith.
+
+### Four thin branches made deeper (`js/data/deeper.js`)
+
+- **The Nine Dark Hours** (the brief's catastrophe branch; ours is the Great Blackout of 1999). After the archive
+  under City Hall: the Claims Floor (the night was insured on October 8), then the Meridian Annex, where the
+  forty-one "volunteers" of the full-strength test are still sitting, and THE ARCHIVIST who films them. Reel 0
+  shows thirteen people watching. The city gets one fortieth of the dose.
+- **Field 12** (the secret airfield). The trails are not weather. Agent FORGET-ME takes the Thursday out of every
+  week: "They are not hiding a place. They are hiding a day."
+- **An Older Sky** (ancient astronauts, and a lost prehistoric city). The Star Temple shows the Visitors here
+  eleven thousand years ago, carrying away "THE ONE WE OWE". The First City under the marsh paid one person a
+  year for three calm centuries, sent the lender away, and built the Door of the Sky to keep it out. It was shut
+  in 1583, from the inside: the Creditor is hiding from something.
+- **The Herd Ship** (an abduction craft you fight through). There are two kinds of saucer. This one takes the
+  people in whom the HUM has stayed and cuts the note out to rebuild its engine. Chair 17 from the Annex is in a
+  pod.
+
+12 theories, 4 quests, 14 open questions, 2 forum threads.
+
+### Five ways down (`js/data/ufo.js`)
+
+Saucers in the Back Country. Four are wrecks: one a week old on the south road (crater, furrow, an escape pod,
+three frightened castaways), one sunk in the marsh at the end of a pier, one frozen on Mount Grumble, one four
+hundred years old in a clearing in the north-west woods with a ring of stones round it. One still works, parked
+in a crop circle with its driver on a break. More cross the sky and stop to shine a light down; two hang over
+the floating cows. A side quest counts all five.
+
+You can go inside the oldest (**THE FIRST SHIP**, no fights). What it adds to the maze: the Visitors never meant
+to stay. They delivered one passenger in 1583, turned for home, and found the sky shut behind them ("THE LID").
+The passenger drew an open eye on its door: the same eye as on the Statehouse pact. The Bureau cut the drive out
+of the marsh ship in 1983, the year the HUM started. Two theories about who shuts the sky are rivals.
+
+### CALM 2.0: what replaces the HUM (`js/data/tech.js`)
+
+Switching the HUM off is not a win. Once it is off (`hum_solved`) the people upstairs turn on the next thing:
+every part of the city gets **public screens with an eye that follows you**, **cameras on poles** sweeping a red
+cone, **patrol drones** overhead and **armed machines** on the corners that tell you your "curiosity score".
+
+- **Cameras**: stand in the cone for half a second and hunter drones are called. The camera flash blinds a
+  camera for a while.
+- **The deck** (reward of the Watch Floor): hold it to a terminal or a public screen (F). Robots in the room
+  reboot for a few seconds and take more damage while they do, and the cameras go dark. A public screen you
+  hack stops saying STAY CALM and says LOOK UP.
+- **Machines**: Pacifiers (riot robots with shock batons), Gun Walkers, Sentry Guns (bolted down), Hunter Drones,
+  Peacekeeper Mk I, and LULLABY itself.
+- **LULLABY** is the AI behind it: trained on the dead letters, the Farsight tapes, Station Nine and this game's
+  own forum. It writes the Countdown's threats and the Governor's reassurance, drafts the Committee's minutes
+  before they meet, and every Monday sends the Treasurer a ranked list of who will "look up" next. The offering
+  is the top of that list. Beating it switches off one room out of forty.
+- Not settled, on purpose: "THE COMMITTEE BOUGHT ITSELF A WATCHDOG" and "THE WATCHDOG HOLDS THE LEASH" are rival
+  theories.
+
+Engine hooks (`js/game.js`): a prop with `hack: true` is a terminal (`hackSet` sets a flag the first time);
+a prop with `cam: { a, sweep, len, call, n, max }` is a camera; a foe type with `robot: true` reboots when hacked.
 
 ### The Exchange, Coldblood Tower and the grim turn (`js/data/exchange.js`, `js/data/grim.js`)
 
@@ -221,6 +306,8 @@ All of it is invented: no real person, company, office, agency, religion or case
 - **ITEMS** is sorted into weapons (with HIT / REACH / SPEED / PUSH bars), tools and keys (each says what it opens) and collected things.
 - **MAP** draws the place you are in (you, your task, ways out, people, chests; unvisited rooms stay dark) and groups fast travel by region.
 - Every built level's walls are dressed to suit the place (windows, portraits, notices, symbols).
+- **Nature:** four kinds of tree (oak, turning oak, pine, dead; snowy pines on snow) built from lit lobes, each with a shadow; berry bushes and mossy boulders; forests have a lumpy canopy and a front of leaves, trunks and ferns; grass has clover, tall blades and three kinds of flower; paths have ruts and tufts; sand ripples and is wet at the waterline; water has foam and shallows; the back country's cliffs are rock strata.
+- **Built things:** stairs have treads worn in the middle, lit nosings, shadowed risers and a parapet with posts on each open side (stone in town, timber in the country); ladders have rails, rungs that shade the wall, brackets and hooks; forests are separate crowns of five kinds with dark gaps, and a front of overhanging leaves, thick trunks with roots, thinner ones behind and undergrowth; hedges flower; fences are chain-link in town and post-and-rail in the country; cornfields are rows of plants.
 
 ### The Back Country (`js/data/country.js`)
 
@@ -284,7 +371,7 @@ proves every one can be finished.
   Install it as an app: Chrome menu → Install app (iPhone: Share → Add to Home Screen).
 - Development: `python tools/serve.py 8823` (the live folder). `?autopilot` lets the bot play, `?anyorient`
   skips the rotate prompt.
-- After changes: `node tools/sim.js` (108 checks, ~8 min), then `python tools/publish.py` copies the build into
+- After changes: `node tools/sim.js` (122 checks, ~11 min), then `python tools/publish.py` copies the build into
   `dist/` for the phone link.
 - `node tools/play.js [decent|sloppy] [seed] [ledger]` prints a whole autopilot playthrough task by task.
 - Browser debug: `RH.paused = true; RH.advance(sec)`, `RH.warp('library', 'door')`, `RH.g` is the state.
@@ -302,7 +389,7 @@ ladder, chest, person and relay; fire escapes lead up onto the roofs and back do
 hold, and Main St runs under the rope bridge while you walk over it; every roof, bridge and street of the Stacks
 is reachable on foot; the 300 Steps climb all five streets; a foe on another level can't hit you; the metro
 train hits you on the rails but never on the ledge or the platform; the new relays, the Root only after its theory;
-the autopilot finishes every one of the 43 built levels (3 seeds each), and the 3 story levels never hurt you.
+the autopilot finishes every one of the 56 built levels (3 seeds each), and the 4 story levels never hurt you.
 
 ## Files
 
@@ -317,6 +404,10 @@ the autopilot finishes every one of the 43 built levels (3 seeds each), and the 
 | `js/data/societies.js`, `govexp.js`, `chemtrails.js`, `cryptids.js` | the 19 new levels: secret societies and reptiles, government experiments, chemtrails, cryptids and the paranormal, and 3 story-only places |
 | `js/data/exchange.js` | THE EXCHANGE district and Coldblood Tower (three levels), the janitor's keys, Pip the intern |
 | `js/data/grim.js` | the Statehouse and the Committee, demons, bodies and blood, COLD CASES, Mara |
+| `js/data/maze.js` | no final ending, OPEN QUESTIONS and rival theories; the Salt family (fish market, casino), the Countdown (compound, safehouse), the Handler |
+| `js/data/ufo.js` | saucers in the Back Country (four wrecks, one landed, more overhead), the First Ship, the lid, the passenger |
+| `js/data/tech.js` | CALM 2.0: city-wide screens, cameras and patrol machines once the HUM is off; the deck (hacking); the Watch Floor and LULLABY |
+| `js/data/deeper.js` | the Claims Floor and the Meridian Annex (the Blackout), Field 12 (the airfield), the Star Temple and the First City, the Herd Ship |
 | `js/data/links.js` | the theories that cross branches, the tasks for each branch, the forum threads that start them, Dana's take |
 | `js/data/city.js` | the city: ~140 readable texts, text pools, new people, the Stolen Ledger, side quests, new threads |
 | `js/game.js` | pure deterministic rules (seeded, 60 Hz): movement (4-way facing), combat, AI, bosses, push blocks, plates, prying, reading, conditions, stages, saves |
@@ -330,5 +421,7 @@ the autopilot finishes every one of the 43 built levels (3 seeds each), and the 
 
 - No human has played it yet (touch was only tested with synthetic events).
 - Not built yet from the brief: the Moon and space, Antarctica and the Edge of the World (the wall, its door),
-  the cosmic final act (THE CREDITOR in person), and multiple endings. The theories point west, at the edge, and up.
+  and the cosmic branches (THE CREDITOR in person). Tools from the brief still missing: grappling hook, flight
+  tracker, signal jammer, metal detector, diving gear, vehicles. By design there is no final ending: new branches should add
+  questions, not close the book.
 - Day/night switches once; there's no real music and no Cocos port; ads are simulated.
