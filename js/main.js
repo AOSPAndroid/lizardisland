@@ -594,7 +594,14 @@
     const th = $('theories'); th.innerHTML = '<h4>THEORIES</h4>';
     const hs = Object.keys(g.st.hyps);
     if (!hs.length) th.innerHTML += '<small style="color:#777">None yet. Connect two things that belong together.</small>';
-    for (const id of hs) { const H = D.hyps[id], s = g.st.hyps[id], el = document.createElement('div'); el.className = 'hyp' + (H.false ? ' false' : '') + (s.doubt ? ' doubt' : '') + (H.debunk ? ' debunk' : ''); el.innerHTML = `<b>${esc(H.title)}</b><small>${esc(H.text)}</small>`; th.appendChild(el); }
+    for (const id of hs) {
+      const H = D.hyps[id], s = g.st.hyps[id], el = document.createElement('div'); el.className = 'hyp' + (H.false ? ' false' : '') + (s.doubt ? ' doubt' : '') + (H.debunk ? ' debunk' : ''); el.innerHTML = `<b>${esc(H.title)}</b><small>${esc(H.text)}</small>`;
+      if (H.fieldTest) {                                   // a theory you can go and test: what to look for, then what you saw
+        const ft = H.fieldTest, seen = G.cond(g, ft.confirmed), note = document.createElement('p');
+        note.className = 'field-note' + (seen ? ' verified' : ''); note.innerHTML = `<b>${seen ? 'WITNESSED' : 'FIELD PREDICTION'}</b>${esc(seen ? ft.result : ft.prompt)}`; el.appendChild(note);
+      }
+      th.appendChild(el);
+    }
     if (sel) { const c = D.clues[sel], el = document.createElement('div'); el.className = 'hyp'; el.style.borderColor = '#ffb300'; el.innerHTML = `<b>SELECTED: ${esc(c.title)}</b><small>${esc(c.text)}</small>`; th.insertBefore(el, th.children[1] || null); }
     requestAnimationFrame(drawStrings);
   }

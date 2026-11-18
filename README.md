@@ -17,17 +17,17 @@ in which the rumours turn out to be a smear campaign by the thief. No theory on 
 
 | | |
 | --- | --- |
-| Maps | 109 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
+| Maps | 110 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
 | Built levels | 66, each finished by the autopilot on 3 seeds |
 | Enemy types / bosses | 144 / 73 |
-| People to talk to | 230 |
+| People to talk to | 231 |
 | Things to read | over 1,000 |
-| Evidence / theories | 188 pieces / 145 theories, several of them rivals that cannot both be true |
-| Tasks | 76 quests |
-| The Burrow / Squawk | 52 threads / 79 posts, appearing as the story moves |
+| Evidence / theories | 190 pieces / 146 theories, several of them rivals that cannot both be true |
+| Tasks | 77 quests |
+| The Burrow / Squawk | 53 threads / 79 posts, appearing as the story moves |
 | Phone | 12 callers, 19 texts, and one hack |
-| Open questions | 120, of which 77 can never be closed |
-| Items / weapons | 68 / 14 |
+| Open questions | 121, of which 78 can never be closed |
+| Items / weapons | 69 / 14 |
 | Code | vanilla JavaScript and one HTML file; no build step, no dependencies, no image or sound files |
 
 There is no final ending. Storylines can finish; the game does not.
@@ -297,6 +297,21 @@ start; calls and texts begin after the first morning.
   answered". L takes the home screen (red, carrier "L", battery 141%), adds an app of its own, sends texts, and
   the city's cameras find you faster (their hold time is 0.6 of normal). Hold the deck to your own phone, from
   the home screen, to clean it.
+
+### THE THURSDAY RECEIPT and Lost Property (`js/data/receipt.js`, `js/data/lostproperty.js`; written by Codex)
+
+A small side case that can be started on the first night, from a thread on /lc/.
+
+- **Nell** mends clothes under an umbrella at the east end of Maple Court. Her needle tin went missing when the
+  Salt & Sons fish van came through. Her pencil rubbing of its tag and the van's carbon slip (clipped outside the
+  fish market) connect on the board at home.
+- **Field predictions**: a theory can carry `fieldTest` (a prompt, a condition, a result). The board shows the
+  prediction under the theory until you have seen it come true, then what you saw. The case is the first to use it.
+- **Municipal Lost Property**: a public counter in the closed City Hall, with a stockroom of misplaced things, a
+  hatch where you claim the tin (ask for the right number), and an optional puzzle with a telephone that ends in
+  a heart piece.
+- The open question it leaves: who crossed the next stop off the fish van's Thursday slip?
+- `node tools/check-receipt.js` plays the case through headless, including the wrong claim and the reload.
 
 ### THE DEAD LINE: an abandoned railway, and ghost trains (`js/data/rails.js`)
 
@@ -570,7 +585,7 @@ See "Play it, host it" near the top for putting it online.
   Install it as an app: Chrome menu → Install app (iPhone: Share → Add to Home Screen).
 - Development: `python tools/serve.py 8823` (the live folder). `?autopilot` lets the bot play, `?anyorient`
   skips the rotate prompt.
-- After changes: `node tools/sim.js` (132 checks, ~13 min), then `python tools/publish.py` copies the build into
+- After changes: `node tools/sim.js` (132 checks, ~13 min) and `node tools/collision.js` (about a minute), then `python tools/publish.py` copies the build into
   `dist/` for the phone link.
 - `node tools/play.js [decent|sloppy] [seed] [ledger]` prints a whole autopilot playthrough task by task.
 - Browser debug: `RH.paused = true; RH.advance(sec)`, `RH.warp('library', 'door')`, `RH.g` is the state.
@@ -614,6 +629,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/data/deeper.js` | the Claims Floor and the Meridian Annex (the Blackout), Field 12 (the airfield), the Star Temple and the First City, the Herd Ship |
 | `js/data/phone.js` | who rings you, who texts you, and what L says once it has your phone |
 | `js/data/rails.js` | the Dead Line (an abandoned railway), its ghost trains, and the 11:58 |
+| `js/data/lostproperty.js`, `receipt.js` | Municipal Lost Property, and the Thursday Receipt side case (by Codex) |
 | `js/data/clones.js` | the cloning arc: the Continuity Clinic, the Orchard, Downstairs (under your own flat) |
 | `js/data/grid.js` | THE GRID (the business district maze), the Concourse under it, four company towers, eight small towers |
 | `js/data/online.js` | Squawk (the news feed), /you/ replies and rewards, more Burrow threads |
@@ -624,7 +640,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/bots.js` | the autopilot: it plays Chapter 1, the Stolen Ledger and every built level from a plan, and is how the sim knows a level can be finished |
 | `js/render.js` | voxel sprites (4 facings, chibi proportions, coloured outlines), chunk-streamed floors (dithered grass with scattered blades, pebbles, cobbles, murky water; natural edges such as shores and paths wander instead of following the tile grid) and wall strips (scalloped roofs, round canopies, soft shadows), facades, signs, decals, light map, effects |
 | `js/audio.js`, `js/main.js` | synth sound + ambient beds; input (touch, keys, gamepad), HUD, dialogue, reading panel, computer, board, menus |
-| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py` |
+| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py`; `collision.js` (invisible walls and places you cannot get out of), `check-receipt.js` (the Thursday Receipt, start to finish) |
 | `manifest.json`, `sw.js`, `icon-*.png` | the installable app (PWA); the service worker is network-first |
 
 ## Not done

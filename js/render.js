@@ -967,6 +967,12 @@
     crystal: (x, y, z) => { if (z < 1 && Math.hypot(x, y) < 1.8) return [60, 50, 70]; if (z < 5 && Math.abs(x) + Math.abs(y) < 1.2 - z * 0.15 + 0.6) return hash2(Math.floor(x * 3 + 9), Math.floor(z * 3), 2) > 0.7 ? E([230, 190, 255]) : [170, 110, 220]; return null; },
     cat2: (x, y, z) => { if (Math.hypot(x / 0.8, (y - 0.2) / 1.2, (z - 0.8) / 0.6) < 1) return [130, 132, 140]; if (Math.hypot(x / 0.6, (y + 1) / 0.55, (z - 1.4) / 0.55) < 1) return y < -1.4 && Math.abs(Math.abs(x) - 0.25) < 0.1 ? E([255, 230, 90]) : [140, 142, 150]; if (Math.abs(Math.abs(x) - 0.35) < 0.15 && Math.abs(y + 1) < 0.2 && z > 1.8 && z < 2.2) return [130, 132, 140]; return null; },
     bimah: (x, y, z) => { if (box3(x, y, z, 7, 5, 0, 1.6)) return z > 1.3 ? [170, 126, 80] : [140, 100, 60]; if (box3(x, y, z, 6.6, 4.6, 1.6, 2.4) && (Math.abs(x) > 6.2 || Math.abs(y) > 4.2)) return [190, 150, 90]; if (box3(x, y + 1, z, 2.4, 1.4, 1.6, 5)) return z > 4.6 ? [80, 60, 120] : [150, 106, 66]; return null; },
+    bench: (x, y, z) => {                                       // a park or platform bench: iron ends, wooden slats, a back. (It was solid but never drawn.)
+      if (z < 2.1 && Math.abs(Math.abs(x) - 4.7) < 0.5 && Math.abs(y) < 1.5) return [44, 46, 54];
+      if (box3(x, y, z, 5.7, 1.5, 2.0, 2.6)) return (Math.floor((y + 1.5) * 1.4) % 2) ? [170, 120, 72] : [138, 94, 54];
+      if (box3(x, y - 1.3, z, 5.7, 0.3, 2.6, 5.0)) return (z > 3.3 && z < 3.7) ? [44, 46, 54] : (z > 4.4 ? [170, 120, 72] : [150, 104, 62]);
+      return null;
+    },
     pew: (x, y, z) => { if (box3(x, y, z, 11, 1.5, 1.6, 2.2)) return [160, 116, 72]; if (box3(x, y - 1.3, z, 11, 0.3, 2.2, 4.4)) return [140, 100, 62]; if (z < 1.6 && Math.abs(Math.abs(x) - 10.4) < 0.4 && Math.abs(y) < 1.4) return [120, 86, 52]; return null; },
     displaycase: (x, y, z) => { if (box3(x, y, z, 4.4, 2.8, 0, 3.6)) return [120, 90, 60]; if (box3(x, y, z, 4.2, 2.6, 3.6, 6.6)) return (Math.abs(x) > 3.9 || Math.abs(y) > 2.3 || z > 6.3) ? [200, 220, 236, 140] : (z < 3.9 && Math.abs(x) < 2 && Math.abs(y) < 1.4 ? [180, 170, 150] : null); return null; },
     oven: (x, y, z) => { if (!box3(x, y, z, 6, 3, 0, 8)) return null; if (y > 2.6 && Math.abs(x) < 3 && z > 2 && z < 5) return Math.hypot(x, (z - 3.5) * 1.5) < 2.4 ? E([255, 140, 50]) : [60, 30, 20]; return ((Math.floor(z / 1.2) + Math.floor((x + (Math.floor(z / 1.2) % 2) * 1.2) / 2.4)) & 1) ? [170, 80, 60] : [150, 66, 50]; },
@@ -1237,7 +1243,7 @@
       return null;
     },
   });
-  const PROP_H = { ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -1273,6 +1279,12 @@
 
   // ---------------------------------------------------------------- items (icons for the UI)
   const ICON = {
+    receipt_tin: (x, y, z) => {
+      if (!box3(x, y, z, 3.8, 2.3, 0, 2.2)) return null;
+      if (z > 1.8 && Math.abs(x + y * 0.65) < 0.32) return [224, 213, 177];
+      if (z > 1.45 && z < 1.8) return [169, 186, 192];
+      return [61, 108, 137];
+    },
     plunger: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (u > 2 && u < 4.4 && Math.hypot(v, z - 1.2) < 1.7 - (u - 2) * 0.34) return u > 4 ? [150, 40, 34] : [200, 62, 50]; if (u > -4.4 && u <= 2 && Math.hypot(v, z - 1.2) < 0.42) return [196, 154, 100]; return null; },
     baguette: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (Math.abs(u) < 4.7 && Math.hypot(v, z - 1.1) < 1.05 * Math.sqrt(1 - (u / 4.8) * (u / 4.8))) return (Math.floor(u * 0.9 + v * 0.6 + 9) % 3 === 0 && z > 1.2) ? [244, 214, 150] : [208, 150, 78]; return null; },
     chicken: (x, y, z) => { const u = (x - y) * 0.707, v = (x + y) * 0.707; if (Math.hypot((u - 1.4) / 2.4, v / 1.4, (z - 1.4) / 1.3) < 1) return [250, 216, 70]; if (u > -3.2 && u <= -0.6 && Math.hypot(v, z - 1.4) < 0.55) return [244, 204, 60]; if (Math.hypot(u + 3.6, v, z - 1.5) < 0.95) return u < -4.1 ? [240, 130, 40] : (z > 2 ? [220, 50, 40] : [250, 216, 70]); if (u > 3.4 && u < 4.6 && Math.abs(v) < 0.9 && z < 0.9) return [240, 130, 40]; return null; },
@@ -3049,6 +3061,14 @@
     const s = charSpr(o.ch, o.face, 0);
     const bob = Math.sin(frame / 30 + o.x) > 0.95 ? 1 : 0;
     ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - bob));
+    if (o.id === 'receipt_nell') {
+      const handX = X(o.x) + 3 * S, canopyY = Y(o.y) - 13 * S - bob;
+      line(handX, canopyY, handX, Y(o.y) - 4 * S, '#bca17a');
+      ellipse(handX, canopyY, 6 * S, 3 * S, '#382842');
+      ellipse(handX, canopyY - S, 5.5 * S, 2.8 * S, '#8a608f');
+      line(handX, canopyY - 3 * S, handX + 3 * S, canopyY + S, '#bc91b4');
+      disc(handX, canopyY - 3.5 * S, S * 0.6, '#dbc7a7');
+    }
     if (Gm().target(g) === o && frame % 40 < 28) text('...', X(o.x), Y(o.y) - 13 * S, 1, '#ffffff', '#141626');
   }
   function drawFoe(g, f) {
@@ -3168,6 +3188,14 @@
   R.dirty = () => { if (LV) LV.dirty = true; };
 
   // ---------------------------------------------------------------- thumbnails (forum images, evidence cards), icons, portraits
+  // Both halves of the claim carry the same fork-tailed swallow stamp.
+  function swallowStamp(ctx, left, top) {
+    const rows = ['#..........#', '.##......##.', '..###..###..', '...######.##', '....#######.', '.....####...', '....###.....', '..##.#......'];
+    ctx.fillStyle = '#65466e';
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) if (row[x] === '#') ctx.fillRect(left + x, top + y, 1, 1);
+    });
+  }
   function thumbScene(kind, c, x, w, h) {
     const sp = (shape, a, fr, cx, cy, k) => { const s = charSpr(shape, a, fr || 0); x.save(); x.translate(cx, cy); x.scale(k || 1, k || 1); x.drawImage(s.can, -s.ox, -s.oy); x.restore(); };
     const pr = (kind2, cx, cy, d2, k) => { const s = propSpr(kind2, d2); x.save(); x.translate(cx, cy); x.scale(k || 1, k || 1); x.drawImage(s.can, -s.ox, -s.oy); x.restore(); };
@@ -3180,6 +3208,40 @@
       case 'wave': x.fillStyle = '#081018'; x.fillRect(0, 0, w, h); x.fillStyle = '#40ff70'; for (let i = 0; i < w; i++) { const b = [23, 1, 22, 5, 9][Math.floor(i / w * 5)], v = Math.sin(i * (0.3 + b * 0.05)) * (i % 12 < 6 ? h * 0.3 : 3); x.fillRect(i, Math.round(h / 2 + v), 1, 1); } text('23 1 22 5 9', w / 2, h - 5, 1, '#40ff70', null, x, true); break;
       case 'logo': x.fillStyle = '#20283a'; x.fillRect(0, 0, w, h); x.fillStyle = '#4aa0e0'; for (let i = 0; i < w; i++) x.fillRect(i, Math.round(h * 0.38 + Math.sin(i / 5) * 3), 1, 2); text('WAVE 9', w / 2, h * 0.68, 2, '#ff5a7a', '#101220', x, true); break;
       case 'stub': x.fillStyle = '#f0e8d0'; x.fillRect(4, 6, w - 8, h - 12); x.fillStyle = '#c03030'; x.fillRect(4, 6, w - 8, 6); text('WAVE 9 LOT', w / 2, 20, 1, '#303040', null, x, true); text('VEHICLE 9', w / 2, 30, 1, '#303040', null, x, true); break;
+      case 'receipt_carbon': {
+        bg('#302c44', '#514359');
+        x.fillStyle = '#917caa'; x.fillRect(10, 6, w - 16, h - 9);
+        x.fillStyle = '#efe7cf'; x.fillRect(7, 3, w - 16, h - 9);
+        x.fillStyle = '#594568';
+        for (let i = 11; i < w - 12; i += 4) x.fillRect(i, 13, 2, 1);
+        text('SALT', w / 2, 9, 1, '#4a4653', null, x, true);
+        // The number washed off this copy. Nell's rubbing is the other half of the claim.
+        x.fillStyle = '#b9a5ab'; x.fillRect(29, 22, 15, 4); x.fillRect(33, 26, 10, 2);
+        swallowStamp(x, 14, 18);
+        for (let i = 7; i < w - 9; i += 5) x.clearRect(i, h - 7, 2, 1);
+        break;
+      }
+      case 'receipt_post':
+      case 'receipt_pencil': {
+        bg('#d9cfb5', '#b9ac9b');
+        x.fillStyle = '#aba08d';
+        for (let j = 8; j < h; j += 7) x.fillRect(0, j, w, 1);
+        swallowStamp(x, 12, 12);
+        text('14', 18, 28, 1, '#65466e', null, x, true);
+        if (kind === 'receipt_post') {
+          // In the forum photo the poster's thumb obscures the tag number.
+          ellipse(13, h, 14, 21, '#b87662', x);
+          ellipse(14, h - 10, 8, 8, '#e9b599', x);
+        }
+        x.save();
+        x.translate(w * 0.67, h / 2); x.rotate(-0.85);
+        x.fillStyle = '#483354'; x.fillRect(-18, -3, 32, 6);
+        x.fillStyle = '#b887ba'; x.fillRect(-18, -2, 31, 2);
+        x.fillStyle = '#f2ce98'; x.beginPath(); x.moveTo(14, -3); x.lineTo(21, 0); x.lineTo(14, 3); x.fill();
+        x.fillStyle = '#4a2f55'; x.fillRect(19, -1, 3, 2);
+        x.restore();
+        break;
+      }
       case 'notes': x.fillStyle = '#f6f2e0'; x.fillRect(6, 3, w - 12, h - 6); x.fillStyle = '#9ab8e0'; for (let j = 10; j < h - 4; j += 5) x.fillRect(6, j, w - 12, 1); x.fillStyle = '#e04040'; x.fillRect(12, 3, 1, h - 6); text('CODE = TIME', w / 2 + 3, 14, 1, '#2a2a6a', null, x, true); text('3:33?!', w / 2 + 3, 26, 1, '#c02020', null, x, true); break;
       case 'tape': x.fillStyle = '#202024'; x.fillRect(6, 8, w - 12, h - 16); x.fillStyle = '#e8e0c8'; x.fillRect(10, 11, w - 20, 8); disc(w * 0.35, h * 0.62, 5, '#606060', x); disc(w * 0.65, h * 0.62, 5, '#606060', x); text('- R.', w / 2, 15, 1, '#c02020', null, x, true); break;
       case 'drone': bg('#0a0e20', '#18203a'); pr('drone', w / 2, h * 0.6, null, 2); for (let i = 0; i < 6; i++) { x.fillStyle = '#9dff7a'; x.fillRect(w * 0.2 + i * 6, h * 0.25 + (i % 2) * 4, 2, 2); } break;
