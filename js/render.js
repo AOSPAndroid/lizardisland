@@ -757,7 +757,7 @@
   }
   // how far a prop's picture reaches (when it is wider than what you bump into), and the shadow it throws
   const PROP_R = { sprayplane: [9.6, 10.6], bigscreen: [13, 2.4], campole: [1.8, 3.2], ufowreck: [18, 18], ufoold: [26, 26], ufoice: [16.6, 16.6], ufosunk: [18, 18], ufoparked: [13.6, 13.6], ufofly: [10.4, 10.4], tree: [7.6, 7.6], tree4: [7.6, 7.6], tree2: [6.4, 6.4], tree2s: [6.4, 6.4], tree3: [6.2, 6.2], bush: [4.6, 4.2], bushb: [4.6, 4.2], stone: [3.6, 3.2] };
-  const PROP_SH = { sprayplane: 9, bigscreen: 12, campole: 1.4, ufoparked: 11, ufowreck: 14, ufoold: 21, ufoice: 13, ufopod: 2.6, tree: 5.4, tree4: 5.4, tree2: 4.4, tree2s: 4.4, tree3: 2.8, bush: 3.6, bushb: 3.6, bush2: 3.4, stone: 2.6 };
+  const PROP_SH = { cinder_siren: 4.5, sprayplane: 9, bigscreen: 12, campole: 1.4, ufoparked: 11, ufowreck: 14, ufoold: 21, ufoice: 13, ufopod: 2.6, tree: 5.4, tree4: 5.4, tree2: 4.4, tree2s: 4.4, tree3: 2.8, bush: 3.6, bushb: 3.6, bush2: 3.4, stone: 2.6 };
   // a saucer: a lens-shaped hull with a rim and a dome. Level or crashed at a tilt, whole or holed (the deck and ribs show),
   // clean or mossy, scorched, snowed on, iced in, or standing on three legs with its lights on
   function UFO(x, y, z, o) {
@@ -1028,6 +1028,27 @@
   });
   // ---- the city's other floors: rooftops, sewers, the old metro, the Hollow
   Object.assign(PROP, {
+    cinder_siren: (x, y, z) => {
+      const r = Math.hypot(x, y);
+      if (z < 1.4 && Math.max(Math.abs(x), Math.abs(y)) < 3.4) return [82, 79, 77];
+      if (z < 17) {
+        const width = 2.65 - z * 0.095, a = Math.abs(x), b = Math.abs(y);
+        if (Math.abs(a - width) < 0.24 && Math.abs(b - width) < 0.24) return [108, 112, 111];
+        const rung = Math.abs((z % 3.6) - 1.8) < 0.23;
+        if ((rung && ((Math.abs(a - width) < 0.24 && b < width) || (Math.abs(b - width) < 0.24 && a < width))) ||
+            (Math.abs(x + 1.3) < 0.2 && Math.abs(y - 2.7) < 0.28) ||
+            (Math.abs(x - 1.3) < 0.2 && Math.abs(y - 2.7) < 0.28) ||
+            (rung && a < 1.35 && Math.abs(y - 2.7) < 0.28)) return [127, 120, 107];
+      }
+      if (z >= 16.7 && z < 17.7 && r < 3.45) return [95, 100, 98];
+      if (z >= 17.7 && z < 20.1) {
+        const horn = Math.hypot(y, z - 19);
+        if (Math.abs(x) < 4.0 && horn < 0.48 + Math.abs(x) * 0.29) return Math.abs(x) > 3.3 ? [57, 58, 57] : [181, 165, 122];
+      }
+      if (z >= 20 && z < 21 && r < 1.0) return [92, 92, 81];
+      if (z >= 21 && z < 22.8 && r < 0.68) return E([248, 170, 75]);
+      return null;
+    },
     watertower: (x, y, z) => {
       const r = Math.hypot(x, y);
       if (z < 9 && Math.abs(Math.abs(x) - 3.2) < 0.4 && Math.abs(Math.abs(y) - 3.2) < 0.4) return [70, 60, 52];
@@ -1243,7 +1264,7 @@
       return null;
     },
   });
-  const PROP_H = { bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -1279,6 +1300,12 @@
 
   // ---------------------------------------------------------------- items (icons for the UI)
   const ICON = {
+    cinder_statement: (x, y, z) => {
+      if (!box3(x, y, z, 3.2, 4.0, 0, 1.6)) return null;
+      if (z > 1.25 && Math.hypot(x - 1.4, y + 2.4) < 0.75) return [148, 60, 46];
+      if (z > 1.25 && Math.abs(y - 1.6 - x * 0.2) < 0.2 && Math.abs(x) < 2.5) return [69, 63, 56];
+      return Math.abs(y) < 0.2 ? [177, 165, 140] : [232, 218, 172];
+    },
     receipt_tin: (x, y, z) => {
       if (!box3(x, y, z, 3.8, 2.3, 0, 2.2)) return null;
       if (z > 1.8 && Math.abs(x + y * 0.65) < 0.32) return [224, 213, 177];
@@ -2229,8 +2256,8 @@
     x.globalCompositeOperation = 'destination-out';
     const glows = [];
     const add = (wx, wy, r, a, col, gl, z) => { const sx = X(wx), sy = Y(wy) - (z || 0) * S * ZK, rp = r * S; if (sx < -rp || sy < -rp || sx > W + rp || sy > H + rp) return; x.globalAlpha = clamp(a, 0, 1); x.drawImage(lightSpr(rp), Math.round(sx - rp - 1), Math.round(sy - rp - 1)); if (col) glows.push([sx, sy, rp * 0.8, col, gl || 0.22]); };
-    for (const d of LV.mapLights) if (!(d.day === 0 && !night)) {
-      if (d._z == null) d._z = g.mc.elev && g.mc.elev.any ? Gm().zPlace(g, (d.x + 0.5) * T, (d.y + 0.5) * T, d.z) : 0; let a = 1; if (d.flicker && hash2(frame >> 2, d.x * 7, 3) > 0.9) a = 0.6; if (d.blink && frame % 40 >= 20) continue; if (d.pulse) a = 0.75 + 0.25 * Math.sin(frame / 9); add((d.x + 0.5) * T, (d.y + 0.5) * T, d.r, a, d.col, 0.2, d._z); }
+    for (const d of LV.mapLights) if (!(d.day === 0 && !night) && (!d.when || Gm().cond(g, d.when))) {
+      if (d._z == null) d._z = g.mc.elev && g.mc.elev.any ? Gm().zPlace(g, (d.x + 0.5) * T, (d.y + 0.5) * T, d.z) : 0; let a = 1; if (d.flicker && hash2(frame >> 2, d.x * 7, 3) > 0.9) a = 0.6; if (d.blink && frame % 40 >= 20) continue; if (d.pulse) a = 0.75 + 0.25 * Math.sin(frame / 9); add((d.x + 0.5) * T, (d.y + 0.5) * T, d.r, a, d.col, d.glow ?? 0.2, d._z); }
     for (const o of Gm().objsIn(g, ax0 / S - 60, ay0 / S - 60, (ax0 + W) / S + 60, (ay0 + H) / S + 60)) {
       if (o.k !== 'prop' || !o.live) continue;
       const L = PROP_LIGHT[o.kind]; if (!L) continue;
@@ -2643,6 +2670,10 @@
   function drawScreen(g, o) {
     const cx = X(o.x), yb = Y(o.y + 1), y0 = yb - 21.4 * S * ZK, y1 = yb - 7.6 * S * ZK, w = 11.4 * S, h = y1 - y0, freed = o.d.hackSet && g.st.flags[o.d.hackSet];
     const k = Math.max(1, Math.min(4, Math.floor(S / 2)));
+    if (g.mapId === 'observation') {
+      drawMirrorScreen(g, o, cx, y0, w, h, freed);
+      return;
+    }
     if (!g.st.flags.hum_solved) { if (frame % 240 < 200) text('COMING SOON', cx, y0 + h * 0.5, Math.max(1, k - 1), '#3a4658', null, null, true); return; }
     if (freed) {
       ctx.fillStyle = '#06140c'; ctx.fillRect(Math.round(cx - w), Math.round(y0), Math.round(w * 2), Math.round(h));
@@ -2655,13 +2686,58 @@
     text(SCREEN_SAYS[(Math.floor(frame / 150) + Math.round(o.x)) % SCREEN_SAYS.length], cx, y0 + h * 0.82, k, d < 60 ? '#ff5a50' : '#9ad0ff', null, null, true);
     ctx.globalAlpha = 0.1; ctx.fillStyle = '#9ad0ff'; for (let yy = Math.round(y0) + (frame >> 1) % 3; yy < y1; yy += 3) ctx.fillRect(Math.round(cx - w), yy, Math.round(w * 2), 1); ctx.globalAlpha = 1;
   }
+  function drawMirrorScreen(g, o, cx, top, w, h, freed) {
+    const alert = !freed && Gm().mirrorState(g) === 'alert';
+    const bg = freed ? '#091e1a' : alert ? '#271621' : '#071726';
+    const ink = freed ? '#9cf0bb' : alert ? '#ffc09a' : '#b6eef2';
+    ctx.fillStyle = bg;
+    ctx.fillRect(Math.round(cx - w), Math.round(top), Math.round(2 * w), Math.round(h));
+    const word = freed ? (o.d.hackedText || 'LOOK UP') : alert ? 'SEEN' : (o.d.screenText || 'MIRROR');
+    const scale = Math.max(1, Math.floor(Math.min(h / 11, (2 * w - 4) / (word.length * 4))));
+    if (freed) {
+      text(word, cx, top + h * 0.55, scale, ink, null, null, true);
+      return;
+    }
+    const ey = top + h * 0.40, rx = w * 0.74, ry = h * 0.24;
+    const dx = g.p.x - o.x, dy = g.p.y - o.y, distance = Math.hypot(dx, dy) || 1;
+    const px = cx + dx / distance * rx * 0.51, py = ey + dy / distance * ry * 0.29;
+    ellipse(cx, ey, rx, ry, alert ? '#9a4b45' : '#3b8297');
+    ellipse(cx, ey - 0.3 * S, rx * 0.9, ry * 0.72, '#d5f0e4');
+    ellipse(px, py, ry * 0.94, ry * 0.74, distance < 32 ? '#fca366' : '#4689a1');
+    ellipse(px, py, ry * 0.45, ry * 0.63, '#152531');
+    disc(px + S * 0.45, py - S * 0.55, Math.max(0.65, S * 0.42), '#fff4d1');
+    if ((frame + Math.round(o.x)) % 190 < 7) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(Math.round(cx - rx), Math.round(ey - ry - 1), Math.round(2 * rx + 1), Math.round(2 * ry + 2));
+      line(cx - rx, ey, cx + rx, ey, ink);
+    }
+    text(word, cx, top + h * 0.84, scale, ink, null, null, true);
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = '#71e4eb';
+    for (let y = Math.round(top) + (frame >> 1) % 3; y < top + h; y += 3) ctx.fillRect(Math.round(cx - w), y, Math.round(w * 2), 1);
+    ctx.globalAlpha = 1;
+  }
   // a camera's cone on the ground: red while it looks, brighter when it has you, nothing while it is blind or switched off
   function drawCamCone(g, o) {
     const G0 = Gm(); if (!G0.camOn(g, o)) { if (frame % 24 < 12) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(X(o.x)) - 1, Math.round(Y(o.y) - 15 * S * ZK), 2, 2); } return; }
     const cm = o.d.cam, a = G0.camAngle(g, o), L = cm.len || 36, hf = cm.half || 0.3, hot = (o.seenT || 0) > 0;
     ctx.globalAlpha = hot ? 0.34 : 0.15; ctx.fillStyle = hot ? '#ff3028' : '#ff5a50';
     ctx.beginPath(); ctx.moveTo(X(o.x), Y(o.y));
-    for (let k = -3; k <= 3; k++) { const aa = a + hf * k / 3; ctx.lineTo(X(o.x + Math.cos(aa) * L), Y(o.y + Math.sin(aa) * L)); }
+    const mirror = g.mapId === 'observation', rays = mirror ? 7 : 3;
+    for (let k = -rays; k <= rays; k++) {
+      const angle = a + hf * k / rays, dx = Math.cos(angle), dy = Math.sin(angle);
+      let reach = L;
+      if (mirror && !G0.los(g, o.x, o.y, o.x + dx * L, o.y + dy * L)) {
+        let low = 0, high = L;
+        for (let i = 0; i < 5; i++) {
+          const mid = (low + high) / 2;
+          if (G0.los(g, o.x, o.y, o.x + dx * mid, o.y + dy * mid)) low = mid;
+          else high = mid;
+        }
+        reach = low;
+      }
+      ctx.lineTo(X(o.x + dx * reach), Y(o.y + dy * reach));
+    }
     ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   }
   function drawProp(g, o) {
@@ -2676,6 +2752,12 @@
     if (o.kind === 'drone') { z = 14 + Math.sin(frame / 20) * 2; shadow(o.x, o.y, 2); }
     ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - z * S * ZK));
     if (o.kind === 'bigscreen') drawScreen(g, o);
+    if (o.kind === 'cinder_siren') {
+      const pulse = 0.5 + 0.5 * Math.cos(frame / 18);
+      ctx.globalAlpha = 0.28 + pulse * 0.45;
+      ellipse(X(o.x), Y(o.y) - 21.9 * S * ZK, 2.4 * S, 1.7 * S, '#ffb869');
+      ctx.globalAlpha = 1;
+    }
     if (o.d && (o.d.glint ? Gm().cond(g, o.d.glint) : o.d.act && pays(g, o))) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3));
   }
   // would using this right now hand over something new: a piece of evidence, or a thing you do not carry?
@@ -3060,7 +3142,9 @@
     shadow(o.x, o.y, 2.4);
     const s = charSpr(o.ch, o.face, 0);
     const bob = Math.sin(frame / 30 + o.x) > 0.95 ? 1 : 0;
-    ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - bob));
+    const raised = o.d.drawAbove && (!o.d.drawAboveWhen || Gm().cond(g, o.d.drawAboveWhen));
+    const lift = raised ? o.d.drawAbove * S * ZK : 0;
+    ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy - bob - lift));
     if (o.id === 'receipt_nell') {
       const handX = X(o.x) + 3 * S, canopyY = Y(o.y) - 13 * S - bob;
       line(handX, canopyY, handX, Y(o.y) - 4 * S, '#bca17a');
@@ -3069,7 +3153,7 @@
       line(handX, canopyY - 3 * S, handX + 3 * S, canopyY + S, '#bc91b4');
       disc(handX, canopyY - 3.5 * S, S * 0.6, '#dbc7a7');
     }
-    if (Gm().target(g) === o && frame % 40 < 28) text('...', X(o.x), Y(o.y) - 13 * S, 1, '#ffffff', '#141626');
+    if (Gm().target(g) === o && frame % 40 < 28) text('...', X(o.x), Y(o.y) - 13 * S - lift, 1, '#ffffff', '#141626');
   }
   function drawFoe(g, f) {
     if (f.ai === 'relay') { drawRelay(g, f); return; }
@@ -3196,6 +3280,11 @@
       for (let x = 0; x < row.length; x++) if (row[x] === '#') ctx.fillRect(left + x, top + y, 1, 1);
     });
   }
+  function ringThumb(ctx, x, y, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, 3, -2.4, 2.4); ctx.stroke();
+    ctx.fillStyle = color; ctx.fillRect(x - 4, y, 2, 1);
+  }
   function thumbScene(kind, c, x, w, h) {
     const sp = (shape, a, fr, cx, cy, k) => { const s = charSpr(shape, a, fr || 0); x.save(); x.translate(cx, cy); x.scale(k || 1, k || 1); x.drawImage(s.can, -s.ox, -s.oy); x.restore(); };
     const pr = (kind2, cx, cy, d2, k) => { const s = propSpr(kind2, d2); x.save(); x.translate(cx, cy); x.scale(k || 1, k || 1); x.drawImage(s.can, -s.ox, -s.oy); x.restore(); };
@@ -3208,6 +3297,51 @@
       case 'wave': x.fillStyle = '#081018'; x.fillRect(0, 0, w, h); x.fillStyle = '#40ff70'; for (let i = 0; i < w; i++) { const b = [23, 1, 22, 5, 9][Math.floor(i / w * 5)], v = Math.sin(i * (0.3 + b * 0.05)) * (i % 12 < 6 ? h * 0.3 : 3); x.fillRect(i, Math.round(h / 2 + v), 1, 1); } text('23 1 22 5 9', w / 2, h - 5, 1, '#40ff70', null, x, true); break;
       case 'logo': x.fillStyle = '#20283a'; x.fillRect(0, 0, w, h); x.fillStyle = '#4aa0e0'; for (let i = 0; i < w; i++) x.fillRect(i, Math.round(h * 0.38 + Math.sin(i / 5) * 3), 1, 2); text('WAVE 9', w / 2, h * 0.68, 2, '#ff5a7a', '#101220', x, true); break;
       case 'stub': x.fillStyle = '#f0e8d0'; x.fillRect(4, 6, w - 8, h - 12); x.fillStyle = '#c03030'; x.fillRect(4, 6, w - 8, 6); text('WAVE 9 LOT', w / 2, 20, 1, '#303040', null, x, true); text('VEHICLE 9', w / 2, 30, 1, '#303040', null, x, true); break;
+      case 'cinder_roll': {
+        bg('#242b30', '#40413c');
+        x.fillStyle = '#d6cfac'; x.fillRect(8, 4, 48, 35);
+        x.fillStyle = '#777663'; x.fillRect(14, 11, 36, 1);
+        for (let y = 14; y < 31; y += 4) {
+          x.fillRect(15, y, 18, 1);
+          x.fillRect(37, y, 12, 1);
+        }
+        x.fillStyle = '#9c493c'; x.fillRect(50, 13, 1, 17);
+        x.fillRect(48, 13, 3, 1); x.fillRect(48, 29, 3, 1);
+        text('18', 24, 34, 1, '#3c4942', null, x, true);
+        ringThumb(x, 47, 34, '#9c493c');
+        break;
+      }
+      case 'cinder_log': {
+        bg('#302a27', '#625547');
+        x.fillStyle = '#314f58'; x.fillRect(7, 6, 50, 33);
+        x.fillStyle = '#c8c5a8'; x.fillRect(12, 8, 39, 28);
+        x.fillStyle = '#7b8a88'; x.fillRect(31, 8, 2, 28);
+        for (let y = 12; y < 34; y += 4) {
+          x.fillRect(15, y, 13, 1); x.fillRect(35, y, 12, 1);
+        }
+        ringThumb(x, 43, 27, '#426268');
+        break;
+      }
+      case 'mirror_ticket': {
+        bg('#33322b', '#766e54');
+        x.fillStyle = '#e9e1bf'; x.fillRect(7, 11, w - 14, 23);
+        x.fillStyle = '#ab6239'; x.fillRect(40, 15, 12, 13);
+        x.fillStyle = '#e9b06a'; x.fillRect(41, 16, 10, 11);
+        x.fillStyle = '#f5d292'; x.fillRect(42, 17, 2, 3);
+        text('FARE', 24, 22, 1, '#293139', null, x, true);
+        break;
+      }
+      case 'mirror_roll': {
+        bg('#1b3545', '#45515d');
+        x.fillStyle = '#ebead6'; x.fillRect(8, 6, 21, 31); x.fillRect(33, 9, 24, 29);
+        text('084', 19, 25, 1, '#3d4a4d', null, x, true);
+        x.fillStyle = '#b7baab'; x.fillRect(37, 23, 16, 1);
+        for (const start of [11, 36]) {
+          x.fillRect(start, 13, 14, 1); x.fillRect(start, 17, 9, 1);
+          for (let k = 0; k < 6; k++) x.fillRect(start + k * 2, 31, 1, 3);
+        }
+        break;
+      }
       case 'receipt_carbon': {
         bg('#302c44', '#514359');
         x.fillStyle = '#917caa'; x.fillRect(10, 6, w - 16, h - 9);

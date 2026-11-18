@@ -844,6 +844,16 @@
       lastNight = n; }
     if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); pn.textContent = bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
       if (lastNu !== null && nu > lastNu && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
+    const mirrorStatus = $('mirrorStatus');
+    const showMirror = g.mapId === 'observation' && !modal;
+    mirrorStatus.classList.toggle('hidden', !showMirror);
+    if (showMirror) {
+      const state = G.mirrorState(g);
+      if (mirrorStatus.dataset.state !== state) {
+        mirrorStatus.dataset.state = state;
+        mirrorStatus.textContent = { scanning: 'CIVIC MIRROR · SCANNING', tracking: 'CIVIC MIRROR · TRACKING YOU', alert: 'CIVIC MIRROR · ALERT', offline: 'CIVIC MIRROR · CAMERAS OFFLINE' }[state];
+      }
+    }
     const ob = $('obs'), lv = G.obsLevel(g); ob.className = lv === 2 ? 'high' : lv === 1 ? 'mid' : ''; ob.querySelector('i').style.width = Math.max(4, s.obs) + '%'; $('obsTxt').textContent = lv === 2 ? 'PARANOID' : lv === 1 ? 'OBSESSED' : 'CURIOUS';
     if ((objT -= 1 / 60) <= 0) {
       objT = 0.5; const list = activeTasks(), q = trackedTask(list);

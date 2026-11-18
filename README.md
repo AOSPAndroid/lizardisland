@@ -17,17 +17,17 @@ in which the rumours turn out to be a smear campaign by the thief. No theory on 
 
 | | |
 | --- | --- |
-| Maps | 110 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
+| Maps | 113 (one city, one back country, one business district, an abandoned railway, and everything under and inside them) |
 | Built levels | 66, each finished by the autopilot on 3 seeds |
 | Enemy types / bosses | 144 / 73 |
-| People to talk to | 231 |
+| People to talk to | 233 |
 | Things to read | over 1,000 |
-| Evidence / theories | 190 pieces / 146 theories, several of them rivals that cannot both be true |
-| Tasks | 77 quests |
-| The Burrow / Squawk | 53 threads / 79 posts, appearing as the story moves |
+| Evidence / theories | 194 pieces / 148 theories, several of them rivals that cannot both be true |
+| Tasks | 79 quests |
+| The Burrow / Squawk | 55 threads / 79 posts, appearing as the story moves |
 | Phone | 12 callers, 19 texts, and one hack |
-| Open questions | 121, of which 78 can never be closed |
-| Items / weapons | 69 / 14 |
+| Open questions | 123, of which 80 can never be closed |
+| Items / weapons | 70 / 14 |
 | Code | vanilla JavaScript and one HTML file; no build step, no dependencies, no image or sound files |
 
 There is no final ending. Storylines can finish; the game does not.
@@ -312,6 +312,31 @@ A small side case that can be started on the first night, from a thread on /lc/.
   a heart piece.
 - The open question it leaves: who crossed the next stop off the fish van's Thursday slip?
 - `node tools/check-receipt.js` plays the case through headless, including the wrong claim and the reload.
+
+### CIVIC MIRROR: a city that looks back (`js/data/observation.js`, `observation-story.js`; written by Codex)
+
+Once the HUM is quiet, an arcade at the east end of the Exchange front opens onto Civic Mirror: a boulevard of
+giant eye screens and sweeping cameras, run on LULLABY's forecasts.
+
+- **A case**: Inez Soto's last tram fare was taken before she boarded. LULLABY enters rides from street-camera
+  forecasts alone, and those rides have no punch number. Take the Watch Floor deck to the service screen (the
+  covered delivery walk on the west side keeps you out of the cameras), read both print rolls at Records, connect
+  them at home, and ask the appeals clerk for the right check.
+- **The cameras** show their cones cut short by walls here, and a line under the clock says whether Civic Mirror
+  is scanning, tracking you, raising an alert, or switched off by the deck (`Game.mirrorState`).
+- A drawer of eighteen names, "left free to choose", that nobody signed.
+- `node tools/check-observation.js` plays it through.
+
+### THE EIGHTEENTH NAME: the Cinder Annex and the Quiet Mile (`js/data/cinder.js`, `cinder-story.js`; written by Codex)
+
+- **The Cinder Annex**, a civil-defence records office off Civic Mirror's delivery walk: restore the lights (pilot
+  first, then the stacks) to raise the shutter on the payroll of the Pale Harrow survey.
+- **The Quiet Mile**, the survey town up its back stair: three houses, a post office and a siren tower.
+- **The case**: eighteen researchers listed as missing were, under the pasted strip, posts that had closed. One of
+  them, Em Marr, is still keeping the siren, and will sign a correction if you hold her ladder.
+- New in the engine: a map can brighten when its power comes on (`power`), map lights can depend on a condition
+  (`when`), and a person can stand up a ladder (`drawAbove`).
+- `node tools/check-cinder.js` plays it through.
 
 ### THE DEAD LINE: an abandoned railway, and ghost trains (`js/data/rails.js`)
 
@@ -630,6 +655,8 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/data/phone.js` | who rings you, who texts you, and what L says once it has your phone |
 | `js/data/rails.js` | the Dead Line (an abandoned railway), its ghost trains, and the 11:58 |
 | `js/data/lostproperty.js`, `receipt.js` | Municipal Lost Property, and the Thursday Receipt side case (by Codex) |
+| `js/data/observation.js`, `observation-story.js` | Civic Mirror, the surveillance boulevard, and Inez's fare (by Codex) |
+| `js/data/cinder.js`, `cinder-story.js` | the Cinder Annex, the Quiet Mile, and the Eighteenth Name (by Codex) |
 | `js/data/clones.js` | the cloning arc: the Continuity Clinic, the Orchard, Downstairs (under your own flat) |
 | `js/data/grid.js` | THE GRID (the business district maze), the Concourse under it, four company towers, eight small towers |
 | `js/data/online.js` | Squawk (the news feed), /you/ replies and rewards, more Burrow threads |
@@ -640,7 +667,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/bots.js` | the autopilot: it plays Chapter 1, the Stolen Ledger and every built level from a plan, and is how the sim knows a level can be finished |
 | `js/render.js` | voxel sprites (4 facings, chibi proportions, coloured outlines), chunk-streamed floors (dithered grass with scattered blades, pebbles, cobbles, murky water; natural edges such as shores and paths wander instead of following the tile grid) and wall strips (scalloped roofs, round canopies, soft shadows), facades, signs, decals, light map, effects |
 | `js/audio.js`, `js/main.js` | synth sound + ambient beds; input (touch, keys, gamepad), HUD, dialogue, reading panel, computer, board, menus |
-| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py`; `collision.js` (invisible walls and places you cannot get out of), `check-receipt.js` (the Thursday Receipt, start to finish) |
+| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py`; `collision.js` (invisible walls and places you cannot get out of), `check-receipt.js`, `check-observation.js`, `check-cinder.js` (Codex's three cases, start to finish) |
 | `manifest.json`, `sw.js`, `icon-*.png` | the installable app (PWA); the service worker is network-first |
 
 ## Not done

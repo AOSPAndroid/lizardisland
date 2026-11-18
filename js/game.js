@@ -1042,6 +1042,18 @@
   // The flash blinds one for a while; a hacked terminal switches off every camera in the room.
   const camAngle = (g, o) => (o.d.cam.a == null ? Math.PI / 2 : o.d.cam.a) + Math.sin(g.t * (o.d.cam.rate || 0.8) + o.x * 0.013 + o.y * 0.007) * (o.d.cam.sweep == null ? 0.85 : o.d.cam.sweep);
   const camOn = (g, o) => !(g.t < (o.blindT || 0)) && !(g.camOff && g.t < (g.camOff[o.room || 'map'] || 0));
+  // Recent detections stay visible long enough for the player to react when a sweep moves on.
+  function mirrorState(g) {
+    if (g.camOff && g.t < (g.camOff[g.room || 'map'] || 0)) return 'offline';
+    let tracking = false;
+    for (const o of g.objs) {
+      if (o.k !== 'prop' || !o.d.cam || !o.live) continue;
+      if (o.room ? o.room !== g.room : Math.hypot(o.x - g.p.x, o.y - g.p.y) > 120) continue;
+      if (o.alertUntil > g.t) return 'alert';
+      if (o.seenT > 0 && camOn(g, o)) tracking = true;
+    }
+    return tracking ? 'tracking' : 'scanning';
+  }
   function camsStep(g) {
     const p = g.p; if (p.down) return;
     for (const o of g.objs) {
@@ -1054,7 +1066,7 @@
       o.seenT = seen ? (o.seenT || 0) + DT : Math.max(0, (o.seenT || 0) - DT * 2);
       const leak = g.st.flags.phone_hacked && !g.st.flags.phone_clean ? 0.6 : 1;                 // a hacked phone tells the cameras where to look
       if (o.seenT < (cm.hold || 0.55) * leak || g.t < (o.cdT || 0)) continue;
-      o.cdT = g.t + 14; o.seenT = 0;
+      o.cdT = g.t + 14; o.alertUntil = g.t + 3; o.seenT = 0;
       const key = o.room || 'map'; g.camCalls = g.camCalls || {};
       ev(g, 'spotted', { x: o.x, y: o.y });
       if ((g.camCalls[key] || 0) >= (cm.max == null ? 2 : cm.max)) continue;
@@ -1606,6 +1618,7 @@
     const M = g.mc.M;
     let d = M.dayDark != null ? M.dayDark + ((M.dark || 0) - M.dayDark) * nightK(g) : M.dark || 0;
     const r = g.room && roomById(g, g.room); if (r && r.dark != null) d = r.dark;
+    if (M.power && cond(g, M.power.when)) d = Math.min(d, M.power.dark);
     if (g.lightsT > 0) d = Math.max(d, 0.93);
     return d;
   }
@@ -1620,6 +1633,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

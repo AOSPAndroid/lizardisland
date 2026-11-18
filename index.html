@@ -67,6 +67,8 @@
   #obs .bar i { display: block; height: 100%; background: var(--mint); width: 10%; transition: width .4s, background .4s; }
   #obs.mid .bar i { background: var(--gold); } #obs.high .bar i { background: var(--violet); }
   #obs.high { animation: blink 1.6s infinite; }
+  #mirrorStatus { position: absolute; top: calc(26px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 8px; border: 1px solid #638894; background: #071923e8; color: #a8e1e6; white-space: nowrap; font: 700 10px/1.1 monospace; letter-spacing: 1px; }
+  #mirrorStatus[data-state="tracking"], #mirrorStatus[data-state="alert"] { color: #fff1c7; border-color: #ffb26c; background: #482219e8; } #mirrorStatus[data-state="offline"] { color: #b0ebbb; border-color: #6daa87; }
   #area { position: fixed; left: 0; right: 0; top: 17%; text-align: center; font-size: 22px; font-weight: 900; letter-spacing: 4px; pointer-events: none; z-index: 4; opacity: 0; }
   #area.go { animation: area 2.6s ease-out forwards; }
   #area small { display: block; font-size: 11px; letter-spacing: 2px; color: var(--violet); }
@@ -353,6 +355,7 @@
     <div id="obj"></div>
   </div>
   <div id="obs"><span>👁</span><div class="bar"><i></i></div><span id="obsTxt">CURIOUS</span><span id="clock" style="margin-left:10px;opacity:.9;white-space:nowrap"></span></div>
+  <div id="mirrorStatus" class="hidden"></div>
   <div id="stick" class="hidden"><i></i></div>
   <div id="ctlpad">
     <button id="wpnBtn" class="ctl sm hidden"><canvas width="24" height="24" class="px"></canvas><b>⇄</b></button>
@@ -486,6 +489,10 @@
 <script src="js/data/rails.js"></script>
 <script src="js/data/lostproperty.js"></script>
 <script src="js/data/receipt.js"></script>
+<script src="js/data/observation.js"></script>
+<script src="js/data/observation-story.js"></script>
+<script src="js/data/cinder.js"></script>
+<script src="js/data/cinder-story.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/render.js"></script>

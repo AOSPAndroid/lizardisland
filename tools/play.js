@@ -3,6 +3,8 @@
 'use strict';
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
+require('../js/data/observation.js'); require('../js/data/observation-story.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js');
 require('../js/game.js'); require('../js/bots.js');
 const G = globalThis.Game, B = globalThis.Bots;
 const skill = process.argv[2] || 'decent', seed = +(process.argv[3] || 1);
