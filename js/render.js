@@ -210,11 +210,18 @@
     trowel: [[226, 186, 80], [120, 76, 40], 1.5, 0.55], bronze: [[214, 146, 66], [110, 60, 30], 0.2, 0.5],
     plunger: [[200, 62, 50], [196, 154, 100], 0.5, 0.6], baguette: [[208, 150, 78], [208, 150, 78], 0.2, 0.7], chicken: [[250, 216, 70], [244, 204, 60], 1.2, 0.8],
     pan: [[44, 46, 54], [26, 26, 30], 0.8, 0.8], noodle: [[255, 116, 176], [255, 116, 176], 0.1, 0.6], fish: [[140, 166, 190], [110, 136, 164], 0.9, 0.7] };
+  // what the hero wears, from the wardrobe in the bedroom (looks only): a shirt colour, a trouser colour, a hairstyle
+  const WEAR = {
+    tops: [['MUSTARD', [170, 124, 56]], ['CHARCOAL', [58, 60, 70]], ['RUST', [138, 52, 40]], ['NAVY', [44, 56, 100]], ['MOSS', [76, 100, 62]], ['BONE', [204, 196, 178]]],
+    legs: [['DENIM', [50, 62, 96]], ['BLACK', [32, 32, 38]], ['KHAKI', [148, 128, 92]], ['GREY', [98, 100, 108]], ['BROWN', [88, 64, 46]]],
+    hair: [['MESSY', 'messy'], ['SLICK', 'slick'], ['BOB', 'bob'], ['BUN', 'bun'], ['SHAVED', 'bald']],
+  };
+  let HL = { top: 0, legs: 0, hair: 0 }, HSIG = '';
   function heroShape(fr, hat, wp) {
-    const h = 7, hood = [170, 124, 56], W = HANG[wp || 'bat'] || HANG.bat;
-    return person({ h, fr, legs: [50, 62, 96], shoe: [210, 206, 196], skin: SKIN, arm: hood,
+    const h = 7, hood = (WEAR.tops[HL.top] || WEAR.tops[0])[1], W = HANG[wp || 'bat'] || HANG.bat;
+    return person({ h, fr, legs: (WEAR.legs[HL.legs] || WEAR.legs[0])[1], shoe: [210, 206, 196], skin: SKIN, arm: hood,
       bodyFn: (x, y, z) => (y > 0.55 && z > h * 0.62) ? tint(hood, 0.8) : (Math.abs(x) < 0.5 && y < -0.6 && Math.abs(z - h * 0.5) < 0.35) ? tint(hood, 0.75) : hood,
-      head: headFn(h, { hair: [96, 62, 38], style: 'messy', hat: hat ? TINFOIL : null }),
+      head: headFn(h, { hair: [96, 62, 38], style: (WEAR.hair[HL.hair] || WEAR.hair[0])[1], hat: hat ? TINFOIL : null }),
       extra: (x, y, z, up) => {
         if (up || fr === 4) return null;
         if (x > 1.3 && x < 1.3 + W[3] && y > -0.6 && y < 0.1 && z > W[2] && z < h * 0.5) return z > h * 0.5 - 0.8 ? W[1] : W[0];   // the weapon, hanging
@@ -1395,6 +1402,15 @@
     }, -Math.PI / 2);
   }
   function rebuild() { models = {}; baked = new Map(); LV = null; lightCache = {}; }
+  // dress the hero (from the save's look): only the hero's sprites are baked again
+  R.LOOK = WEAR;
+  R.setHeroLook = function (lk) {
+    const n = { top: (lk && lk.top) | 0, legs: (lk && lk.legs) | 0, hair: (lk && lk.hair) | 0 };
+    if (n.top === HL.top && n.legs === HL.legs && n.hair === HL.hair) return;
+    HL = n; HSIG = '#' + n.top + '.' + n.legs + '.' + n.hair;
+    for (const k of Object.keys(models)) if (k.startsWith('chero')) delete models[k];
+    for (const k of [...baked.keys()]) if (k.startsWith('chero')) baked.delete(k);
+  };
   R.charSprite = (shape, a, fr) => charSpr(shape, a == null ? Math.PI / 2 : a, fr || 0);
   R.propSprite = kind => propSpr(kind);
 
@@ -2565,7 +2581,7 @@
     ambStep(g, dt);
     { const inV = (x, y) => x > vx0 - 30 && x < vx1 + 30 && y > vy0 - 30 && y < vy1 + 70;
       for (const c of AMB.cars) if (inV(c.x, c.y)) list.push({ y: keyOf(g, { x: c.x, y: c.y, el: 0 }, 0), f: () => drawCar(c) });
-      for (const w of AMB.walkers) if (inV(w.x, w.y)) list.push({ y: keyOf(g, { x: w.x, y: w.y, el: 0 }, 0), f: () => drawWalker(w) });
+      for (const w of AMB.walkers) if (inV(w.x, w.y)) list.push({ y: keyOf(g, { x: w.x, y: w.y, el: w.L.z || 0 }, 0), f: () => drawWalker(w) });
       for (const bt of AMB.boats) if (inV(bt.x, bt.y)) list.push({ y: bt.y, f: () => drawBoat(bt) }); }
     for (const o of seen) {
       if (!o.live) continue;
@@ -2960,7 +2976,7 @@
       let blocked = false, byP = false;
       if (pz < 4 && !p.down && ahead(px, py, 6.5, 16)) blocked = byP = true;
       if (!blocked) for (const o of cars) if (o !== c && (o.L === L || (vert && !(o.L.dir === 'n' || o.L.dir === 's'))) && ahead(o.x, o.y, 5.5, o.L === L ? 19 : 15)) { blocked = true; break; }
-      if (!blocked) for (const w of AMB.walkers) if (ahead(w.x, w.y, 5, 12)) { blocked = true; break; }
+      if (!blocked) for (const w of AMB.walkers) if (!(w.L.z > 4) && ahead(w.x, w.y, 5, 12)) { blocked = true; break; }
       c.sp += ((blocked ? 0 : c.v) - c.sp) * Math.min(1, dt * (blocked ? 9 : 1.4));
       c.u += c.sp * dt; if (c.u > c.len) c.u -= c.len;
       if (byP) { c.waitT += dt; if (c.waitT > 0.6 && (c.honkT -= dt) <= 0) { c.honkT = 2.4; float(c.x, c.y, 'HONK!', '#ffe680', 1, 0.9, 9); if (R.onAmbient) R.onAmbient('honk', c.x, c.y); } }
@@ -2968,9 +2984,9 @@
     }
     for (const w of AMB.walkers) {
       const L = w.L, b = lanePos(L, w.u, w.len), nx = -L.hy, ny = L.hx;
-      const blockedAt = (off) => { const ax = b[0] + L.hx * w.s * 5 + nx * off, ay = b[1] + L.hy * w.s * 5 + ny * off; for (const o of Gm().objsIn(g, ax - 6, ay - 6, ax + 6, ay + 6)) if (o.live && (o.solid || o.k === 'npc') && !(o.el > 4) && Math.abs(o.x - ax) < o.w / 2 + 2 && Math.abs(o.y + (o._zk || 0) - ay) < o.h / 2 + 2) return true; return false; };
+      const blockedAt = (off) => { const ax = b[0] + L.hx * w.s * 5 + nx * off, ay = b[1] + L.hy * w.s * 5 + ny * off; for (const o of Gm().objsIn(g, ax - 6, ay - 6, ax + 6, ay + 6)) if (o.live && (o.solid || o.k === 'npc') && !(Math.abs((o.el || 0) - (L.z || 0)) > 4) && Math.abs(o.x - ax) < o.w / 2 + 2 && Math.abs(o.y + (o._zk || 0) - ay) < o.h / 2 + 2) return true; return false; };
       const blk = blockedAt(w.off);
-      if (pz < 4 && Math.hypot(px - (b[0] + L.hx * w.s * 5 + nx * w.off), py - (b[1] + L.hy * w.s * 5 + ny * w.off)) < 6) w.wait = 0.6;
+      if (Math.abs(pz - (L.z || 0)) < 4 && Math.hypot(px - (b[0] + L.hx * w.s * 5 + nx * w.off), py - (b[1] + L.hy * w.s * 5 + ny * w.off)) < 6) w.wait = 0.6;
       if (blk) { w.bump += dt; if (w.bump > 0.2) { w.bump = 0; w.offT = w.offT > 0 ? -6 : w.offT < 0 ? 0 : 6; if (++w.tries > 3) { w.s = -w.s; w.tries = 0; } } }
       else { w.tries = 0; if (w.offT !== 0 && (frame + w.u) % 60 < 1 && !blockedAt(0)) w.offT = 0; }
       w.off += (w.offT - w.off) * Math.min(1, dt * 3.5);
@@ -3010,9 +3026,9 @@
     ctx.drawImage(s.can, Math.round(X(c.x) - s.ox), Math.round(Y(c.y) - s.oy)); ctx.globalAlpha = 1;
   }
   function drawWalker(w) {
-    const s = charSpr(w.shape, w.a, w.moving ? 1 + (Math.floor(w.walk / 2.4) % 2) : 0);
-    ctx.globalAlpha = 0.35; ellipse(X(w.x), Y(w.y) + 0.5, 2.6 * S, 1.2 * S, '#04050a'); ctx.globalAlpha = 1;
-    ctx.drawImage(s.can, Math.round(X(w.x) - s.ox), Math.round(Y(w.y) - s.oy));
+    const s = charSpr(w.shape, w.a, w.moving ? 1 + (Math.floor(w.walk / 2.4) % 2) : 0), wy = Y(w.y) - (w.L.z || 0) * S * ZK;
+    ctx.globalAlpha = 0.35; ellipse(X(w.x), wy + 0.5, 2.6 * S, 1.2 * S, '#04050a'); ctx.globalAlpha = 1;
+    ctx.drawImage(s.can, Math.round(X(w.x) - s.ox), Math.round(wy - s.oy));
   }
   function drawBoat(bt) {
     const a = laneFade(bt.u, bt.len); if (a <= 0) return;

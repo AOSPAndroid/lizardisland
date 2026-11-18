@@ -68,7 +68,7 @@
   let actMode = 'atk';
   const USE_ICON = { TALK: '💬', READ: '📖', LOOK: '👁', CHECK: '👁', OPEN: '📦', PRY: '🔧', DIG: '⛏', CLIMB: '⇡', ENTER: '🚪', DESCEND: '⇣', USE: '✋', TAKE: '✋', BUY: '$', SIT: '🛋', SLEEP: '💤' };
   // popups with one obvious button: SPACE / J / ENTER / gamepad A press it
-  const OKB = { get: () => $('get').querySelector('.btn'), chapter: () => $('chX'), pick: () => $('pickGo') };
+  const OKB = { get: () => $('get').querySelector('.btn'), chapter: () => $('chX'), pick: () => $('pickGo'), wardrobe: () => $('wdDone') };
   function press(kind) {
     Sfx.unlock();
     if (OKB[modal]) { OKB[modal]().click(); return; }
@@ -98,7 +98,7 @@
     if (modal === 'dlg' && ['Space', 'Enter', 'KeyJ', 'KeyE'].includes(e.code)) { advanceDlg(); e.preventDefault(); return; }
     if (modal === 'read' && ['Space', 'Enter', 'KeyJ', 'KeyE', 'Escape'].includes(e.code)) { advanceRead(); e.preventDefault(); return; }
     if (OKB[modal] && ['Space', 'Enter', 'KeyJ', 'KeyE', 'KeyF'].includes(e.code)) { e.preventDefault(); OKB[modal]().click(); return; }
-    if ((modal === 'get' || modal === 'chapter') && e.code === 'Escape') { OKB[modal]().click(); return; }
+    if ((modal === 'get' || modal === 'chapter' || modal === 'wardrobe') && e.code === 'Escape') { OKB[modal]().click(); return; }
     if (modal === 'phone' && (e.code === 'KeyP' || e.code === 'KeyC')) { closePhone(); return; }
     if (appOn && (e.code === 'KeyP' || e.code === 'KeyC' || (e.code === 'KeyM' && appOn === 'map') || (e.code === 'KeyT' && appOn === 'tasks'))) { putAway(); return; }
     if (modal && e.code === 'Escape') { closeTop(); return; }
@@ -175,7 +175,28 @@
     pumpUI();
   }
   // events: drawing, sound and the UI flow (also after UI calls that change the game)
-  function flush() { for (const e of g.events) { Render.onEvent(e, g); sound(e); flow(e); } g.events.length = 0; }
+  function flush() { for (const e of g.events) { Render.onEvent(e, g); sound(e); flow(e); } g.events.length = 0; hadBat = !!g.st.items.bat; }
+  // ---- the wardrobe (the bedroom closet, once the bat is out of it): a shirt, trousers, a haircut. Looks only; kept in the save
+  let hadBat = false, wardrobeNext = false;
+  const applyLook = () => { if (g && Render.setHeroLook) Render.setHeroLook(g.st.look || {}); };
+  function openWardrobe() {
+    if (!g || !Render.LOOK) return;
+    const L = Render.LOOK, look = g.st.look = Object.assign({ top: 0, legs: 0, hair: 0 }, g.st.look || {}), rows = $('wardrobe').querySelector('.wdrows'), pv = $('wardrobe').querySelector('canvas');
+    const paint = () => { applyLook(); const c = Render.portrait('hero', 40), x = pv.getContext('2d'); x.clearRect(0, 0, 40, 40); x.drawImage(c, 0, 0); };
+    const row = (label, key, list, swatch) => {
+      const el = document.createElement('div'); el.className = 'wdrow'; el.innerHTML = '<b>' + label + '</b>';
+      list.forEach(([name, v], i) => {
+        const b = document.createElement('button'); b.title = name;
+        if (swatch) { b.className = 'sw' + (look[key] === i ? ' on' : ''); b.style.background = 'rgb(' + v.join(',') + ')'; } else { b.className = 'btn ghost small hb' + (look[key] === i ? ' on' : ''); b.textContent = name; }
+        b.addEventListener('click', () => { look[key] = i; Sfx.play('tap'); el.querySelectorAll('button').forEach((o, j) => o.classList.toggle('on', j === i)); paint(); });
+        el.appendChild(b);
+      });
+      rows.appendChild(el);
+    };
+    rows.innerHTML = ''; row('SHIRT', 'top', L.tops, true); row('TROUSERS', 'legs', L.legs, true); row('HAIR', 'hair', L.hair, false);
+    paint(); setModal('wardrobe'); $('wardrobe').classList.remove('hidden');
+  }
+  $('wdDone').addEventListener('click', () => { $('wardrobe').classList.add('hidden'); closeModal(); writeSave(); });
   function timers(dt) {
     if (downT > 0 && (downT -= dt) <= 0) { downT = -1; openDown(); }
     titleT += dt;
@@ -224,6 +245,7 @@
     under: 'LEVEL -1 · THE OLD TUNNELS', vault: 'UNDER THE MUSEUM', cache: '???', archives: 'UNDER CITY HALL', pyramid: 'BUILT 1924. ALLEGEDLY.', islands: 'POPULATION: OFFICIALLY ZERO', w9: 'COSTUMES (HUMAN)', grove: 'MEMBERS ONLY. OWLS WELCOME.', factory: 'YOU CAN\'T EAT JUST ONE', site9: 'NOTHING HERE', cloud: 'MAKING TOMORROW\'S WEATHER', film: 'QUIET ON THE SET', atlantis: 'MIND THE CRABS', draco: 'HEATED FLOORS', floor33: 'OF A THREE-FLOOR MALL', hotel: 'PRIVATE SUMMIT IN PROGRESS', timelab: 'IT IS STILL THURSDAY', ghostship: 'DO NOT BOARD', mothwoods: 'KEEP YOUR LIGHT ON', buried: 'THE FUTURE, 1898', skyproj: 'PHASE 2', tower: 'THE BOARD IS IN SESSION', beneath: 'EVERY BOOK EVER LOST', nightcap: 'FREE SLEEP STUDY, 1983', zero: 'BOARD MEMBERS ONLY', lodge: 'MEMBERS ONLY', bunker: 'IT IS NOT A BUNKER', mall: 'CLOSED SINCE 1999' };
   function flow(e) {
     switch (e.type) {
+      case 'act': if (e.id === 'closet' && g.mapId === 'home' && hadBat) wardrobeNext = true; break;
       case 'map': {
         const M = D.maps[e.id], day = !G.isNight(g);
         Sfx.mood(day && M.dayMusic ? M.dayMusic : M.music || 'night');
@@ -328,7 +350,7 @@
     if (dlg.i >= dlg.lines.length) { if (dlg.choices) showChoices(); else closeDlg(); return; }
     Sfx.play('tap'); showLine();
   }
-  function closeDlg(keep) { if (dlg) clearInterval(dlg.timer); dlg = null; $('dlg').classList.add('hidden'); if (!keep) closeModal(); else modal = null; }
+  function closeDlg(keep) { if (dlg) clearInterval(dlg.timer); dlg = null; $('dlg').classList.add('hidden'); if (!keep) closeModal(); else modal = null; if (wardrobeNext) { wardrobeNext = false; openWardrobe(); } }
   $('dlg').addEventListener('pointerdown', (e) => { e.stopPropagation(); Sfx.unlock(); advanceDlg(); });
   const say = (text, who) => openDlg([{ who: who || null, text }], null);
 
@@ -992,7 +1014,7 @@
     let ng = null;
     if (fromSave) { try { ng = G.load(readSave(), seed()); } catch (e) { ng = null; } }
     if (!ng) ng = G.newGame(seed());
-    g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay;
+    g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay; hadBat = !!g.st.items.bat; wardrobeNext = false; applyLook();
     screen = 'play'; modal = null; hk = '';
     $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('phoneBtn').classList.remove('hidden'); document.body.classList.remove('ontitle');
     Render.reset(g);

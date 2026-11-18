@@ -3,6 +3,8 @@
 //   - `district`: thirty crossroads of towers. Most streets are shut for works that never finish, so the way
 //     through is a maze (built from a seed: the same every time). Traffic on every open road, car parks, plazas,
 //     and workers walking their beat who do not look up.
+//     Above them, a second street: every podium roof is walkable, with steps up from the avenues and grated
+//     bridges over most of them, so the district is two mazes stacked (see UP HIGH).
 //   - `concourse`: the station under it. Six stairways down from the street, so the quick way past a closed
 //     road is under it. Thousands of commuters who get on a train at six and off at eight and never arrive.
 //   - four towers you can go into, each a company: PERMANENT TEMPS (where the workers come from), SMILE & DENY
@@ -96,18 +98,19 @@
   // the blocks: a low podium on the north side, and on the south side a tower, a car park or a plaza. Some have an alley through.
   const FIRMS = ['OMNICORP HOLDINGS', 'VERTICAL SOLUTIONS', 'APEX & APEX', 'GLOBAL LOCAL', 'SYNERGEN', 'TRUST US LTD', 'NUMBER HOUSE', 'QUIET CAPITAL', 'THE ASSOCIATES', 'BLANK & PARTNERS', 'FUTURES (PAST)', 'UNLIMITED LTD', 'MERGER & MERGER', 'ASSET SERVICES', 'CONSOLIDATED CALM', 'BRIGHTSIDE RE', 'TOWER NINE', 'HOLDINGS HOLDINGS'];
   const COLS = [[70, 80, 96], [96, 110, 128], [84, 86, 104], [58, 70, 86], [104, 100, 112], [76, 92, 100]];
-  const OURS = { '0,0': 'temps', '2,1': 'smile', '4,0': 'lull', '3,3': 'bank', '1,2': 'skyhook', '4,2': 'nursery' }, DOORS = {}, TOWERS = [];
+  const OURS = { '0,0': 'temps', '2,1': 'smile', '4,0': 'lull', '3,3': 'bank', '1,2': 'skyhook', '4,2': 'nursery' }, DOORS = {}, TOWERS = [], PODS = [], UP = 16;
   let nFirm = 0;
   for (let j = 0; j < NJ - 1; j++) for (let i = 0; i < NI - 1; i++) {
     const bx0 = AV[i] + 5, bx1 = AV[i + 1] - 2, by0 = ST[j] + 5, by1 = ST[j + 1] - 2, mid = by0 + 7, ours = OURS[i + ',' + j], k = ours ? 0 : rnd();
-    paint.push(['ht', 12 + Math.floor(rnd() * 5), bx0, by0, bx1, mid]);
+    const pod = { i, j, bx0, bx1, by0, mid }; PODS.push(pod);
+    rnd(); paint.push(['ht', UP, bx0, by0, bx1, mid], ['roof', bx0, by0, bx1, mid]);   // the podium: a flat roof you can walk on (see UP HIGH). The draw stays so the seed does too
     if (k < 0.74) {                                            // a tower
       const h = ours ? 96 : 56 + Math.floor(rnd() * 34);
       paint.push(['ht', h, bx0, mid + 1, bx1, by1]);
       facades.push({ x0: bx0, x1: bx1, y1: by1, style: 'station', col: COLS[Math.floor(rnd() * COLS.length)], sign: ours ? { temps: 'PERMANENT TEMPS LTD', smile: 'SMILE & DENY', lull: 'LULL PHARMACEUTICALS', bank: 'THE LONG BANK', skyhook: 'SKYHOOK DYNAMICS', nursery: 'NURSERY SYSTEMS' }[ours] : FIRMS[nFirm++ % FIRMS.length] });
       if (ours) DOORS[ours] = { x: Math.floor((bx0 + bx1) / 2), y: by1 };
       else TOWERS.push({ bx0, bx1, by0, by1, mid, f: facades[facades.length - 1] });
-      if (!ours && rnd() < 0.5) { const ax = bx0 + 5 + Math.floor(rnd() * 9); paint.push(['p', ax, by0, ax + 1, by1]); TOWERS[TOWERS.length - 1].ax = ax; objs.push(L(ax + 1, mid, 26, '#ffd9a0', { flicker: 1 })); if (rnd() < 0.5) objs.push(P('barrel', ax + 0.1, mid + 2)); }
+      if (!ours && rnd() < 0.5) { const ax = bx0 + 5 + Math.floor(rnd() * 9); paint.push(['p', ax, by0, ax + 1, by1]); TOWERS[TOWERS.length - 1].ax = pod.ax = ax; objs.push(L(ax + 1, mid, 26, '#ffd9a0', { flicker: 1 })); if (rnd() < 0.5) objs.push(P('barrel', ax + 0.1, mid + 2)); }
     } else if (k < 0.88) {                                     // a car park
       paint.push(['p', bx0, mid + 1, bx1, by1]);
       for (let cx = bx0 + 1.6; cx < bx1 - 1; cx += 3.4) { if (rnd() < 0.5) objs.push(P('car', cx, mid + 2.2, { col: Math.floor(rnd() * 4) })); if (rnd() < 0.4) objs.push(P('car', cx, by1 - 1.4, { col: Math.floor(rnd() * 4) })); }
@@ -193,6 +196,32 @@
   // and two in the Exchange that were always only fronts
   A.objs.push(W_('shutdoor', 354, 44, { read: 'gr_shut3' }), W_('litwindow', 345, 44), W_('litwindow', 349, 44), W_('litwindow', 359, 44), W_('litwindow', 364, 44),
     W_('shutdoor', 401, 70, { read: 'gr_shut6' }), W_('litwindow', 395, 70), W_('litwindow', 407, 70));
+  // ------------------------------------------------------------------ UP HIGH: the podiums are a second street
+  // Every podium roof is walkable, sixteen up. A flight of steps climbs into each one from the avenue, grated bridges cross
+  // most of the avenues between them (over the traffic, and over the holes), and a crowd walks up there too.
+  // So the Grid is two mazes, one on top of the other, and neither goes everywhere.
+  const HB = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233 + 41.17) * 43758.5453; return v - Math.floor(v); };
+  const podAt = (i, j) => PODS.find(q => q.i === i && q.j === j), bridged = (i, j) => !!podAt(i + 1, j) && HB(i, j) < 0.7;
+  let nUp = 0;
+  for (const p of PODS) {
+    const { i, j, bx0, bx1, by0 } = p, west = j % 2 === 1 || !openV[id2(i + 1, j)], sx = west ? bx0 : bx1 - 3;
+    paint.push([':', sx, by0 + 2, sx + 3, by0 + 3], ['ramp', 0, UP, sx, by0 + 2, sx + 3, by0 + 3, west ? 'e' : 'w', 'stairs']);   // the steps up, from the avenue
+    objs.push(P('streetlamp', west ? bx0 + 4.6 : bx1 - 4.6, by0 + 1));                                                                // a lamp at the top of them
+    if (p.ax != null) paint.push(['deck', UP, p.ax, by0 + 5, p.ax + 1, by0 + 6, 'm']);                                                 // a catwalk over the alley
+    if (bridged(i, j)) paint.push(['deck', UP, bx1 + 1, by0 + 5, podAt(i + 1, j).bx0 - 1, by0 + 6, 'm']);                              // a bridge over the avenue
+    // what is on a roof: air conditioning, a water tank or a dish, and nobody looking at any of it
+    const clear = x => p.ax == null || x < p.ax - 1.5 || x > p.ax + 3, hh = HB(i + 7, j + 3);
+    if (clear(bx0 + 8.5)) objs.push(P('acunit', bx0 + 8.5, by0 + 1.2));
+    if (clear(bx1 - 6)) objs.push(P(hh < 0.4 ? 'watertower' : hh < 0.7 ? 'dish' : 'acunit', bx1 - 6, by0 + 1.4));
+    if (clear(bx0 + 12.5)) objs.push(P('acunit', bx0 + 12.5, by0 + 7.3));
+    if (nUp < 8 && HB(i + 3, j + 9) < 0.5) { nUp++; objs.push(E('commuter', bx0 + 2, by0 + 5.5, { patrol: [[bx0 + 2, by0 + 5.5], [bx1 - 2, by0 + 5.5]] })); }
+  }
+  for (let j = 0; j < NJ - 1; j++) for (let i = 0; i < NI - 1;) {                // the crowd up there: one lane along each run of bridged podiums
+    let e = i; while (bridged(e, j)) e++;
+    const a = podAt(i, j), b = podAt(e, j);
+    walkers.push({ x0: a.bx0 + 1, y0: a.by0 + 6, x1: b.bx1 - 1, y1: a.by0 + 6, z: UP, n: 3 + 3 * (e - i), shapes: ['commuter'], v: 5 });
+    i = e + 1;
+  }
   // six stairways down into the Concourse, at street corners
   const STAIRS = [[1, 1], [3, 1], [5, 2], [0, 3], [2, 3], [4, 4]];
   STAIRS.forEach(([i, j], k) => {

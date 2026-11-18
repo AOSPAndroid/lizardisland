@@ -287,6 +287,8 @@ start; calls and texts begin after the first morning.
 - **Every app wears the same phone**: the status bar on top, a header with HOME and the app's name, and HOME /
   PUT AWAY at the bottom. HOME goes to the home screen, PUT AWAY goes back to the game, Esc goes back one step.
   In code: `openApp(name)` opens one, `dress(overlay)` puts an existing panel inside the phone.
+- **Admin mode** (SETTINGS, or `?admin` in the address): the MAP app shows everything, a tap on it takes you
+  there, and a list jumps to any map in the game. For testing.
 - **Badges** count what is new: unread threads, posts, texts, missed calls, new tasks and evidence you have not
   looked at. The button on the HUD shows the total.
 - **It rings.** `D.calls`: a banner at the top while you play, ANSWER or DECLINE. Answering stops the game and
@@ -402,6 +404,10 @@ of its own.
 - **Busy.** A little traffic on every open road, and several hundred grey commuters on the pavements. Most are
   scenery; twenty-six walk a beat and are real: leave them alone and they leave you alone, hit one and the ones
   nearby all turn at once.
+- **Two levels.** Every podium roof (the low north half of each block) is a second street, sixteen up: a flight
+  of steps climbs into each one from the avenue, grated bridges cross most of the avenues between them (the
+  traffic goes underneath), catwalks cross the alleys, and a crowd and a few commuters walk up there too. Not
+  every avenue has a bridge, so the top street has its own dead ends.
 - **THE CONCOURSE**, the station under it: six stairways down from street corners, so the quick way past a closed
   road is under it. Trains every nine seconds, "all stations to here". It joins the Exchange Line through the
   door at the end of Waterfront.
@@ -549,6 +555,8 @@ All of it is invented: no real person, company, office, agency, religion or case
 - **Perfect dodge:** roll through an attack at the last moment: PERFECT, and your next hit is a CRIT (+1).
 - Damage numbers float off every hit.
 - **No surprise respawns:** a foe you beat stays beaten until you sleep in your bed; a room you cleared stays cleared for good.
+- **Wardrobe:** once the bat is out of it, the closet in your bedroom lets you pick a shirt colour, trousers and a
+  haircut (looks only; kept in the save).
 - **ITEMS** is sorted into weapons (with HIT / REACH / SPEED / PUSH bars), tools and keys (each says what it opens) and collected things.
 - **MAP** draws the place you are in (you, your task, ways out, people, chests; unvisited rooms stay dark) and groups fast travel by region.
 - Every built level's walls are dressed to suit the place (windows, portraits, notices, symbols).

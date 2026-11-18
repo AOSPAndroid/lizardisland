@@ -254,6 +254,11 @@
   #pad.bad .disp { animation: shake .4s; color: #ff4040; }
   #get .box { animation: pop .35s; } #get canvas { width: 72px; height: 72px; } #get h3 { color: var(--gold); }
   #get p { max-width: 420px; margin: 4px auto 10px; font-size: 14px; }
+  #wardrobe .box { animation: pop .3s; max-width: 460px; } #wardrobe h3 { color: var(--gold); margin: 2px 0 6px; letter-spacing: 2px; }
+  #wardrobe canvas { width: 80px; height: 80px; display: block; margin: 0 auto 4px; }
+  .wdrow { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 7px 0; flex-wrap: wrap; } .wdrow b { min-width: 64px; text-align: left; font-size: 12px; letter-spacing: 1px; opacity: .85; }
+  .wdrow .sw { width: 30px; height: 30px; border-radius: 6px; border: 3px solid #2a2c50; padding: 0; } .wdrow .sw.on { border-color: var(--gold); box-shadow: 0 0 0 2px var(--ink); }
+  .wdrow .hb { font-size: 11px; padding: 5px 9px; } .wdrow .hb.on { background: var(--gold); color: var(--ink); }
   #ad { z-index: 30; background: #000; flex-direction: column; gap: 10px; font-weight: 900; }
   #ad .t { font-size: 40px; color: var(--ad); }
   #ending { z-index: 25; background: #000; flex-direction: column; text-align: center; }
@@ -419,6 +424,7 @@
   <div style="margin-top:8px"><button class="btn ghost small" id="padX">LEAVE IT</button></div>
 </div></div>
 
+<div id="wardrobe" class="overlay hidden"><div class="box"><h3>WARDROBE</h3><canvas class="px" width="40" height="40"></canvas><div class="wdrows"></div><button class="btn" id="wdDone">DONE</button></div></div>
 <div id="get" class="overlay hidden"><div class="box"><canvas class="px" width="24" height="24"></canvas><h3></h3><p></p><button class="btn">OK</button></div></div>
 <div id="down" class="overlay hidden"><h2 class="stroke">YOU BLACKED OUT</h2><button class="btn ad" id="reviveAd">📺 GET UP RIGHT HERE</button><button class="btn ghost" id="reviveNo">WAKE UP AT THE LAST DOOR</button></div>
 <div id="ad" class="overlay hidden"><div>SIMULATED AD</div><div class="t" id="adT">3</div><div style="font-size:12px;opacity:.6">(a rewarded ad would play here)</div></div>
