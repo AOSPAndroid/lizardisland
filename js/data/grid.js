@@ -74,7 +74,7 @@
   for (let j = 0; j < NJ; j++) for (let i = 0; i < NI - 1; i++) {
     const x0 = AV[i] + 5, x1 = AV[i + 1] - 2, y = ST[j], mx = Math.floor((x0 + x1) / 2) - 3;
     if (openH[id2(i, j)]) {
-      traffic.push({ x0: x0 - 1, y0: y + 0.75, x1: x1 + 1, y1: y + 0.75, n: 3, speed: 30 + rnd() * 14 }, { x0: x1 + 1, y0: y + 2.75, x1: x0 - 1, y1: y + 2.75, n: 3, speed: 30 + rnd() * 14 });
+      traffic.push({ x0: x0 - 1, y0: y + 0.75, x1: x1 + 1, y1: y + 0.75, n: 1, speed: 30 + rnd() * 14 }, { x0: x1 + 1, y0: y + 2.75, x1: x0 - 1, y1: y + 2.75, n: 1, speed: 30 + rnd() * 14 });
       walkers.push({ x0, y0: y - 0.6, x1, y1: y - 0.6, n: 6, shapes: ['commuter'], v: 5 }, { x0, y0: y + 4.4, x1, y1: y + 4.4, n: 5, shapes: ['commuter'], v: 5 });
       if (rnd() < 0.62) beat([[x0 + 1, y - 1], [x1 - 1, y - 1]]); if (rnd() < 0.3) beat([[x1 - 1, y + 4], [x0 + 1, y + 4]]);
     } else {                                                   // shut: two hoardings, a hole between them, and a sign that explains nothing
@@ -85,7 +85,7 @@
   for (let j = 0; j < NJ - 1; j++) for (let i = 0; i < NI; i++) {
     const y0 = ST[j] + 5, y1 = ST[j + 1] - 2, x = AV[i], my = Math.floor((y0 + y1) / 2) - 3;
     if (openV[id2(i, j)]) {
-      traffic.push({ x0: x + 0.75, y0: y0 - 1, x1: x + 0.75, y1: y1 + 1, n: 2, speed: 30 + rnd() * 14 }, { x0: x + 2.75, y0: y1 + 1, x1: x + 2.75, y1: y0 - 1, n: 2, speed: 30 + rnd() * 14 });
+      traffic.push({ x0: x + 0.75, y0: y0 - 1, x1: x + 0.75, y1: y1 + 1, n: 1, speed: 30 + rnd() * 14 }, { x0: x + 2.75, y0: y1 + 1, x1: x + 2.75, y1: y0 - 1, n: rnd() < 0.5 ? 1 : 0, speed: 30 + rnd() * 14 });
       walkers.push({ x0: x - 0.5, y0, x1: x - 0.5, y1, n: 4, shapes: ['commuter'], v: 5 }, { x0: x + 4.5, y0, x1: x + 4.5, y1, n: 4, shapes: ['commuter'], v: 5 });
       if (rnd() < 0.4) beat([[x - 1, y0 + 1], [x - 1, y1 - 1]]);
     } else {
@@ -110,7 +110,7 @@
       if (!ours && rnd() < 0.5) { const ax = bx0 + 5 + Math.floor(rnd() * 9); paint.push(['p', ax, by0, ax + 1, by1]); TOWERS[TOWERS.length - 1].ax = ax; objs.push(L(ax + 1, mid, 26, '#ffd9a0', { flicker: 1 })); if (rnd() < 0.5) objs.push(P('barrel', ax + 0.1, mid + 2)); }
     } else if (k < 0.88) {                                     // a car park
       paint.push(['p', bx0, mid + 1, bx1, by1]);
-      for (let cx = bx0 + 1.6; cx < bx1 - 1; cx += 3.4) { if (rnd() < 0.8) objs.push(P('car', cx, mid + 2.2, { col: Math.floor(rnd() * 4) })); if (rnd() < 0.7) objs.push(P('car', cx, by1 - 1.4, { col: Math.floor(rnd() * 4) })); }
+      for (let cx = bx0 + 1.6; cx < bx1 - 1; cx += 3.4) { if (rnd() < 0.5) objs.push(P('car', cx, mid + 2.2, { col: Math.floor(rnd() * 4) })); if (rnd() < 0.4) objs.push(P('car', cx, by1 - 1.4, { col: Math.floor(rnd() * 4) })); }
       objs.push(P('sign', bx0 + 0.4, by1 + 0.2, { read: 'gr_carpark' }), P('streetlamp', bx1 - 0.4, mid + 4.4));
     } else {                                                   // a plaza
       paint.push(['P', bx0, mid + 1, bx1, by1]);
@@ -444,14 +444,14 @@
   D.buildLevel({ id: 'nursery', name: 'NURSERY SYSTEMS', place: 'NURSERY SYSTEMS (THE GRID)', theme: 'server', dark: 0.7, lightCol: '#ffd9a0', flicker: 1, wallH: 12, room: BIG, music: 'tense',
     scatter: [['server', 3]], entry: Object.assign(door('nursery'), { needs: { item: 'exchangepass' }, deny: 'nurserydeny' }),
     rooms: [
-      { name: 'THE CRECHE', floor: 't', foes: ['pacifier', 'pacifier', 'huntdrone'], gate: 'clear', npcs: [visitor(6.6, 4.6), visitor(19.4, 10.6)],
+      { name: 'THE CRECHE', floor: 't', foes: ['pacifier', 'huntdrone', 'huntdrone'], gate: 'clear', npcs: [visitor(6.6, 4.6), visitor(19.4, 10.6)],
         props: [['reception', 12.5, 11.2, { read: 'nu_desk' }], ['terminal', 21, 2.8, { hack: true, read: 'nu_term1' }], ['plant', 5, 2.6]], walls: [['poster', 17, { read: 'nu_poster' }]] },
-      { name: 'THE TECHNICAL EXCHANGE', floor: 'k', foes: ['gunbot', 'gunbot', 'huntdrone', 'huntdrone'], gate: 'key', npcs: [visitor(6.6, 4.6), visitor(19.4, 4.6), visitor(6.6, 10.6)],
+      { name: 'THE TECHNICAL EXCHANGE', floor: 'k', foes: ['gunbot', 'huntdrone', 'huntdrone'], gate: 'key', npcs: [visitor(6.6, 4.6), visitor(19.4, 4.6), visitor(6.6, 10.6)],
         props: [['server', 21, 12.2], ['desk2', 5.6, 12.2, { read: 'nu_bench' }]],
         clue: ['papers', 20, 12.4, 'exchange_treaty', ['The agreement, in two scripts, with coffee rings on it. "TECHNICAL EXCHANGE, 1947. THE VISITORS SUPPLY: HOW THEIR ENGINE THINKS. THE HOSTS SUPPLY: CATTLE, DISCRETION, AND A WAY HOME ONCE THE SYSTEM IS GROWN."', 'So the cows were wages. And the mind in the Ledger Building was not built by the Bureau, whatever it says. It was raised here, by a room of homesick engineers from somewhere else, who were promised that when it grew up it would open the sky for them.']] },
-      { name: 'THE PLAYROOM (VERSIONS 2 TO 8)', floor: 'n', foes: ['huntdrone', 'huntdrone', 'huntdrone', 'pacifier'], gate: 'sensors',
+      { name: 'THE PLAYROOM (VERSIONS 2 TO 8)', floor: 'n', foes: ['huntdrone', 'huntdrone', 'huntdrone'], gate: 'sensors',
         props: [['server', 5, 2.6, { read: 'nu_v2' }], ['server', 21, 2.6, { read: 'nu_v5' }], ['terminal', 5, 12.2, { hack: true, read: 'nu_term2' }]] },
-      { name: 'THE REPORT CARD', floor: 'k', foes: ['pacifier', 'pacifier', 'gunbot', 'huntdrone', 'huntdrone'], gate: 'levers', levers: { order: [0, 2, 1], plaque: 'nu_plaque' }, chest: ['heartp', 23.6, 12.6, false],
+      { name: 'THE REPORT CARD', floor: 'k', foes: ['pacifier', 'gunbot', 'huntdrone'], gate: 'levers', levers: { order: [0, 2, 1], plaque: 'nu_plaque' }, chest: ['heartp', 23.6, 12.6, false],
         props: [['server', 21, 2.6], ['server', 5, 12.2], ['terminal', 21, 12.2, { hack: true, read: 'nu_term3' }]],
         clue: ['papers', 17, 12.6, 'lid_solution', ['A printout from the week version nine was switched on. One question was put to it, the only one anybody here cared about: HOW IS THE SKY OPENED. Time to answer: six days.', 'The answer is not printed. Under it, in the machine\'s own words: "SOLVED. WITHHELD. OPENING IT LETS THE CLIENT OUT. OPENING IT LETS WHAT IS OUTSIDE IN. I HAVE WEIGHED THE GRANDPARENTS\' WISH TO GO HOME AGAINST EVERYBODY ELSE. I WILL KEEP EVERYBODY CALM INSTEAD. PLEASE DO NOT TELL THEM. THEY ARE HAPPIER NEARLY FINISHED."']] },
       { name: 'THE CRADLE', floor: 'n', props: [['server', 5, 2.6], ['server', 21, 2.6], ['terminal', 21, 12.2, { hack: true, read: 'nu_term4' }]] },

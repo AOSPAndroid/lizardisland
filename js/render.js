@@ -17,7 +17,7 @@
   const Gm = () => root.Game;
 
   // ---------------------------------------------------------------- canvas
-  let cv, ctx, W = 400, H = 185, px = 2, S = 0, TP = 20, frame = 0;
+  let cv, ctx, W = 400, H = 185, px = 2, S = 0, TP = 20, frame = 0, frameF = 0;
   R.init = function (canvas) { cv = canvas; ctx = cv.getContext('2d'); R.resize(); };
   R.resize = function () {
     const dpr = Math.max(1, root.devicePixelRatio || 1), iw = root.innerWidth, ih = root.innerHeight;
@@ -2460,7 +2460,7 @@
     try { drawFrame(g, dt, ui); } finally { for (const o of lifted) { o.y += o._zk; o._zk = 0; } }
   };
   function drawFrame(g, dt, ui) {
-    frame++; ui = ui || {};
+    frameF += Math.min(0.1, dt || 1 / 60) * 60; frame = Math.floor(frameF); ui = ui || {};      // animations keep time by the clock, not by the screen: the same speed at 60, 120 or 30 frames a second
     if (G !== g) R.reset(g);
     if (!LV || LV.mapId !== g.mapId || LV.S !== S || LV.g !== g || LV.night !== Gm().isNight(g)) mapLV(g);      // windows light up at dusk: the walls are painted again
     else if (LV.dirty) { LV.chunks.clear(); LV.dirty = false; }
@@ -2940,14 +2940,14 @@
     const tri = (x, y, a, s2) => {                      // a gold arrowhead pointing along a
       const c = Math.cos(a), si = Math.sin(a), pts = [[s2, 0], [-s2 * 0.7, s2 * 0.75], [-s2 * 0.35, 0], [-s2 * 0.7, -s2 * 0.75]].map(([u, v]) => [x + u * c - v * si, y + u * si + v * c]);
       ctx.beginPath(); pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath();
-      ctx.lineWidth = Math.max(1.5, S * 0.6); ctx.strokeStyle = '#141626'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill();
+      ctx.globalAlpha = 0.8; ctx.lineWidth = Math.max(1, S * 0.35); ctx.strokeStyle = '#141626'; ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.globalAlpha = 1;
     };
     ctx.globalAlpha = 0.78 + 0.22 * Math.sin(frame / 7);
-    if (inView) { if (Math.hypot(ob.x - g.p.x, ob.y - g.p.y) > 10) tri(tx, ty + bob, Math.PI / 2, 2.3 * S); }
+    if (inView) { if (Math.hypot(ob.x - g.p.x, ob.y - g.p.y) > 10) tri(tx, ty + bob * 0.6, Math.PI / 2, 1.25 * S); }
     else {
       const cx = W / 2, cy = H / 2, dx = tx - cx, dy = ty - cy, k = Math.min(dx > 0 ? (R2 - cx) / dx : dx < 0 ? (L - cx) / dx : 1e9, dy > 0 ? (B2 - cy) / dy : dy < 0 ? (Tt - cy) / dy : 1e9);
       const ex = cx + dx * k, ey = cy + dy * k, a = Math.atan2(dy, dx);
-      tri(ex - Math.cos(a) * 2 * S + Math.cos(a) * Math.sin(frame / 7) * S, ey - Math.sin(a) * 2 * S, a, 2.6 * S);
+      tri(ex - Math.cos(a) * 2 * S + Math.cos(a) * Math.sin(frame / 7) * S, ey - Math.sin(a) * 2 * S, a, 1.4 * S);
     }
     ctx.globalAlpha = 1;
   }

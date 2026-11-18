@@ -14,7 +14,7 @@
 
   // ------------------------------------------------------------ settings + save
   const SKEY = 'rabbithole.save.v1', OKEY = 'rabbithole.settings.v1';
-  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true };
+  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* private mode */ }
   window.RH_SETTINGS = settings;
   const saveSettings = () => { try { localStorage.setItem(OKEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
@@ -164,7 +164,10 @@
     while (acc >= C.dt && n < 8 && !modal) { acc -= C.dt; tick(); n++; }
     if (n >= 8) acc = 0;
   }
+  // where everything was before this step: the screen draws between two steps, so motion is smooth above 60 frames a second
+  const keep = o => { o._px = o.x; o._py = o.y; };
   function tick() {
+    keep(g.p); for (const f of g.foes) keep(f); for (const s of g.shots) keep(s);
     const cmd = RH.autopilot ? Bots.think(g, bot) : humanCmd();
     G.step(g, cmd);
     flush();
@@ -182,7 +185,14 @@
     if (screen === 'title' && titleG) { Render.draw(titleG, dt, { cam: { x: 250 + Math.sin(titleT / 11) * 170, y: 100 + Math.sin(titleT / 7) * 50 }, hide: true }); return; }
     if (!g) return;
     if (settings.guide !== false && (guideT -= dt) <= 0) { guideT = 0.25; const tr = trackedTask(activeTasks()); guide = tr ? G.objective(g, tr.id) : null; }
-    Render.draw(g, dt, { guide: settings.guide !== false ? guide : null });
+    let moved = null;
+    if (settings.smooth !== false && screen === 'play' && !modal && !RH.paused) {
+      const a = Math.min(1, acc / C.dt); moved = [];
+      const between = o => { if (o._px == null) return; const dx = o.x - o._px, dy = o.y - o._py; if ((!dx && !dy) || dx * dx + dy * dy > 900) return; moved.push(o, o.x, o.y); o.x = o._px + dx * a; o.y = o._py + dy * a; };
+      between(g.p); for (const f of g.foes) between(f); for (const s of g.shots) between(s);
+    }
+    try { Render.draw(g, dt, { guide: settings.guide !== false ? guide : null }); }
+    finally { if (moved) for (let i = 0; i < moved.length; i += 3) { moved[i].x = moved[i + 1]; moved[i].y = moved[i + 2]; } }
     if (screen === 'play') hud();
   }
 
@@ -448,7 +458,7 @@
   function playCall(c) { (g.st.calls = g.st.calls || {})[c.id] = 'answered'; hideRing(); if (c.do) { G.apply(g, c.do); flush(); } $('phone').classList.add('hidden'); if (modal === 'phone') modal = null; openDlg(sayLines(c.from, c.lines)); }
   function missCall() { if (!ringing) return; const c = ringing; (g.st.calls = g.st.calls || {})[c.id] = 'missed'; hideRing(); toast('Missed call: ' + c.from + '. Voicemail is on your phone.'); }
   function ringStep() {                                // called a couple of times a second from the HUD
-    if (!g.st.flags.day || g.p.down) return;
+    if (!g.st.flags.day || g.p.down) return;          // nobody rings on the first night; the phone itself works from the start
     const now = Date.now();
     if (ringing) { if (now > ringUntil || modal) { missCall(); return; } Sfx.play('ring'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate(60); } catch (err) { /* no haptics */ } return; }
     if (modal || bossShown || now < ringNext) return;
@@ -464,7 +474,6 @@
     if (modal === 'phone') { closePhone(); return; }
     if (ringing && !modal) { playCall(ringing); return; }
     if (!playing()) return;
-    if (!g.st.flags.day) { toast('Your phone is on the charger. Use the computer.'); return; }
     setModal('phone'); phView = typeof view === 'string' ? view : 'home'; $('phone').classList.remove('hidden'); renderPhone(); Sfx.play('tap');
   }
   function closePhone() { $('phone').classList.add('hidden'); closeModal(); }
@@ -689,6 +698,7 @@
     }
     row('VIBRATE ON PRESS', 'haptics');
     row('SCREEN SHAKE', 'shake');
+    row('SMOOTH MOTION (UP TO 120 FPS)', 'smooth');
     row('LEFT-HANDED BUTTONS', 'lefty', () => document.body.classList.toggle('lefty', settings.lefty));
     row('FAST TEXT', 'fastText');
     row('GUIDE ARROW (WHERE YOUR TASK IS)', 'guide');
@@ -790,8 +800,8 @@
     { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
       if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
       lastNight = n; }
-    if (hudN++ % 40 === 0) { const nu = phoneCount(), pn = $('phoneN'); ringStep(); pn.textContent = nu || ''; pn.style.display = nu ? '' : 'none'; $('phoneBtn').classList.toggle('hidden', !g.st.flags.day);
-      if (lastNu !== null && nu > lastNu && g.st.flags.day && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
+    if (hudN++ % 40 === 0) { const nu = phoneCount(), pn = $('phoneN'); ringStep(); pn.textContent = nu || ''; pn.style.display = nu ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
+      if (lastNu !== null && nu > lastNu && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
     const ob = $('obs'), lv = G.obsLevel(g); ob.className = lv === 2 ? 'high' : lv === 1 ? 'mid' : ''; ob.querySelector('i').style.width = Math.max(4, s.obs) + '%'; $('obsTxt').textContent = lv === 2 ? 'PARANOID' : lv === 1 ? 'OBSESSED' : 'CURIOUS';
     if ((objT -= 1 / 60) <= 0) {
       objT = 0.5; const list = activeTasks(), q = trackedTask(list);
@@ -907,7 +917,7 @@
     if (!ng) ng = G.newGame(seed());
     g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay;
     screen = 'play'; modal = null; hk = '';
-    $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); document.body.classList.remove('ontitle');
+    $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('phoneBtn').classList.remove('hidden'); document.body.classList.remove('ontitle');
     Render.reset(g);
     Sfx.mood(D.maps[g.mapId].music || 'night');
     if (!fromSave || !g.st.flags.read_dana) { area(D.maps[g.mapId].name, AREA_SUB[g.mapId]); if (!fromSave) openDlg([{ who: null, text: '2:07 A.M. New Avalon. You should be asleep.' }, { who: null, text: 'Your computer hums. The Burrow is open in a tab. It always is.' }], null); }

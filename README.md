@@ -277,7 +277,8 @@ Both groups are invented, like everything else here: neither stands in for any r
 
 ### Your phone (`js/data/phone.js`, and the home screen in `js/main.js`)
 
-After the first morning the PHONE button (or **P**) opens a nearly full-screen phone, and the game waits.
+The PHONE button, top left (or **P**), opens a nearly full-screen phone, and the game waits. You have it from the
+start; calls and texts begin after the first morning.
 
 - **Apps**: BURROW and SQUAWK (the two sites), MESSAGES, CALLS, MAP, TASKS, EVIDENCE, POCKETS, SETTINGS. The last
   five open the ordinary menu pages and come back to the home screen when you close them. Badges count what is
@@ -318,7 +319,7 @@ of its own.
 - **A maze.** Most streets are shut for works that never finish. The street plan is generated from a fixed
   seed (a spanning tree over the crossroads, so everything can be reached, plus a few extra openings), with
   alleys through some blocks, car parks and plazas.
-- **Hectic.** Traffic on every open road, and several hundred grey commuters on the pavements. Most are
+- **Busy.** A little traffic on every open road, and several hundred grey commuters on the pavements. Most are
   scenery; twenty-six walk a beat and are real: leave them alone and they leave you alone, hit one and the ones
   nearby all turn at once.
 - **THE CONCOURSE**, the station under it: six stairways down from street corners, so the quick way past a closed
@@ -386,7 +387,11 @@ its south side, so a tower's roof falls on its own podium and never hides the st
   a metro line finished the night of the Blackout and never opened (Midtown, Exchange, Waterfront, the depot,
   and Station 13, which is not on the map). They join the old ones through the east gate of the Main St trunk
   and a passage off the Civic Center platform, and the street through two manholes and a stairwell in the Exchange.
-- The golden guide arrow is a third smaller.
+- The golden guide arrow is small, thin and slightly see-through: a hint, not a leash. It can be switched off in settings.
+- **Frame rate.** The rules run at a fixed 60 steps a second; the screen draws between steps, so motion is smooth
+  on 90 and 120 Hz displays, and animations keep the same speed at any frame rate. SMOOTH MOTION in settings turns
+  the in-between drawing off.
+- Traffic in the Grid is kept light: one or two cars to a street.
 
 ### Four thin branches made deeper (`js/data/deeper.js`)
 
@@ -522,7 +527,7 @@ proves every one can be finished.
   - **USE** (cyan, pops up only when something is in front of you): TALK / READ / OPEN / PRY / DIG / CLIMB (F / Enter). On keyboard and gamepad, A / Space still does both, by context.
   - **ROLL** (Shift / K / B) with a cooldown ring, **CAMERA** (E / L / X) with charge pips and a recharge ring, **SWAP** weapon (Q / I / Y).
   - The pad hides while a dialogue, reading panel or menu is open. Settings: BUTTON SIZE (small / normal / large / huge), VIBRATE ON PRESS, LEFT-HANDED.
-- **PHONE** (top left, or P; from the first morning on): a nearly full-screen home screen, and the game waits while
+- **PHONE** (top left, or P): a nearly full-screen home screen, and the game waits while
   it is open. Apps: the Burrow, Squawk, messages, calls, map, tasks, evidence, pockets, settings. When it rings,
   ANSWER or DECLINE on the banner (P also answers).
 - **TASKS** (top left, or T / gamepad Back): every active task; tap one to follow it, or ignore them and explore.
