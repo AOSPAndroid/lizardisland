@@ -14,8 +14,9 @@
 
   // ------------------------------------------------------------ settings + save
   const SKEY = 'rabbithole.save.v1', OKEY = 'rabbithole.settings.v1';
-  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true };
+  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true, admin: false };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* private mode */ }
+  if (new URLSearchParams(location.search).has('admin')) settings.admin = true;
   window.RH_SETTINGS = settings;
   const saveSettings = () => { try { localStorage.setItem(OKEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
   const readSave = () => { try { return localStorage.getItem(SKEY); } catch (e) { return null; } };
@@ -699,16 +700,25 @@
       const mc = g.mc, cw = mc.w, chh = mc.h, sc = Math.max(1, Math.min(5, Math.floor(Math.min(640 / cw, 280 / chh)))), cv = document.createElement('canvas'); cv.width = cw * sc; cv.height = chh * sc; cv.className = 'minimap';
       const x2 = cv.getContext('2d'), COL = { '#': '#15162a', B: '#3a3c58', T: '#1e3a26', F: '#5a5038', h: '#2c4a30', D: '#c8a040', '~': '#22506e', ',': '#3f6a3c', ':': '#8c8a86', '=': '#3e4050', p: '#4c4e5c', d: '#8a7458', y: '#b4a47c', o: '#77736e', P: '#a09684', b: '#8a6238', w: '#8a6238', I: '#dce6f0', C: '#a89040', M: '#3c4a34', X: '#2a2028', K: '#7a0e14', G: '#6e8040', '%': '#6a5a90', c: '#6c4850', t: '#b0aa9c', n: '#70727a', k: '#8c8c8c', m: '#40424e', s: '#34343e', z: '#74767e' };
       for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { x2.fillStyle = COL[g.grid[y * cw + x]] || '#6c6a70'; x2.fillRect(x * sc, y * sc, sc, sc); }
-      const seenR = g.st.seen || {}; for (const r of mc.rooms) if (!seenR[g.mapId + '/' + r.id]) { x2.fillStyle = 'rgba(8,8,20,0.86)'; x2.fillRect(r.x0 * sc, r.y0 * sc, (r.x1 - r.x0 + 1) * sc, (r.y1 - r.y0 + 1) * sc); }
+      const seenR = g.st.seen || {}; if (!settings.admin) for (const r of mc.rooms) if (!seenR[g.mapId + '/' + r.id]) { x2.fillStyle = 'rgba(8,8,20,0.86)'; x2.fillRect(r.x0 * sc, r.y0 * sc, (r.x1 - r.x0 + 1) * sc, (r.y1 - r.y0 + 1) * sc); }
       const TT = C.T, dot = (wx, wy, col, r) => { const px = Math.round(wx / TT * sc), py = Math.round(wy / TT * sc); x2.fillStyle = '#0a0a16'; x2.fillRect(px - r - 1, py - r - 1, r * 2 + 3, r * 2 + 3); x2.fillStyle = col; x2.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1); };
-      const inSeen = o => { if (!mc.rooms.length) return true; const rid = G.roomAt(g, o.x, o.y); return !rid || !!seenR[g.mapId + '/' + rid]; };
+      const inSeen = o => { if (!mc.rooms.length || settings.admin) return true; const rid = G.roomAt(g, o.x, o.y); return !rid || !!seenR[g.mapId + '/' + rid]; };
       for (const o of g.objs) { if (!inSeen(o)) continue; if (o.k === 'exit' && o.live) dot(o.x, o.y, '#7ef0ff', 1); else if (o.k === 'npc') dot(o.x, o.y, '#ffffff', 1); else if (o.k === 'chest' && o.live && !o.open && G.cond(g, o.d.appear)) dot(o.x, o.y, '#ffd23f', 1); }
       if (guide && guide.x != null) dot(guide.x, guide.y, '#ffb020', 2);
       dot(g.p.x, g.p.y, '#ff4a6a', 2);
       const wrap = document.createElement('div'); wrap.className = 'mapwrap';
       const cap = document.createElement('div'); cap.className = 'mapcap'; cap.innerHTML = `<b>${esc(D.maps[g.mapId].name)}</b><span><i style="background:#ff4a6a"></i>you<i style="background:#ffb020"></i>your task<i style="background:#7ef0ff"></i>ways out<i style="background:#fff"></i>people<i style="background:#ffd23f"></i>chests</span>`;
       wrap.appendChild(cap); wrap.appendChild(cv); body.appendChild(wrap);
-      const inStation = g.mapId === 'station';
+      if (settings.admin) {
+        cap.insertAdjacentHTML('beforeend', '<span style="color:#ff6a8a">ADMIN: tap anywhere on the map to go there</span>');
+        cv.style.cursor = 'crosshair';
+        cv.addEventListener('click', (e) => {
+          const r = cv.getBoundingClientRect(), tx = Math.floor((e.clientX - r.left) / r.width * cw), ty = Math.floor((e.clientY - r.top) / r.height * chh);
+          if (adminTeleport(tx, ty)) { putAway(); toast('Teleported.'); }
+          else toast('Nowhere to stand near there.');
+        });
+      }
+      const inStation = g.mapId === 'station' && !settings.admin;
       if (inStation) { const n = document.createElement('div'); n.style.cssText = 'margin:8px 0;opacity:.8'; n.textContent = "You can't just leave in the middle of this. Walk out the service door."; body.appendChild(n); }
       const groups = {}, under = ['sewers', 'metro', 'hollow', 'under', 'sewers2', 'metro2', 'concourse'];
       for (const pl of G.places(g)) { const k = pl.map === 'avalon' || pl.map === 'home' ? 'NEW AVALON' : pl.map === 'country' ? 'THE BACK COUNTRY' : pl.map === 'islands' ? 'THE OUTER ISLANDS' : under.includes(pl.map) || under.includes(pl.id) ? 'UNDER THE CITY' : 'DEEPER IN'; (groups[k] = groups[k] || []).push(pl); }
@@ -717,6 +727,13 @@
         const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'GO TO: ' + k + ' (' + groups[k].length + ')'; body.appendChild(h);
         const box = document.createElement('div'); box.className = 'places';
         for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); putAway(); } }); box.appendChild(bt); }
+        body.appendChild(box);
+      }
+      if (settings.admin) {                                    // every map in the game, found or not
+        const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'ADMIN: ANY MAP (' + Object.keys(D.maps).length + ')'; body.appendChild(h);
+        const box = document.createElement('div'); box.className = 'places';
+        const ids = Object.keys(D.maps).filter(id => Object.keys(G.compiled(id).spawns).length).sort((a, b) => D.maps[a].name.localeCompare(D.maps[b].name));
+        for (const id of ids) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + D.maps[id].name + (id === g.mapId ? ' (HERE)' : ''); bt.addEventListener('click', () => { const sp = Object.keys(G.compiled(id).spawns)[0]; G.enter(g, id, sp); flush(); putAway(); toast(D.maps[id].name); }); box.appendChild(bt); }
         body.appendChild(box);
       }
     } else if (menuTab === 'settings') {
@@ -728,6 +745,19 @@
       body.appendChild(sv);
     }
   }
+  // admin: jump to a tile of this map (or the nearest open one), standing on whatever is there
+  function adminTeleport(tx, ty) {
+    if (!g) return false;
+    const T2 = C.T, open = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && !G.SOLID[g.grid[y * g.w + x]] && !g.block[y * g.w + x];
+    for (let r = 0; r < 24; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !open(tx + dx, ty + dy)) continue;
+      const p = g.p, x = (tx + dx + 0.5) * T2, y = (ty + dy + 0.5) * T2;
+      p.x = x; p.y = y; p._px = x; p._py = y; if (p.kvx != null) { p.kvx = 0; p.kvy = 0; } p.el = G.zPlace(g, x, y); p.swim = g.grid[(ty + dy) * g.w + tx + dx] === '~';
+      Sfx.play('tele'); return true;
+    }
+    return false;
+  }
+  RH.teleport = adminTeleport;
   function settingsRows(row, body) {
     row('SOUND', 'sound', () => Sfx.setMuted(!settings.sound));
     if (body) {
@@ -743,6 +773,7 @@
     row('SMOOTH MOTION (UP TO 120 FPS)', 'smooth');
     row('LEFT-HANDED BUTTONS', 'lefty', () => document.body.classList.toggle('lefty', settings.lefty));
     row('FAST TEXT', 'fastText');
+    row('ADMIN MODE (TAP THE MAP TO TELEPORT)', 'admin');
     row('GUIDE ARROW (WHERE YOUR TASK IS)', 'guide');
   }
 
