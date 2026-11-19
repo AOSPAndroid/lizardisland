@@ -8,7 +8,7 @@
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
 require('../js/data/observation.js'); require('../js/data/observation-story.js');
-require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js');
 require('../js/game.js'); require('../js/bots.js');
 const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
@@ -375,7 +375,7 @@ const NF = 8 * SCALE;
 
   // ---- the guide arrow: every task step points somewhere, and Chapter 1 walks you through doors in the right order
   {
-    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true }); let n = 0; const lost = [];
+    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true }); for (const J of D.jobs || []) g.st.flags['job_' + J.id] = true; let n = 0; const lost = [];   // a side job's task only shows once a friend has offered it
     for (const q of D.quests) q.steps.forEach((st, i) => { n++; if (!G.stepRef(g, st)) lost.push(q.id + '#' + i); });
     const c = G.newGame(4), at = () => { const o = G.objective(c, 'missing'); return o ? c.mapId + (o.here ? ':' : '>') + Math.round(o.x / T) + ',' + Math.round(o.y / T) : 'none'; }, route = [];
     route.push(at()); c.st.flags.read_dana = true; route.push(at()); c.st.flags.met_pruitt = true; route.push(at()); c.st.items.flashlight = true; route.push(at()); G.enter(c, 'avalon', 'home'); route.push(at());

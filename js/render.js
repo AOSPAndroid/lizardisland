@@ -515,9 +515,11 @@
     fisher: civ({ body: [240, 200, 40], legs: [60, 70, 90], shoe: [40, 60, 40], hat: brimHat([240, 200, 40], 0.95), extra: (x, y, z, up) => (!up && x > 1.2 && x < 1.5 && Math.abs(y + 0.4) < 0.15 && z > 2.6 && z < 9) ? [120, 90, 60] : null }),
     tourist: civ({ bodyFn: (x, y, z) => hash2(Math.floor(x * 2 + 9), Math.floor(z * 2), 7) > 0.6 ? [250, 200, 60] : [60, 170, 160], legs: [200, 180, 140], glasses: [20, 20, 20], hair: [200, 160, 100], extra: (x, y, z, up) => (!up && y < -0.9 && y > -1.4 && Math.abs(x) < 0.5 && Math.abs(z - 4.2) < 0.35) ? [30, 30, 34] : null }),
     librarian: civ({ body: [140, 50, 70], legs: [70, 60, 60], hair: [196, 196, 200], style: 'bun', glasses: [40, 40, 50] }),
+    drunk: civ({ bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.3 && z > 4.2 && z < 5.8) ? [150, 40, 40] : [214, 214, 200], legs: [60, 60, 72], arm: [214, 214, 200], skin: [236, 160, 140], hair: [90, 70, 50], style: 'messy' }),   // a few in: flushed, shirt untucked, tie at half mast
     curator: civ({ bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.3 && Math.abs(z - 5.0) < 0.2) ? [200, 40, 50] : [130, 100, 70], legs: [80, 70, 60], hair: [230, 230, 234], style: 'messy', glasses: [60, 60, 60] }),
     ophelia: civ({ body: [120, 70, 150], legs: [60, 40, 80], hair: [40, 26, 30], style: 'bob', bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.2 && Math.abs(z - 4.6) < 0.25) ? [220, 160, 255, 255, 1] : [120, 70, 150] }),
     kessler: civ({ bodyFn: (x, y, z) => (y < -0.5 && z > 4.6 && Math.abs(x) < 0.9) ? [190, 150, 90] : [40, 50, 90], legs: [50, 50, 60], hair: [170, 170, 176], style: 'bob', glasses: [60, 50, 40], skin: [236, 200, 172] }),
+    barman: civ({ bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.4) ? (z > 5.5 ? [36, 28, 32] : [236, 232, 224]) : [56, 40, 46], legs: [36, 36, 42], arm: [236, 232, 224], hair: [70, 50, 36] }),   // waistcoat, white sleeves, bow tie
     baker: civ({ body: [244, 244, 244], legs: [230, 230, 230], skin: SKIN2, hat: (x, y, hz) => hz > 0.4 && hz < 2.0 && Math.hypot(x, y) < 1.1 + (hz > 1.4 ? 0.25 : 0) ? [250, 250, 250] : null }),
     ranger: civ({ body: [80, 110, 70], legs: [100, 90, 60], hat: brimHat([150, 120, 70], 1.1), bodyFn: (x, y, z) => (y < -0.6 && x < -0.3 && x > -0.75 && Math.abs(z - 4.4) < 0.22) ? [255, 210, 70] : [80, 110, 70] }),
   });
@@ -1026,6 +1028,23 @@
     diorama: (x, y, z) => { if (box3(x, y, z, 11, 6, 0, 3.4)) return z > 3 ? [90, 140, 70] : [140, 100, 60]; if (z >= 3.4 && z < 5 && hash2(Math.floor(x * 1.2 + 20), Math.floor(y * 1.2 + 20), 6) > 0.6 && Math.abs(x) < 10 && Math.abs(y) < 5) return [50, 110, 50]; if (box3(x - 5, y, z, 1.6, 1.2, 3.4, 4.6)) return [150, 110, 70]; return null; },
     piano: (x, y, z) => { if (!box3(x, y, z, 7, 3, 0, 8)) return null; if (y > 0 && z > 3 && z < 3.8 && y < 3) return Math.floor((x + 8) * 2) % 3 === 0 ? [20, 20, 20] : [240, 240, 230]; if (y > 0.4 && z >= 3) return null; return [60, 40, 30]; },
     bar: (x, y, z) => { if (box3(x, y, z, 3, 8, 0, 4.6)) return z > 4.2 ? [120, 80, 50] : (x < -2.6 ? [90, 60, 36] : [110, 74, 44]); if (box3(x + 1, y, z, 0.4, 7, 4.6, 6) && Math.floor((y + 9) * 1.4) % 2) return [[120, 180, 120, 200], [200, 140, 80, 200], [180, 180, 200, 200]][Math.floor((y + 9)) % 3]; return null; },
+    pubbar: (x, y, z) => {                                       // a long dark-wood bar: panelled front, brass foot rail, three taps, a few pints
+      if (box3(x, y, z, 15, 3, 0, 4.8)) {
+        if (z > 4.3) return Math.abs(y) > 2.6 ? [58, 32, 20] : [80, 46, 28];
+        if (y > 2.4 && Math.abs(z - 0.9) < 0.35) return [214, 170, 76];
+        const px = ((x + 15) % 6 + 6) % 6; if (y > 2.6 && (px < 0.4 || Math.abs(z - 2.7) > 1.4)) return [74, 42, 26];
+        return [104, 62, 36];
+      }
+      for (const tx of [-4, -2.6, -1.2]) if (Math.abs(x - tx) < 0.4 && Math.abs(y + 0.6) < 0.4 && z >= 4.8 && z < 7.6) return z > 7 ? [26, 26, 30] : [214, 172, 80];
+      if (z >= 4.8 && z < 6.8) for (const [gx, gy] of [[5, 0.4], [7.4, -0.8], [11, 0.6]]) if (Math.hypot(x - gx, y - gy) < 0.75) return z > 6.2 ? [250, 246, 228] : [206, 130, 36];
+      return null;
+    },
+    barstool: (x, y, z) => { const r = Math.hypot(x, y); if (z >= 4 && z < 5 && r < 1.5) return z > 4.7 ? [170, 50, 46] : [140, 36, 34]; if (z < 4 && r < 0.35) return [70, 70, 76]; if (z < 0.4 && r < 1.1) return [60, 60, 66]; if (Math.abs(z - 1.6) < 0.2 && r < 1 && r > 0.7) return [90, 90, 96]; return null; },
+    pubtable: (x, y, z) => {
+      const r = Math.hypot(x, y); if (z >= 3.6 && z < 4.2 && r < 3.4) return r > 3 ? [70, 42, 26] : [100, 62, 36]; if (z < 3.6 && r < 0.5) return [50, 34, 24]; if (z < 0.4 && r < 1.8) return [44, 30, 22];
+      if (z >= 4.2 && z < 6) for (const [gx, gy] of [[1.3, 0.7], [-1.1, -1]]) if (Math.hypot(x - gx, y - gy) < 0.65) return z > 5.4 ? [250, 246, 228] : [206, 130, 36];
+      return null;
+    },
     table2: (x, y, z) => { if (z < 3 && Math.hypot(x, y) < 0.4) return [90, 60, 40]; if (z >= 3 && z < 3.6 && Math.hypot(x, y) < 3.6) return [70, 110, 70]; if (z >= 3.6 && z < 3.8 && hash2(Math.floor(x * 2 + 9), Math.floor(y * 2 + 9), 3) > 0.8) return [240, 240, 236]; return null; },
     laptop: (x, y, z) => { if (box3(x, y, z, 2.6, 2, 2.6, 3)) return [60, 60, 66]; if (box3(x, y + 1.9, z, 2.6, 0.2, 3, 5)) return y > -1.8 ? E([120, 200, 255]) : [60, 60, 66]; if (z < 2.6 && box3(x, y, z, 2.8, 2.2, 0, 2.6)) return [130, 96, 60]; return null; },
     ladderup: (x, y, z) => { if (z >= 12.4 || Math.abs(y) > 0.32) return null; const ax = Math.abs(x); if (Math.abs(ax - 1.3) < 0.28) return x < 0 ? [190, 150, 94] : [136, 102, 64]; if (ax < 1.1 && (z % 1.7) < 0.36 && Math.abs(y) < 0.22) return (z % 1.7) < 0.18 ? [116, 86, 56] : [206, 166, 106]; return null; },
@@ -1271,7 +1290,7 @@
       return null;
     },
   });
-  const PROP_H = { cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { pubbar: 7.6, barstool: 5, pubtable: 6, cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -1350,6 +1369,7 @@
     ledger: (x, y, z) => box3(x, y, z, 3.4, 4, 0, 1.8) ? (Math.abs(x) < 0.25 ? [200, 160, 70] : z > 1.4 ? [120, 40, 40] : [96, 30, 30]) : null,
     heartp: (x, y, z) => { const hx = Math.abs(x); return (z < 1.2 && x < 0.3 && (Math.hypot(hx - 1.2, y + 0.6) < 1.5 || (y > -0.6 && y < 2.6 && hx < 2.6 - (y + 0.6) * 0.95))) ? [240, 60, 80] : (z < 1.2 && x >= 0.3 && Math.hypot(x - 1.2, y + 0.6) < 1.5 ? [120, 40, 50] : null); },
     guide: (x, y, z) => box3(x, y, z, 3, 3.8, 0, 1.4) ? (z > 1.1 && Math.hypot(x, y) < 1.2 ? [80, 180, 80] : [40, 90, 60]) : null,
+    badge: (x, y, z) => { const h = z - 3, w = 2.4 - Math.max(0, -h - 0.6) * 0.9; if (Math.abs(y) < 0.5 && h > -3 && h < 2.6 && Math.abs(x) < w) { const r = Math.hypot(x, h - 0.1); return r < 0.9 ? [190, 130, 30] : (Math.abs(x) > w - 0.45 || h > 2.15 ? [170, 120, 30] : E([252, 214, 96])); } return null; },
     decoder: (x, y, z) => { const r = Math.hypot(x, y); return z < 1 && r < 2.6 && r > 1.6 ? [240, 200, 60] : (z < 1.4 && r < 1.3 ? [200, 40, 40] : null); },
     heartc: (x, y, z) => { const hx = Math.abs(x); return (z < 1.2 && Math.hypot(hx - 1.2, y + 0.6) < 1.5 || (z < 1.2 && y > -0.6 && y < 2.6 - 0 && hx < 2.6 - (y + 0.6) * 0.95)) ? [240, 60, 80] : null; },
   };
@@ -1360,9 +1380,9 @@
   const mod = (k, f) => models[k] || (models[k] = f());
   const fi = (a, n) => ((Math.round(a / (TAU / n)) % n) + n) % n;
   const HS = 1.22;
-  function charSpr(shape, a, fr) {
-    const k = fi(a, 4), B = BOX[shape] || BOX.civ;
-    return sprite('c' + shape + k + '_' + fr, () => mod('c' + shape + fr, () => voxModel(scaled(SHAPE[shape](fr), HS), B[0] * HS, B[1] * HS, B[2] * HS)), k * TAU / 4);
+  function charSpr(shape, a, fr, n) {
+    const N = n || 4, k = fi(a, N), B = BOX[shape] || BOX.civ;
+    return sprite('c' + shape + (N === 4 ? '' : 'o' + N + '_') + k + '_' + fr, () => mod('c' + shape + fr, () => voxModel(scaled(SHAPE[shape](fr), HS), B[0] * HS, B[1] * HS, B[2] * HS)), k * TAU / N);
   }
   function propSpr(kind, d) {
     if (kind === 'car' || kind === 'copcar') { const col = kind === 'copcar' ? null : CAR_COLS[(d && d.col) || 0]; return sprite('car' + kind + ((d && d.col) || 0), () => voxModel(col ? carShape(col) : copShape, 9.4, 4.8, 6.6), -Math.PI / 2); }
@@ -2333,7 +2353,28 @@
   // a rubber human face, flying off a lizard and landing face-up on the floor (it stays a while)
   const FACE_SKIN = { clerk: '#e6b896', jogger: '#d9a27c', tourist: '#f0c8a8', birder: '#e8bc96', mailman: '#c99470', fisher: '#e0b08c', sailor: '#d8a888', baker: '#b07a56', librarian: '#f0d0b4', ranger: '#e2b490',
     suit: '#e2bc98', staff: '#e8c2a0', worker: '#d8a888', gent: '#ecc8a8', lady: '#f2d2b8', farmer: '#c48c64', waiter: '#e4bc98', parka: '#dcb08c', hazmat: '#e8c0a0', nurse: '#e6c0a0', golfer: '#e8b890', intern: '#e8be96' };
-  function faceOff(e) { const a = Math.random() * TAU; puff(e.x, e.y, { kind: 'mask', z: 8, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, vz: 46, life: 9, drag: 0.95, col: FACE_SKIN[e.look] || '#e6b896', spin: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 6) }); }
+  // a fallen face: it spins as it flies, then lies flat on the floor staring up, and crumbles away from the edges into dust
+  const MC = 5, MR = 6, MCW = 0.95, MRH = 0.98;
+  const maskHole = (k, r) => (k === 0 || k === MC - 1) && (r === 0 || r === MR - 1);
+  const maskThr = (p, k, r) => { const h = hash2(k + 3, r + 7, Math.floor(p.seed || 1)), dc = Math.hypot((k - (MC - 1) / 2) / (MC / 2), (r - (MR - 1) / 2) / (MR / 2)); return 0.55 * h + 0.45 * (1 - Math.min(1, dc)); };
+  const maskPr = p => p.lt == null ? 0 : Math.max(0, Math.min(1, (p.t - p.lt - 2.5) / 9));
+  function drawMask(c, p, proj) {
+    const pr = maskPr(p), cs = Math.cos(p.rot || 0), sn = Math.sin(p.rot || 0), cells = [];
+    const pt = (u, v) => proj(p.x + u * cs - v * sn, p.y + u * sn + v * cs, 0.04);
+    const quad = (u0, v0, u1, v1) => { const a = pt(u0, v0), b = pt(u1, v0), d = pt(u1, v1), e = pt(u0, v1); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); };
+    for (let r = 0; r < MR; r++) for (let k = 0; k < MC; k++) { if (maskHole(k, r)) continue; const thr = maskThr(p, k, r); if (thr > pr) cells.push([k, r, thr]); }
+    c.globalAlpha = 0.5; c.fillStyle = '#0c0d14';
+    for (const [k, r] of cells) { const u0 = (k - MC / 2) * MCW, v0 = (r - MR / 2) * MRH; quad(u0 - 0.25, v0 - 0.2, u0 + MCW + 0.25, v0 + MRH + 0.3); }
+    c.globalAlpha = 1;
+    for (const [k, r, thr] of cells) {
+      const u0 = (k - MC / 2) * MCW, v0 = (r - MR / 2) * MRH;
+      c.fillStyle = r === 2 && (k === 1 || k === 3) ? '#141018' : r === 4 && k >= 1 && k <= 3 ? '#6a2626' : p.col; quad(u0, v0, u0 + MCW + 0.03, v0 + MRH + 0.03);
+      if (r === 3 && k === 2) { c.fillStyle = 'rgba(0,0,0,0.18)'; quad(u0, v0, u0 + MCW, v0 + MRH); }
+      if (thr - pr < 0.1) { c.fillStyle = 'rgba(96,86,74,0.65)'; quad(u0, v0, u0 + MCW + 0.03, v0 + MRH + 0.03); }   // about to go: greying, drying
+    }
+  }
+  R.drawMask = drawMask;
+  function faceOff(e) { const a = Math.random() * TAU; puff(e.x, e.y, { kind: 'mask', z: 8, vx: Math.cos(a) * 26, vy: Math.sin(a) * 18, vz: 46, life: 16, seed: Math.random() * 997, drag: 0.95, col: FACE_SKIN[e.look] || '#e6b896', spin: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 6) }); }
   function cubes(x, y, n, cols, v, z) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (v || 30) * (0.3 + Math.random() * 0.7); puff(x, y, { kind: 'cube', z: z || (2 + Math.random() * 3), vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 20 + Math.random() * 30, life: 0.7 + Math.random() * 0.4, drag: 0.94, col: cols[i % cols.length] }); } }
   const BREAK_COLS = { can: ['#4e7a5a', '#3c6648', '#8a8e96'], newsbox: ['#3c6ec8', '#dce6f0', '#28283a'], crate: ['#c48c4c', '#a06a38', '#e0b070'], pot: ['#c46040', '#50a046', '#96462e'] };
   const FOE_COLS = { suit: ['#1c1e26', '#f0f0f4', '#e2bc98'], intern: ['#62b056', '#eeeef2', '#b09c74'], guard: ['#2c3a68', '#e8c040', '#c6926a'], rat: ['#766860', '#e696a0'], tvhead: ['#6e6460', '#dce6f0', '#a0a8b0'], phantom: ['#7a5ad0', '#c46bff'], dale: ['#2c3a68', '#96c4ec', '#c6926a'], rex: ['#56a85a', '#22304e', '#d2d6de'], relay: ['#c46bff', '#8c92a0', '#ecc428'] };
@@ -2497,6 +2538,12 @@
     for (const p of parts) {
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = Math.pow(p.drag, dt * 60); p.vx *= k; p.vy *= k; p.r += p.gr * dt;
       if (p.kind === 'spark' || p.kind === 'cube' || p.kind === 'mask') { p.vz -= 120 * dt; p.z += p.vz * dt; if (p.z < 0) { p.z = 0; p.vz *= -0.3; if (p.kind === 'mask') { p.vx *= 0.5; p.vy *= 0.5; if (Math.abs(p.vz) < 6) p.vz = 0; } } }
+      if (p.kind === 'mask' && p.lt == null && p.z === 0 && p.vz === 0) { p.lt = p.t; p.rot = Math.random() * TAU; p.vx = p.vy = 0; p.life = p.t + 12.5; }
+      if (p.kind === 'mask' && p.lt != null) {
+        const pr = maskPr(p); let gone = 0; for (let r = 0; r < MR; r++) for (let k = 0; k < MC; k++) if (!maskHole(k, r) && maskThr(p, k, r) <= pr) gone++;
+        for (let i = p.gone || 0; i < gone; i++) puff(p.x + (Math.random() - 0.5) * 4, p.y + (Math.random() - 0.5) * 5, { kind: 'dust', r: 0.7 + Math.random() * 0.6, gr: 1.4, vx: (Math.random() - 0.5) * 6, vy: -3 - Math.random() * 4, life: 1.5, col: '#b8a890' });
+        p.gone = gone;
+      }
     }
     parts = parts.filter(p => p.t < p.life); if (parts.length > 600) parts.splice(0, parts.length - 600);
     for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < f.life);
@@ -2504,9 +2551,10 @@
   }
   function drawParts(layer) {
     for (const p of parts) {
-      const isFloor = p.kind === 'dust'; if (isFloor !== (layer === 'floor')) continue;
+      const isFloor = p.kind === 'dust' || (p.kind === 'mask' && p.lt != null); if (isFloor !== (layer === 'floor')) continue;
       const x = X(p.x), y = Y(p.y) - p.z * S * ZK, u = p.t / p.life;
       if (p.kind === 'dust') { ctx.globalAlpha = (1 - u) * 0.5; disc(x, y, p.r * S * 0.6, '#efe6d0'); }
+      else if (p.kind === 'mask' && p.lt != null) drawMask(ctx, p, (wx, wy, wz) => [X(wx), Y(wy) - wz * S * ZK]);
       else if (p.kind === 'mask') {
         ctx.globalAlpha = p.life - p.t < 1 ? Math.max(0, p.life - p.t) : 1;
         const air = p.z > 0.05 || p.vz !== 0, sx = air ? Math.abs(Math.cos(p.t * p.spin)) : 1, w = Math.max(1, Math.round(4.6 * S * sx)), h = Math.round((air ? 5.4 : 3.6) * S);
@@ -2541,10 +2589,11 @@
     LV.baked = 0;
     const p = g.p, mc = g.mc, mapW = mc.w * T, mapH = mc.h * T, vw = W / S, vh = H / S;
     // camera: follow the hero, lean ahead, clamp to the room (indoors) or the map
-    let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4;
+    const E0 = mc.elev && mc.elev.any ? mc.elev : null;
+    let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4 - (E0 ? (p.el || 0) * ZK : 0);
     let bx0 = 0, by0 = -LV.hmax / S, bx1 = mapW, by1 = mapH;
     const room = g.room && Gm().roomById(g, g.room);
-    if (room && !ui.cam) { bx0 = room.x0 * T - T; by0 = room.y0 * T - T - LV.hmax / S * 0.6; bx1 = (room.x1 + 2) * T; by1 = (room.y1 + 2) * T; }
+    if (room && !ui.cam) { const rz = E0 ? E0.zb[room.y1 * g.w + room.x0] * ZK : 0; bx0 = room.x0 * T - T; by0 = room.y0 * T - T - LV.hmax / S * 0.6 - rz; bx1 = (room.x1 + 2) * T; by1 = (room.y1 + 2) * T - rz; }
     tx = (bx1 - bx0) <= vw ? (bx0 + bx1) / 2 : clamp(tx, bx0 + vw / 2, bx1 - vw / 2);
     ty = (by1 - by0) <= vh ? (by0 + by1) / 2 : clamp(ty, by0 + vh / 2, by1 - vh / 2);
     if (!camInit) { camX = tx; camY = ty; camInit = true; }
@@ -2595,6 +2644,19 @@
       else if (o.k === 'exit' && o.kind === 'ladderup') list.push({ y: K(o), f: () => { const s = propSpr('ladderup'); ctx.globalAlpha = 0.18; ellipse(X(o.x), Y(o.y), 5 * S, 2.4 * S, '#fff2c0'); ctx.globalAlpha = 1; ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); } });
     }
     for (const f of g.foes) if (f.alive || (f.ai === 'relay')) list.push({ y: K(f), f: () => drawFoe(g, f) });
+    const SU = g.suspect; if (SU && SU.map === g.mapId) list.push({ y: keyOf(g, { x: SU.x, y: SU.y, el: SU.el || 0 }, 0), f: () => {   // one who got away, out tonight
+      const s = charSpr(SHAPE[SU.type] ? SU.type : 'suit', SU.face, SU.st === 'look' ? 0 : 1 + (Math.floor((SU.walk || 0) / 3.2) % 2), 8), x = X(SU.x), y = Y(SU.y) - (SU.el || 0) * S * ZK;
+      shadow(SU.x, SU.y, 2.6); ctx.drawImage(s.can, Math.round(x - s.ox), Math.round(y - s.oy));
+      if (SU.st === 'look') { ctx.fillStyle = '#ff6ebe'; ctx.font = 'bold ' + Math.round(7 * S) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👁', x, y - 14 * S); ctx.textAlign = 'left'; } } });
+    const fl = g.fallen; if (fl && fl.map === g.mapId) list.push({ y: keyOf(g, { x: fl.x, y: fl.y, el: fl.el }, 0) - 2, f: () => {
+      const kind = SHAPE[fl.kind] ? fl.kind : 'clerk';
+      if (fl.flee) {                                                                 // still standing: it sways, then it runs, and it's gone
+        const now = performance.now(), t = fl.go ? (now - fl.go) / 1400 : 0; if (t >= 1) return;
+        const d = t * t * 70, wx = fl.x + (fl.dx || 0) * d, wy = fl.y + (fl.dy || 0) * d, a = fl.go ? Math.atan2(fl.dy, fl.dx) : fl.face + Math.sin(now / 160) * 0.2;
+        const s = charSpr(kind, a, fl.go ? 1 + (Math.floor(now / 110) % 2) : 0, 8); shadow(wx, wy, 3.2);
+        ctx.globalAlpha = 1 - Math.max(0, t - 0.5) * 2; ctx.drawImage(s.can, Math.round(X(wx) - s.ox), Math.round(Y(wy) - fl.el * S * ZK - s.oy)); ctx.globalAlpha = 1; return;
+      }
+      const s = charSpr(kind, -Math.PI / 2, 0), x = X(fl.x), y = Y(fl.y) - fl.el * S * ZK; shadow(fl.x, fl.y, 3.4); ctx.save(); ctx.translate(Math.round(x), Math.round(y - 2)); ctx.rotate(Math.PI / 2); ctx.globalAlpha = 0.92; ctx.drawImage(s.can, -s.ox, -s.oy + 4 * S); ctx.restore(); } });
     for (const k of g.pickups) list.push({ y: K(k), f: () => drawPickup(k) });
     if (!ui.hide) list.push({ y: K(p), f: () => drawHero(g) });
     list.sort((a, b) => a.y - b.y);
@@ -2901,6 +2963,7 @@
     for (let j = 0; j < 6; j++) for (let i = 0; i < 8; i++) if (rows[j][i] === '1') { ctx.fillStyle = j < 2 && i < 3 ? '#ffb0b8' : '#f03a50'; ctx.fillRect(Math.round(x - 4 * s + i * s), Math.round(y - 3 * s + j * s), s, s); }
   }
   function frameOf(e, t) { if (Math.hypot(e.mvx || 0, e.mvy || 0) > 2) return 1 + (Math.floor((e.walk || 0) / 3.2) % 2); return 0; }
+  let heroHa = null;                                       // the way the hero was last drawn facing
   function drawHero(g) {
     const p = g.p, hat = !!g.st.items.hat, Wp = Gm().weaponOf(g), shape = (hat ? 'heroHat' : 'hero') + (Wp.id !== 'bat' ? '_' + Wp.id : '');
     if (p.iframes > 0 && !p.down && frame % 6 < 3) return;
@@ -2912,13 +2975,20 @@
     if (p.swim && !p.down) { drawSwimmer(p, shape, x, y); return; }
     shadow(p.x, p.y, 2.6);
     if (p.down) { ctx.save(); ctx.translate(Math.round(x), Math.round(y - 2)); ctx.rotate(Math.PI / 2); const s = charSpr(shape, -Math.PI / 2, 0); ctx.drawImage(s.can, -s.ox, -s.oy + 4 * S); ctx.restore(); return; }
-    if (p.rollT > 0) rot = (1 - p.rollT / P.roll.time) * TAU * (Math.cos(p.face) >= 0 ? 1 : -1);
-    const s = charSpr(shape, p.face, fr);
+    // which way the hero is drawn: where they are walking (or rolling); while swinging, where they swing
+    const mv = Math.hypot(p.mvx || 0, p.mvy || 0) > 2, aiming = swinging || (p.charging && p.chargeT > 0.06);
+    let ha = p.rollT > 0 ? Math.atan2(p.rdy, p.rdx) : !aiming && mv ? Math.atan2(p.mvy, p.mvx) : p.face;
+    if (!aiming && !mv && p.rollT <= 0 && heroHa != null && Math.abs(Math.atan2(Math.sin(heroHa - p.face), Math.cos(heroHa - p.face))) < 0.8) ha = heroHa;
+    heroHa = ha;
+    let flip = 1, hop = 0;
+    if (p.rollT > 0) { const u = 1 - p.rollT / P.roll.time; if (Math.abs(p.rdy) > Math.abs(p.rdx) * 1.4) { flip = Math.max(0.24, Math.abs(Math.cos(u * Math.PI))); hop = Math.sin(u * Math.PI) * 2.4 * S; } else rot = u * TAU * (p.rdx >= 0 ? 1 : -1); }
+    const s = charSpr(shape, ha, fr, 8);
     // the bat swing (drawn behind when swinging upward)
     const up = Math.sin(batAngle(p, Wp)) < 0, guard = Wp.block && p.charging && !swinging && p.rollT <= 0, gUp = Math.sin(p.face) < -0.5;
     if (swinging && up) drawBat(p, Wp);
     if (guard && gUp) drawBrolly(p);
     if (rot) { ctx.save(); ctx.translate(Math.round(x), Math.round(y - 4 * S)); ctx.rotate(rot); ctx.drawImage(s.can, -s.ox, -s.oy + 4 * S); ctx.restore(); }
+    else if (flip !== 1) { ctx.save(); ctx.translate(Math.round(x), Math.round(y - 4 * S - hop)); ctx.scale(1, flip); ctx.drawImage(s.can, -s.ox, -s.oy + 4 * S); ctx.restore(); }
     else ctx.drawImage(s.can, Math.round(x - s.ox), Math.round(y - s.oy));
     if (swinging && !up) drawBat(p, Wp);
     if (guard && !gUp) drawBrolly(p);

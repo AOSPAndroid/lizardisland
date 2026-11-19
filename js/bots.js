@@ -171,13 +171,14 @@
   const passable = (g, i, goal) => (!g.block[i] || (SWIM && g.grid[i] === '~')) && !g.pblock[i] && lowGround(g, i) && (g.grid[i] !== '%' || g.st.items.hat) && (g.grid[i] !== 'G' || g.st.items.gasmask) && (goal[i] || !exitTile(g, i));
   function exitTile(g, i) { if (!g._exitTiles || g._exitMap !== g.mapId) { g._exitMap = g.mapId; g._exitTiles = new Set(); for (const o of g.objs) if (o.k === 'exit' && o.tiles) for (const t of o.tiles) g._exitTiles.add(t); } return g._exitTiles.has(i); }
   function goalTilesFor(g, o) {
-    const out = [];
+    const out = [], E = g.mc.elev;
     if (o.tiles && o.tiles.length && o.k === 'exit') return o.tiles.slice();
     const x0 = Math.floor((o.x - o.w / 2) / T) - 2, x1 = Math.floor((o.x + o.w / 2) / T) + 2, y0 = Math.floor((o.y - o.h / 2) / T) - 2, y1 = Math.floor((o.y + o.h / 2) / T) + 2;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) continue;
       const i = ty * g.w + tx; if (g.block[i] || g.pblock[i]) continue;
       const cx = (tx + 0.5) * T, cy = (ty + 0.5) * T, bx = clamp(cx, o.x - o.w / 2, o.x + o.w / 2), by = clamp(cy, o.y - o.h / 2, o.y + o.h / 2);
+      if (E && E.any && Math.abs((E.ramp[i] >= 0 ? G.rampZ(E.ramps[E.ramp[i]], cx, cy) : E.zb[i]) - (o.el || 0)) >= 10) continue;   // (from another floor you cannot reach it)
       if (Math.hypot(bx - cx, by - cy) <= P.actR - 2.5) out.push(i);
     }
     return out;
@@ -299,6 +300,15 @@
     for (const c of cands) { const x = p.x + Math.cos(c) * 22, y = p.y + Math.sin(c) * 22, i = G.tileOf(g, x, y); if (i >= 0 && !g.block[i] && !g.pblock[i] && G.charAt(g, x, y) !== '%') return c; }
     return cands[0];
   }
+  // can you walk straight there without a step up or down (stairs taken along their length are fine)?
+  function flatLine(g, x0, y0, x1, y1, z) {
+    const E = g.mc.elev, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3);
+    for (let i = 1; i < n; i++) {
+      const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, t = G.tileOf(g, x, y); if (t < 0) return false;
+      const s = E.ramp[t] >= 0 ? G.rampZ(E.ramps[E.ramp[t]], x, y) : E.zb[t]; if (Math.abs(s - z) > 4) return false; z = s;
+    }
+    return true;
+  }
   function fight(g, b, foes) {
     const p = g.p, S = b.S, cmd = { mx: 0, my: 0, atk: false, held: false, roll: false, item: false };
     // 1. dodge
@@ -306,7 +316,7 @@
     // keep charging a spin
     if (b.held) { b.holdT += C.dt; cmd.held = true; if (b.holdT >= P.spin.charge + 0.04) { cmd.held = false; b.held = false; } return cmd; }
     // 2. low on hearts: grab a heart if one is near
-    if (p.hp <= 2) { const h = g.pickups.find(k => k.kind === 'heart' && Math.hypot(k.x - p.x, k.y - p.y) < 70); if (h) { const a = Math.atan2(h.y - p.y, h.x - p.x); cmd.mx = Math.cos(a); cmd.my = Math.sin(a); return cmd; } }
+    if (p.hp <= 2) { const h = g.pickups.find(k => k.kind === 'heart' && Math.hypot(k.x - p.x, k.y - p.y) < 70 && Math.abs((k.el || 0) - (p.el || 0)) < 5 && (!g.mc.rooms.length || G.roomAt(g, k.x, k.y) === g.room) && (!g.mc.elev.any || flatLine(g, p.x, p.y, k.x, k.y, p.el || 0))); if (h) { const a = Math.atan2(h.y - p.y, h.x - p.x); cmd.mx = Math.cos(a); cmd.my = Math.sin(a); return cmd; } }
     // 3. pick a target
     let tg = null, td = 1e9;
     for (const f of foes) { if (!hittable(g, f)) continue; const d = Math.hypot(f.x - p.x, f.y - p.y) - f.r; if (d < td) { td = d; tg = f; } }
@@ -360,7 +370,8 @@
     }
     // 6. close in and swing
     if (d > reach) {
-      let v = d > 14 && !G.los(g, p.x, p.y, tg.x, tg.y) ? goTo(g, b, [G.tileOf(g, tg.x, tg.y)].filter(i => i >= 0), 'f' + G.tileOf(g, tg.x, tg.y)) : null;
+      const climb = g.mc.elev.any && !flatLine(g, p.x, p.y, tg.x, tg.y, p.el || 0);     // a ledge, a dais or a stairwell in between: take the stairs
+      let v = (d > 14 && !G.los(g, p.x, p.y, tg.x, tg.y)) || climb ? goTo(g, b, [G.tileOf(g, tg.x, tg.y)].filter(i => i >= 0), 'f' + G.tileOf(g, tg.x, tg.y)) : null;
       if (!v) v = [Math.cos(ae), Math.sin(ae)];
       cmd.mx = v[0]; cmd.my = v[1];
       return cmd;
@@ -418,7 +429,7 @@
       if (Math.hypot(cx - p.x, cy - p.y) > 4) { const v = goTo(g, b, [G.tileOf(g, cx, cy)], 'sp' + t.sensors); return v ? { mx: v[0], my: v[1] } : { mx: (cx - p.x) / 10, my: (cy - p.y) / 10 }; }
       const next = ss.find(o => o.lit <= 0.25);
       if (!next) return { mx: 0, my: 0 };
-      if (p.cam < 1 || (ss.every(o => o.lit <= 0) && p.cam < ss.length)) return { mx: 0, my: 0 };   // wait for all charges
+      if (p.cam < 1 || (ss.every(o => o.lit <= 0) && p.cam < ss.length) || p.cam < ss.filter(o => o.lit <= 0.25).length) return { mx: 0, my: 0 };   // wait for a charge for every dark lens
       const a = Math.atan2(next.y - p.y, next.x - p.x);
       if (Math.abs(angDiff(p.face, a)) < P.camera.half - 0.06) return { mx: 0, my: 0, item: true };
       return { mx: Math.cos(a) * 0.2, my: Math.sin(a) * 0.2 };

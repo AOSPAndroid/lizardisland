@@ -326,6 +326,14 @@
     D.asks.push({ when: { flag: 'seen_remainder' }, q: 'Why does a company give its drug away for nothing?', ans: { hyp: 'h_remainder' } }, { when: { hyp: 'h_remainder' }, q: 'The van counts them every Friday. What happens when the count is short?', ans: null },
       { when: { hyp: 'x_fortydays' }, q: 'Eleven people walked out of the Grid. Where did they go?', ans: null });
   }
+  // when a company's boss falls, its people walk out: they stand about on the pavement in front of the tower, blinking
+  const FREED = ["Is it Thursday? It feels like it should be Thursday.", "I don’t know whose coat this is. I’ve worn it for six years.", "They told us to go home. I’m trying to remember which way that is.",
+    "The coffee machine’s off. My hands won’t stop shaking. I think that’s good?", "I can hear the traffic. Was it always this loud?", "I’m going to ring my mum. I think I have a mum.", "Somebody said my name. I didn’t know I had one that wasn’t on a lanyard."];
+  D.portraits['A WORKER, OUTSIDE'] = 'clerk';
+  for (const [ours, dr] of Object.entries(DOORS)) [[-3.5, 2.2], [-1.2, 3.4], [2.4, 2.6], [4.4, 3.8]].forEach(([ox, oy], k) => {
+    const id = 'freed_' + ours + k; D.scripts[id] = [{ who: 'A WORKER, OUTSIDE', say: [FREED[(k + ours.length) % FREED.length]] }];
+    objs.push(N(id, ['clerk', 'suit', 'librarian', 'tourist'][k], dr.x + ox, dr.y + oy, { if: { flag: ours + '_boss' } }));
+  });
   D.maps.district = { name: 'THE GRID', size: [GW, GH], theme: 'street', wallH: 14, dark: 0.5, dayDark: 0, outdoor: true, music: 'night', dayMusic: 'day', paint, objs, facades, traffic, walkers };
   D.places.push({ id: 'district', name: 'THE GRID (WEST GATE)', map: 'district', at: 'west1', req: { flag: 'district_in' } });
   // Central Ave and Harbor Ave run on east out of the Exchange

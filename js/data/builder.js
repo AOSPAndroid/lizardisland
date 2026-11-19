@@ -29,6 +29,8 @@
   const Z = (id, x0, y0, x1, y1, o) => Object.assign({ k: 'zone', id, x0, y0, x1, y1 }, o);
   const Lt = (x, y, r, col, o) => Object.assign({ k: 'light', x, y, r, col }, o);
   const opened = key => g => g.st.persist[key] === 'open';
+  // levels inside towers keep one height from room to room: the 3D build shows each of their rooms as its own floor
+  const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'clinic']);
 
   D.buildLevel = function (L) {
     const [RW, RH] = L.room || [14, 9], big = RW !== 14 || RH !== 9, mid = Math.floor((RH - 1) / 2), ch0 = Math.floor(RW / 2) - 2;
@@ -142,6 +144,67 @@
         }
       });
       objs.push(...deco);
+    }
+    // ---- heights. Each row of rooms is a floor lower than the one before it (a stairwell goes down to the doorway), and
+    // some rooms have a gallery along the back wall or a dais in the middle, with steps up. Seeded, so a level is the
+    // same every time; anything standing where steps would go keeps that room flat instead. (L.floors: false for none.)
+    if (L.floors !== false) {
+      const hr = seeded(id + '/heights'), DROP = 16, UP = 8, ZB = new Float32Array(Wd * Ht), big2 = RH >= 12, cx = Math.floor(RW / 2), ops = [], stairs = [];
+      const lv = (z, a0, b0, a1, b1) => { ops.push(['lv', z, a0, b0, a1, b1]); for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) ZB[y * Wd + x] = z; };
+      const ramp = (z0, z1, r, dir) => { ops.push(['ramp', z0, z1, r[0], r[1], r[2], r[3], dir, 'stairs']); stairs.push(r); };
+      const plain = R => !R.swim && !R.gas && !(R.paint && R.paint.length);
+      const busy = o => o.x != null && o.k !== 'foe' && o.k !== 'light' && o.k !== 'zone' && o.k !== 'spawn' && o.k !== 'door' && !(o.k === 'prop' && o.wall);
+      const hits = (r, m) => objs.filter(o => busy(o) && o.x + 0.5 > r[0] - m && o.x + 0.5 < r[2] + 1 + m && o.y + 0.5 > r[1] - m && o.y + 0.5 < r[3] + 1 + m);
+      const edgy = r => hits(r, 0.8).filter(o => !(o.x + 0.5 > r[0] + 0.8 && o.x + 0.5 < r[2] + 0.2 && o.y + 0.5 > r[1] + 0.8 && o.y + 0.5 < r[3] + 0.2));   // standing across an edge
+      const overlap = (a, b, m) => a[0] <= b[2] + m && a[2] >= b[0] - m && a[1] <= b[3] + m && a[3] >= b[1] - m;
+      const flight = (r, along) => hits(along === 'y' ? [r[0], r[1] - 2, r[2], r[3] + 2] : [r[0] - 2, r[1], r[2] + 2, r[3]], 0.7).length > 0;   // the steps, and room to get on and off them
+      // floors: where one row of rooms turns into the next, stairs down through the floor of the last room to the doorway
+      const rowZ = new Array(rows).fill(0), well = [];
+      if (!TOWER_LEVELS.has(id)) for (let r = 0; r < rows - 1; r++) {
+        const k = (r + 1) * cols - 1; if (k + 1 >= n || !plain(L.rooms[k]) || !plain(L.rooms[k + 1])) continue;
+        const { x0, y0 } = pos(k), dx = x0 + cx - 1, len = big2 ? 5 : 4, sr = [dx, y0 + RH - len, dx + 1, y0 + RH - 1];
+        let bl = hits([sr[0], sr[1] - 2, sr[2], sr[3]], 1);
+        const kc = bl.length === 1 && bl[0].k === 'chest' && bl[0].id === id + '_key' + k ? bl[0] : null;       // the room's key chest stands in the middle: move it aside
+        if (kc && !objs.some(o => o !== kc && busy(o) && Math.abs(o.x - (kc.x - 3)) < 1.6 && Math.abs(o.y - kc.y) < 1.6)) { kc.x -= 3; bl = []; }
+        if (!bl.length) well.push({ r, k, sr, dx, dy: y0 + RH });
+      }
+      for (let r = rows - 2; r >= 0; r--) rowZ[r] = rowZ[r + 1] + (well.some(w => w.r === r) ? DROP : 0);
+      for (let r = 0; r < rows; r++) if (rowZ[r]) { const y0 = pos(r * cols).y0; lv(rowZ[r], 0, r ? y0 : 0, Wd - 1, y0 + RH); }
+      for (const w of well) { lv(rowZ[w.r + 1], w.dx, w.dy, w.dx + 1, w.dy); ramp(rowZ[w.r], rowZ[w.r + 1], w.sr, 's'); }
+      // rooms: a gallery along the back wall (not where a doorway comes in from the north), or a dais in the middle
+      L.rooms.forEach((R, i) => {
+        if (!plain(R)) return;
+        const { x0, y0, r } = pos(i), z = rowZ[r], north = i > 0 && pos(i - 1).r !== r, wl = well.find(w => w.k === i), roll = hr();
+        const clearOf = (...rs) => !wl || rs.every(q => !overlap(q, wl.sr, 1));
+        for (const kind of roll < 0.24 ? ['gallery', 'corner', 'dais'] : roll < 0.46 ? ['dais', 'corner', 'gallery'] : roll < 0.68 ? ['corner', 'gallery', 'pit'] : roll < 0.86 ? ['pit', 'dais', 'corner'] : []) {
+          if (kind === 'gallery') {
+            if (north) continue;
+            const gd = big2 ? 4 : 2, sc = x0 + (hr() < 0.5 ? cx - (big2 ? 6 : 3) : cx + (big2 ? 4 : 1)), gr = [x0, y0, x0 + RW - 1, y0 + gd - 1], st = [sc, y0 + gd, sc + 1, y0 + gd + 1];
+            if (edgy(gr).length || flight(st, 'y') || !clearOf(st)) continue;
+            lv(Math.max(ZB[(y0 - 1) * Wd + x0], z + UP), x0, y0 - 1, x0 + RW - 1, y0 - 1);      // the wall behind it rises with it
+            lv(z + UP, x0 - 1, y0, x0 + RW, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
+          }
+          if (kind === 'corner') {                                                                   // a raised corner, steps down its front
+            const gd = big2 ? 4 : 2, cw = big2 ? 8 : 5, west = hr() < 0.5, ax = west ? x0 : x0 + RW - cw, cr = [ax, y0, ax + cw - 1, y0 + gd - 1];
+            const sx = west ? ax + cw - 3 : ax + 1, st = [sx, y0 + gd, sx + 1, y0 + gd + 1];
+            if (edgy(cr).length || flight(st, 'y') || !clearOf(cr, st) || (north && overlap(cr, [x0 + cx - 1, y0, x0 + cx, y0], 2))) continue;
+            lv(Math.max(ZB[(y0 - 1) * Wd + ax], z + UP), ax, y0 - 1, ax + cw - 1, y0 - 1);
+            lv(z + UP, west ? x0 - 1 : ax, y0, west ? ax + cw - 1 : x0 + RW, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
+          }
+          // a dais in the middle (steps up from the west and east doorways' line), or on an upper floor a pit (steps down)
+          const dz = kind === 'pit' ? -UP : UP; if (kind === 'pit' && z < UP) continue;
+          const hw = big2 ? 3 : 2, dr = [x0 + cx - hw, y0 + mid - (big2 ? 2 : 1), x0 + cx + hw - 1, y0 + mid + (big2 ? 3 : 2)];
+          const sw = [dr[0] - 2, y0 + mid, dr[0] - 1, y0 + mid + 1], se = [dr[2] + 1, y0 + mid, dr[2] + 2, y0 + mid + 1];
+          if (edgy(dr).length || flight(sw, 'x') || flight(se, 'x') || !clearOf(dr, sw, se)) continue;
+          lv(z + dz, dr[0], dr[1], dr[2], dr[3]); ramp(z, z + dz, sw, 'e'); ramp(z, z + dz, se, 'w'); break;
+        }
+      });
+      if (ops.length) {
+        paint.push(...ops);
+        for (const o of objs) if (o.k === 'foe' && o.x != null) for (const sr of stairs)             // nobody waits on the stairs
+          if (o.x + 0.5 > sr[0] - 0.4 && o.x + 0.5 < sr[2] + 1.4 && o.y + 0.5 > sr[1] - 0.4 && o.y + 0.5 < sr[3] + 1.4) o.x = o.x + 0.5 < (sr[0] + sr[2] + 1) / 2 ? sr[0] - 1.7 : sr[2] + 1.7;
+        for (const o of objs) if (o.k === 'exit' && o.walk === false && o.z == null && o.y >= 1) o.z = ZB[(Math.floor(o.y + 0.5) + 1) * Wd + Math.floor(o.x + 0.5)];   // a ladder on a wall: used from the floor in front of it
+      }
     }
     if (L.hyp) plan.push(Object.assign({ map: 'home', obj: 'board', done: { hyp: L.hyp } }, L.swimHome ? { swim: true } : {}));
     D.maps[id] = { name: L.name, size: [Wd, Ht], theme: L.theme || 'archive', wallH: L.wallH || 10, dark: L.dark != null ? L.dark : 0.6, music: L.music || 'dungeon', paint, rooms, objs, peaceful: !!L.peaceful, swimRoute: swimAny };

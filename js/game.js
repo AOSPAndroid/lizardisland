@@ -27,6 +27,20 @@
   const NONE = { mx: 0, my: 0, atk: false, held: false, roll: false, item: false, act: false };
   const ev = (g, type, o) => { const e = o || {}; e.type = type; g.events.push(e); return e; };
 
+  // a little kinder past the opening (C.ease): everywhere but the first streets, a foe gets a copy of its numbers that winds
+  // up a bit longer and waits longer between attacks, and a boss has less to give. The opening keeps its tuned fights.
+  const eased = g => !!(C.ease && !(C.ease.skip || []).includes(g.mapId));
+  const EASED = {};
+  function foeTable(g, type) {
+    const F = C.foes[type]; if (!F || !eased(g) || F.ai === 'dale' || F.ai === 'rex') return F;
+    if (EASED[type]) return EASED[type];
+    const K = C.ease, E = Object.assign({}, F);
+    if (F.windup) E.windup = F.windup * K.windup;
+    if (F.cd) E.cd = F.cd.map(v => v * K.cd);
+    if (F.enrage) { E.enrage = Object.assign({}, F.enrage); if (F.enrage.cd) E.enrage.cd = F.enrage.cd.map(v => v * K.cd); }
+    if (F.boss && F.hp) E.hp = Math.max(1, Math.round(F.hp * K.bossHp));
+    return EASED[type] = E;
+  }
   // ------------------------------------------------------------------ maps
   const CMP = {};
   function compiled(id) {
@@ -235,6 +249,8 @@
     if (d.keys) s.keys += d.keys;
     if (d.sleep) sleep(g);
     if (d.ending) g.ui.push({ type: 'ending', id: d.ending === true ? null : d.ending });
+    if (d.fate) bossFate(g, d.fate[0], d.fate[1]);
+    if (d.drunk) { g.p.drunkT = Math.max(g.p.drunkT || 0, d.drunk); ev(g, 'drunk', {}); }
   }
   function lines(who, say) {
     const out = []; let w = who || null;
@@ -416,6 +432,10 @@
         let z2 = i < 0 ? null : surfAt(g, i, e.x, e.y, e.el || 0, fly);
         if (z2 === null && i >= 0 && rk >= 0) z2 = surfAt(g, i, e.x, e.y, rampEdge(E.ramps[rk], e.x, e.y), fly);   // just stepped off them
         if (z2 !== null) e.el = z2;
+        else if (i >= 0 && E.ramp[i] < 0) {          // shoved off a ledge (a boss's bulk, a hit across a corner): drop to whatever is under you
+          const lo = !g.block[i] || (fly && g.grid[i] === '~') ? E.zb[i] : null, hi = E.zhi[i] === E.zhi[i] ? E.zhi[i] : null;
+          const under = [lo, hi].filter(z => z !== null && z < (e.el || 0)).sort((u, v) => v - u)[0]; if (under != null) e.el = under;
+        }
       }
     }
     return hit;
@@ -425,7 +445,12 @@
     let hit = false;
     for (let i = 0; i < n; i++) {
       const ti = E.any ? tileOf(g, e.x, e.y) : -1, rk = ti >= 0 && E.ramp[ti] >= 0 && Math.abs(rampZ(E.ramps[E.ramp[ti]], e.x, e.y) - (e.el || 0)) <= STEP ? E.ramp[ti] : -1;
+      const ox = e.x, oy = e.y, oel = e.el;
       e.x += dx / n; e.y += dy / n; if (collide(g, e, fly, rk)) hit = true;
+      if (E.any) {                                   // knocked across the corner of a ledge: never end a step with nothing under your feet
+        const t2 = tileOf(g, e.x, e.y);
+        if (t2 >= 0 && E.ramp[t2] < 0 && surfAt(g, t2, e.x, e.y, e.el || 0, fly) === null) { e.x = ox; e.y = oy; e.el = oel; hit = true; }
+      }
     }
     return { d: Math.hypot(e.x - x0, e.y - y0), hit };
   }
@@ -509,6 +534,7 @@
       if (p.camT >= P.camera.recharge) { p.camT = 0; p.cam++; ev(g, 'camReady'); }
     }
     let mx = c.mx || 0, my = c.my || 0; const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    if (p.drunkT > 0 && (mx || my)) { const a = Math.sin(g.t * 1.7) * 0.5 * Math.min(1, p.drunkT / 8), c2 = Math.cos(a), s2 = Math.sin(a), nx = mx * c2 - my * s2; my = mx * s2 + my * c2; mx = nx * 0.92; my *= 0.92; }   // after a pint
     const moving = ml > 0.15, busy = p.stun > 0;
     // in the water you can only paddle
     const wasSwim = p.swim; p.swim = charAt(g, p.x, p.y) === '~' && (!g.mc.elev.any || (p.el || 0) < (g.mc.elev.zb[tileOf(g, p.x, p.y)] || 0) + 3);
@@ -972,7 +998,7 @@
 
   // ------------------------------------------------------------------ foes
   function mkFoe(g, d, id, key, x, y) {
-    const F = C.foes[d.type], L = F.hpLess, n = L ? Math.min(L.max || 99, g.st.items[L.item] === true ? 1 : (g.st.items[L.item] || 0)) : 0, hp = L ? Math.max(8, F.hp - L.per * n) : F.hp;
+    const F = foeTable(g, d.type), L = F.hpLess, n = L ? Math.min(L.max || 99, g.st.items[L.item] === true ? 1 : (g.st.items[L.item] || 0)) : 0, hp = L ? Math.max(8, F.hp - L.per * n) : F.hp;
     return { k: 'foe', id, key, d, type: d.type, F, ai: F.ai, x, y, hx: x, hy: y, r: F.r, hp, maxHp: hp, face: Math.PI / 2, el: g.block && g.block.length === g.w * g.h ? zPlace(g, x, y, d.z) : 0,
       kvx: 0, kvy: 0, stun: 0, st: 'idle', t: 0, cd: rr(g, F.cd || [0.5, 1]), hurtT: 0, alive: true, room: roomAt(g, x, y), alert: false,
       disguised: F.ai === 'lurker', masked: !!F.mask && !d.unmasked, look: d.look || (F.mask ? F.mask[Math.floor(g.rand() * F.mask.length)] : null), name: d.name || F.name, boss: !!F.boss, phase: 1, inv: false, armed: false,
@@ -1006,6 +1032,7 @@
     raiseAlarm(g, f.room, f, 'off');
   }
   function active(g, f) {
+    if (f.F.picky && !f.alarmed && Math.hypot(f.x - g.p.x, f.y - g.p.y) < f.F.picky && sameLevel(g, f, g.p) && !g.p.down) { f.alarmed = true; f.alert = true; f.waking = false; if (f.st === 'idle') f.st = 'move'; bark(g, f, D.text.drunkPick || ['OI.']); }
     if (!f.F.fly && !sameLevel(g, f, g.p) && !f.boss) return false;
     if (calmNow(g, f)) return false;
     if (g.mc.rooms.length) return g.room != null && f.room === g.room;
@@ -1013,6 +1040,80 @@
     if (d < C.world.activeR) f.alert = true; else if (d > C.world.activeR * 1.7) f.alert = false;
     return f.alert;
   }
+  // ------------------------------------------------------------------ fates, and the ones who come back
+  // after a small boss confesses you pick its fate: 'talk' (the string, and it is taken in: CAUGHT), 'free' (it owes you,
+  // and one day pays: OWES YOU), or 'badge' (coins and a badge, and it gets away: AT LARGE, and will come for it)
+  function bossFate(g, type, fate) {
+    const TK = D.bossTalk && D.bossTalk[type], F = C.foes[type], W = g.st.web = g.st.web || {}; if (!TK) return;
+    W[type] = fate === 'talk' ? 'caught' : fate === 'free' ? 'free' : 'fled';
+    setFlag(g, 'boss' + W[type] + '_' + type);
+    if (fate === 'badge') { give(g, 'badge'); g.st.coins += 40; ev(g, 'coins', { n: 40 }); }
+    if (fate !== 'talk') { if (g.fallen) g.fallen.flee = true; g.ui.push({ type: 'flee' }); }
+    g.ui.push({ type: 'closed', map: g.mapId, who: F ? F.name : type, said: TK.gist, fate, up: fate === 'free' ? [] : (TK.up || []), wait: fate === 'talk' ? 0 : 1.5 });
+  }
+  // On a night street, now and then, one who got away walks past. Follow (they look back: don't be close, or in front of
+  // them, when they do) and they lead you somewhere quiet, where they turn and fight. A small one you then take in. One of
+  // the elite says something about the ground you stand on, and gets away again. They always do.
+  function sightings(g) {
+    const S = g.suspect, W = g.st.web, p = g.p;
+    if (S) {
+      if (S.map !== g.mapId) { g.suspect = null; return; }
+      const dx = p.x - S.x, dy = p.y - S.y, d = Math.hypot(dx, dy); S.t += DT;
+      if (S.st === 'run') { S.x += Math.cos(S.face) * 70 * DT; S.y += Math.sin(S.face) * 70 * DT; if (S.t > 1.6) { g.suspect = null; g.sightNext = g.t + 150; } return; }
+      if (d > 150) { ev(g, 'tail', { res: 'lost', name: S.name }); g.suspect = null; g.sightNext = g.t + 120; return; }
+      if (S.st === 'look') {
+        S.lt -= DT;
+        if (d < 50 && !p.down && sameLevel(g, S, p) && Math.abs(angDiff(S.face, Math.atan2(dy, dx))) < 0.75 && los(g, S.x, S.y, p.x, p.y)) {
+          S.st = 'run'; S.t = 0; S.face = Math.atan2(-dy, -dx); ev(g, 'tail', { res: 'made', name: S.name }); ev(g, 'say', { id: 'suspect', x: S.x, y: S.y, text: 'YOU.' }); return;
+        }
+        if (S.lt <= 0) { S.st = 'walk'; S.look = 2.6 + g.rand() * 3; }
+        return;
+      }
+      S.look -= DT;
+      if (S.look <= 0) { S.st = 'look'; S.lt = 1.4; S.face = Math.atan2(dy, dx) + (g.rand() - 0.5) * 0.9; return; }
+      const tgt = S.path[S.i]; if (!tgt) return;
+      const tx = tgt[0] - S.x, ty = tgt[1] - S.y, td = Math.hypot(tx, ty);
+      if (td < 2) { S.i++; if (S.i >= S.path.length) {                      // somewhere quiet: they turn round
+        const f = mkFoe(g, { type: S.type }, 'again_' + S.type, null, S.x, S.y); f.again = true; f.hp = f.maxHp = Math.max(8, Math.ceil(f.hp * 0.55)); f.introd = true; f.st = 'move'; f.alert = true; f.alarmed = true; f.room = null; g.foes.push(f);   // a street rematch: shorter than the first fight
+        ev(g, 'tail', { res: 'cornered', name: S.name }); ev(g, 'say', { id: f.id, x: S.x, y: S.y, text: (D.bossFate && D.bossFate.turn) || 'You followed me.', big: true }); g.suspect = null; } return; }
+      S.face = Math.atan2(ty, tx); S.x += tx / td * 23 * DT; S.y += ty / td * 23 * DT; S.walk = (S.walk || 0) + 23 * DT;
+      return;
+    }
+    if (!W || !g.mc.M.outdoor || g.room || p.down || !isNight(g) || g.t < (g.sightNext || 45)) return;
+    const who = Object.keys(W).filter(t => (W[t] === 'fled' || W[t] === 'elite') && C.foes[t] && !g.foes.some(f => f.alive && f.again)); if (!who.length) return;
+    g.sightNext = g.t + 25;                                       // (try again soon if there is nowhere to put them)
+    const type = who[Math.floor(g.rand() * who.length)], route = quietRoute(g); if (!route) return;
+    g.suspect = { type, name: C.foes[type].name, map: g.mapId, x: route[0][0], y: route[0][1], el: zPlace(g, route[0][0], route[0][1]), path: route.slice(1), i: 0, st: 'walk', look: 3.5, t: 0, face: 0 };
+    ev(g, 'sighting', { type, name: C.foes[type].name, x: route[0][0], y: route[0][1] });
+  }
+  // a walk for a suspect: from somewhere 50-90 units from you, 30 to 45 tiles along the ground, ending somewhere out of the way
+  function quietRoute(g) {
+    const p = g.p, w = g.w, h = g.h, E = g.mc.elev, open = i => i >= 0 && !g.block[i] && !g.pblock[i] && (!E.any || (E.ramp[i] < 0 && Math.abs(E.zb[i] - (g.p.el || 0)) < 3));
+    let start = -1;
+    for (let k = 0; k < 40 && start < 0; k++) { const a = g.rand() * TAU, r = 50 + g.rand() * 40, i = tileOf(g, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); if (open(i)) start = i; }
+    if (start < 0) return null;
+    const prev = new Int32Array(w * h).fill(-1), dist = new Int16Array(w * h).fill(-1), q = [start]; dist[start] = 0; let far = -1;
+    for (let hd = 0; hd < q.length; hd++) {
+      const i = q[hd], x = i % w, y = (i / w) | 0; if (dist[i] >= 30 && dist[i] <= 45 && far < 0 && g.rand() < 0.08) far = i; if (dist[i] > 45) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (dist[j] >= 0 || !open(j)) continue; dist[j] = dist[i] + 1; prev[j] = i; q.push(j); }
+    }
+    if (far < 0) return null;
+    const path = []; for (let i = far; i >= 0; i = prev[i]) { path.push([((i % w) + 0.5) * T, (((i / w) | 0) + 0.5) * T]); if (i === start) break; }
+    path.reverse(); return path.filter((pt, k) => k === 0 || k === path.length - 1 || k % 3 === 0);
+  }
+  // caught up with: a small one is done (taken in); one of the elite gets away again, as they always do
+  function againDown(g, f) {
+    const TK = bossTalk(f), elite = !!(TK && TK.elite), FT = D.bossFate || {}, W = g.st.web = g.st.web || {}, said = text => ({ who: f.name, text });
+    ev(g, 'bossdead', { x: f.x, y: f.y, id: f.id, kind: f.type, name: f.name });
+    for (const o of g.foes) if (o !== f && o.alive && o.key && o.key.indexOf('/sum') >= 0 && Math.hypot(o.x - f.x, o.y - f.y) < 90) { o.alive = false; ev(g, 'kill', { x: o.x, y: o.y, kind: o.type }); }   // its helpers scatter
+    g.fallen = { kind: f.type, x: f.x, y: f.y, el: f.el || 0, face: f.face || 0, map: g.mapId, flee: elite };
+    const pool = elite ? (FT.againElite || ['Not today.']) : (FT.againMinor || ['Enough.']), line = pool[Math.floor(g.rand() * pool.length)];
+    if (elite) { W[f.type] = 'elite'; g.ui.push({ type: 'talk', lines: [said(line)], wait: 1 }, { type: 'flee' }); }
+    else { W[f.type] = 'caught'; setFlag(g, 'bosscaught_' + f.type); g.ui.push({ type: 'talk', lines: [said(line), { who: null, text: (FT.taken || 'They are taken away.').replace('{NAME}', f.name) }], wait: 1 }); }
+    g.sightNext = g.t + (elite ? 300 : 180);
+  }
+  // what a boss has to say (js/data/bosstalk.js): meet (when you walk in), crack (when it is losing), down (its confession), gist
+  const bossTalk = f => (D.bossTalk && f && D.bossTalk[f.type]) || null;
   function bark(g, f, list, chance) { if (g.rand() < (chance == null ? 1 : chance)) ev(g, 'say', { id: f.id, x: f.x, y: f.y, text: pick(g, list) }); }
   function reveal(g, f, attack) {
     if (!f.disguised) return;
@@ -1108,6 +1209,7 @@
   function killFoe(g, f) {
     f.alive = false; f.hp = 0; g._dropEl = f.el;
     const st = g.st;
+    if (f.again) { againDown(g, f); return; }                 // one who got away, caught up with on a night street
     if (f.ai === 'phantom') { ev(g, 'vanish', { x: f.x, y: f.y }); bark(g, f, D.text.phantom); return; }
     ev(g, f.boss ? 'bossdead' : 'kill', { x: f.x, y: f.y, id: f.id, kind: f.type, name: f.name });
     if (f.ai === 'relay') return;
@@ -1115,6 +1217,26 @@
       st.persist[f.key] = 'dead';
       if (f.ai === 'dale') setFlag(g, 'dale_dead');
       if (f.d && f.d.dead) setFlag(g, f.d.dead);
+      // it stays down where it fell, and before you go it tells you what it was for
+      // The elite never really go down: they say their piece and walk out (UNTOUCHABLE). A small one confesses, and then
+      // you choose: let them go (they owe you), take their badge (they'll come for it), or make them talk (taken in).
+      const TK = bossTalk(f), elite = !!(TK && TK.elite), W = g.st.web = g.st.web || {}, said = text => ({ who: f.name, text });
+      g.fallen = { kind: f.type, x: f.x, y: f.y, el: f.el || 0, face: f.face || 0, map: g.mapId, flee: elite };
+      setFlag(g, 'bossdone_' + f.type);
+      if (TK && TK.down) {
+        if (TK.mini) { W[f.type] = 'down'; g.ui.push({ type: 'talk', lines: TK.down.concat(TK.tie ? [TK.tie] : []).map(said), wait: 1.2 }); }
+        else if (elite) {
+          W[f.type] = 'elite'; setFlag(g, 'bosselite_' + f.type);
+          g.ui.push({ type: 'talk', lines: TK.down.concat(TK.tie ? [TK.tie] : [], [TK.bye]).map(said), wait: 1.2 }, { type: 'flee' });
+          g.ui.push({ type: 'closed', map: g.mapId, who: f.name, said: TK.gist, fate: 'elite', up: TK.up || [], wait: 1.5 });
+        } else {
+          W[f.type] = 'down'; const FT = D.bossFate || {}, nm = f.name;
+          g.ui.push({ type: 'talk', lines: TK.down.map(said), wait: 1.2, choices: [
+            { t: 'LET THEM GO', say: ['@' + nm + ': ' + (FT.free || 'You are letting me go? Then I owe you.')], do: { fate: [f.type, 'free'] } },
+            { t: 'TAKE THEIR BADGE', say: ['@' + nm + ': ' + (TK.bye || FT.badge || 'Take it. I will be back for it.')], do: { fate: [f.type, 'badge'] } },
+            { t: 'MAKE THEM TALK', say: ['@' + nm + ': ' + (TK.tie || FT.talk || 'Fine.'), (FT.taken || 'They are taken away.').replace('{NAME}', nm)], do: { fate: [f.type, 'talk'] } }] });
+        }
+      } else if (TK) W[f.type] = 'down';
       if (f.d && f.d.heart) drop(g, f.x, f.y, 'heartc', 1);
       if (f.ai !== 'dale' && f.ai !== 'rex') { g.lightsT = 0; for (const o of g.foes) if (o !== f && o.alive && o.room === f.room) { o.alive = false; ev(g, 'kill', { x: o.x, y: o.y, kind: o.type }); } }
       if (f.ai === 'rex') { setFlag(g, 'rex_dead'); drop(g, f.x, f.y, 'heartc', 1); for (const o of g.foes) if (o !== f && o.alive && o.room === f.room) { o.alive = false; ev(g, 'kill', { x: o.x, y: o.y, kind: o.type }); } }
@@ -1123,13 +1245,13 @@
     if (f.d && f.d.dead) { st.persist[f.key] = 'dead'; setFlag(g, f.d.dead); }
     if (f.key && f.key.indexOf('/sum') < 0) (st.killed = st.killed || {})[f.key] = 1;
     dropCoins(g, f.x, f.y, ri(g, f.F.coins || [0, 0]));
-    if (g.p.hp < st.maxHp && g.rand() < C.economy.dropHeart) drop(g, f.x, f.y, 'heart', 2);
+    if (g.p.hp < st.maxHp && g.rand() < C.economy.dropHeart * (eased(g) ? C.ease.hearts : 1)) drop(g, f.x, f.y, 'heart', 2);
   }
   function hurtPlayer(g, dmg, fx, fy, kbMul) {
     const p = g.p, s = g.st;
     if (p.rollT > 0 && !p.perfect && !p.down && dmg > 0 && P.roll.time - p.rollT < 0.17) { p.perfect = true; p.crit = 1.6; ev(g, 'perfect', { x: p.x, y: p.y }); }   // rolled through it just in time
     if (p.down || p.iframes > 0 || p.rollT > 0 || dmg <= 0) return false;
-    p.hp -= dmg; p.iframes = P.iframes;
+    p.hp -= dmg; p.iframes = P.iframes * (eased(g) ? C.ease.iframes : 1);
     const a = Math.atan2(p.y - fy, p.x - fx); p.kvx = Math.cos(a) * P.hurtKb * (kbMul || 1); p.kvy = Math.sin(a) * P.hurtKb * (kbMul || 1);
     p.stun = 0.14; p.swingT = 0; p.spinT = 0; p.charging = false; p.chargeT = 0;
     ev(g, 'hurt', { x: p.x, y: p.y, dmg });
@@ -1158,7 +1280,12 @@
     f.barkT -= DT;
     if (f.boss && f.ai !== 'dale' && f.ai !== 'rex') {
       if (F.enrage && !f.enraged && f.hp <= f.maxHp * F.enrage.at) { f.enraged = true; f.F = Object.assign({}, F, F.enrage); ev(g, 'enrage', { id: f.id, x: f.x, y: f.y }); }
-      if (!f.introd && g.room === f.room) { f.introd = true; g.alarm = g.alarm || {}; g.alarm[f.room || 'map'] = true; if (f.st === 'idle') f.st = 'move'; ev(g, 'boss', { id: f.id, name: f.name, kind: f.type }); }
+      if (!f.introd && g.room === f.room) {
+        f.introd = true; g.alarm = g.alarm || {}; g.alarm[f.room || 'map'] = true; if (f.st === 'idle') f.st = 'move'; ev(g, 'boss', { id: f.id, name: f.name, kind: f.type });
+        const TK = bossTalk(f); if (TK && TK.meet) g.ui.push({ type: 'talk', lines: TK.meet.map(text => ({ who: f.name, text })), wait: 0.8 });
+        if (TK) { const W = g.st.web = g.st.web || {}; if (!W[f.type]) W[f.type] = 'met'; }
+      }
+      if (!f.cracked && f.hp > 0 && f.hp <= f.maxHp * 0.35) { f.cracked = true; const TK = bossTalk(f); if (TK && TK.crack) ev(g, 'say', { id: f.id, x: f.x, y: f.y, text: TK.crack, big: true }); }
       if (F.summon && !f.summoned && f.hp <= f.maxHp / 2) {
         f.summoned = true; ev(g, 'summon', { x: f.x, y: f.y });
         for (let i = 0; i < F.summon.n; i++) {
@@ -1193,6 +1320,7 @@
     if (d > 2) walkTo(g, f, dx / d, dy / d, f.F.speed * 0.3);
   }
   function walkTo(g, f, mx, my, sp) {
+    if (f.F.stagger) { const a = Math.sin(g.t * 2.1 + f.x * 0.13) * f.F.stagger, c = Math.cos(a), s2 = Math.sin(a); const nx = mx * c - my * s2; my = mx * s2 + my * c; mx = nx; }   // a drunk never walks straight
     move(g, f, mx * sp * DT, my * sp * DT, f.F.fly);
     f.mvx = mx * sp; f.mvy = my * sp; f.walk += sp * DT;
     if (sp > 1) f.face = turnTo(f.face, Math.atan2(my, mx), 9 * DT);
@@ -1593,7 +1721,8 @@
     for (const o of g.objs) if (o.k === 'trap' && (o.room == null || o.room === g.room) && !p.down) trapStep(g, o);
     pushesStep(g);
     if (g.shows.length && g.tick % 15 === 0) for (const o of g.shows) o.live = cond(g, o.d.show);
-    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g);
+    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g); sightings(g);
+    if (p.drunkT > 0) p.drunkT -= DT;
     g.foes = g.foes.filter(f => f.alive || f.ai === 'relay');
   }
 

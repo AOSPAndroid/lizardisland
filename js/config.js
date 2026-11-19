@@ -25,6 +25,9 @@
       actR: 11, actArc: 1.7,                    // how close/in front a thing must be to talk / open / read it
       drinkHeal: 4,                             // an energy drink saves you once when you black out
     },
+    // ---- a little kinder past the opening (game.js: foeTable): foes wind up a bit longer and wait longer between attacks, bosses
+    // have less to give, you stay safe a little longer after a hit, and hearts drop more often. The opening keeps its tuned fights.
+    ease: { windup: 1.08, cd: 1.2, bossHp: 0.85, iframes: 1.25, hearts: 1.5, skip: ['station', 'avalon', 'home'] },
 
     // ---- weapons you find: each overrides the bat's numbers (see player.bat) --------
     // block: hold the button to stop shots from the front. reflect: hits send shots back. dig: digs up X marks.

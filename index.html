@@ -52,6 +52,8 @@
   #hearts { display: flex; gap: 2px; }
   #hearts canvas { width: 18px; height: 16px; }
   .row { display: flex; gap: 10px; align-items: center; font-weight: 900; font-size: 13px; }
+  #minimap { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); width: 100px; height: 100px; border-radius: 50%; background: rgba(6,8,18,.55); box-shadow: 0 0 0 2px rgba(255,255,255,.16), 0 3px 14px rgba(0,0,0,.6); pointer-events: none; }
+  #minimap.hidden { display: none; }
   #obj { font-size: 11px; font-weight: 800; color: #e8f0ff; max-width: 46vw; opacity: .92; pointer-events: auto; cursor: pointer; }
   #tasks { font-size: 12px; margin-bottom: 4px; }
   #tasks .th b { display: block; color: var(--gold); letter-spacing: 1px; } #tasks .th small { display: block; opacity: .7; margin: 2px 0 5px; font-weight: 700; }
@@ -116,8 +118,8 @@
   #stick i { position: absolute; left: 32px; top: 32px; width: 40px; height: 40px; border-radius: 50%; background: rgba(232,240,255,.5); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
   #stick.rest { opacity: .35; } #stick.rest i { background: rgba(232,240,255,.3); }
   /* ---- big screens (PC): a larger HUD */
-  @media (min-width: 1100px) and (min-height: 600px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area { zoom: 1.4; } }
-  @media (min-width: 1700px) and (min-height: 850px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area { zoom: 1.7; } }
+  @media (min-width: 1100px) and (min-height: 600px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area, #minimap { zoom: 1.4; } }
+  @media (min-width: 1700px) and (min-height: 850px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area, #minimap { zoom: 1.7; } }
   /* ---- PC: with a keyboard or gamepad the thumb pad steps aside for a key legend and a prompt */
   .kbd #ctlpad, .kbd #stick { display: none; }
   #keys { display: none; position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 3; pointer-events: none;
@@ -130,6 +132,7 @@
   #usePrompt b { color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 4px; padding: 0 4px; margin-right: 6px; }
   #depth { position: fixed; left: calc(8px + env(safe-area-inset-left)); top: 34%; z-index: 3; pointer-events: none; display: flex; flex-direction: column; gap: 2px; opacity: 0; transition: opacity .6s; }
   #depth.on { opacity: 1; } .modal #depth { display: none; }
+  body.mm #toasts { top: calc(118px + env(safe-area-inset-top)); } body.mm #adminBar { top: calc(116px + env(safe-area-inset-top)); } body.mm.adm #toasts { top: calc(150px + env(safe-area-inset-top)); }
   #depth i { font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: 1px; color: rgba(232,240,255,.38); padding: 2px 7px; border-left: 3px solid rgba(232,240,255,.22); }
   #depth i.cur { color: #fff; border-left-color: #7ef0ff; background: rgba(14,16,32,.72); }
   #depth i.cur::after { content: ' ◀ YOU'; color: #7ef0ff; }
@@ -233,7 +236,12 @@
   .grid { display: flex; flex-wrap: wrap; gap: 8px; }
   .it { width: 196px; display: flex; gap: 6px; align-items: center; background: #1e1e44; border-radius: 6px; padding: 5px; }
   .it canvas { width: 40px; height: 40px; flex: none; } .it b { font-size: 11px; display: block; } .it small { font-size: 10px; opacity: .8; }
-  .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; } .places button { display: block; width: 100%; text-align: left; margin: 0; }
+  .places { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; } .places button { display: block; width: 100%; text-align: left; margin: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .places .admsec { grid-column: 1 / -1; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8ab0; margin: 6px 0 0; }
+  .adminfind { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 8px 10px; border-radius: 8px; border: 2px solid rgba(255,255,255,.35); background: rgba(0,0,0,.35); color: #fff; font: inherit; font-weight: 800; letter-spacing: 1px; }
+  #adminBar { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px; pointer-events: auto; font-weight: 900; font-size: 11px; letter-spacing: 1px; }
+  #adminBar button { background: rgba(10,12,32,.85); color: #ff8ab0; border: 2px solid #ff8ab0; border-radius: 7px; font: inherit; font-size: 13px; padding: 3px 10px; }
+  #adminBar span { color: #ff8ab0; max-width: 34vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
   .qs.asks h4 { color: #ff9a6a; } .qs.asks .cur { color: #ffe0c8; padding-left: 6px; } .qs.asks .rival { color: #c8a0ff; } .qs.asks .cur::before, .qs.asks .done::before { content: ''; } .qs.asks .done { text-decoration: none; opacity: .65; padding-left: 6px; font-size: 11px; }
   .isec { margin: 12px 0 6px; font-size: 11px; letter-spacing: 1px; color: #7ef0ff; } .isum { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 900; font-size: 12px; }
   .it .stats { display: flex; gap: 5px; margin-top: 3px; } .it .st { font-size: 8px; opacity: .9; display: flex; flex-direction: column; } .it .st i { display: block; width: 30px; height: 4px; background: #101226; border-radius: 2px; } .it .st u { display: block; height: 4px; background: #ffd23f; border-radius: 2px; }
@@ -266,6 +274,23 @@
   #ending p.on { opacity: 1; }
   #down { background: rgba(20,0,0,.72); flex-direction: column; gap: 10px; z-index: 20; }
   #down h2 { font-size: 34px; margin: 0; letter-spacing: 3px; color: #ff6b5a; font-style: italic; }
+  .dropl { display: flex; gap: 10px; align-items: center; padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.08); cursor: pointer; } .dropl:active { background: rgba(255,255,255,.06); }
+  .dropl .av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #10121c; }
+  .dropl .tx { flex: 1; min-width: 0; } .dropl .tx b { display: block; font-size: 12px; letter-spacing: 1px; } .dropl .tx span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dropl .n { background: #2a8ae0; color: #fff; border-radius: 10px; font-size: 11px; font-weight: 900; padding: 1px 7px; }
+  .droph { font-size: 11px; letter-spacing: 2px; opacity: .65; margin: 2px 0 8px; } .bub { max-width: 82%; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 3px; padding: 7px 10px; margin: 6px 0; font-size: 13px; line-height: 1.35; border-left: 3px solid var(--fc, #8fb4d8); }
+  .bub small { display: block; font-size: 10px; opacity: .5; margin-top: 3px; letter-spacing: 1px; }
+  #toasts div.drop { border-color: #2a8ae0; color: #cfe6ff; }
+  .brief { background: rgba(255,210,63,.08); border: 1px solid rgba(255,210,63,.35); border-radius: 8px; padding: 7px 10px; margin: 2px 0 10px; font-size: 12px; line-height: 1.35; }
+  .brief > b { display: block; font-size: 11px; letter-spacing: 3px; color: var(--gold); margin-bottom: 4px; } .brief div { display: flex; gap: 7px; margin: 3px 0; } .brief i { font-style: normal; width: 16px; flex: none; text-align: center; }
+  .brief .tip { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,210,63,.3); } .brief em { font-style: normal; font-weight: 900; letter-spacing: 1px; color: var(--gold); }
+  .webhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; } .webhead b { color: var(--gold); letter-spacing: 2px; } .webhead span { font-size: 11px; font-weight: 800; letter-spacing: 1px; opacity: .8; }
+  .webinfo { background: rgba(0,0,0,.3); border-left: 3px solid #c4283a; padding: 6px 9px; margin-bottom: 8px; font-size: 12px; line-height: 1.35; min-height: 30px; }
+  .webinfo b { display: block; letter-spacing: 2px; color: #fff; } .webinfo em { display: block; font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: 2px; color: #ff8ab0; margin: 1px 0 3px; } .webinfo q { display: block; font-style: italic; margin: 3px 0; } .webinfo span { display: block; font-size: 11px; font-weight: 800; letter-spacing: 1px; opacity: .85; }
+  .webwrap { overflow: auto; border-radius: 6px; box-shadow: inset 0 0 0 2px #2a1c12; } .webwrap canvas { display: block; width: 900px; height: 792px; cursor: pointer; }
+  #closed .box { max-width: 500px; animation: pop .3s; } #closed .clk { font-size: 11px; font-weight: 900; letter-spacing: 4px; color: #ff8ab0; } #closed h2 { margin: 4px 0 10px; color: var(--gold); letter-spacing: 2px; }
+  #clSaid { font-size: 16px; font-style: italic; margin: 6px 4px; line-height: 1.35; } #clWho { font-size: 11px; font-weight: 900; letter-spacing: 2px; opacity: .75; margin-bottom: 10px; }
+  #clRows { text-align: left; font-size: 12px; font-weight: 800; letter-spacing: 1px; margin: 4px auto 12px; display: inline-block; } #clRows div { margin: 3px 0; } #clRows b { color: var(--gold); display: inline-block; width: 18px; }
   #chapter .box { max-width: 520px; } #chapter h2 { margin: 0; color: var(--gold); letter-spacing: 2px; } #chapter .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; text-align: left; margin: 10px 0; font-size: 13px; }
   #chapter .next { border: 2px dashed var(--violet); border-radius: 8px; padding: 8px; margin: 8px 0; color: #f0d8ff; font-size: 13px; }
 
@@ -361,6 +386,8 @@
   </div>
   <div id="obs"><span>👁</span><div class="bar"><i></i></div><span id="obsTxt">CURIOUS</span><span id="clock" style="margin-left:10px;opacity:.9;white-space:nowrap"></span></div>
   <div id="mirrorStatus" class="hidden"></div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="adminBar" class="hidden"><button id="admPrev" title="previous map">&#9664;</button><span id="admName"></span><button id="admNext" title="next map">&#9654;</button></div>
   <div id="stick" class="hidden"><i></i></div>
   <div id="ctlpad">
     <button id="wpnBtn" class="ctl sm hidden"><canvas width="24" height="24" class="px"></canvas><b>⇄</b></button>
@@ -429,6 +456,7 @@
 <div id="down" class="overlay hidden"><h2 class="stroke">YOU BLACKED OUT</h2><button class="btn ad" id="reviveAd">📺 GET UP RIGHT HERE</button><button class="btn ghost" id="reviveNo">WAKE UP AT THE LAST DOOR</button></div>
 <div id="ad" class="overlay hidden"><div>SIMULATED AD</div><div class="t" id="adT">3</div><div style="font-size:12px;opacity:.6">(a rewarded ad would play here)</div></div>
 <div id="ending" class="overlay hidden"></div>
+<div id="closed" class="overlay hidden"><div class="box"><div class="clk">CASE CLOSED</div><h2 id="clTitle"></h2><p id="clSaid"></p><div id="clWho"></div><div id="clRows"></div><button class="btn" id="clX">OK</button></div></div>
 <div id="chapter" class="overlay hidden"><div class="box"><h2>CHAPTER 1 COMPLETE</h2><div style="font-weight:800;letter-spacing:2px;font-size:12px">THE MISSING JOURNALIST</div><div class="stats" id="chStats"></div><div class="next" id="chNext"></div><button class="btn" id="chX">KEEP DIGGING</button></div></div>
 <div id="phone" class="overlay hidden"><div class="ph">
   <div class="phbar"><span></span><span></span><span></span></div>
@@ -500,6 +528,9 @@
 <script src="js/data/cinder.js"></script>
 <script src="js/data/cinder-story.js"></script>
 <script src="js/data/casework.js"></script>
+<script src="js/data/bosstalk.js"></script>
+<script src="js/data/deaddrop.js"></script>
+<script src="js/data/bars.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/render.js"></script>

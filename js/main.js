@@ -14,7 +14,7 @@
 
   // ------------------------------------------------------------ settings + save
   const SKEY = 'rabbithole.save.v1', OKEY = 'rabbithole.settings.v1';
-  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true, admin: false };
+  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true, admin: false, minimap: true };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* private mode */ }
   if (new URLSearchParams(location.search).has('admin')) settings.admin = true;
   window.RH_SETTINGS = settings;
@@ -68,7 +68,7 @@
   let actMode = 'atk';
   const USE_ICON = { TALK: '💬', READ: '📖', LOOK: '👁', CHECK: '👁', OPEN: '📦', PRY: '🔧', DIG: '⛏', CLIMB: '⇡', ENTER: '🚪', DESCEND: '⇣', USE: '✋', TAKE: '✋', BUY: '$', SIT: '🛋', SLEEP: '💤' };
   // popups with one obvious button: SPACE / J / ENTER / gamepad A press it
-  const OKB = { get: () => $('get').querySelector('.btn'), chapter: () => $('chX'), pick: () => $('pickGo'), wardrobe: () => $('wdDone') };
+  const OKB = { get: () => $('get').querySelector('.btn'), chapter: () => $('chX'), pick: () => $('pickGo'), wardrobe: () => $('wdDone'), closed: () => $('clX') };
   function press(kind) {
     Sfx.unlock();
     if (OKB[modal]) { OKB[modal]().click(); return; }
@@ -92,13 +92,14 @@
   $('phoneBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
   $('phoneBtn').addEventListener('click', () => { Sfx.unlock(); openPhone(); });
   addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Escape') e.target.blur(); return; }   // typing in a search box
     if (!e.repeat && !e.metaKey && !e.ctrlKey) setKbd(true);
     if (e.repeat) { input.keys[e.code] = true; return; }
     input.keys[e.code] = true; Sfx.unlock();
     if (modal === 'dlg' && ['Space', 'Enter', 'KeyJ', 'KeyE'].includes(e.code)) { advanceDlg(); e.preventDefault(); return; }
     if (modal === 'read' && ['Space', 'Enter', 'KeyJ', 'KeyE', 'Escape'].includes(e.code)) { advanceRead(); e.preventDefault(); return; }
     if (OKB[modal] && ['Space', 'Enter', 'KeyJ', 'KeyE', 'KeyF'].includes(e.code)) { e.preventDefault(); OKB[modal]().click(); return; }
-    if ((modal === 'get' || modal === 'chapter' || modal === 'wardrobe') && e.code === 'Escape') { OKB[modal]().click(); return; }
+    if ((modal === 'get' || modal === 'chapter' || modal === 'wardrobe' || modal === 'closed') && e.code === 'Escape') { OKB[modal]().click(); return; }
     if (modal === 'phone' && (e.code === 'KeyP' || e.code === 'KeyC')) { closePhone(); return; }
     if (appOn && (e.code === 'KeyP' || e.code === 'KeyC' || (e.code === 'KeyM' && appOn === 'map') || (e.code === 'KeyT' && appOn === 'tasks'))) { putAway(); return; }
     if (modal && e.code === 'Escape') { closeTop(); return; }
@@ -256,12 +257,15 @@
       case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ registrar: 'WHICH ONE ARE YOU, PLEASE', gardener: 'PLEASE DO NOT NAME THE STOCK', issue8: 'I THOUGHT SITTING DOWN WAS MY IDEA', director12: 'TWELVE ON ORDER. FIVE DELIVERED.', versionone: 'CALM. CALM. CALM.', recruiter: '45,000 BY CHRISTMAS', spokesperson: 'THERE IS NO SUCH PERSON', formulary: 'NEVER SEAL IT NEAT', teller: 'THE PRINCIPAL NEVER GOES DOWN', adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
       bigear: 'ALWAYS LISTENING', farseer: 'SAW YOU COMING', nightporter: 'THE LAST SHIFT', drhush: 'SHHHHHH', stormcoil: 'HOLDS THE SKY SHUT', mixer: 'SKY PASTE, BLENDED', forecaster: 'TOMORROW: YOU LOSE',
       herdsman: 'JUST BORROWING', snowmachine: 'ONE WINTER, PORTABLE', maelstrom: 'EVERYTHING LOST', returnsender: 'ADDRESSEE UNKNOWN', latefee: 'FOURTEEN YEARS OVERDUE', sandman: 'LIGHTS OUT, 1983', luggage: 'UNCLAIMED SINCE 1983', galleria: 'YOUR FRIEND AT THE MALL' })[e.kind || e.id] || '', true); break;
-      case 'bossdead': Sfx.mood('dungeon'); break;
+      case 'bossdead': Sfx.mood('dungeon'); Sfx.play('bossdead'); Render.hitstop = Math.max(Render.hitstop || 0, 0.9); if (settings.haptics && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (err) { /* no haptics */ } break;
       case 'clue': { const c = D.clues[e.clue]; toast('EVIDENCE: ' + c.title, 'clue'); break; }
       case 'msg': toast(e.text, e.big ? 'big' : ''); break;
       case 'equip': toast('In hand: ' + D.items[e.item].name); break;
       case 'obs': toast(e.level === 2 ? 'PARANOID. You see things. Some of them are real.' : e.level === 1 ? (e.up ? 'OBSESSED. You notice things other people don\'t.' : 'You feel calmer.') : 'Your head clears.', 'big'); break;
-      case 'down': downT = 1.2; break;
+      case 'down': downT = 1.2; dropDown(); break;
+      case 'sighting': toast('SOMEONE YOU KNOW IS ON THIS STREET: ' + e.name + '. FOLLOW. NOT TOO CLOSE.', 'big'); Sfx.play('hey'); if (D.friends && g.st.drop && g.st.drop.joined.wren) dropSend('wren', fillL(pickL(D.friends.wren.sight), { BOSS: e.name })); break;
+      case 'tail': toast(e.res === 'made' ? 'THEY MADE YOU. GONE.' : e.res === 'lost' ? 'YOU LOST THEM.' : 'CORNERED. THEY TURN AROUND.', e.res === 'cornered' ? 'big' : null); if (e.res === 'cornered') { Sfx.play('boss'); Sfx.mood('boss'); } break;
+      case 'drunk': toast('*hic*'); break;
       case 'clear': toast('The room goes quiet.'); break;
       case 'solved': toast(({ onair: 'The ON AIR light blinks off. Studio A is open.', ctrl: 'The sensors click. The stairwell gate grinds open.', film: 'Both sensors click. Somewhere below, a gate grinds open.', orion: 'Three stars blaze at once. Stone grinds against stone.' })[e.group] || 'The sensors click. Something opens.', 'big'); break;
       case 'secret': toast('Your obsession found something nobody else would.', 'big'); break;
@@ -273,9 +277,10 @@
   function pumpUI() {
     if (modal || !g || !g.ui.length) return;
     const u = g.ui.shift();
+    if (u.wait && !RH.autopilot) { if (u._at == null) u._at = performance.now() + u.wait * 1000; if (performance.now() < u._at) { g.ui.unshift(u); return; } }
     if (RH.autopilot) { Bots.ui(g, bot, u); flush(); return pumpUI(); }
     switch (u.type) {
-      case 'talk': openDlg(u.lines, u.choices); break;
+      case 'talk': if (u.src) (g.st.talked = g.st.talked || {})[u.src] = 1; openDlg(u.lines, u.choices); break;
       case 'read': openRead(u); break;
       case 'ui':
         if (u.ui === 'forum') openPC();
@@ -288,9 +293,101 @@
       case 'item': openItem(u.item); break;
       case 'save': writeSave(); toast('Saved.'); pumpUI(); break;
       case 'ending': openEnding(u.id); break;
+      case 'closed': openClosed(u); break;
+      case 'flee': { const fl = g.fallen; if (fl && !fl.go) { const a = Math.atan2(fl.y - g.p.y, fl.x - g.p.x); fl.go = performance.now(); fl.dx = Math.cos(a); fl.dy = Math.sin(a); } Sfx.play('tele'); pumpUI(); break; }
       default: pumpUI();
     }
   }
+  // ---- THE WEB (a phone app): every boss you have faced, pinned up, with a red string to each name they gave you. They all
+  // lead up the same way. Names you have only heard are a question mark (with where to find them); the ones who got away
+  // are stamped AT LARGE; and at the top, once somebody says it out loud, THE CREDITOR.
+  const webName = t => t === 'creditor' ? 'THE CREDITOR' : (C.foes[t] ? C.foes[t].name : t).split(',')[0];
+  let WHERE = null;
+  const whereOf = t => { if (!WHERE) { WHERE = {}; for (const [id, M] of Object.entries(D.maps)) for (const o of M.objs || []) if (o.k === 'foe' && !WHERE[o.type]) WHERE[o.type] = M.name; } return WHERE[t] || ''; };
+  function renderWeb(body) {
+    const T = D.bossTalk || {}, web = g.st.web || {}, BW = 1000, BH = 880, pos = {}, known = {}, groups = {};
+    for (const t in web) if (T[t]) known[t] = web[t];
+    const tips = g.st.webTips || {}, beaten = Object.keys(known).filter(t => BEAT[known[t]]), strung = beaten.filter(t => known[t] !== 'free' || tips[t]);
+    for (const t of strung) for (const u of T[t].up || []) if (!known[u]) known[u] = 'named';
+    g.st.webSeen = beaten.length;
+    for (const t in T) if (T[t].group) (groups[T[t].group] = groups[T[t].group] || []).push(t);
+    for (const [gk, list] of Object.entries(groups)) {
+      const G0 = D.webGroups[gk]; if (!G0) continue; const n = list.length, R = n <= 1 ? 0 : 38 + n * 8;
+      list.forEach((t, i) => { const a = -Math.PI / 2 + i / n * Math.PI * 2; pos[t] = [G0[1] * BW + Math.cos(a) * R * 1.2, G0[2] * BH + Math.sin(a) * R * 0.95]; });
+    }
+    pos.creditor = [D.webTop.x * BW, D.webTop.y * BH];
+    const total = Object.keys(T).filter(t => T[t].group).length;
+    const head = document.createElement('div'); head.className = 'webhead';
+    const cnt = v => Object.values(known).filter(x => x === v).length;
+    head.innerHTML = '<b>' + beaten.length + ' OF ' + total + ' PINNED</b><span>' + cnt('caught') + ' TAKEN IN &middot; ' + cnt('fled') + ' AT LARGE &middot; ' + cnt('elite') + ' UNTOUCHABLE &middot; ' + (cnt('free') ? cnt('free') + ' OWE YOU &middot; ' : '') + cnt('named') + ' NAMES TO FOLLOW UP</span>';
+    body.appendChild(head);
+    const info = document.createElement('div'); info.className = 'webinfo'; info.textContent = 'Tap a face for what they told you. Every string goes up.'; body.appendChild(info);
+    const wrap = document.createElement('div'); wrap.className = 'webwrap'; const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; wrap.appendChild(cv); body.appendChild(wrap);
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+    // the cork
+    x.fillStyle = '#3a2a1e'; x.fillRect(0, 0, BW, BH);
+    for (let i = 0; i < 900; i++) { const h = Math.sin(i * 12.9898) * 43758.5453, u = h - Math.floor(h), v = (h * 7.13) - Math.floor(h * 7.13); x.fillStyle = i % 2 ? 'rgba(0,0,0,0.18)' : 'rgba(255,220,170,0.06)'; x.fillRect(u * BW, v * BH, 2, 2); }
+    x.font = '900 22px system-ui, sans-serif'; x.textAlign = 'center';
+    for (const [gk, G0] of Object.entries(D.webGroups)) if ((groups[gk] || []).some(t => known[t])) { x.fillStyle = 'rgba(255,230,200,0.16)'; x.fillText(G0[0], G0[1] * BW, G0[2] * BH + 8); }
+    // the strings
+    x.lineCap = 'round';
+    for (const t of strung) for (const u of T[t].up || []) {
+      if (!known[u] || !pos[u]) continue; const [ax, ay] = pos[t], [bx, by] = pos[u], mx = (ax + bx) / 2, my = (ay + by) / 2 + Math.min(40, Math.hypot(bx - ax, by - ay) * 0.12);
+      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 3.5; x.beginPath(); x.moveTo(ax + 2, ay + 3); x.quadraticCurveTo(mx + 2, my + 3, bx + 2, by + 3); x.stroke();
+      x.strokeStyle = '#c4283a'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(mx, my, bx, by); x.stroke();
+    }
+    // the faces
+    x.font = '800 10px system-ui, sans-serif';
+    const label = (txt, lx, ly) => { const words = txt.split(' '), lines = []; let cur = ''; for (const w of words) { if ((cur + ' ' + w).trim().length > 14 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) lines.push(cur);
+      lines.slice(0, 2).forEach((ln, i) => { x.lineWidth = 3; x.strokeStyle = 'rgba(20,12,8,0.9)'; x.strokeText(ln, lx, ly + i * 11); x.fillStyle = '#f3e6d2'; x.fillText(ln, lx, ly + i * 11); }); };
+    for (const t of Object.keys(known).concat(known.creditor ? [] : [])) {
+      const p = pos[t]; if (!p) continue; const [px, py] = p, st = known[t];
+      x.save(); x.translate(px, py); x.rotate(((t.length * 37) % 9 - 4) * 0.012);
+      x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(-21, -23, 46, 52);
+      x.fillStyle = st === 'named' ? '#cfc6b4' : '#f1ece0'; x.fillRect(-23, -26, 46, 52);
+      if (t === 'creditor') { x.fillStyle = '#111'; x.fillRect(-19, -22, 38, 38); x.fillStyle = '#e8e0cc'; x.beginPath(); x.ellipse(0, -3, 15, 8, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#7a0e14'; x.beginPath(); x.arc(0, -3, 6, 0, Math.PI * 2); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(0, -3, 2.6, 0, Math.PI * 2); x.fill(); }
+      else if (st === 'named') { x.fillStyle = '#2a2420'; x.fillRect(-19, -22, 38, 38); x.fillStyle = '#d8cdb8'; x.font = '900 26px system-ui, sans-serif'; x.fillText('?', 0, 6); x.font = '800 10px system-ui, sans-serif'; }
+      else { let pc = null; try { pc = Render.portrait(t, 40); } catch (e) { pc = null; } x.fillStyle = '#1a1820'; x.fillRect(-19, -22, 38, 38); if (pc) x.drawImage(pc, -19, -22, 38, 38); if (st === 'met') { x.fillStyle = 'rgba(30,26,22,0.45)'; x.fillRect(-19, -22, 38, 38); } }
+      x.fillStyle = '#d12a2a'; x.beginPath(); x.arc(0, -25, 3.4, 0, Math.PI * 2); x.fill();
+      const STAMP = { fled: ['AT LARGE', '#e0283a'], elite: ['UNTOUCHABLE', '#e8b420'], caught: ['TAKEN IN', '#6ab070'], free: ['OWES YOU', '#4a9ae0'] }[st];
+      if (STAMP) { x.rotate(-0.25); x.font = '900 9px system-ui, sans-serif'; const sw = x.measureText(STAMP[0]).width + 8; x.strokeStyle = STAMP[1]; x.lineWidth = 2; x.strokeRect(-sw / 2, -9, sw, 15); x.fillStyle = STAMP[1]; x.fillText(STAMP[0], 0, 2); x.font = '800 10px system-ui, sans-serif'; }
+      x.restore();
+      label(webName(t), px, py + 38);
+    }
+    // what each face told you
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect(), mx = (e.clientX - r.left) * BW / r.width, my = (e.clientY - r.top) * BH / r.height;
+      let best = null, bd = 34; for (const t of Object.keys(known)) { const p = pos[t]; if (!p) continue; const d = Math.hypot(p[0] - mx, p[1] - my); if (d < bd) { bd = d; best = t; } }
+      if (!best) return; Sfx.play('tap');
+      const st = known[best], TT = T[best] || {}, by = beaten.filter(t => (T[t].up || []).includes(best)).map(webName);
+      const status = best === 'creditor' ? 'NOBODY HAS MET IT. EVERYBODY OWES IT.' : { down: 'DOWN', fled: 'GOT AWAY: AT LARGE. THEY WILL BE OUT AT NIGHT.', caught: 'TAKEN IN', elite: 'UNTOUCHABLE. THEY NEVER GO DOWN.', free: 'LET GO. THEY OWE YOU.', met: 'MET. NOT BEATEN.' }[st] || 'ONLY A NAME, SO FAR';
+      let h = '<b>' + esc(webName(best)) + '</b><em>' + status + '</em>';
+      if (BEAT[st] && TT.gist) h += '<q>' + esc(TT.gist) + '</q>';
+      if (BEAT[st] && TT.up && (st !== 'free' || tips[best])) h += '<span>ANSWERS TO: ' + TT.up.map(webName).map(esc).join(' &middot; ') + '</span>';
+      if (by.length) h += '<span>NAMED BY: ' + by.map(esc).join(' &middot; ') + '</span>';
+      if (st === 'named' && best !== 'creditor' && whereOf(best)) h += '<span>WHERE: ' + esc(whereOf(best)) + '</span>';
+      info.innerHTML = h;
+    });
+    requestAnimationFrame(() => { wrap.scrollLeft = (BW * (wrap.scrollWidth / BW) - wrap.clientWidth) / 2; });
+  }
+  // ---- CASE CLOSED: after a boss has said its piece, what it admitted and what is still to do down here
+  function openClosed(u) {
+    const L = (D.levels || []).find(l => l.id === u.map), st = g.st, rows = [];
+    const relay = 'relay_' + u.map, prize = L && L.plan.find(t => t.obj === u.map + 'prize'), hyp = L && (L.plan.find(t => t.done && t.done.hyp) || {}).done;
+    if (D.scripts[relay]) rows.push(st.flags[relay] ? ['&#9672;', 'THE RELAY: UNPLUGGED'] : ['&#9672;', 'THE RELAY IS STILL HUMMING, BACK HERE SOMEWHERE']);
+    if (prize) rows.push(st.persist[u.map + '/' + u.map + 'prize'] === 'open' ? ['&#9733;', 'WHAT IT GUARDED: TAKEN'] : ['&#9733;', 'WHAT IT GUARDED IS IN THE BIG CHEST']);
+    if (hyp && hyp.hyp) rows.push(st.hyps[hyp.hyp] ? ['&#9998;', 'ON YOUR BOARD: PINNED'] : ['&#9998;', 'A THEORY IS WAITING ON YOUR BOARD AT HOME']);
+    $('clTitle').textContent = (D.maps[u.map] || {}).name || '';
+    $('clSaid').textContent = '\u201C' + u.said + '\u201D';
+    const FATE = { talk: [' (TAKEN IN)', '&#9939;', 'TAKEN IN. ONE LESS.'], free: [' (LET GO)', '&#9995;', 'LET GO. THEY OWE YOU, AND THEY KNOW IT.'], badge: [' (GOT AWAY)', '&#9670;', 'YOU HAVE THEIR BADGE. THEY WILL COME FOR IT, ONE NIGHT.'],
+      elite: [' (UNTOUCHABLE)', '&#9819;', 'UNTOUCHABLE. THE ONES AT THE TOP NEVER GO DOWN. THEY JUST LEAVE.'] }[u.fate] || ['', null, null];
+    $('clWho').textContent = '\u2014 ' + u.who + FATE[0];
+    if (FATE[1]) rows.unshift([FATE[1], FATE[2]]);
+    if (u.up && u.up.length) rows.unshift(['&#10070;', 'ANSWERS TO: ' + u.up.map(webName).join(' &middot; ') + '. IT IS ALL ON THE WEB, ON YOUR PHONE']);
+    $('clRows').innerHTML = rows.map(([i, t]) => '<div><b>' + i + '</b> ' + t + '</div>').join('');
+    setModal('closed'); $('closed').classList.remove('hidden'); Sfx.play('reveal');
+  }
+  $('clX').addEventListener('click', () => { $('closed').classList.add('hidden'); closeModal(); writeSave(); });
   function setModal(m) { modal = m; input.stick = null; input.held = false; }
   function closeModal() { modal = null; if (g) { flush(); pumpUI(); } }
   function closeTop() {
@@ -472,9 +569,12 @@
   // Everything you carry is an app on it: tasks, the map, the evidence board, your pockets, the two sites, messages, calls,
   // settings. Every app wears the same phone: status bar, a header with HOME and its name, and HOME / PUT AWAY at the bottom.
   let phoneBack = false, phView = 'home', ringing = null, ringUntil = 0, ringNext = 0, appOn = null, taskFresh = 0;
-  const APPS = { tasks: 'journal', map: 'map', pockets: 'items', settings: 'settings' }, APP_NAME = { journal: 'TASKS', map: 'MAP', items: 'POCKETS', settings: 'SETTINGS' };
+  const APPS = { tasks: 'journal', map: 'map', pockets: 'items', settings: 'settings', web: 'web' }, APP_NAME = { journal: 'TASKS', map: 'MAP', items: 'POCKETS', settings: 'SETTINGS', web: 'THE WEB' };
+  const BEAT = { down: 1, fled: 1, caught: 1, elite: 1, free: 1 };
+  const webBeaten = () => Object.values(g.st.web || {}).filter(v => BEAT[v]).length;
+  const webFresh = () => Math.max(0, webBeaten() - (g.st.webSeen || 0));
   const clueFresh = () => Math.max(0, Object.keys(g.st.clues).length - (g.st.bseen || 0));
-  const phoneBadge = () => phoneCount() + taskFresh + clueFresh();
+  const phoneBadge = () => phoneCount() + taskFresh + clueFresh() + (g && g.st.drop ? dropUnread() : 0);
   function statusBar(bar) {
     const hk2 = hacked(), c = G.clockOf(g), hh = Math.floor(c / 60), mm = String(Math.floor(c % 60)).padStart(2, '0'), sp = bar.children;
     sp[0].textContent = (hh % 12 || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM'); sp[1].textContent = hk2 ? 'L' : 'AVALON MOBILE'; sp[2].textContent = hk2 ? '\u25ae\u25ae\u25ae\u25ae 141%' : '\u25ae\u25ae\u25ae\u25af 73%';
@@ -540,6 +640,7 @@
     el.classList.toggle('hacked', hk2); statusBar(el.querySelector('.phbar'));
     body.innerHTML = ''; body.scrollTop = 0; body.classList.toggle('app', phView !== 'home'); $('phHead').classList.toggle('hidden', phView === 'home');
     const back = (title) => { $('phTitle').textContent = title; };
+    if (phView === 'drop' || phView.startsWith('drop:')) { renderDrop(body, back); return; }
     if (phView === 'msgs') {
       back('MESSAGES'); const ts = g.st.tseen = g.st.tseen || {}, all = textsOn().slice().reverse(); all.sort((a, b) => (ts[a.id] ? 1 : 0) - (ts[b.id] ? 1 : 0));
       if (!all.length) body.insertAdjacentHTML('beforeend', '<div class="msg">No messages. Nobody knows this number. Good.</div>');
@@ -570,6 +671,8 @@
     app('TASKS', '\uD83D\uDCCB', '#8a6ad0', taskFresh, sub('tasks'));
     app('MAP', '\uD83D\uDDFA', '#c8a030', 0, sub('map'));
     app('EVIDENCE', '\uD83D\uDCCC', '#b0503a', clueFresh(), sub('evidence'));
+    if (g.st.web && Object.keys(g.st.web).length) app('THE WEB', '\uD83D\uDD78', '#7a1a2a', webFresh(), sub('web'));
+    if (g.st.drop && Object.keys(g.st.drop.joined || {}).length) app('DEAD DROP', '\uD83D\uDD4A', '#2a6fa8', dropUnread(), () => { phView = 'drop'; renderPhone(); });
     app('POCKETS', '\uD83C\uDF92', '#5a7a8a', 0, sub('pockets'));
     app('BURROW', '\uD83D\uDC07', '#f0c0a0', G.threads(g).filter(t => !g.st.read[t.id]).length, sub('burrow'));
     app(D.feedSite.toUpperCase(), '\uD83D\uDCE3', '#1d9bf0', feedUnread(), sub('squawk'));
@@ -720,7 +823,7 @@
     } else if (menuTab === 'map') {
       // a drawn map of where you are: you, your task, doors, people, chests. Rooms you have not been in stay dark.
       const mc = g.mc, cw = mc.w, chh = mc.h, sc = Math.max(1, Math.min(5, Math.floor(Math.min(640 / cw, 280 / chh)))), cv = document.createElement('canvas'); cv.width = cw * sc; cv.height = chh * sc; cv.className = 'minimap';
-      const x2 = cv.getContext('2d'), COL = { '#': '#15162a', B: '#3a3c58', T: '#1e3a26', F: '#5a5038', h: '#2c4a30', D: '#c8a040', '~': '#22506e', ',': '#3f6a3c', ':': '#8c8a86', '=': '#3e4050', p: '#4c4e5c', d: '#8a7458', y: '#b4a47c', o: '#77736e', P: '#a09684', b: '#8a6238', w: '#8a6238', I: '#dce6f0', C: '#a89040', M: '#3c4a34', X: '#2a2028', K: '#7a0e14', G: '#6e8040', '%': '#6a5a90', c: '#6c4850', t: '#b0aa9c', n: '#70727a', k: '#8c8c8c', m: '#40424e', s: '#34343e', z: '#74767e' };
+      const x2 = cv.getContext('2d'), COL = MAPCOL;
       for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { x2.fillStyle = COL[g.grid[y * cw + x]] || '#6c6a70'; x2.fillRect(x * sc, y * sc, sc, sc); }
       const seenR = g.st.seen || {}; if (!settings.admin) for (const r of mc.rooms) if (!seenR[g.mapId + '/' + r.id]) { x2.fillStyle = 'rgba(8,8,20,0.86)'; x2.fillRect(r.x0 * sc, r.y0 * sc, (r.x1 - r.x0 + 1) * sc, (r.y1 - r.y0 + 1) * sc); }
       const TT = C.T, dot = (wx, wy, col, r) => { const px = Math.round(wx / TT * sc), py = Math.round(wy / TT * sc); x2.fillStyle = '#0a0a16'; x2.fillRect(px - r - 1, py - r - 1, r * 2 + 3, r * 2 + 3); x2.fillStyle = col; x2.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1); };
@@ -751,13 +854,21 @@
         for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); putAway(); } }); box.appendChild(bt); }
         body.appendChild(box);
       }
-      if (settings.admin) {                                    // every map in the game, found or not
-        const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'ADMIN: ANY MAP (' + Object.keys(D.maps).length + ')'; body.appendChild(h);
-        const box = document.createElement('div'); box.className = 'places';
-        const ids = Object.keys(D.maps).filter(id => Object.keys(G.compiled(id).spawns).length).sort((a, b) => D.maps[a].name.localeCompare(D.maps[b].name));
-        for (const id of ids) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + D.maps[id].name + (id === g.mapId ? ' (HERE)' : ''); bt.addEventListener('click', () => { const sp = Object.keys(G.compiled(id).spawns)[0]; G.enter(g, id, sp); flush(); putAway(); toast(D.maps[id].name); }); box.appendChild(bt); }
+      if (settings.admin) {                                    // every map in the game, found or not: the big open ones first, and a search
+        const ids = adminMaps(), h = document.createElement('h4'), find = document.createElement('input'), box = document.createElement('div');
+        h.className = 'isec'; h.textContent = 'ADMIN: ANY MAP (' + ids.length + ')'; body.appendChild(h);
+        find.className = 'adminfind'; find.type = 'search'; find.placeholder = 'SEARCH A MAP...'; body.appendChild(find);
+        box.className = 'places'; let sec = null;
+        for (const id of ids) {
+          const s2 = adminSec(id); if (s2 !== sec) { sec = s2; const s = document.createElement('div'); s.className = 'admsec'; s.textContent = s2; box.appendChild(s); }
+          const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + D.maps[id].name + (id === g.mapId ? ' (HERE)' : ''); bt.dataset.n = (D.maps[id].name + ' ' + id).toLowerCase();
+          bt.addEventListener('click', () => { adminGo(id); putAway(); }); box.appendChild(bt);
+        }
+        find.addEventListener('input', () => { const q = find.value.trim().toLowerCase(); for (const b of box.querySelectorAll('button')) b.style.display = !q || b.dataset.n.includes(q) ? '' : 'none'; for (const s of box.querySelectorAll('.admsec')) s.style.display = q ? 'none' : ''; });
         body.appendChild(box);
       }
+    } else if (menuTab === 'web') {
+      renderWeb(body);
     } else if (menuTab === 'settings') {
       const row = (label, key, cb) => { const el = document.createElement('div'); el.className = 'set'; el.innerHTML = `<span>${label}</span>`; const b = document.createElement('button'); b.className = 'btn small' + (settings[key] ? '' : ' ghost'); b.textContent = settings[key] ? 'ON' : 'OFF'; b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); if (cb) cb(); renderMenu(); }); el.appendChild(b); body.appendChild(el); };
       settingsRows(row, body);
@@ -780,6 +891,18 @@
     return false;
   }
   RH.teleport = adminTeleport;
+  // admin: every map you can stand in (the three worlds, then the other open maps, then buildings and levels), and a way to step through them
+  const ADMTOP = ['avalon', 'district', 'country'];
+  const adminSec = id => ADMTOP.includes(id) ? 'THE THREE WORLDS' : D.maps[id].outdoor ? 'OUTSIDE AND TUNNELS' : 'BUILDINGS AND LEVELS';
+  let ADMIDS = null;
+  function adminMaps() {
+    if (ADMIDS) return ADMIDS;
+    const key = id => (ADMTOP.includes(id) ? '0' + ADMTOP.indexOf(id) : D.maps[id].outdoor ? '1' : '2') + D.maps[id].name.replace(/^THE /, '');
+    return ADMIDS = Object.keys(D.maps).filter(id => Object.keys(G.compiled(id).spawns).length).sort((a, b) => key(a).localeCompare(key(b)));
+  }
+  function adminGo(id) { if (!g || !D.maps[id]) return; G.enter(g, id, Object.keys(G.compiled(id).spawns)[0]); flush(); toast(D.maps[id].name); }
+  function adminStep(d) { const ids = adminMaps(), k = ids.indexOf(g.mapId); adminGo(ids[((k < 0 ? 0 : k) + d + ids.length) % ids.length]); }
+  for (const [b, d] of [['admPrev', -1], ['admNext', 1]]) { $(b).addEventListener('pointerdown', (e) => e.stopPropagation()); $(b).addEventListener('click', () => { Sfx.unlock(); adminStep(d); }); }
   function settingsRows(row, body) {
     row('SOUND', 'sound', () => Sfx.setMuted(!settings.sound));
     if (body) {
@@ -795,6 +918,7 @@
     row('SMOOTH MOTION (UP TO 120 FPS)', 'smooth');
     row('LEFT-HANDED BUTTONS', 'lefty', () => document.body.classList.toggle('lefty', settings.lefty));
     row('FAST TEXT', 'fastText');
+    row('MINIMAP', 'minimap', () => $('minimap').classList.toggle('hidden', !settings.minimap));
     row('ADMIN MODE (TAP THE MAP TO TELEPORT)', 'admin');
     row('GUIDE ARROW (WHERE YOUR TASK IS)', 'guide');
   }
@@ -885,12 +1009,73 @@
     return heartImgs[fill] = c;
   }
   let bodyModal = false;
+  // the colours of the ground, for the map app and the minimap
+  const MAPCOL = { '#': '#15162a', B: '#3a3c58', T: '#1e3a26', F: '#5a5038', h: '#2c4a30', D: '#c8a040', '~': '#22506e', ',': '#3f6a3c', ':': '#8c8a86', '=': '#3e4050', p: '#4c4e5c', d: '#8a7458', y: '#b4a47c', o: '#77736e', P: '#a09684', b: '#8a6238', w: '#8a6238', I: '#dce6f0', C: '#a89040', M: '#3c4a34', X: '#2a2028', K: '#7a0e14', G: '#6e8040', '%': '#6a5a90', c: '#6c4850', t: '#b0aa9c', n: '#70727a', k: '#8c8c8c', m: '#40424e', s: '#34343e', z: '#74767e' };
+  // ---- the minimap, top left: the ground around you, soft and blurred, north up, with glowing spots for where things are:
+  // your task (amber, held at the edge when it is further off), ways in and out (cyan), people (white), anyone after you (red).
+  // Rooms you have not been in stay dark, as on the map app.
+  const MM = { key: '', base: null, next: 0 };
+  function mmBase() {
+    const mc = g.mc, w = mc.w, h = mc.h, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'), img = x.createImageData(w, h), d = img.data, rgb = {};
+    for (let i = 0; i < w * h; i++) {
+      const hex = MAPCOL[g.grid[i]] || '#6c6a70', v = rgb[hex] || (rgb[hex] = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16)));
+      d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; d[i * 4 + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    const seen = g.st.seen || {};
+    if (!settings.admin) for (const r of mc.rooms) if (!seen[g.mapId + '/' + r.id]) { x.fillStyle = 'rgba(6,8,18,0.92)'; x.fillRect(r.x0, r.y0, r.x1 - r.x0 + 1, r.y1 - r.y0 + 1); }
+    return c;
+  }
+  function minimap() {
+    const cv = $('minimap'), on = !!settings.minimap;
+    if (cv.classList.contains('hidden') === on) cv.classList.toggle('hidden', !on);
+    if (document.body.classList.contains('mm') !== on) document.body.classList.toggle('mm', on);
+    const now = performance.now(); if (!on || now < MM.next) return; MM.next = now + 80;
+    const key = g.mapId + ':' + Object.keys(g.st.seen || {}).length + ':' + (settings.admin ? 1 : 0);
+    if (MM.key !== key) { MM.key = key; MM.base = mmBase(); }
+    const x = cv.getContext('2d'), W = cv.width, H = cv.height, Z = 3.4, TT = C.T, p = g.p, cx = p.x / TT, cy = p.y / TT, t = now / 1000;
+    const SX = wx => (wx / TT - cx) * Z + W / 2, SY = wy => (wy / TT - cy) * Z + H / 2;
+    x.clearRect(0, 0, W, H); x.save();
+    const RR = W / 2; x.beginPath(); x.arc(W / 2, H / 2, RR, 0, Math.PI * 2); x.clip();
+    x.imageSmoothingEnabled = true; x.globalAlpha = 0.9; if ('filter' in x) x.filter = 'blur(2px)';
+    x.drawImage(MM.base, cx - W / Z / 2, cy - H / Z / 2, W / Z, H / Z, 0, 0, W, H);
+    x.globalAlpha = 1; if ('filter' in x) x.filter = 'none';
+    const spot = (wx, wy, r, rgbs, a, edge) => {
+      let sx = SX(wx), sy = SY(wy);
+      const ox = sx - W / 2, oy = sy - H / 2, od = Math.hypot(ox, oy); if (od > RR + r) { if (!edge) return; } if (edge && od > RR - 12) { sx = W / 2 + ox / od * (RR - 12); sy = H / 2 + oy / od * (RR - 12); }
+      const gr = x.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, 'rgba(' + rgbs + ',' + a + ')'); gr.addColorStop(0.45, 'rgba(' + rgbs + ',' + a * 0.45 + ')'); gr.addColorStop(1, 'rgba(' + rgbs + ',0)');
+      x.fillStyle = gr; x.fillRect(sx - r, sy - r, r * 2, r * 2);
+    };
+    const near = (o, n) => Math.abs(o.x / TT - cx) < n && Math.abs(o.y / TT - cy) < n;
+    const roomOk = o => { if (!g.mc.rooms.length || settings.admin) return true; const rid = G.roomAt(g, o.x, o.y); return !rid || !!(g.st.seen || {})[g.mapId + '/' + rid]; };
+    for (const o of g.objs) {
+      if (!near(o, 40) || !roomOk(o)) continue;
+      if (o.k === 'exit' && o.live) spot(o.x, o.y, 14, '110,220,255', 0.8);
+      else if (o.k === 'npc' && o.live !== false) spot(o.x, o.y, 10, '255,255,255', 0.6);
+      else if (o.k === 'chest' && o.live && !o.open && G.cond(g, o.d.appear)) spot(o.x, o.y, 11, '255,210,63', 0.7);
+    }
+    for (const f of g.foes) if (f.alive && !(f.F && f.F.calm && !f.alarmed) && near(f, 40) && roomOk(f)) spot(f.x, f.y, f.boss ? 20 : 12, '255,70,90', f.boss ? 0.95 : 0.75);
+    if (guide && guide.x != null && guide.map !== false) spot(guide.x, guide.y, 19 + Math.sin(t * 4) * 3, '255,176,32', 1, true);
+    if (g.suspect) spot(g.suspect.x, g.suspect.y, 16 + Math.sin(t * 6) * 3, '255,110,190', 1, true);
+    // you: a bright point and a short nose the way you face
+    const px = W / 2, py = H / 2; spot(p.x, p.y, 12, '255,74,106', 0.5);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 3.2, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(p.face) * 9, py + Math.sin(p.face) * 9); x.stroke();
+    // the edges fade into the dark
+    const vg = x.createRadialGradient(W / 2, H / 2, RR * 0.6, W / 2, H / 2, RR); vg.addColorStop(0, 'rgba(6,8,18,0)'); vg.addColorStop(1, 'rgba(6,8,18,0.6)');
+    x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    x.restore();
+  }
   function hud() {
     if (bodyModal !== !!modal) { bodyModal = !!modal; document.body.classList.toggle('modal', bodyModal); }
     const p = g.p, s = g.st;
     const key = p.hp + '/' + s.maxHp;
     if (key !== hk) { hk = key; const box = $('hearts'); box.innerHTML = ''; for (let i = 0; i < s.maxHp / 2; i++) { const v = p.hp - i * 2, c = document.createElement('canvas'); c.width = 9; c.height = 8; c.className = 'px'; c.getContext('2d').drawImage(heartCanvas(v >= 2 ? 2 : v === 1 ? 1 : 0), 0, 0); box.appendChild(c); } }
     $('coins').textContent = '$' + s.coins;
+    minimap(); dropTick();
+    { const dk = g.p.drunkT > 0 ? Math.min(1, g.p.drunkT / 8) : 0, cv = $('game'); if (dk || cv.style.transform) cv.style.transform = dk ? 'rotate(' + (Math.sin(performance.now() / 700) * 1.6 * dk).toFixed(2) + 'deg) scale(' + (1 + 0.03 * dk).toFixed(3) + ')' : ''; }
+    { const ab = $('adminBar'), on = !!settings.admin && !modal; if (ab.classList.contains('hidden') === on) { ab.classList.toggle('hidden', !on); document.body.classList.toggle('adm', on); } if (on && ab.dataset.m !== g.mapId) { ab.dataset.m = g.mapId; const ids = adminMaps(); $('admName').textContent = (ids.indexOf(g.mapId) + 1) + '/' + ids.length + ' ' + D.maps[g.mapId].name; } }
     $('keys').textContent = g.mapId === 'station' ? '🗝 ' + s.keys : '';
     { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
       if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
@@ -952,9 +1137,123 @@
   let taskSeen = null, guide = null, guideT = 0;
   const activeTasks = () => G.journal(g).filter(q => !q.done);
   function trackedTask(list) { const t = g.st.track && list.find(q => q.id === g.st.track); return t || list.find(q => !q.side) || list[0]; }
+  // ---- DEAD DROP: friends you make on the way down message you what they know (their words: js/data/deaddrop.js)
+  const DROP = () => {
+    if (g.st.drop) return g.st.drop;
+    const d = g.st.drop = { joined: {}, msgs: [], seen: {}, lv: {}, web: {}, hyp: {}, stuckK: null, stuckT: 0, hinted: {}, downAt: -1e9 };
+    for (const [t, s] of Object.entries(g.st.web || {})) d.web[t] = s;                       // (nothing old counts as news)
+    for (const L of D.levels || []) if (g.st.flags[L.id + '_in']) d.lv[L.id] = 1;
+    for (const [h, H] of Object.entries(D.hyps)) if (g.st.clues[H.a] && g.st.clues[H.b]) d.hyp[h] = 1;
+    return d;
+  };
+  const dropUnread = () => { const d = g.st.drop; if (!d) return 0; let n = 0; for (const m of d.msgs) if (!m.read) n++; return n; };
+  const pickL = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
+  const fillL = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+  const friendFirst = ids => { const d = DROP(); for (const id of ids) if (d.joined[id]) return id; return null; };
+  const clueTitle = c => (D.clues[c] || {}).title || 'something';
+  const shortTip = F => { const t = F && FIGHT_TIP[F.ai]; return t ? t.split('. ').slice(0, 2).join('. ').replace(/\.?$/, '.') : ''; };
+  let dropNext = 0;
+  function dropSend(fid, text) {
+    const d = DROP(), F = D.friends[fid]; if (!F || !text) return;
+    d.msgs.push({ f: fid, text, at: Math.floor(G.clockOf(g)) }); if (d.msgs.length > 240) d.msgs.shift();
+    if (!(modal === 'phone' && phView === 'drop:' + fid)) toast('\u2709 ' + F.name + ': ' + (text.length > 80 ? text.slice(0, 78) + '\u2026' : text), 'drop'); else { d.msgs[d.msgs.length - 1].read = true; renderPhone(); }
+    Sfx.play('beep'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate([12, 60, 12]); } catch (err) { /* no haptics */ }
+    dropNext = performance.now() + 7000;                                                  // one at a time: nobody likes a group chat that never stops
+  }
+  function dropDown() { if (!D.friends || !g) return; const d = DROP(); if (g.t - d.downAt < 150 || !d.joined.nurse) return; d.downAt = g.t; setTimeout(() => { if (g) dropSend('nurse', pickL(D.friends.nurse.down)); }, 2500); }
+  function dropTick() {
+    if (!g || !D.friends || screen !== 'play') return; const now = performance.now(); if (now < dropNext) return; dropNext = now + 1000;
+    const d = DROP(), st = g.st, T = D.bossTalk || {}, FR = D.friends;
+    // a friend joins the first time you talk to them
+    for (const [id, F] of Object.entries(FR)) if (!d.joined[id] && F.npcs.some(n => (st.talked || {})[n])) { d.joined[id] = 1; dropSend(id, F.hi); return; }
+    // walking into a place for the first time: someone who knows it warns you about who is at the bottom
+    const L = (D.levels || []).find(l => l.id === g.mapId);
+    if (L && !d.lv[L.id]) {
+      d.lv[L.id] = 1;
+      const bo = (D.maps[L.id].objs || []).find(o => o.k === 'foe' && o.id === L.id + 'boss'), BF = bo && C.foes[bo.type], grp = bo && T[bo.type] && T[bo.type].group, grid = L.entry && (L.entry.map === 'district' || L.entry.map === 'concourse');
+      const fid = grp === 'family' ? friendFirst(['lottie', 'sal', 'wren']) : grid ? friendFirst(['bench', 'sal', 'wren']) : friendFirst(['sal', 'wren', 'bench']);
+      if (fid && BF) { const topic = fid === 'lottie' ? 'family' : fid === 'bench' && grid ? 'grid' : 'dungeon'; dropSend(fid, fillL(pickL(FR[fid][topic] || FR[fid].dungeon), { LEVEL: D.maps[L.id].name, BOSS: BF.name, TIP: shortTip(BF) })); }
+      return;
+    }
+    // a boss beaten, or got away: what it means, and where they went
+    for (const [t, s] of Object.entries(st.web || {})) {
+      if (!BEAT[s] || d.web[t] === s) continue; d.web[t] = s;
+      const B = T[t] || {}, up = (B.up || []).map(webName), v = { BOSS: webName(t), UP: up.join(' and ') || 'nobody they will name', WHERE: whereOf((B.up || []).find(u => u !== 'creditor')) || 'the top of the city' };
+      if (s === 'free') { (d.tipDue = d.tipDue || {})[t] = g.t + 75; continue; }
+      if (s === 'elite') { const fid = friendFirst(['ophelia', 'dana', 'wren']); if (fid) { dropSend(fid, fillL(pickL(FR[fid].elite || FR.ophelia.elite), v)); return; } continue; }
+      if (s === 'fled') { const fid = friendFirst(['wren', 'lottie', 'ophelia', 'dana']); if (fid && FR[fid].fled) { dropSend(fid, fillL(pickL(FR[fid].fled), v)); return; } continue; }
+      const fid = friendFirst(['ophelia', 'dana']); if (fid) { dropSend(fid, fillL(pickL((B.up || []).includes('creditor') && FR[fid].creditor ? FR[fid].creditor : FR[fid].beaten), v)); return; }
+    }
+    for (const [t, at] of Object.entries(d.tipDue || {})) if (g.t > at) {                 // the one you let go pays it back: a name, and a little money
+      delete d.tipDue[t]; const B = T[t] || {}; (st.webTips = st.webTips || {})[t] = 1; d.joined.anon = 1; st.coins += 30;
+      dropSend('anon', fillL(FR.anon.tip, { BOSS: webName(t), TIE: B.tie || 'I answer to people you will meet.' })); return;
+    }
+    // side jobs: a friend asks a favour (one at a time), and pays when it's done
+    for (const J of D.jobs || []) if (st.flags['job_' + J.id] && st.flags['job_' + J.id + '_done'] && !(d.paid || {})[J.id]) { (d.paid = d.paid || {})[J.id] = 1; G.apply(g, J.reward); flush(); dropSend(J.from, J.thanks); return; }
+    if (!(D.jobs || []).some(J => st.flags['job_' + J.id] && !st.flags['job_' + J.id + '_done']) && g.t > (d.jobNext || 90)) {
+      const J = (D.jobs || []).find(J => d.joined[J.from] && !st.flags['job_' + J.id]);
+      if (J) { d.jobNext = g.t + 240; G.apply(g, { set: 'job_' + J.id }); flush(); dropSend(J.from, J.offer); taskFresh++; return; }
+    }
+    // two pieces of evidence that make a theory, not pinned yet
+    for (const [h, H] of Object.entries(D.hyps)) if (!st.hyps[h] && st.clues[H.a] && st.clues[H.b] && !d.hyp[h]) { d.hyp[h] = 1; const fid = friendFirst(['dana', 'ophelia']); if (fid) { dropSend(fid, fillL(pickL(FR[fid].theory), { A: clueTitle(H.a), B: clueTitle(H.b) })); return; } }
+    // stuck on the same step for four minutes of play: a nudge
+    const tr = trackedTask(activeTasks()), Q = tr && D.quests.find(x => x.id === tr.id), step = Q && Q.steps[tr.cur], key = tr ? tr.id + '/' + tr.cur : null;
+    if (key !== d.stuckK) { d.stuckK = key; d.stuckT = 0; }
+    else if (key && !modal) { d.stuckT++; if (d.stuckT > 240 && !d.hinted[key] && step && step.hint) { d.hinted[key] = 1; const fid = friendFirst(['dana', 'wren']); if (fid) dropSend(fid, fillL(pickL(FR[fid].stuck), { STEP: step.text, HINT: step.hint })); } }
+  }
+  function renderDrop(body, back) {
+    const d = DROP(), FR = D.friends;
+    if (phView === 'drop') {
+      back('DEAD DROP'); body.insertAdjacentHTML('beforeend', '<div class="droph">END-TO-END. NOBODY READS THIS. ALLEGEDLY.</div>');
+      const ids = Object.keys(d.joined).sort((a, b) => { const la = d.msgs.filter(m => m.f === a).length ? d.msgs.map(m => m.f).lastIndexOf(a) : -1, lb = d.msgs.map(m => m.f).lastIndexOf(b); return lb - la; });
+      for (const id of ids) {
+        const F = FR[id], mine = d.msgs.filter(m => m.f === id), last = mine[mine.length - 1], n = mine.filter(m => !m.read).length, row = document.createElement('div'); row.className = 'dropl';
+        row.innerHTML = '<span class="av" style="background:' + F.col + '">' + esc(F.ic) + '</span><span class="tx"><b>' + esc(F.name) + '</b><span>' + esc(last ? last.text : F.handle) + '</span></span>' + (n ? '<i class="n">' + n + '</i>' : '');
+        row.addEventListener('click', () => { Sfx.play('tap'); phView = 'drop:' + id; renderPhone(); }); body.appendChild(row);
+      }
+      return;
+    }
+    const id = phView.slice(5), F = FR[id]; back(F ? F.name : 'DEAD DROP');
+    body.insertAdjacentHTML('beforeend', '<div class="droph">' + esc(F ? F.handle.toUpperCase() : '') + ' \u00b7 <a href="#" id="dropBack" style="color:inherit">ALL CHATS</a></div>');
+    for (const m of d.msgs) if (m.f === id) { m.read = true; const hh = Math.floor(m.at / 60) % 24, mm = String(m.at % 60).padStart(2, '0'), b = document.createElement('div'); b.className = 'bub'; b.style.setProperty('--fc', F.col); b.innerHTML = esc(m.text) + '<small>' + ((hh % 12) || 12) + ':' + mm + (hh < 12 ? ' AM' : ' PM') + '</small>'; body.appendChild(b); }
+    const bk = $('dropBack'); if (bk) bk.addEventListener('click', (e) => { e.preventDefault(); phView = 'drop'; renderPhone(); });
+    requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
+  }
+  // ---- the briefing at the top of TASKS: where you are and what is left down here (fights, the relay, the boss, and how that
+  // kind of boss fights), and for the task you follow, which pieces of it you already hold and where to go next
+  const FIGHT_TIP = {
+    brawler: 'It winds up, then lunges. Roll through the lunge and hit it while it gets its breath back. Hold the attack to charge a spin when it is dazed.',
+    floater: 'It drifts out of reach and fires rings. Every ring has a gap: walk through the gap, then hit it while it winds up the next one.',
+    shooter: 'It keeps its distance and throws darts. Come in at an angle, roll through a dart, swing twice, and back off.',
+    galleria: 'It cannot move while you watch it with the lights on. Flash it with the camera, or turn your back, charge a spin and let it come.',
+  };
+  function briefing() {
+    const L = (D.levels || []).find(l => l.id === g.mapId), rows = []; let tip = null;
+    if (L) {
+      const mc = g.mc, room = g.room ? mc.rooms.find(r => r.id === g.room) : null, fights = mc.rooms.filter(r => r.clear), won = fights.filter(r => g.st.flags[r.clear]).length;
+      const bo = (D.maps[g.mapId].objs || []).find(o => o.k === 'foe' && o.id === g.mapId + 'boss'), F = bo && C.foes[bo.type], ws = bo && (g.st.web || {})[bo.type];
+      rows.push(['&#128205;', esc(D.maps[g.mapId].name) + (room ? ' &middot; ' + esc(room.name) : '')]);
+      if (fights.length) rows.push(['&#9876;', won + ' of ' + fights.length + ' fights won down here']);
+      if (D.scripts['relay_' + g.mapId]) rows.push(['&#9672;', g.st.flags['relay_' + g.mapId] ? 'The relay: unplugged' : 'The relay is still humming, in the last room']);
+      if (F) {
+        rows.push(['&#9760;', esc(F.name) + ': ' + (ws === 'down' ? 'beaten' : ws === 'fled' ? 'got away' : ws === 'met' ? 'met, and still standing' : 'waiting in the last room')]);
+        if (ws !== 'down' && ws !== 'fled') tip = FIGHT_TIP[F.ai] ? FIGHT_TIP[F.ai] + (F.summon ? ' At half strength it calls for help: deal with the helpers first.' : '') : null;
+      }
+    }
+    const tr = trackedTask(activeTasks()), Q = tr && D.quests.find(x => x.id === tr.id), step = Q && Q.steps[tr.cur];
+    if (step && step.done) {
+      const dn = step.done;
+      for (const h of [].concat(dn.hyp || [])) { const H = D.hyps[h]; if (H) rows.push(['&#129513;', 'This theory needs two pieces of evidence: ' + [H.a, H.b].map(c => (g.st.clues[c] ? '&#10004; ' : '&#10008; ') + esc((D.clues[c] || {}).title || 'something you have not found')).join(' &middot; ') + (g.st.clues[H.a] && g.st.clues[H.b] ? '. You have both: pin them together on the board at home.' : '')]); }
+      for (const c of [].concat(dn.clue || [])) if (D.clues[c]) rows.push(['&#129513;', g.st.clues[c] ? 'You have the evidence this step wants.' : 'There is a piece of evidence to find for this step.']);
+      const ref = G.stepRef(g, step);
+      if (ref && ref.map && ref.map !== g.mapId && D.maps[ref.map]) rows.push(['&#10148;', 'Head for: ' + esc(D.maps[ref.map].name) + '. The gold arrow knows the way.']);
+    }
+    if (!rows.length && !tip) return '';
+    return '<div class="brief"><b>BRIEFING</b>' + rows.map(([i, t]) => '<div><i>' + i + '</i><span>' + t + '</span></div>').join('') + (tip ? '<div class="tip"><i>&#9733;</i><span><em>HOW IT FIGHTS:</em> ' + esc(tip) + '</span></div>' : '') + '</div>';
+  }
   function renderTasks() {
     const el = $('tasks'), list = activeTasks(), tr = trackedTask(list); if (!el) return;
-    el.innerHTML = '<div class="th"><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
+    el.innerHTML = briefing() + '<div class="th"><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
     for (const q of list) {
       const d = document.createElement('div'); d.className = 'tk' + (q.side ? ' side' : '') + (tr && q.id === tr.id ? ' on' : '');
       const hq = tr && q.id === tr.id ? (D.quests.find(x => x.id === q.id) || { steps: [] }).steps[q.cur] : null;
