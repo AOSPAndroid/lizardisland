@@ -2554,6 +2554,7 @@
     look('lostfare', ['guest', 'suit'], c => [c[0] * 0.4 + 80, c[1] * 0.5 + 110, Math.min(255, c[2] * 0.45 + 140), 170], ['#9ad0e8', '#e8fbff']);
     look('ghostporter', ['porter', 'butler', 'guard'], c => [c[0] * 0.45 + 70, c[1] * 0.5 + 96, Math.min(255, c[2] * 0.5 + 132), 176], ['#8ab8d8', '#e8fbff']);
     look('stoker', ['mixer', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 34 + (v > 150 ? 110 : 0), v * 0.4 + 22 + (v > 150 ? 50 : 0), v * 0.36 + 20]; }, ['#3a2a24', '#ff8a30']);
+    look('heir', ['lullaby'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.3 + 168, v * 0.3 + 172, v * 0.3 + 182]; }, ['#e8ecf4', '#ff2a3a']);   // successor.js: HEIR, white plastic and one red light
     look('teller', ['cfo', 'forecaster'], c => [c[0] * 0.7 + 40, c[1] * 0.62 + 30, c[2] * 0.4 + 10], ['#a8823a', '#ffe0a0']); }
   SHAPE.castaway = SHAPE.grey; BOX.castaway = BOX.grey;
   Object.assign(FOE_COLS, { castaway: ['#a8b0b6', '#0a0a0e'], grey: ['#a8b0b6', '#0a0a0e'], orb: ['#8cffaa', '#e8ffe8'], letter: ['#eee8d8', '#c83232'], postghost: ['#9ab4e0', '#ffffff'], hologhost: ['#8cf0c0', '#ffffff'], fogwisp: ['#ced6e0', '#ffffff'],

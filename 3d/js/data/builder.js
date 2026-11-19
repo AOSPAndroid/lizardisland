@@ -34,7 +34,7 @@
   const Lt = (x, y, r, col, o) => Object.assign({ k: 'light', x, y, r, col }, o);
   const opened = key => g => g.st.persist[key] === 'open';
   // levels inside towers keep one height from room to room: the 3D build shows each of their rooms as its own floor
-  const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'clinic']);
+  const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'successor', 'clinic']);
   // what stands in a side room (along its walls), by the kind of place
   const SIDE_KIT = { office: ['cabinet', 'bookshelf', 'plant', 'boxes'], exec: ['bookshelf', 'plant', 'cabinet'], state: ['bookshelf', 'cabinet', 'plant'], bureau: ['cabinet', 'boxes', 'bookshelf'],
     calm: ['cabinet', 'plant', 'boxes'], post: ['boxes', 'cabinet', 'rack'], hospital: ['cabinet', 'boxes', 'plant'], archive: ['bookshelf', 'cabinet', 'boxes'], library: ['bookshelf', 'bookshelf', 'cabinet'],

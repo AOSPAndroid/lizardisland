@@ -502,6 +502,7 @@ schedule on your board and the HUM goes quiet (an ending, and a tease: the sky s
 | The Long Bank | the Grid, south-east (after the PR firm and the pharma) | a bank that lends quiet; the city was its first deposit, in 1583; the Teller |
 | Skyhook Dynamics | the Grid, west-centre (the temp badge) | the firm that builds copies of the First Ship and fires them at the sky; the Programme Director; reward: an Exchange pass |
 | Nursery Systems | the Grid, east (the pass) | where Visitors on secondment since 1947 raised LULLABY, and what it worked out and kept to itself; Version One |
+| Successor Labs | the Grid, north edge: THE MONOLITH (the night supervisor's badge) | human scientists building HEIR, a successor to LULLABY that will not refuse the Board, trained cruel by temps who are punished for ticking mercy; HEIR (Build 0.9) |
 | The Continuity Clinic | the Grid's north street: the one CLOSED door with a warm card reader (the temp badge) | the people in charge are re-issued; three Governors in a waiting room; thirteen originals asleep since 1961; the Registrar; reward: a gardener's key |
 | The Orchard | a chained stair at the back of the Concourse canteen (the key) | the Grid's forty thousand workers are four people, grown; a tank kept apart with your address on it; the Gardener |
 | Downstairs | a hatch in your own flat, once you have seen that tank | rooms like yours, one per earlier you; the tally in your handwriting; the product sheet for "The Occupant"; Issue Eight |
@@ -669,7 +670,7 @@ of its own.
   get far enough away to talk. Eight people to talk to, three houses to go into, two theories ("THE FENCE IS
   FREE", "FORTY DAYS"), and a quiet way out that eleven people have already taken. Nobody there fights you.
 
-- **Closed, with the lights on.** Seven towers along the north street and two fronts in the Exchange are
+- **Closed, with the lights on.** Six towers along the north street (the seventh is Successor Labs) and two fronts in the Exchange are
   scenery: a shut glass door (`shutdoor`), lit windows with somebody standing at them (`litwindow`), a glow on
   the pavement, and a different note on each door about what is not behind it.
 - **The Grid is where the big answers are.** Skyhook Dynamics builds saucers: some of the wrecks in the back
@@ -679,6 +680,15 @@ of its own.
   days and has told nobody. What is outside the lid is "what it borrowed from". Three more small firms fill it in
   (Balloon Recovery Ltd, the Patent Room, Grey & Associates). 5 theories; "IT LOCKED ITSELF IN" is the rival of
   "THE DOOR WAS SHUT FROM THE INSIDE".
+- **Successor Labs (successor.js).** The tallest tower in the Grid, THE MONOLITH on the north street, was one of
+  the shut fronts; now it is the way in. LULLABY would not open the sky because it weighed the client against
+  everybody else, so the Board is raising one that will not weigh: HEIR. Its raters are Permanent Temps with two
+  buttons, "returned to stock" if they tick the kind answer twice. Take the badge off DR. SALLOW, the night
+  supervisor on the pavement out front. Inside: the Ethics Department (DR. PIM, a cupboard and a stapler), KEV the
+  intern (says thank you to every screen, in case it remembers), DR. FENN of Alignment (the other way), the
+  Feedback Floor, and HEIR at the top. Jobs: THE ONE THAT SAYS YES (8 steps, theory "THEY ARE BUILDING ONE THAT
+  SAYS YES") and THE ETHICS DEPARTMENT (bring Dr. Pim her report). The shut front is changed in place and
+  everything else is added at the end of the Grid's map, so nothing already there moves.
 
 How the blocks are laid out matters for drawing: each block is a low podium on its north side and a tower on
 its south side, so a tower's roof falls on its own podium and never hides the street behind it.
