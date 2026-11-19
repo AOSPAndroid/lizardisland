@@ -320,6 +320,11 @@ so new quests get an arrow for free. It can be switched off in Settings.
   The other people hiding in quiet rooms (clerk, intern, technician, lost visitor, preacher, librarian, butler, ranger)
   each draw from a bigger pool of lines now, so you rarely hear the same one twice. The main story stays grim; these
   are the comic relief. Ophelia's greeting at Third Eye Books changes as you go deeper.
+- **Items say what they're for.** POCKETS shows OPENS: for anything an item gets you into: locked exits, plus an
+  item's own `opens` (story.js: the camera names WAVE 9's red ON AIR door, the hat the HUM tunnel). Quest items show
+  FOR: and the person who wants them (any talk node that needs the item and takes it or sets a flag with it). A light
+  sensor within 3 tiles trips whichever way you face (game.js `flash`): a player stood right beside the ON AIR sensor,
+  facing away, and the door never opened.
 - **Everything is true** (`js/data/alltrue.js`). Twelve older mysteries used to end DEBUNKED; now every one turns out
   true, with a twist: the park UFO is real and follows Mia home, the Site 9 "dummy" blinks, the Grove's owl eats the
   city's worries, the visitors ordered the pyramid, the beach movie was a cover for building a Moon, Atlantis World was

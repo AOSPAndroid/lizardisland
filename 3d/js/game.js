@@ -752,7 +752,8 @@
       else { if (f.disguised) reveal(g, f, false); if (f.masked) unmask(g, f, p.x, p.y); f.stun = Math.max(f.stun, CM.stun); if (f.st !== 'idle') f.st = 'move'; ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); }
     }
     for (const o of g.objs) if (o.k === 'prop' && o.d.cam && o.live && inCone(o.x, o.y, 2)) { o.blindT = g.t + 8; o.seenT = 0; ev(g, 'stunned', { id: o.id, x: o.x, y: o.y }); }   // a camera hates a flash
-    for (const o of g.objs) if (o.k === 'sensor' && inCone(o.x, o.y, 1.5)) { if (o.lit < 1e8) { o.lit = (C.sensors[o.group] || C.sensors.film).hold; ev(g, 'sensor', { x: o.x, y: o.y, group: o.group }); } }
+    // a sensor right beside you trips whichever way you face (players stood next to the ON AIR one, facing away, and it never opened)
+    for (const o of g.objs) if (o.k === 'sensor' && ((Math.hypot(o.x - p.x, o.y - p.y) < 24 && los(g, p.x, p.y, o.x, o.y)) || inCone(o.x, o.y, 1.5))) { if (o.lit < 1e8) { o.lit = (C.sensors[o.group] || C.sensors.film).hold; ev(g, 'sensor', { x: o.x, y: o.y, group: o.group }); } }
   }
   // the ground under you: the HUM, dark rooms, walk-in exits, zones
   function terrain(g) {

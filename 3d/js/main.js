@@ -862,7 +862,12 @@
     } else if (menuTab === 'items') {
       const wid = G.weaponOf(g).id, st = g.st;
       // what each tool opens, worked out from the doors and entrances that ask for it
-      const opens = {}; for (const id in D.maps) for (const o of D.maps[id].objs) { const it = o.needs && o.needs.item; if (!it || o.k !== 'exit' || !D.maps[o.to]) continue; for (const k of [].concat(it)) (opens[k] = opens[k] || new Set()).add(D.maps[o.to].name); }
+      const opens = {}; for (const k in D.items) if (D.items[k].opens) opens[k] = new Set([].concat(D.items[k].opens));
+      for (const id in D.maps) for (const o of D.maps[id].objs) { const it = o.needs && o.needs.item; if (!it || o.k !== 'exit' || !D.maps[o.to]) continue; for (const k of [].concat(it)) (opens[k] = opens[k] || new Set()).add(D.maps[o.to].name); }
+      // FOR: who an item is meant for (a talk node that needs the item and takes it, or sets something with it)
+      const wants = {}; for (const k in D.scripts) { const ns = D.scripts[k], who0 = (ns.find(x => x.who) || {}).who;
+        for (const n of ns) { const who = n.who || who0; if (!who || !n.if || !n.if.item) continue; const takes = [].concat((n.do && n.do.take) || [], ...(n.choices || []).map(c => (c.do && c.do.take) || []));
+          for (const it of [].concat(n.if.item)) if (takes.includes(it) || (n.do && n.do.set)) (wants[it] = wants[it] || new Set()).add(who); } }
       const head = (t, n) => { const h = document.createElement('h4'); h.className = 'isec'; h.textContent = t + (n != null ? ' (' + n + ')' : ''); body.appendChild(h); };
       const stat = (label, v, max) => `<span class="st">${label}<i><u style="width:${Math.round(Math.max(0.08, Math.min(1, v / max)) * 100)}%"></u></i></span>`;
       const add = (grid, it, n) => {
@@ -872,6 +877,7 @@
         if (W && W.gun) extra = `<div class="stats">${stat('HIT', W.gun.dmg, 2)}${stat('RANGE', W.gun.range, 140)}${stat('SPEED', 0.6 - W.gun.cd, 0.5)}</div><em>${st.items.ammo || 0} BULLETS. TOUCH: PRESS AND DRAG ON THE RIGHT OF THE SCREEN TO AIM AND FIRE. PC: HOLD THE MOUSE BUTTON.</em>`;
         else if (W) extra = `<div class="stats">${stat('HIT', W.dmg, 2)}${stat('REACH', W.reach, 18)}${stat('SPEED', 0.36 - W.time, 0.21)}${stat('PUSH', W.kb, 120)}</div>` + (W.block ? '<em>HOLD AFTER A SWING: BLOCKS SHOTS</em>' : W.reflect ? '<em>SENDS SHOTS BACK</em>' : W.dig ? '<em>DIGS UP X MARKS</em>' : '') + `<span class="eq">${it === wid ? '✔ IN HAND' : 'TAP TO EQUIP'}</span>`;
         else if (opens[it]) { const l = [...opens[it]]; extra = `<em>OPENS: ${esc(l.slice(0, 3).join(', '))}${l.length > 3 ? ' +' + (l.length - 3) + ' more' : ''}</em>`; }
+        else if (wants[it]) extra = `<em>FOR: ${esc([...wants[it]].slice(0, 2).join(', '))}</em>`;
         const t = document.createElement('div'); t.innerHTML = `<b>${esc(I.name)}${n > 1 ? ' x' + n : ''}</b><small>${esc(I.desc)}</small>` + extra; el.appendChild(t);
         if (W) { const tag = document.createElement('i'); tag.className = 'hand'; tag.textContent = it === wid ? 'IN HAND' : it === st.alt ? 'OTHER HAND' : 'TAP TO HOLD'; el.appendChild(tag); }
         if (W) el.addEventListener('click', () => { if (G.hold(g, it)) { flush(); Sfx.play('tap'); renderMenu(); } });

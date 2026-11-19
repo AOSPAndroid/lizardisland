@@ -19,8 +19,9 @@
     flashlight: { name: 'FLASHLIGHT', desc: 'Lights up dark places by itself.' },
     lockpicks: { name: 'HOBBY LOCKPICK KIT', desc: '"For hobby purposes." Opens cheap locks.', buy: "Hobby kit. For hobby purposes. I don't want to know your hobby." },
     foil: { name: 'ALUMINUM FOIL', desc: 'Shiny side in. Tin Tom in Elm Park knows what to do with it.', buy: 'Foil. Five bucks. Shiny side in, apparently.' },
-    hat: { name: 'TINFOIL HAT', desc: 'Blocks the HUM. You have never looked better.' },
-    camera: { name: 'CAMERA', desc: 'CAMERA button: FLASH. Stuns enemies, makes disguises slip and trips light sensors.' },
+    // `opens`: places an item gets you into that aren't a locked exit (main.js lists them first on the item's card)
+    hat: { name: 'TINFOIL HAT', desc: 'Blocks the HUM. You have never looked better.', opens: 'THE HUM TUNNEL UNDER WAVE 9' },
+    camera: { name: 'CAMERA', desc: 'CAMERA button: FLASH. Stuns enemies, makes disguises slip and trips light sensors.', opens: 'WAVE 9\'S RED ON AIR DOOR (FLASH ITS SENSOR)' },
     masterkey: { name: 'MASTER KEYCARD', desc: 'Opens the big door downstairs.' },
     drink: { name: 'ENERGY DRINK', desc: 'Saves you once when you black out.', stack: true, buy: 'Energy drink. Tastes like a battery. Probably is one.' },
     key: { name: 'KEY', desc: 'Somebody\'s key, or their keycard. Opens one locked door in this place.' },
