@@ -323,6 +323,7 @@
         else if (u.ui === 'board') openBoard(false);
         else if (u.ui === 'keypad') openPad(u.node);
         else if (u.ui === 'lockpick') openPick(u.node);
+        else if (MINIS[u.ui]) openMini(u.ui, u.node);
         else if (u.ui === 'hint') openHint();
         else pumpUI();
         break;
@@ -912,11 +913,17 @@
       }
       const inStation = g.mapId === 'station' && !settings.admin;
       if (inStation) { const n = document.createElement('div'); n.style.cssText = 'margin:8px 0;opacity:.8'; n.textContent = "You can't just leave in the middle of this. Walk out the service door."; body.appendChild(n); }
-      const groups = {}, under = ['sewers', 'metro', 'hollow', 'under', 'sewers2', 'metro2', 'concourse'];
-      for (const pl of G.places(g)) { const k = pl.map === 'avalon' || pl.map === 'home' ? 'NEW AVALON' : pl.map === 'country' ? 'THE BACK COUNTRY' : pl.map === 'islands' ? 'THE OUTER ISLANDS' : under.includes(pl.map) || under.includes(pl.id) ? 'UNDER THE CITY' : 'DEEPER IN'; (groups[k] = groups[k] || []).push(pl); }
-      for (const k of ['NEW AVALON', 'UNDER THE CITY', 'THE BACK COUNTRY', 'THE OUTER ISLANDS', 'DEEPER IN']) {
+      // the whole world, stitched (atlas.js); tap a place you know to jump to its list below
+      const heads = {};
+      worldMap(body, wid => { const h = heads[wid]; if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      // GO TO, one list per region, in the chart's order
+      const groups = {}, order = (D.worlds || []).map(w => w.name).concat(['DEEPER IN']), wname = {};
+      for (const w of D.worlds || []) wname[w.id] = w.name;
+      for (const pl of G.places(g)) { const k = wname[worldOf(pl.map)] || 'DEEPER IN'; (groups[k] = groups[k] || []).push(pl); }
+      for (const k of order) {
         if (!groups[k]) continue;
         const h = document.createElement('h4'); h.className = 'isec'; h.textContent = 'GO TO: ' + k + ' (' + groups[k].length + ')'; body.appendChild(h);
+        const w = (D.worlds || []).find(v => v.name === k); if (w) heads[w.id] = h;
         const box = document.createElement('div'); box.className = 'places';
         for (const pl of groups[k]) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = '➜ ' + pl.name; bt.disabled = inStation; bt.addEventListener('click', () => { if (G.travel(g, pl.id)) { flush(); putAway(); } }); box.appendChild(bt); }
         body.appendChild(box);
@@ -958,13 +965,121 @@
     return false;
   }
   RH.teleport = adminTeleport;
-  // admin: every map you can stand in (the three worlds, then the other open maps, then buildings and levels), and a way to step through them
-  const ADMTOP = ['avalon', 'district', 'country'];
-  const adminSec = id => ADMTOP.includes(id) ? 'THE THREE WORLDS' : D.maps[id].outdoor ? 'OUTSIDE AND TUNNELS' : 'BUILDINGS AND LEVELS';
+  // the world: which region every map belongs to. A region's own maps say so (D.worlds); anything else belongs to the
+  // nearest region whose maps have a door into it, so a level belongs where its door is.
+  let WORLDOF = null;
+  function worldOf(id) {
+    if (!WORLDOF) {
+      WORLDOF = {}; const q = [];
+      for (const w of D.worlds || []) for (const m of w.maps) if (D.maps[m] && !WORLDOF[m]) { WORLDOF[m] = w.id; q.push(m); }
+      for (let i = 0; i < q.length; i++) for (const o of D.maps[q[i]].objs || []) if (o.k === 'exit' && o.to && D.maps[o.to] && !WORLDOF[o.to]) { WORLDOF[o.to] = WORLDOF[q[i]]; q.push(o.to); }
+    }
+    return WORLDOF[id] || null;
+  }
+  function worldsKnown() {
+    const k = {}, st = g.st, mark = m => { const w = worldOf(m); if (w) k[w] = 1; };
+    for (const m in st.been || {}) mark(m);
+    for (const key in st.seen || {}) mark(key.split('/')[0]);
+    for (const pl of G.places(g)) mark(pl.map);
+    mark(g.mapId);
+    if (settings.admin) for (const w of D.worlds || []) k[w.id] = 1;
+    return k;
+  }
+  // the world map: every open-air map drawn where it lies on one sheet (D.atlas, atlas.js), two pixels a tile, baked once.
+  // Regions you have not found yet lie under fog, with ??? on the ones next to a place you know; you are the red dot
+  // (indoors or underground, at the door you went in by). Tap a place to jump to its GO TO list; the buttons zoom.
+  const AK = 2;
+  let ATLASIMG = null, ANCHOR = null;
+  function atlasImage() {
+    if (ATLASIMG) return ATLASIMG;
+    const A = D.atlas, [bx0, by0, bx1, by1] = A.bounds, W = bx1 - bx0, H = by1 - by0, rgb = {};
+    for (const k in MAPCOL) { const h = MAPCOL[k]; rgb[k] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+    for (let i = 0; i < W * H; i++) { d[i * 4] = 18; d[i * 4 + 1] = 40; d[i * 4 + 2] = 58; d[i * 4 + 3] = 255; }   // the sea between
+    for (const id in A.pos) {
+      const mc = G.compiled(id), [px, py] = A.pos[id];
+      for (let ty = 0; ty < mc.h; ty++) for (let tx = 0; tx < mc.w; tx++) {
+        const c = rgb[mc.grid[ty * mc.w + tx]] || [108, 106, 112], i = ((py - by0 + ty) * W + (px - bx0 + tx)) * 4;
+        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+      }
+    }
+    x.putImageData(img, 0, 0);
+    return (ATLASIMG = cv);
+  }
+  // where a map that isn't on the sheet (a building, a level, a tunnel) sits: at the door it is reached by from the sheet
+  function anchorOf(id) {
+    const A = D.atlas;
+    if (A.pos[id]) return null;
+    if (!ANCHOR) {
+      ANCHOR = {}; const q = Object.keys(A.pos);
+      for (let i = 0; i < q.length; i++) {
+        const m = q[i], here = A.pos[m];
+        for (const o of D.maps[m].objs || []) {
+          if (o.k !== 'exit' || !o.to || !D.maps[o.to] || A.pos[o.to] || ANCHOR[o.to]) continue;
+          ANCHOR[o.to] = here ? [here[0] + o.x, here[1] + o.y] : ANCHOR[m]; q.push(o.to);
+        }
+      }
+    }
+    return ANCHOR[id] || null;
+  }
+  function worldMap(body, onPick) {
+    const A = D.atlas, WS = D.worlds || []; if (!A || !WS.length) return;
+    const known = worldsKnown(), here = worldOf(g.mapId), byId = {}, near = {};
+    for (const w of WS) byId[w.id] = w;
+    for (const w of WS) for (const l of w.links) { if (known[w.id]) near[l] = 1; if (known[l]) near[w.id] = 1; }
+    const base = atlasImage(), [bx0, by0] = A.bounds, W = base.width * AK, H = base.height * AK, TT = C.T;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0, W, H);
+    const rect = id => { const [px, py] = A.pos[id], [w, h] = A.size[id]; return [(px - bx0) * AK, (py - by0) * AK, w * AK, h * AK]; };
+    // fog over the places you haven't found
+    for (const id in A.pos) { const w = worldOf(id); if (known[w]) continue; x.fillStyle = near[w] ? 'rgba(10,12,26,0.78)' : 'rgba(8,8,18,0.92)'; x.fillRect(...rect(id)); }
+    // the region you are in, outlined
+    if (here) for (const id in A.pos) if (worldOf(id) === here) { x.strokeStyle = 'rgba(255,74,106,0.9)'; x.lineWidth = 3; x.strokeRect(...rect(id)); }
+    // names: in the middle of each region's open-air maps
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 22px system-ui, -apple-system, "Segoe UI", sans-serif';
+    for (const w of WS) {
+      const ms = w.maps.filter(m => A.pos[m]); if (!ms.length) continue;
+      if (!known[w.id] && !near[w.id]) continue;
+      let cx = 0, cy = 0; for (const m of ms) { const [rx, ry, rw, rh] = rect(m); cx += rx + rw / 2; cy += ry + rh / 2; } cx /= ms.length; cy /= ms.length;
+      const label = known[w.id] ? w.name : '???', tw = x.measureText(label).width;
+      x.fillStyle = 'rgba(6,7,16,0.8)'; x.fillRect(cx - tw / 2 - 6, cy - 15, tw + 12, 30);
+      x.fillStyle = w.id === here ? '#ff9aae' : known[w.id] ? '#f4ecd8' : 'rgba(170,180,230,0.75)'; x.fillText(label, cx, cy + 1);
+    }
+    // you
+    let me = A.pos[g.mapId] ? [A.pos[g.mapId][0] + g.p.x / TT, A.pos[g.mapId][1] + g.p.y / TT] : anchorOf(g.mapId);
+    if (me) {
+      const mx = (me[0] - bx0) * AK, my = (me[1] - by0) * AK;
+      x.fillStyle = 'rgba(255,74,106,0.3)'; x.beginPath(); x.arc(mx, my, 16, 0, 7); x.fill();
+      x.fillStyle = '#ff4a6a'; x.strokeStyle = '#0a0a16'; x.lineWidth = 3; x.beginPath(); x.arc(mx, my, 8, 0, 7); x.fill(); x.stroke();
+    }
+    const n = WS.filter(w => known[w.id]).length, wrap = document.createElement('div'), cap = document.createElement('div'), view = document.createElement('div');
+    wrap.className = 'mapwrap'; wrap.style.marginTop = '10px'; cap.className = 'mapcap';
+    cap.innerHTML = `<b>THE WORLD</b><span>${n} OF ${WS.length} PLACES FOUND${here && byId[here] ? ' \u00b7 YOU ARE IN ' + esc(byId[here].name) : ''}</span>`;
+    view.style.cssText = 'overflow:auto;max-width:680px;max-height:62vh;border:2px solid #2a2c50;border-radius:4px;background:#12283a;touch-action:pan-x pan-y';
+    cv.style.cssText = 'display:block;image-rendering:pixelated;cursor:pointer;width:100%';
+    view.appendChild(cv);
+    const zb = document.createElement('div'); zb.style.cssText = 'display:flex;gap:6px;margin-top:6px';
+    let zoom = 1;
+    const setZoom = z => {
+      zoom = z; cv.style.width = (100 * z) + '%';
+      for (const b of zb.children) b.className = 'btn small' + (+b.dataset.z === z ? '' : ' ghost');
+      if (me) requestAnimationFrame(() => { const k = cv.clientWidth / W; view.scrollLeft = (me[0] - bx0) * AK * k - view.clientWidth / 2; view.scrollTop = (me[1] - by0) * AK * k - view.clientHeight / 2; });
+    };
+    for (const z of [1, 2, 4]) { const b = document.createElement('button'); b.dataset.z = z; b.textContent = z === 1 ? 'WHOLE WORLD' : 'ZOOM x' + z; b.addEventListener('click', () => setZoom(z)); zb.appendChild(b); }
+    wrap.appendChild(cap); wrap.appendChild(view); wrap.appendChild(zb); body.appendChild(wrap); setZoom(1);
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect(), tx = (e.clientX - r.left) / r.width * W / AK + bx0, ty = (e.clientY - r.top) / r.height * H / AK + by0;
+      for (const id in A.pos) { const [px, py] = A.pos[id], [w, h] = A.size[id]; if (tx >= px && ty >= py && tx < px + w && ty < py + h) { const wid = worldOf(id); if (known[wid] && onPick) onPick(wid); return; } }
+    });
+  }
+  // admin: every map you can stand in (the big open map of every region, then the other open maps, then buildings and levels), and a way to step through them
+  const ADMTOP = (D.worlds || []).map(w => w.maps[0]).filter(id => D.maps[id]);
+  const adminSec = id => ADMTOP.includes(id) ? 'THE WORLDS' : D.maps[id].outdoor ? 'OUTSIDE AND TUNNELS' : 'BUILDINGS AND LEVELS';
   let ADMIDS = null;
   function adminMaps() {
     if (ADMIDS) return ADMIDS;
-    const key = id => (ADMTOP.includes(id) ? '0' + ADMTOP.indexOf(id) : D.maps[id].outdoor ? '1' : '2') + D.maps[id].name.replace(/^THE /, '');
+    const key = id => (ADMTOP.includes(id) ? '0' + String(ADMTOP.indexOf(id)).padStart(2, '0') :D.maps[id].outdoor ? '1' : '2') + D.maps[id].name.replace(/^THE /, '');
     return ADMIDS = Object.keys(D.maps).filter(id => Object.keys(G.compiled(id).spawns).length).sort((a, b) => key(a).localeCompare(key(b)));
   }
   function adminGo(id) { if (!g || !D.maps[id]) return; G.enter(g, id, Object.keys(G.compiled(id).spawns)[0]); flush(); toast(D.maps[id].name); }
@@ -1005,6 +1120,171 @@
     newZone();
   });
   $('pickX').addEventListener('click', () => { pick = null; $('pick').classList.add('hidden'); closeModal(); });
+  // ------------------------------------------------------------ more mini-games in the lockpick's spirit: quick, one thumb
+  //   safe    a needle sweeps the dial: STOP it on the gold notch, three times (it turns back and speeds up each time)
+  //   wires   hotwire: tap a wire on the left, then the socket of its colour on the right, before the sparks run out
+  //   hack    a terminal: watch the keys light up, then do it back (two rounds, the second one longer)
+  //   pocket  lift it: hold LIFT while the mark looks away; let go when he twitches, or he catches you
+  // A script node opens one with ui: '<kind>' and pick: { say, do, hard (1 to 3), title, fail: { say } }. Winning runs the
+  // pick (G.picked), giving up does nothing, getting caught says pick.fail. The bots win every one (bots.js).
+  const MINIS = { safe: 'CRACK THE SAFE', wires: 'HOTWIRE IT', hack: 'CRACK THE TERMINAL', pocket: 'LIFT IT' };
+  let mini = null, miniBox = null;
+  function miniDom() {
+    if (miniBox) return miniBox;
+    const st = document.createElement('style');
+    st.textContent = '#mini .box{min-width:280px;max-width:92vw;text-align:center} #mini h3{margin:0 0 4px} #mini .mtip{font-size:11px;opacity:.8;margin:2px 0 6px;min-height:14px}'
+      + ' #mini canvas{display:block;margin:0 auto;touch-action:none;max-width:80vw;max-height:46vh} #mini .mbar{height:8px;background:#2a2a40;border-radius:4px;overflow:hidden;margin:6px auto 0;width:240px;max-width:70vw}'
+      + ' #mini .mbar i{display:block;height:100%;background:var(--gold,#ffd23f);width:0} #mini .mgrid{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin:4px 0}'
+      + ' #mini .mgrid button{height:40px;border-radius:6px;background:#2a3040;border:0;border-bottom:3px solid #14161c;font-weight:900;font-size:18px;color:#9ad8ff} #mini .mgrid button.lit{background:#7ef0ff;color:#06202a}'
+      + ' #mini .mgrid button.bad{background:#c83232;color:#fff} #mini .mrow{display:flex;gap:10px;justify-content:center;margin-top:8px} #mini #miniGo{user-select:none;-webkit-user-select:none;touch-action:none}';
+    document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'mini'; el.className = 'overlay hidden';
+    el.innerHTML = '<div class="box"><h3></h3><div class="mtip"></div><div class="mbody"></div><div class="mrow"><button class="btn" id="miniGo"></button><button class="btn ghost" id="miniX">GIVE UP</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('#miniX').addEventListener('click', () => endMini(false));
+    return (miniBox = el);
+  }
+  const miniKey = e => { if (mini && mini.key) mini.key(e); };
+  function openMini(kind, node) {
+    const el = miniDom(), body = el.querySelector('.mbody'), tip = el.querySelector('.mtip');
+    const old = el.querySelector('#miniGo'), go = old.cloneNode(false); go.id = 'miniGo'; old.replaceWith(go);   // (no listeners left over from the last one)
+    setModal('mini'); el.classList.remove('hidden'); body.innerHTML = ''; go.style.display = ''; go.textContent = '';
+    el.querySelector('h3').textContent = (node.pick && node.pick.title) || MINIS[kind];
+    mini = { kind, node, hard: Math.max(1, Math.min(3, (node.pick && node.pick.hard) || 1)), last: performance.now() };
+    MINI[kind](mini, body, go, tip);
+    document.addEventListener('keydown', miniKey); document.addEventListener('keyup', miniKey);
+    Sfx.play('tap'); miniLoop();
+  }
+  function miniLoop() { if (!mini) return; const now = performance.now(), dt = Math.min(0.05, (now - mini.last) / 1000); mini.last = now; if (mini.tick) mini.tick(dt); requestAnimationFrame(miniLoop); }
+  RH.miniTick = (sec) => { for (let k = 0; mini && k < Math.round(sec * 60); k++) mini.tick(1 / 60); };   // test pages (a hidden pane runs no animation frames)
+  RH.mini = () => mini; RH.openMini = (kind, hard) => openMini(kind, { pick: { hard: hard || 1, say: ['(a test)'] } });   // test pages
+  function endMini(won, caught) {
+    if (!mini) return;
+    const n = mini.node; mini = null; miniBox.classList.add('hidden');
+    document.removeEventListener('keydown', miniKey); document.removeEventListener('keyup', miniKey);
+    if (won) { modal = null; Sfx.play('unlock'); G.picked(g, n); flush(); pumpUI(); return; }
+    closeModal();
+    if (caught) say(((n.pick && n.pick.fail && n.pick.fail.say) || ['He turns round. You look at the sky. He looks at you for a long, long time.'])[0]);
+  }
+  const mkCanvas = (w, h) => { const c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1); c.width = w * k; c.height = h * k; c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.scale(k, k); return [c, x]; };
+  const mkBar = body => { const b = document.createElement('div'); b.className = 'mbar'; b.innerHTML = '<i></i>'; body.appendChild(b); return b.firstChild; };
+  const MINI = {
+    safe(m, body, go, tip) {
+      const [cv, x] = mkCanvas(160, 160); body.appendChild(cv);
+      Object.assign(m, { done: 0, need: 3, ang: Math.random(), dir: 1, spd: 0.3 + 0.06 * m.hard, tol: 0.034 - 0.006 * m.hard, flash: 0, miss: 0 });
+      const gap = (a, b) => Math.abs(((a - b + 1.5) % 1) - 0.5);
+      const target = () => { do m.tgt = Math.random(); while (gap(m.tgt, m.ang) < 0.22); };
+      target(); go.textContent = 'STOP'; tip.textContent = 'Stop the needle on the gold notch. Three numbers, and it gets quicker.';
+      const press = () => {
+        if (!mini) return;
+        if (gap(m.ang, m.tgt) <= m.tol) { m.done++; m.flash = 0.35; Sfx.play('unlock'); if (m.done >= m.need) { endMini(true); return; } m.dir *= -1; m.spd += 0.12; }
+        else { m.done = Math.max(0, m.done - 1); m.miss = 0.35; Sfx.play('nope'); }
+        target();
+      };
+      go.addEventListener('click', press);
+      m.key = e => { if (e.type === 'keydown' && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); press(); } };
+      const TAU2 = Math.PI * 2, at = (u, r) => [80 + Math.cos(u * TAU2 - Math.PI / 2) * r, 80 + Math.sin(u * TAU2 - Math.PI / 2) * r];
+      m.tick = dt => {
+        m.ang = (m.ang + m.dir * m.spd * dt + 1) % 1; m.flash = Math.max(0, m.flash - dt); m.miss = Math.max(0, m.miss - dt);
+        x.clearRect(0, 0, 160, 160);
+        x.fillStyle = '#1c1e2a'; x.strokeStyle = m.miss ? '#c83232' : m.flash ? '#40c060' : '#8a8aa0'; x.lineWidth = 5; x.beginPath(); x.arc(80, 80, 70, 0, TAU2); x.fill(); x.stroke();
+        x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(...at(m.tgt - m.tol, 70)); x.arc(80, 80, 70, (m.tgt - m.tol) * TAU2 - Math.PI / 2, (m.tgt + m.tol) * TAU2 - Math.PI / 2); x.lineTo(...at(m.tgt + m.tol, 54)); x.arc(80, 80, 54, (m.tgt + m.tol) * TAU2 - Math.PI / 2, (m.tgt - m.tol) * TAU2 - Math.PI / 2, true); x.fill();
+        x.strokeStyle = '#6a6a80'; x.lineWidth = 1.5;
+        for (let k = 0; k < 40; k++) { const u = k / 40, [ax, ay] = at(u, 66), [bx, by] = at(u, k % 5 ? 61 : 56); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
+        x.fillStyle = '#b8b8c8'; x.font = 'bold 10px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        for (let k = 0; k < 40; k += 10) x.fillText(String(k), ...at(k / 40, 46));
+        const [nx, ny] = at(m.ang, 58); x.strokeStyle = m.flash ? '#7dff9a' : '#ffffff'; x.lineWidth = 3; x.beginPath(); x.moveTo(80, 80); x.lineTo(nx, ny); x.stroke();
+        x.fillStyle = '#3a3c50'; x.beginPath(); x.arc(80, 80, 14, 0, TAU2); x.fill();
+        for (let k = 0; k < m.need; k++) { x.fillStyle = k < m.done ? '#ffd23f' : '#555'; x.beginPath(); x.arc(80 + (k - 1) * 12, 104, 4, 0, TAU2); x.fill(); }
+      };
+    },
+    wires(m, body, go, tip) {
+      const COLS = ['#e04040', '#f0c020', '#3a8cff', '#40c060', '#f0f0f0'], n = Math.min(5, 2 + m.hard), H = 22 + n * 34;
+      const [cv, x] = mkCanvas(240, H); body.appendChild(cv); const bar = mkBar(body);
+      const yOf = i => 28 + i * 34, LX = 30, RX = 210;
+      const deal = () => { do { m.right = [...Array(n).keys()].sort(() => Math.random() - 0.5); } while (m.right.filter((c, i) => c === i).length > (n > 3 ? 1 : 0)); m.conn = Array(n).fill(false); m.sel = -1; m.time = m.limit; };
+      m.limit = 15 - 2 * m.hard; deal(); go.style.display = 'none'; m.spark = null;
+      tip.textContent = 'Tap a wire, then the socket of the same colour. Before the sparks run out.';
+      cv.addEventListener('pointerdown', e => {
+        if (!mini) return;
+        const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 240, py = (e.clientY - r.top) / r.height * H;
+        for (let i = 0; i < n; i++) {
+          if (Math.hypot(px - LX, py - yOf(i)) < 22 && !m.conn[i]) { m.sel = i; Sfx.play('tap'); return; }
+          if (Math.hypot(px - RX, py - yOf(i)) < 22 && m.sel >= 0) {
+            if (m.right[i] === m.sel) { m.conn[m.sel] = true; m.sel = -1; Sfx.play('beep'); if (m.conn.every(Boolean)) endMini(true); }
+            else { m.time -= 2.5; m.spark = { x: RX, y: yOf(i), t: 0.35 }; m.sel = -1; Sfx.play('nope'); }
+            return;
+          }
+        }
+      });
+      m.tick = dt => {
+        m.time -= dt; if (m.time <= 0) { Sfx.play('nope'); deal(); m.spark = { x: 120, y: H / 2, t: 0.5 }; }
+        if (m.spark) { m.spark.t -= dt; if (m.spark.t <= 0) m.spark = null; }
+        bar.style.width = Math.max(0, m.time / m.limit * 100) + '%'; bar.style.background = m.time < 4 ? '#e04040' : '';
+        x.clearRect(0, 0, 240, H); x.fillStyle = '#16181f'; x.fillRect(0, 0, 240, H);
+        for (let i = 0; i < n; i++) if (m.conn[i]) { const j = m.right.indexOf(i); x.strokeStyle = COLS[i]; x.lineWidth = 5; x.beginPath(); x.moveTo(LX, yOf(i)); x.bezierCurveTo(120, yOf(i), 120, yOf(j), RX, yOf(j)); x.stroke(); }
+        for (let i = 0; i < n; i++) {
+          x.fillStyle = COLS[i]; x.beginPath(); x.arc(LX, yOf(i), 10, 0, 7); x.fill();
+          if (m.sel === i) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(LX, yOf(i), 15, 0, 7); x.stroke(); x.strokeStyle = COLS[i]; x.lineWidth = 4; x.beginPath(); x.moveTo(LX + 10, yOf(i)); x.lineTo(LX + 44, yOf(i)); x.stroke(); }
+          x.strokeStyle = COLS[m.right[i]]; x.lineWidth = 4; x.fillStyle = '#0a0b10'; x.beginPath(); x.arc(RX, yOf(i), 10, 0, 7); x.fill(); x.stroke();
+        }
+        if (m.spark) { x.fillStyle = '#ffe060'; for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, rr = 6 + (0.35 - m.spark.t) * 40; x.fillRect(m.spark.x + Math.cos(a) * rr - 2, m.spark.y + Math.sin(a) * rr - 2, 4, 4); } }
+      };
+    },
+    hack(m, body, go, tip) {
+      const grid = document.createElement('div'); grid.className = 'mgrid'; body.appendChild(grid);
+      const keys = ['A', '7', 'F', '3', 'C', '9', 'E', '1', 'B'].map((t, i) => { const b = document.createElement('button'); b.textContent = t; grid.appendChild(b); return b; });
+      const deal = len => { m.seq = []; while (m.seq.length < len) { const k = (Math.random() * 9) | 0; if (k !== m.seq[m.seq.length - 1]) m.seq.push(k); } };
+      const show = () => { m.phase = 'show'; m.k = 0; m.timer = 0.5; tip.textContent = 'WATCH.'; };
+      Object.assign(m, { round: 0, rounds: 2, len: 2 + m.hard }); deal(m.len); show(); go.style.display = 'none';
+      keys.forEach((b, i) => b.addEventListener('pointerdown', () => {
+        if (!mini || m.phase !== 'input') return;
+        if (i === m.seq[m.inp]) {
+          b.classList.add('lit'); setTimeout(() => b.classList.remove('lit'), 140); Sfx.play('beep'); m.inp++;
+          if (m.inp >= m.seq.length) { m.round++; if (m.round >= m.rounds) { tip.textContent = 'ACCESS GRANTED.'; setTimeout(() => endMini(true), 250); m.phase = 'done'; return; } m.len++; deal(m.len); show(); m.timer = 0.9; }
+        } else { b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 300); Sfx.play('nope'); show(); m.timer = 1.0; tip.textContent = 'ACCESS DENIED. WATCH AGAIN.'; }
+      }));
+      m.tick = dt => {
+        if (m.phase !== 'show') return;
+        m.timer -= dt; if (m.timer > 0) return;
+        const step = m.k >> 1, on = (m.k & 1) === 0;
+        keys.forEach(b => b.classList.remove('lit'));
+        if (step >= m.seq.length) { m.phase = 'input'; m.inp = 0; tip.textContent = 'NOW DO IT BACK. (' + m.seq.length + ' KEYS)'; return; }
+        if (on) { keys[m.seq[step]].classList.add('lit'); Sfx.play('beep'); m.timer = 0.42 - 0.04 * m.hard; } else m.timer = 0.16;
+        m.k++;
+      };
+    },
+    pocket(m, body, go, tip) {
+      const [cv, x] = mkCanvas(200, 120); body.appendChild(cv); const bar = mkBar(body);
+      Object.assign(m, { state: 'away', st: 1.4 + Math.random(), prog: 0, need: 1.8 + 0.5 * m.hard, hold: false, turn: 0 });
+      go.textContent = 'HOLD TO LIFT';
+      const on = () => { m.hold = true; }, off = () => { m.hold = false; };
+      go.addEventListener('pointerdown', on); go.addEventListener('pointerup', off); go.addEventListener('pointerleave', off); go.addEventListener('pointercancel', off);
+      m.key = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); m.hold = e.type === 'keydown'; } };
+      const SAY = { away: 'He\'s looking away. Lift.', twitch: 'HE\'S TURNING. LET GO!', look: 'He\'s looking. Don\'t move.' };
+      m.tick = dt => {
+        m.st -= dt;
+        if (m.st <= 0) {
+          if (m.state === 'away') { m.state = 'twitch'; m.st = 0.55 - 0.07 * m.hard; }
+          else if (m.state === 'twitch') { m.state = 'look'; m.st = 0.7 + Math.random() * 0.8; }
+          else { m.state = 'away'; m.st = 1.0 + Math.random() * 1.5 - 0.15 * m.hard; }
+        }
+        if (m.hold) { if (m.state === 'look') { Sfx.play('nope'); endMini(false, true); return; } m.prog += dt / m.need; if (m.prog >= 1) { endMini(true); return; } }
+        m.turn += ((m.state === 'look' ? 1 : m.state === 'twitch' ? 0.35 : 0) - m.turn) * Math.min(1, dt * 10);
+        tip.textContent = SAY[m.state]; bar.style.width = (m.prog * 100) + '%';
+        // the mark, from behind: a grey suit, and the head turning toward you; the envelope in the pocket, and your hand
+        x.clearRect(0, 0, 200, 120); x.fillStyle = m.state === 'look' ? '#3a1418' : '#14161f'; x.fillRect(0, 0, 200, 120);
+        x.fillStyle = '#4a4e5c'; x.beginPath(); x.moveTo(40, 120); x.quadraticCurveTo(46, 58, 100, 56); x.quadraticCurveTo(154, 58, 160, 120); x.fill();
+        x.fillStyle = '#2e3140'; x.fillRect(120, 84, 26, 30);
+        x.fillStyle = '#f2ead8'; x.fillRect(124, 80 - m.prog * 10, 18, 12);
+        const hx = 100 + m.turn * 10; x.fillStyle = '#d8b090'; x.beginPath(); x.arc(hx, 38, 20, 0, 7); x.fill();
+        x.fillStyle = '#3a2a20'; x.beginPath(); x.arc(100 - m.turn * 4, 34, 20, Math.PI * (0.9 + m.turn * 0.25), Math.PI * (2.1 + m.turn * 0.25)); x.fill();
+        if (m.turn > 0.5) { x.fillStyle = '#fff'; x.beginPath(); x.arc(hx + 12, 38, 4, 0, 7); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(hx + 13, 38, 2, 0, 7); x.fill(); }
+        if (m.state === 'twitch') { x.fillStyle = '#ffd23f'; x.font = 'bold 22px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('!', hx, 12); }
+        x.fillStyle = m.hold ? '#e8c8a8' : '#c8a888'; x.beginPath(); x.ellipse(150 - m.prog * 8, 108 - (m.hold ? 10 : 0), 12, 8, -0.5, 0, 7); x.fill();
+      };
+    },
+  };
   let pad = null;
   function openPad(node) {
     setModal('pad'); $('pad').classList.remove('hidden'); pad = { node, code: '' }; $('padDisp').textContent = '';

@@ -284,7 +284,7 @@
         task({ room: rid(i), done: { flag: bossF } });
         if (L.reward) { const [give, rx2, ry2] = L.reward; objs.push(Ch(id + 'prize', fx + rx2, fy + ry2, give, { big: true, appear: { flag: bossF } })); task({ obj: id + 'prize', done: opened(id + '/' + id + 'prize') }); }
         if (R.clue) task({ obj: id + '_clue' + nm(i), done: { clue: R.clue[3] } });
-        const nd = northDoors(i), wt = wallThings(i), lx = [x0 + 1, x1 - 1, x0 + 3, x1 - 3].find(x => !nd.some(([dx]) => x > dx - 3 && x < dx + 4) && !wt.some(v => Math.abs(v - x) < 2.5));
+        const nd = northDoors(i), wt = wallThings(i), lx = [x0 + 1, x1 - 1, x0 + 3, x1 - 3].concat(Array.from({ length: Math.max(0, x1 - x0 - 1) }, (_, k) => x0 + 1 + k)).find(x => !nd.some(([dx]) => x > dx - 3 && x < dx + 4) && !wt.some(v => Math.abs(v - x) < 2.5));
         objs.push(W('ladder', lx != null ? lx : x0 + 1, y0 - 1, { k: 'exit', id: id + 'ladder', walk: false, to: L.entry.map, at: L.entry.at, label: 'CLIMB', show: { flag: bossF } }));
       }
       if (R._breaker) {                                    // the end of a floor below: what powers the floor above

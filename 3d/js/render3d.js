@@ -19,7 +19,12 @@
   const COARSE = !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
   const RS = clamp(+qs.get('res') || 2, 1, 4);              // 3D pixels per overlay (2D-build) pixel (the most; it drops when frames run slow)
   const FOV = 30;
-  const CAM = { out: 48 * deg, grid: 42 * deg, in: 54 * deg, under: 56 * deg, loom: 17 * deg };   // how steeply the camera looks down
+  // how steeply the camera looks down. Everywhere has the Grid's low, street-level angle now (outdoors exactly the Grid's;
+  // indoors and underground a little steeper, so the far wall of a room stays in view)
+  const CAM = { out: 42 * deg, in: 48 * deg, under: 50 * deg, loom: 17 * deg };
+  // how tall a thing over you must be before the camera dips and looks up at it, and over how much more height it dips all
+  // the way: the Grid's towers, or anything clearly taller than a house elsewhere (a clock tower, a minster, a city block)
+  const LOOM = { grid: [70, 80], else: [24, 60] };
   const VIEW_OUT = 172, VIEW_IN = 118;                      // world units across the screen: outdoors, indoors
   const TALL = 30;                                          // B/D walls this tall that nobody stands on are towers
   const GROUND = 14, STOREY = 9;                            // a tower: a ground storey (doors, signs), then floors of glass
@@ -203,6 +208,21 @@
       roomClip(); float fo = fadeOut();
       float fl = floor(vT.y / ${STOREY.toFixed(1)}), fy = fract(vT.y / ${STOREY.toFixed(1)}), cl = floor(vT.x / 3.0), fx = fract(vT.x / 3.0);
       vec3 c; float em = 0.0;
+      if (vT.z > 5.0) {                                       // storeys added on an ordinary building: masonry, not glass
+        float wx = fract(vT.x / 8.0), wc = floor(vT.x / 8.0), sd = vT.z - 10.0;
+        c = vB * (0.84 + 0.14 * h1(vec3(wc, fl, sd)));
+        if (fy < 0.12) c = vB * 0.58;
+        else if (wx > 0.26 && wx < 0.74 && fy > 0.32 && fy < 0.88) {
+          if (wx < 0.32 || wx > 0.68 || fy > 0.81) c = vB * 0.42;
+          else {
+            c = mix(vec3(0.17, 0.2, 0.25), vec3(0.07, 0.08, 0.11), (fy - 0.32) / 0.5) * uGlass;
+            float hw = h1(vec3(wc, fl, sd + 3.0));
+            if (hw > uLitK && h1(vec3(wc, fl, floor(uTime * 0.2) + sd)) > 0.03) { c = vec3(0.95, 0.78, 0.5); em = 1.0; }
+          }
+        }
+        if (vT.w - vT.y < 1.4) c = vB * 0.5;
+        gl_FragColor = vec4(lightUp(c, vN, em, 0.0) * fo, 1.0); return;
+      }
       if (fy < 0.2) c = vB * (fy < 0.05 ? 0.25 : 0.42);
       else if (fx < 0.12) c = vec3(0.065, 0.07, 0.085);
       else {
@@ -598,7 +618,7 @@
   const hostile = (g, f) => f.alive && f.ai !== 'relay' && f.ai !== 'phantom' && !f.disguised && !Gm().calmNow(g, f);
   function foeName(g, f) {
     if (f.boss || !hostile(g, f)) return null;
-    return f.F.mask && !f.masked ? 'REPTILIAN' : (f.name || f.F.name || null);
+    return f.F.mask && !f.masked ? (f.F.underName || 'REPTILIAN') : (f.name || f.F.name || null);
   }
   // where a model stands and which way it faces: (x, y) at height z, facing a (game angle); opts: roll, lie, flip
   function rootMatrix(m, x, y, z, a, o) {
@@ -726,10 +746,29 @@
     const i = ty * g.w + tx, ch = g.grid[i], E = g.mc.elev, ht = E && E.ht ? E.ht[i] : 0;
     if (ch === 'T' && !ht) { const z0 = E && E.any ? E.zb[i] : 0; return z0 + (K.wallHeight(g, tx, ty) - z0) * (0.8 + K.hash2(tx >> 1, ty >> 1, 83) * 0.45) + K.hash2(tx, ty, 84) * 2.5; }   // a forest is not a flat lid
     const hz = ht && (ch === 'B' || ch === 'D') ? (E.any ? E.zb[i] : 0) + ht : K.wallHeight(g, tx, ty);
-    if ((ch === 'B' || ch === 'D') && hz >= TALL && !walkRoof(g, i)) return (E.any ? E.zb[i] : 0) + GROUND + floorsOf(hz) * STOREY;
-    return hz;
+    if ((ch === 'B' || ch === 'D') && hz >= TALL && !walkRoof(g, i)) return g.mc.M.lowrise ? hz + 2 * STOREY : (E.any ? E.zb[i] : 0) + GROUND + floorsOf(hz) * STOREY;
+    return hz + extraAt(g, tx, ty);
   }
-  const isTall = t => t.k === 'wall' && t.top >= 24 && t.top > t.hz * 1.3;
+  // a tall building on a lowrise map (a clock tower, a minster, a control tower): drawn like a tower (a painted ground storey
+  // with its doors and sign, floors above), but masonry floors at its own height, two storeys up, not a glass skyscraper
+  function lowTallAt(g, tx, ty) {
+    const i = ty * g.w + tx, ch = g.grid[i], M = g.mc.M;
+    if ((ch !== 'B' && ch !== 'D') || !M.lowrise || walkRoof(g, i)) return false;
+    const E = g.mc.elev, ht = E && E.ht ? E.ht[i] : 0, hz = ht ? (E.any ? E.zb[i] : 0) + ht : K.wallHeight(g, tx, ty);
+    return hz >= TALL;
+  }
+  // storeys added on top of an ordinary building outdoors (drawn only: the game's own heights don't change, so nothing you
+  // can stand on moves). Not roofs you can walk on, not the towers (those are skyscrapers already, except on a map marked
+  // lowrise, where a tall building is a tall building), not walls indoors or underground. A street: three more storeys;
+  // the country and the coast: two; a house or a hut: one.
+  function extraAt(g, tx, ty) {
+    const i = ty * g.w + tx, ch = g.grid[i], M = g.mc.M;
+    if ((ch !== 'B' && ch !== 'D') || !M.outdoor || isUnder(g) || walkRoof(g, i)) return 0;
+    const E = g.mc.elev, ht = E && E.ht ? E.ht[i] : 0, base = E && E.any ? E.zb[i] : 0, hz = ht ? base + ht : K.wallHeight(g, tx, ty);
+    if (hz >= TALL) return 0;
+    return (hz - base <= 10 ? 1 : M.theme === 'street' ? 3 : 2) * STOREY;
+  }
+  const isTall = t => t.k === 'wall' && !t.extra && (t.lowTall || (t.top >= 24 && t.top > t.hz * 1.3));
   // what a tile looks like in 3D: its kind and its top
   function tinfo(g, tx, ty) {
     if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return { k: 'out', top: 999 };
@@ -738,7 +777,7 @@
     if (WALLS[ch]) {
       if (GLASS && (tx === 0 || ty === 0 || tx === g.w - 1 || ty === g.h - 1)) return { k: 'glass', top: 0, h: K.wallHeight(g, tx, ty) };
       if (ch === 'F' && g.mc.M.theme !== 'station') return { k: 'fence', top: E ? E.zb[i] : 0, h: K.wallHeight(g, tx, ty), ch };
-      return { k: 'wall', top: VT && VTmap === g.mapId ? VT[i] : visTop(g, tx, ty), hz: K.wallHeight(g, tx, ty), ch };
+      return { k: 'wall', top: VT && VTmap === g.mapId ? VT[i] : visTop(g, tx, ty), hz: K.wallHeight(g, tx, ty), ch, extra: extraAt(g, tx, ty), lowTall: lowTallAt(g, tx, ty) };
     }
     if (R0) return { k: 'ramp', R: R0, top: Math.max(R0.z0, R0.z1) };
     const zb = E ? E.zb[i] : 0;
@@ -851,7 +890,14 @@
     // ---- faces: what shows, and where its picture comes from (a tower: its ground storey here, its floors in the shader)
     const faces = [], towers = [], gpos = [], gnrm = [], gidx = [], guv = [];
     const addFace = (o) => { o.pw = o.pw || TP; o.ph = Math.max(2, Math.round((o.z1 - o.z0) * S * ZK)); faces.push(o); return o; };
-    const wallFace = (o) => { if (isTall(o.t)) { const zg = Math.min(o.z1, o.z0 + GROUND); addFace(Object.assign({}, o, { z1: zg, tallBase: true })); if (o.z1 > zg + 0.1) towers.push(Object.assign({}, o, { z0: zg })); } else addFace(o); };
+    const wallFace = (o) => {
+      if (isTall(o.t)) { const zg = Math.min(o.z1, o.z0 + GROUND); addFace(Object.assign({}, o, { z1: zg, tallBase: true })); if (o.z1 > zg + 0.1) towers.push(Object.assign({}, o, { z0: zg, masonry: !!o.t.lowTall })); }
+      else if (o.t.extra) {                                   // storeys added: its own front up to its old roof, then the new floors
+        const zb = Math.max(o.z0, o.z1 - o.t.extra);
+        if (zb > o.z0 + 0.1) addFace(Object.assign({}, o, { z1: zb, t: Object.assign({}, o.t, { top: zb }) }));
+        if (o.z1 > zb + 0.1) towers.push(Object.assign({}, o, { z0: zb, masonry: g.mapId !== 'district' }));
+      } else addFace(o);
+    };
     for (let ty = ty0; ty < ty1; ty++) for (let tx = tx0; tx < tx1; tx++) {
       const t = info[(ty - ty0) * CH + (tx - tx0)];
       if (t.deck != null && t.deck === t.deck) {               // a deck: a slab you walk over and under
@@ -957,7 +1003,7 @@
       else { cn = [[x0, s.z0, y0], [x0, s.z0, y0 + T], [x0, s.z1, y0 + T], [x0, s.z1, y0]]; n = [-1, 0, 0]; us = [y0 + 1600, y0 + T + 1600, y0 + T + 1600, y0 + 1600]; }
       pushQuad(pos, nrm, idx, cn, n);
       const vs = [0, 0, H, H];
-      for (let k = 0; k < 4; k++) { tw.push(us[k], vs[k], seed, H); tb.push(bc[0] / 255, bc[1] / 255, bc[2] / 255); }
+      for (let k = 0; k < 4; k++) { tw.push(us[k], vs[k], seed + (s.masonry ? 10 : 0), H); tb.push(bc[0] / 255, bc[1] / 255, bc[2] / 255); }   // (masonry: the seed + 10)
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
@@ -1234,8 +1280,8 @@
     bossRoom = !!room && g.foes.some(f => f.alive && (f.boss || f.F.boss) && Gm().roomAt(g, f.x, f.y) === g.room);
     const vwT = (indoor ? VIEW_IN : VIEW_OUT) * (bossRoom ? 1.35 : 1) * VIEWK; view += (vwT - view) * Math.min(1, dt * 2.5); if (!camInit) view = vwT;
     // under something huge the camera drops and looks up at it, then eases back
-    const big = !ui.cam && M.outdoor && !under ? clamp((overhead(g) - 70) / 80, 0, 1) : 0; loom += (big - loom) * Math.min(1, dt * 1.6); if (!camInit) loom = big;
-    const pT = (under ? CAM.under : indoor ? CAM.in : g.mapId === 'district' ? CAM.grid : CAM.out) - loom * CAM.loom; pitch += (pT - pitch) * Math.min(1, dt * 3); if (!camInit) pitch = pT;
+    const big = !ui.cam && M.outdoor && !under ? clamp((overhead(g) - LOOM[g.mapId === 'district' ? 'grid' : 'else'][0]) / LOOM[g.mapId === 'district' ? 'grid' : 'else'][1], 0, 1) : 0; loom += (big - loom) * Math.min(1, dt * 1.6); if (!camInit) loom = big;
+    const pT = (under ? CAM.under : indoor ? CAM.in : CAM.out) - loom * CAM.loom; pitch += (pT - pitch) * Math.min(1, dt * 3); if (!camInit) pitch = pT;
     const d = viewDist(view) * (1 - loom * 0.12), [north, south] = reach(d), half = view / 2, mapW = g.w * T, mapH = g.h * T;
     let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4 + loom * 6;
     let bx0 = 0, by0 = 0, bx1 = mapW, by1 = mapH;

@@ -483,7 +483,7 @@
           if (b.skill === 'sloppy') for (let k = 0; k < 2; k++) G.connect(g, have[(b.rand() * have.length) | 0], have[(b.rand() * have.length) | 0]);
           for (const id in D.hyps) { const H = D.hyps[id]; if (!H.false && st.clues[H.a] && st.clues[H.b]) G.connect(g, H.a, H.b); }
         } else if (u.ui === 'keypad') G.keypad(g, u.node, '0333');
-        else if (u.ui === 'lockpick') G.picked(g, u.node);
+        else if (u.ui === 'lockpick' || u.ui === 'safe' || u.ui === 'wires' || u.ui === 'hack' || u.ui === 'pocket') G.picked(g, u.node);   // (main.js: the mini-games)
         return;
       case 'ending': G.morning(g); return;
     }

@@ -199,8 +199,8 @@
   // =================================================================== THE NIGHT DIRECTORY
   {
     const A = D.maps.avalon;
-    A.paint.push([':', 300, 0, 301, 0]);
-    A.objs.push(X('lamplight', 300, 0, 'nightblock', 'fromcity', { tw: 2 }), S('lamplight', 300.9, 1.6, 'down'), P('sign', 303, 1.4, { read: 'nd_citysign' }));
+    A.paint.push(['P', 135, 0, 136, 1]);                    // a gap in the north row, out of the plaza (atlas.js: it sits west of the Mercy Hill gate)
+    A.objs.push(X('lamplight', 135, 0, 'nightblock', 'fromcity', { tw: 2 }), S('lamplight', 135.9, 2.6, 'down'), P('sign', 138.4, 2.4, { read: 'nd_citysign' }));
     const NW = 56, NH = 34, paint = [['fill', '#'], ['d', 1, 1, NW - 2, 3], [':', 1, 24, NW - 2, 25], ['o', 1, 26, NW - 2, 29], [':', 1, 30, NW - 2, 31], [':', 27, 32, 28, NH - 1]], objs = [], facades = [];
     // five buildings, numbers 1 to 10 (no 9), with gaps between them; roofs you can walk on
     const B = [[2, 11, 16, '1-2', [150, 110, 90]], [13, 22, 24, '3-4', [130, 120, 112]], [24, 33, 24, '5-6', [118, 100, 96]], [35, 44, 24, '7-8', [140, 126, 104]], [46, 53, 16, '10', [124, 112, 120]]];
@@ -224,7 +224,7 @@
       L(30, 9, 20, '#ffd27a', { night: true }), L(8, 24, 26, '#ffd9a0'), L(20, 24, 26, '#ffd9a0'), L(32, 24, 26, '#ffd9a0'), L(44, 24, 26, '#ffd9a0'),
       Z('ndz', 0, 0, NW - 1, NH - 1, { set: 'nightblock_in' }), Z('nda', 23, 4, 34, 23, { area: 'No. 5-6, THE ROOF' }));
     D.maps.nightblock = { name: 'LAMPLIGHT ROW', size: [NW, NH], theme: 'street', wallH: 16, dark: 0.6, dayDark: 0.15, outdoor: true, music: 'night', dayMusic: 'tense', peaceful: true, paint, objs, facades, doors };
-    D.places.push({ id: 'nightblock', name: 'LAMPLIGHT ROW (TOP OF THE GRID SIDE)', map: 'nightblock', at: 'fromcity', req: { flag: 'nightblock_in' } });
+    D.places.push({ id: 'nightblock', name: 'LAMPLIGHT ROW (UP FROM THE SQUARE)', map: 'nightblock', at: 'fromcity', req: { flag: 'nightblock_in' } });
   }
   read('nd_citysign', 'sign', 'LAMPLIGHT ROW', ['LAMPLIGHT ROW. Nos. 1-10. The lamps come on at dusk. Please wait for the lamps.']);
   read('nd_van', 'note', 'THE COURIER\'S VAN', ['SWIFTDROP COURIERS. On the dashboard, a parcel addressed to "No. 9, Lamplight Row". On the parcel, in a different hand: "AFTER DARK".']);

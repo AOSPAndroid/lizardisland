@@ -419,6 +419,7 @@
   const lanyardTie = (x, y, z, up) => (!up && y < -0.95 && y > -1.3 && Math.abs(x) < 0.22 && z > 3.2 && z < 5.4) ? [150, 40, 50] : (!up && y < -0.95 && y > -1.3 && Math.abs(Math.abs(x) - 0.55 + (5.6 - z) * 0.12) < 0.12 && z > 3.4 && z < 5.6) ? [70, 120, 210] : (!up && y < -0.95 && y > -1.3 && Math.abs(x - 0.45) < 0.32 && Math.abs(z - 3.4) < 0.36) ? [240, 240, 244] : null;
   Object.assign(SHAPE, {
     staff: civ({ body: [222, 226, 232], legs: [56, 60, 76], hair: [80, 60, 44], style: 'messy', extra: lanyardTie }),
+    labcoat: civ({ body: [236, 238, 242], legs: [210, 214, 222], hair: [150, 150, 156], style: 'messy', glasses: [40, 60, 70], extra: lanyardTie }),   // airbase.js: a scientist (white coat to the knees)
     manager: civ({ scale: 1.55, body: [70, 76, 96], legs: [44, 46, 58], hair: [150, 150, 156], style: 'bald', glasses: true,
       extra: (x, y, z, up) => { const t = lanyardTie(x, y, z, up); if (t) return t; if (!up && x > 1.1 && x < 1.9 && y < -0.4 && y > -1.6 && z > 2.4 && z < 4.6) return Math.abs(z - 4.3) < 0.15 ? [200, 200, 210] : [150, 110, 70]; return null; } }),
   });
@@ -719,7 +720,7 @@
 
   for (const w of Object.keys(C.weapons).concat(['none'])) { SHAPE['hero_' + w] = fr => heroShape(fr, false, w); SHAPE['heroHat_' + w] = fr => heroShape(fr, true, w); BOX['hero_' + w] = BOX['heroHat_' + w] = BOX.hero; }
   function foeShape(f, g) {
-    if (f.F.mask) return f.masked ? (f.look || 'clerk') : 'mL_' + (f.look || 'clerk');
+    if (f.F.mask) return f.masked ? (f.look || 'clerk') : (f.F.under || 'mL_' + (f.look || 'clerk'));   // under the face: a lizard, or what F.under says
     if (f.F.shape) return f.F.shape;                                   // (a newer foe can wear an older one's model)
     if (f.type === 'shifter') return f.disguised ? 'shifter' : 'shifterL';
     if (f.type === 'intern') return f.disguised ? (f.look === 'dana' ? 'dana' : 'intern') : (f.look === 'dana' ? 'danaL' : 'internL');
@@ -2475,6 +2476,9 @@
     look('starpriest', ['giant', 'keystone'], c => [c[0] * 0.9 + 46, c[1] * 0.78 + 30, c[2] * 0.42 + 6], ['#d0a84a', '#3a2a14']);
     look('lastcitizen', ['keystone', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 30, v * 0.5 + 20, v * 0.42 + 14]; }, ['#6a4a34', '#ffb060']);
     look('surgeon', ['herdsman', 'manager'], c => [c[0] * 0.5 + 120, c[1] * 0.5 + 124, c[2] * 0.5 + 126], ['#e0e6ea', '#c83232']);
+    look('colonel', ['mibboss', 'manager'], c => [c[0] * 0.5 + 60, c[1] * 0.55 + 66, c[2] * 0.4 + 30], ['#6a6a3a', '#e8d070']);   // zone51.js: the Colonel, in olive
+    look('cirrus', ['herdsman', 'manager'], c => [c[0] * 0.4 + 96, c[1] * 0.45 + 128, c[2] * 0.45 + 150], ['#a8c8e0', '#5ad0ff']);   // airbase.js: the chief scientist, out of his coat
+    if (!BOX.labcoat) BOX.labcoat = BOX.staff || BOX.civ;
     // grid.js: the workers of the Grid (grey, and a little green), and the four people who run its towers
     look('commuter', ['suit'], c => [c[0] * 0.5 + 72, c[1] * 0.55 + 84, c[2] * 0.5 + 78], ['#8a9a90', '#d8e8dc']);
     look('recruiter', ['manager', 'forecaster'], c => [c[0] * 0.5 + 90, c[1] * 0.5 + 70, c[2] * 0.5 + 30], ['#c89a3a', '#fff0c0']);
@@ -2525,7 +2529,7 @@
       case 'flash': flashT = 0.45; flash = Math.max(flash, 0.55); flashCol = '#ffffff'; break;
       case 'stunned': break;
       case 'reveal': cubes(e.x, e.y, 10, ['#eeeef2', '#d8c8a0', '#62b056'], 30, 6); sparks(e.x, e.y, 10, '#9dff7a', 40, 8); shake = Math.max(shake, 2); faceOff(e); break;
-      case 'unmask': sparks(e.x, e.y, 12, '#9dff7a', 44, 8); shake = Math.max(shake, 2.5); R.hitstop = Math.max(R.hitstop, 0.08); faceOff(e); float(e.x, e.y, 'HSSSS!', '#9dff7a', 1.2, 1.1, 12); break;
+      case 'unmask': { const UF = C.foes[e.kind] || {}, uc = UF.underCol || '#9dff7a'; sparks(e.x, e.y, 12, uc, 44, 8); shake = Math.max(shake, 2.5); R.hitstop = Math.max(R.hitstop, 0.08); faceOff(e); float(e.x, e.y, UF.underCry || 'HSSSS!', uc, 1.2, 1.1, 12); break; }
       case 'say': case 'hey': if (e.text) float(e.x, e.y, e.text, e.type === 'hey' ? '#ffd23f' : '#e8f0ff', 0.9, 1.5, 13); break;
       case 'shot': sparks(e.x + Math.cos(e.a) * 4, e.y + Math.sin(e.a) * 4, 3, e.kind === 'card' ? '#ffffff' : '#ffe680', 25, 4); break;
       case 'slam': fx.push({ kind: 'shock', x: e.x, y: e.y, r: e.r, col: '#ff9a6a', t: 0, life: 0.35 }); dust(e.x, e.y, 14, 40); shake = Math.max(shake, 5); break;

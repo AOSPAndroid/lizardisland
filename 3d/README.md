@@ -15,7 +15,13 @@ identical between the two, and `node tools/sim.js` passes here as it does there.
   lunge, flinch and roll. Things held are gripped in the fist, and the hero carries a real weapon in the left hand.
   Enemies get a red ring on the ground and their name when you are close. Drones, rats and other non-people keep their
   old models.
-- **The look:** a fixed three-quarter camera that drops and looks up under huge things. Towers have 40-60 floors of dark glass
+- **The look:** a fixed three-quarter camera at the Grid's low street angle everywhere (42° outdoors, a little steeper
+  indoors and underground), that drops and looks up under anything clearly taller than a house (`CAM` and `LOOM` in
+  render3d.js; the Grid's towers start higher). Ordinary buildings outdoors stand a few storeys taller than the game's own
+  walls (`extraAt` in render3d.js: three more on a street, two in the country and on the coast, one on a house or a hut):
+  their own front up to the old roof line, then masonry floors with windows (some lit at night). Roofs you can walk on keep
+  their height, so nothing you stand on moves; maps marked `lowrise` (the new towns) draw a tall building as masonry at its
+  own height plus two storeys instead of a glass skyscraper. Towers have 40-60 floors of dark glass
   that fade into haze. A low, cold sun casts long shadows. Nights are dark, with lamp pools and wet streets that reflect them.
   Indoors, one or two lamps light each room, office strips flicker, and boss rooms are wider and darker. A tower level shows
   one floor at a time ("FLOOR 30"), with the city far below. Tunnels have beams, pipes and drips, and trains send their light ahead.
@@ -274,6 +280,54 @@ so new quests get an arrow for free. It can be switched off in Settings.
   Command House (the Commissioner): the chiefs take their faces off for the guests from Coldblood Capital, and a human
   deputy countersigns. Or climb in through the motor pool window the smokers leave open. Then down to the Continuity
   Annex (the Case Officer), and back up to the public desk, where Brine takes Em's statement again, in the same chair.
+- **More of the world** (`js/data/worlds.js`, `js/data/worlds2.js`). Four new regions, each a big open map with a level:
+  PLEASANT ACRES (south of the Grid): four hundred identical houses, a lake, and birds that are not birds; the HOA
+  office (the HOA Chair). LOWE BAY (below the Flats): a seaside town with a pier, a lighthouse and a tide table that
+  never changes; the PIER ARCADE (the Community Manager) runs the city's feed from a phone farm. THE PALE HARROW (east
+  out of the back country): the 1983 test range, a dry lake ringed with stones, the ghost town of Windy Gap; THE BLAST
+  BUNKER (the Range Master) has the film of the test. HALLAM OLD TOWN (north over the moor from Greymoor): eight hundred
+  years of history, poured in 1983 and aged with cold tea; THE HALLAM CLOCK (the Horologist), where every clock in the
+  city learns to stop at 11:58. Eight new theories: the birds, the HOA, the tide, the dead net, THE TEST WAS THE HUM,
+  THE HOUR THAT WAS TAKEN, THE OLD TOWN IS NEW and EVERY CLOCK STOPS AT 11:58.
+- **The world, stitched** (`js/data/atlas.js`). Every open-air map sits on one sheet, edge to edge: walk off the east
+  edge of one and you come in at the west edge of the next, at the same spot. `D.atlas` works out where each map sits
+  from the edge exits (a walk outwards from the city); the Outer Islands (by ferry) and the Dead Line (by train) are
+  placed by hand. The sim checks that no two maps overlap. Almost everything is reachable on foot: the Pale Harrow is
+  south of the back country, Pleasant Acres down an alley through the Grid's south towers, Lowe Bay below the Flats,
+  the Quiet Mile up the Flats' north road (it used to be only through the Cinder Annex), Lamplight Row off the square.
+  The MAP app opens on THE WORLD: the whole sheet, drawn tile by tile, with fog over places you haven't found, ??? on
+  their neighbours, you as a red dot (indoors, at the door you went in by), and WHOLE WORLD / ZOOM x2 / x4. Tap a place
+  to jump to its GO TO list. `node tools/atlas.js [out.png] [pixels per tile]` writes the whole thing as one PNG.
+- **Highveil Air Station** (`js/data/airbase.js`). North through the Precinct's back gate: a runway, four hangars, the
+  spray planes, a tank farm, the tower. The police hold the checkpoint, the Bureau walks the apron, and the flight
+  scientists are greys in borrowed faces (hit one and the face comes off: `mask` + `under` on a foe). A pilot who has
+  looked up once too often gives you his FLIGHT LINE PASS for HANGAR 9 (the mixing bay, the ready room, the cold room
+  where the spare faces hang, the flight office; DR. CIRRUS). Three theories: THE SEAM IS THEIR DOOR, THE GOVERNMENT
+  SIGNS THE SKY, THE VISITORS DON'T EAT HERE. It ties into the seam over Array 7, the sky paste from the refinery and the
+  reserved hour.
+- **Zone 51** (`js/data/zone51.js`). A desert base south of the Pale Harrow (on foot: the city, the back country, the
+  Harrow, then the track south). It starts in the city: WALT FERRIS stands on the square off Main Street with a sandwich
+  board. He saw lights go down into Hangar 3, lost an hour (11:58 to 1:00), buried his dashcam card by a painted fence
+  post and gives you his shovel. The mission ZONE 51: THE MAN WHO SAW THEM: his truck, the buried prints, the fence,
+  the Hangar 3 keycard off the DUTY OFFICER, SUBLEVEL 51 (the reading room, the autopsy theatre, the cold hangar with
+  the 1983 craft, the empty cell, THE COLONEL), and back to Walt. Theories: WALT WAS TELLING THE TRUTH, THE FIRST ONE
+  CAME DOWN IN 1983 (it ties to the Harrow's test film), THE AUTOPSY WAS A COVER.
+- **Stealing IDs** (`js/data/missions.js`). The new places' doors want something a named person carries: put them down
+  and the card drops where they fall (a foe's `carry` names a hidden card chest that appears then). THE HEAD WARDEN
+  (Pleasant Acres, the HOA pass), THE FLOOR MANAGER (Lowe Bay, a staff wristband), THE RANGE SERGEANT (the Pale Harrow,
+  the bunker key), THE HEAD VERGER (Hallam, the tower keys), DR. STRATUS (Highveil, his science badge: hit him and his
+  face comes off first), THE DUTY OFFICER (Zone 51, the Hangar 3 keycard). Every one of those places now has a mission
+  in the journal too (find the clues, steal the ID, get in, beat the boss, pin the theory), with hints the guide follows.
+- **Tricks of the trade: the mini-games** (`main.js` MINI, `js/data/tricks.js`). Besides the old lockpick, four quick
+  one-thumb games open from any script node with `ui: 'safe' | 'wires' | 'hack' | 'pocket'` and a `pick: { say, do, hard
+  (1-3), fail: { say } }`. SAFE: a needle sweeps the dial; STOP it on the gold notch three times (it turns back and speeds
+  up; a miss loses a number). WIRES (hotwiring): tap a wire, then the socket of its colour, before the sparks run out (a
+  wrong socket costs time). HACK: watch the terminal's keys light up, then do it back (two rounds). POCKET: hold LIFT
+  while the mark looks away; let go when he twitches, or he catches you. The bots win them all. MERLE, a retired
+  locksmith on the square, gives two missions: TRICKS OF THE TRADE (the Windy Gap motel safe, hotwiring Walt's truck,
+  the terminal under Highveil's tower, a Bureau courier's envelope on Main Street, the HOA mailbox bank) and HOUSE
+  CALLS (the Lowe Bay pier safe, the Hallam works fuse box, the Precinct yard terminal, a private's pocket at Zone 51).
+  Three theories: THE HOUR HAS GUESTS, THE BUREAU DELIVERS THE HOUR, HOUSE 23 IS THE ONLY REAL ONE.
 - **Up and down.** Levels have more than one storey inside them: a **balcony** along the back wall, a raised walkway
   down one side, or (in industrial places) a **catwalk** right across the room, all a storey up with a **ladder** to
   them. You walk over them and under them, and there is usually something worth the climb up top (coins, an energy

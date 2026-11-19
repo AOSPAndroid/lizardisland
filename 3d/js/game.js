@@ -354,7 +354,7 @@
     else { const s0 = Object.values(g.mc.spawns)[0]; p.x = (s0.x + 0.5) * T; p.y = (s0.y + 0.5) * T; }
     p.el = zPlace(g, p.x, p.y, sp && sp.z);
     Object.assign(p, { kvx: 0, kvy: 0, rollT: 0, swingT: 0, spinT: 0, charging: false, chargeT: 0, stun: 0, safeX: p.x, safeY: p.y });
-    g.st.map = mapId;
+    g.st.map = mapId; (g.st.been = g.st.been || {})[mapId] = 1;                              // for the world chart: every map you have stood in
     if (typeof at === 'string') g.st.check = { map: mapId, at };
     g.room = null; g.area = null; trackRoom(g); g.wakeT = C.world.wake || 0.9;
     g.hallT = rr(g, O.hallucinate.every);
@@ -1061,7 +1061,7 @@
   function unmask(g, f, fx, fy) {
     f.masked = false; f.alarmed = true; f.alert = true; addObs(g, O.reveal);
     ev(g, 'unmask', { id: f.id, x: f.x, y: f.y, look: f.look, kind: f.type });
-    bark(g, f, D.text.unmasked || D.text.revealed);
+    bark(g, f, f.F.underBark || D.text.unmasked || D.text.revealed);
     const a = Math.atan2(f.y - fy, f.x - fx); f.kvx = Math.cos(a) * 46; f.kvy = Math.sin(a) * 46; f.stun = Math.max(f.stun, 0.45); f.hurtT = 0.22;
     if (f.st === 'idle') f.st = 'move';
     if (f.d && f.d.unmaskSet) setFlag(g, f.d.unmaskSet);
