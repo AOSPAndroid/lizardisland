@@ -23,8 +23,9 @@
   const writeSave = () => { if (!g || screen !== 'play' || RH.autopilot) return; try { localStorage.setItem(SKEY, G.save(g)); } catch (e) { /* ignore */ } };
   Sfx.setMuted(!settings.sound);
   document.body.classList.toggle('lefty', settings.lefty);
-  const applyPad = () => document.documentElement.style.setProperty('--bs', String(settings.btnSize || 1));
-  applyPad();
+  // the touch buttons: the size you picked in Settings, and a fifth smaller on a phone (index.html: the compact HUD)
+  const applyPad = () => document.documentElement.style.setProperty('--bs', String((settings.btnSize || 1) * (matchMedia('(max-height: 500px), (max-width: 600px)').matches ? 0.8 : 1)));
+  applyPad(); addEventListener('resize', applyPad);
   const TOUCH = ('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
   let kbdMode = false;
   const setKbd = on => { if (kbdMode === on) return; kbdMode = on; document.body.classList.toggle('kbd', on); };
@@ -42,13 +43,17 @@
   onResize();
 
   // ------------------------------------------------------------ input
-  const J = C.input, input = { stick: null, keys: {}, atkQ: false, held: false, rollQ: false, itemQ: false, actQ: false };
+  const J = C.input, input = { stick: null, aim: null, mouse: null, mouseFire: false, keys: {}, atkQ: false, held: false, rollQ: false, itemQ: false, actQ: false };
+  // with a gun in your hand the other side of the screen is a second stick: it only appears where you press, you drag to aim,
+  // and it keeps firing while you hold it. On a PC the gun points at the mouse while you hold the button.
+  const gunHeld = () => !!(g && G.weaponOf(g).gun);
   const playing = () => screen === 'play' && !modal && g && !g.p.down;
   canvas.addEventListener('pointerdown', (e) => {
     Sfx.unlock();
     if (e.pointerType === 'touch' || e.pointerType === 'pen') setKbd(false);
-    else if (kbdMode && e.button === 0 && playing() && modal !== 'dlg') { press('atk'); const up = () => { input.held = false; removeEventListener('pointerup', up); }; addEventListener('pointerup', up); return; }   // PC: click to swing (hold to charge)
+    else if (kbdMode && e.button === 0 && playing() && modal !== 'dlg') { press('atk'); input.mouseFire = true; const up = () => { input.held = false; input.mouseFire = false; removeEventListener('pointerup', up); }; addEventListener('pointerup', up); return; }   // PC: click to swing (hold to charge)
     if (modal === 'dlg') { advanceDlg(); return; }
+    if (playing() && gunHeld() && !input.aim) { const sd = e.clientX / innerWidth; if (settings.lefty ? sd < 0.4 : sd > 0.6) { input.aim = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } return; } }
     if (!playing() || input.stick) return;
     const side = e.clientX / innerWidth; if (settings.lefty ? side < 0.4 : side > 0.6) return;
     input.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
@@ -61,7 +66,8 @@
     }
   });
   canvas.addEventListener('pointermove', (e) => { const s = input.stick; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; const dx = s.x - s.ox, dy = s.y - s.oy, l = Math.hypot(dx, dy); if (l > J.stickR) { s.ox += dx / l * (l - J.stickR); s.oy += dy / l * (l - J.stickR); } } });
-  const endStick = (e) => { if (input.stick && input.stick.id === e.pointerId) input.stick = null; };
+  canvas.addEventListener('pointermove', (e) => { const a = input.aim; if (a && a.id === e.pointerId) { a.x = e.clientX; a.y = e.clientY; } if (e.pointerType === 'mouse') input.mouse = { x: e.clientX, y: e.clientY }; });
+  const endStick = (e) => { if (input.stick && input.stick.id === e.pointerId) input.stick = null; if (input.aim && input.aim.id === e.pointerId) input.aim = null; };
   canvas.addEventListener('pointerup', endStick); canvas.addEventListener('pointercancel', endStick);
   window.addEventListener('pointerup', endStick);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -140,6 +146,12 @@
     else if (gp && (gp.mx || gp.my)) { c.mx = gp.mx; c.my = gp.my; }
     else { const K = input.keys; c.mx = (K.KeyD || K.ArrowRight ? 1 : 0) - (K.KeyA || K.ArrowLeft ? 1 : 0); c.my = (K.KeyS || K.ArrowDown ? 1 : 0) - (K.KeyW || K.ArrowUp ? 1 : 0); }
     if (input.atkQ) { c.atk = true; input.atkQ = false; }
+    if (gunHeld()) {                                   // a gun: aim with the second stick, or the mouse, or just the way you face
+      const am = input.aim;
+      if (am) { const dx = am.x - am.ox, dy = am.y - am.oy; if (Math.hypot(dx, dy) > J.dead) { c.ax = dx; c.ay = dy; c.fire = true; } }
+      else if (input.mouseFire && input.mouse) { const q = Render.worldToScreen(g.p.x, g.p.y); c.ax = input.mouse.x - q.x; c.ay = input.mouse.y - q.y; c.fire = true; }
+      else if (input.held) c.fire = true;
+    } else input.aim = null;
     if (input.rollQ) { c.roll = true; input.rollQ = false; }
     if (input.itemQ) { c.item = true; input.itemQ = false; }
     if (input.actQ) { c.act = true; input.actQ = false; }
@@ -231,6 +243,9 @@
     if (e.type === 'rumble') { Sfx.play('thud', 0.5); return; }
     if (e.type === 'trainhorn') { if (e.near) Sfx.play('horn'); return; }
     if (e.type === 'enrage') { Sfx.play('phase'); return; }
+    if (e.type === 'lockdown') { Sfx.play('buzz'); Sfx.play('door2'); return; }
+    if (e.type === 'alarmoff') { Sfx.play('solved'); return; }
+    if (e.type === 'keydrop') { Sfx.play('beep'); return; }
     if (e.type === 'summon') { Sfx.play('phantom'); return; }
     if (e.type === 'splash' || e.type === 'wade') { Sfx.play('splash', e.type === 'wade' ? 0.5 : 1); return; }
     if (e.type === 'dig') { Sfx.play('break'); Sfx.play('secret'); return; }
@@ -244,15 +259,20 @@
     museum: 'EVERYTHING HERE IS REAL (MOSTLY)', books: 'NEW, USED AND "FORBIDDEN"', temple: 'FOUNDED 1791', bakery: 'SINCE 1922', visitor: 'NOT A SECRET GOVERNMENT FACILITY',
     hq: 'HOLDING IT ALL TOGETHER SINCE 1983', roofs: 'LEVEL +1 · NOBODY LOOKS UP', sewers: 'LEVEL -1 · UNDER MAIN STREET', metro: 'LEVEL -2 · AVALON PNEUMATIC RAILWAY, 1912', hollow: 'LEVEL -3 · THE BOTTOM OF THE CITY',
     under: 'LEVEL -1 · THE OLD TUNNELS', vault: 'UNDER THE MUSEUM', cache: '???', archives: 'UNDER CITY HALL', pyramid: 'BUILT 1924. ALLEGEDLY.', islands: 'POPULATION: OFFICIALLY ZERO', w9: 'COSTUMES (HUMAN)', grove: 'MEMBERS ONLY. OWLS WELCOME.', factory: 'YOU CAN\'T EAT JUST ONE', site9: 'NOTHING HERE', cloud: 'MAKING TOMORROW\'S WEATHER', film: 'QUIET ON THE SET', atlantis: 'MIND THE CRABS', draco: 'HEATED FLOORS', floor33: 'OF A THREE-FLOOR MALL', hotel: 'PRIVATE SUMMIT IN PROGRESS', timelab: 'IT IS STILL THURSDAY', ghostship: 'DO NOT BOARD', mothwoods: 'KEEP YOUR LIGHT ON', buried: 'THE FUTURE, 1898', skyproj: 'PHASE 2', tower: 'THE BOARD IS IN SESSION', beneath: 'EVERY BOOK EVER LOST', nightcap: 'FREE SLEEP STUDY, 1983', zero: 'BOARD MEMBERS ONLY', lodge: 'MEMBERS ONLY', bunker: 'IT IS NOT A BUNKER', mall: 'CLOSED SINCE 1999' };
+  Object.assign(AREA_SUB, D.areaSub || {});                         // (subtitles that data files bring with their places)
   function flow(e) {
     switch (e.type) {
       case 'act': if (e.id === 'closet' && g.mapId === 'home' && hadBat) wardrobeNext = true; break;
       case 'map': {
-        const M = D.maps[e.id], day = !G.isNight(g);
+        const M = D.maps[e.id], day = !G.isNight(g), was = lastMap; lastMap = e.id;
         Sfx.mood(day && M.dayMusic ? M.dayMusic : M.music || 'night');
-        if (e.id !== 'avalon') area(e.name, AREA_SUB[e.id]); showDepth(e.id); writeSave(); bossShown = null; break;
+        // another floor of the same place: a card while it loads (down to it, or back up from it)
+        if (M.floorOf) floorCard(M.floorLabel, D.maps[M.floorOf].name);
+        else if (was && D.maps[was] && D.maps[was].floorOf === e.id) floorCard(M.name, D.maps[was].floorLabel === 'UPPER FLOORS' ? 'BACK DOWN' : 'BACK UP');
+        else if (e.id !== 'avalon') area(e.name, AREA_SUB[e.id]);
+        showDepth(e.id); writeSave(); bossShown = null; break;
       }
-      case 'room': if (g.mc.rooms.length) area(e.name); break;
+      case 'room': if (g.mc.rooms.length && e.first) area(e.name); break;                   // (only the first time: walking back through a place is not news)
       case 'area': area(e.name, null); break;
       case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ registrar: 'WHICH ONE ARE YOU, PLEASE', gardener: 'PLEASE DO NOT NAME THE STOCK', issue8: 'I THOUGHT SITTING DOWN WAS MY IDEA', director12: 'TWELVE ON ORDER. FIVE DELIVERED.', versionone: 'CALM. CALM. CALM.', recruiter: '45,000 BY CHRISTMAS', spokesperson: 'THERE IS NO SUCH PERSON', formulary: 'NEVER SEAL IT NEAT', teller: 'THE PRINCIPAL NEVER GOES DOWN', adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
       bigear: 'ALWAYS LISTENING', farseer: 'SAW YOU COMING', nightporter: 'THE LAST SHIFT', drhush: 'SHHHHHH', stormcoil: 'HOLDS THE SKY SHUT', mixer: 'SKY PASTE, BLENDED', forecaster: 'TOMORROW: YOU LOSE',
@@ -264,9 +284,25 @@
       case 'obs': toast(e.level === 2 ? 'PARANOID. You see things. Some of them are real.' : e.level === 1 ? (e.up ? 'OBSESSED. You notice things other people don\'t.' : 'You feel calmer.') : 'Your head clears.', 'big'); break;
       case 'down': downT = 1.2; dropDown(); break;
       case 'sighting': toast('SOMEONE YOU KNOW IS ON THIS STREET: ' + e.name + '. FOLLOW. NOT TOO CLOSE.', 'big'); Sfx.play('hey'); if (D.friends && g.st.drop && g.st.drop.joined.wren) dropSend('wren', fillL(pickL(D.friends.wren.sight), { BOSS: e.name })); break;
+      case 'death': toast(e.name + ' IS DEAD.', 'big'); Sfx.play('falsehyp');
+        if (e.drop && D.deathDrop && g.st.drop && g.st.drop.joined[e.drop]) dropSend(e.drop, D.deathDrop);
+        break;
+      case 'gunshot': Sfx.play('shot'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate(14); } catch (err) { /* no haptics */ } break;
+      case 'dryfire': toast('CLICK. NO BULLETS.'); Sfx.play('nope'); break;
+      case 'ammo': toast('+' + e.n + ' BULLETS'); Sfx.play('coin'); break;
+      case 'hit': toast(e.n === 1 ? 'A BLACK CAR PULLS UP. THE SALT FAMILY SENDS ITS REGARDS.' : 'THE BLACK CAR AGAIN. MORE OF THEM THIS TIME.', 'big'); Sfx.play('boss'); break;
+      case 'hitdone': toast(e.n === 1 ? 'The car pulls away without them. Something fell out of the door: a brass tag on a ring.' : 'The car pulls away without them. It will be back.', 'big');
+        if (e.n === 1 && g.st.drop && g.st.drop.joined.dana) dropSend('dana', 'that was the salt family. the harbour mob. somebody at the top is paying for you now. check what fell out of the car');
+        break;
       case 'tail': toast(e.res === 'made' ? 'THEY MADE YOU. GONE.' : e.res === 'lost' ? 'YOU LOST THEM.' : 'CORNERED. THEY TURN AROUND.', e.res === 'cornered' ? 'big' : null); if (e.res === 'cornered') { Sfx.play('boss'); Sfx.mood('boss'); } break;
       case 'drunk': toast('*hic*'); break;
-      case 'clear': toast('The room goes quiet.'); break;
+      case 'clear': toast(g.objs.some(o => o.k === 'door' && o.d.lock === e.room && g.locked && g.locked[e.room]) ? 'Quiet again. The lockdown lifts.' : 'The room goes quiet.'); break;
+      case 'lockdown':
+        if (!g.st.flags.tip_lockdown) { g.st.flags.tip_lockdown = true; toast('LOCKDOWN. They saw you, so the doors sealed. Put them all down, or smash the alarm box by the door.', 'big'); }
+        else toast('LOCKDOWN', 'big');
+        break;
+      case 'alarmoff': toast('The alarm dies. The doors unlock.'); break;
+      case 'keydrop': toast('They dropped a keycard.'); break;
       case 'solved': toast(({ onair: 'The ON AIR light blinks off. Studio A is open.', ctrl: 'The sensors click. The stairwell gate grinds open.', film: 'Both sensors click. Somewhere below, a gate grinds open.', orion: 'Three stars blaze at once. Stone grinds against stone.' })[e.group] || 'The sensors click. Something opens.', 'big'); break;
       case 'secret': toast('Your obsession found something nobody else would.', 'big'); break;
       case 'phantom': if (Math.random() < 0.3) toast('...was that real?', 'big'); break;
@@ -602,13 +638,37 @@
   function goHome() { Sfx.play('type'); if (modal === 'phone') { phView = 'home'; renderPhone(); return; } phoneBack = true; closeTop(); }
   function putAway() { phoneBack = false; if (modal === 'phone') closePhone(); else closeTop(); }
   const callsDue = () => (D.calls || []).filter(c => !(g.st.calls || {})[c.id] && (!c.req || G.cond(g, c.req)));
-  const textsOn = () => (D.texts || []).filter(t => !t.req || G.cond(g, t.req));
+  // which texts have arrived: req met; a `pool` text only once it has been sent (st.tdel, smsStep); a reply only after
+  // your answer (st.treply); a friend's only once they are on DEAD DROP, and never from the dead (texts.js)
+  const friendOk = f => { const F = (D.friends || {})[f], d = g.st.drop; return !!(F && d && d.joined && d.joined[f] && !(F.dead && g.st.flags[F.dead])); };
+  const textsOn = () => (D.texts || []).filter(t => (!t.req || G.cond(g, t.req)) && (!t.pool || (g.st.tdel || {})[t.id]) && (!t.after || (g.st.treply || {})[t.after[0]] === t.after[1]) && (!t.friend || friendOk(t.friend)));
   const textsUnread = () => { const ts = g.st.tseen || {}; return textsOn().filter(t => !ts[t.id]).length; };
   const missedCalls = () => (D.calls || []).filter(c => (g.st.calls || {})[c.id] === 'missed');
   const hacked = () => !!(g && g.st.flags.phone_hacked && !g.st.flags.phone_clean);
   const phoneCount = () => G.threads(g).filter(t => !g.st.read[t.id]).length + feedUnread() + textsUnread() + missedCalls().length;
   const sayLines = (who, lines) => lines.map(t => { const m = /^@([^:]+):\s*(.*)$/.exec(t); return m ? { who: m[1], text: m[2] } : { who, text: t }; });
   function hideRing() { ringing = null; $('ring').classList.add('hidden'); }
+  // texts arrive like calls: a banner drops from the top for a few seconds, tap it to read. One every 14 s at most;
+  // `pool` texts are sent at random, one every 3-6 minutes, from whatever is eligible (texts.js)
+  let smsNext = 0, smsUntil = 0, poolNext = Date.now() + 90000;
+  function hideSms() { smsUntil = 0; $('sms').classList.add('hidden'); }
+  function smsStep() {
+    const now = Date.now(); if (smsUntil && now > smsUntil) hideSms();
+    if (!g.st.flags.day || g.p.down || modal || ringing || bossShown) return;
+    if (!g.st.tnote) { g.st.tnote = {}; for (const t of textsOn()) { g.st.tnote[t.id] = 1; if (t.do) G.apply(g, t.do); } flush(); return; }   // a save from before: what is there already came a while ago
+    if (now > poolNext) {
+      poolNext = now + 180000 + Math.random() * 180000; const del = g.st.tdel = g.st.tdel || {};
+      const can = (D.texts || []).filter(t => t.pool && !del[t.id] && (!t.req || G.cond(g, t.req)) && (!t.friend || friendOk(t.friend)));
+      if (can.length) del[can[Math.floor(Math.random() * can.length)].id] = 1;
+    }
+    if (now < smsNext) return;
+    const t = textsOn().find(x => !g.st.tnote[x.id]); if (!t) return;
+    g.st.tnote[t.id] = 1; smsNext = now + 14000; smsUntil = now + 6000; if (t.do) { G.apply(g, t.do); flush(); }   // some texts change things when they arrive (a clue in a photo, a favour asked)
+    $('smsWho').textContent = t.from; $('smsText').textContent = t.t.length > 96 ? t.t.slice(0, 94) + '…' : t.t;
+    $('sms').classList.remove('hidden'); Sfx.play('beep'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate([20, 50, 20]); } catch (err) { /* no haptics */ }
+  }
+  $('sms').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('sms').addEventListener('click', () => { Sfx.unlock(); hideSms(); if (modal !== 'phone') openPhone('msgs'); else { phView = 'msgs'; renderPhone(); } });
   function playCall(c) { (g.st.calls = g.st.calls || {})[c.id] = 'answered'; hideRing(); if (c.do) { G.apply(g, c.do); flush(); } $('phone').classList.add('hidden'); if (modal === 'phone') modal = null; openDlg(sayLines(c.from, c.lines)); }
   function missCall() { if (!ringing) return; const c = ringing; (g.st.calls = g.st.calls || {})[c.id] = 'missed'; hideRing(); toast('Missed call: ' + c.from + '. Voicemail is on your phone.'); }
   function ringStep() {                                // called a couple of times a second from the HUD
@@ -644,7 +704,12 @@
     if (phView === 'msgs') {
       back('MESSAGES'); const ts = g.st.tseen = g.st.tseen || {}, all = textsOn().slice().reverse(); all.sort((a, b) => (ts[a.id] ? 1 : 0) - (ts[b.id] ? 1 : 0));
       if (!all.length) body.insertAdjacentHTML('beforeend', '<div class="msg">No messages. Nobody knows this number. Good.</div>');
-      for (const t of all) { const d = document.createElement('div'); d.className = 'msg' + (ts[t.id] ? '' : ' new'); d.innerHTML = '<b>' + esc(t.from) + '</b>' + (ts[t.id] ? '' : ' <i>NEW</i>') + '<p>' + esc(t.t) + '</p>'; body.appendChild(d); ts[t.id] = 1; }
+      const rep = g.st.treply = g.st.treply || {};
+      for (const t of all) {
+        const d = document.createElement('div'); d.className = 'msg' + (ts[t.id] ? '' : ' new'); d.innerHTML = '<b>' + esc(t.from) + '</b>' + (ts[t.id] ? '' : ' <i>NEW</i>') + '<p>' + esc(t.t) + '</p>'; body.appendChild(d); ts[t.id] = 1;
+        if (t.reply && rep[t.id]) d.insertAdjacentHTML('beforeend', '<p class="sent">You: ' + esc(rep[t.id]) + '</p>');
+        else if (t.reply) { const row = document.createElement('div'); row.className = 'replies'; for (const a of t.reply) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = a; b.addEventListener('click', (e) => { e.stopPropagation(); rep[t.id] = a; Sfx.play('type'); if (t.replyDo && t.replyDo[a]) { G.apply(g, t.replyDo[a]); flush(); } renderPhone(); }); row.appendChild(b); } d.appendChild(row); }
+      }
       return;
     }
     if (phView === 'calls') {
@@ -799,17 +864,19 @@
       const head = (t, n) => { const h = document.createElement('h4'); h.className = 'isec'; h.textContent = t + (n != null ? ' (' + n + ')' : ''); body.appendChild(h); };
       const stat = (label, v, max) => `<span class="st">${label}<i><u style="width:${Math.round(Math.max(0.08, Math.min(1, v / max)) * 100)}%"></u></i></span>`;
       const add = (grid, it, n) => {
-        const I = D.items[it] || { name: it.toUpperCase(), desc: '' }, el = document.createElement('div'), W = C.weapons[it]; el.className = 'it' + (W ? ' wpn' + (it === wid ? ' on' : '') : '');
+        const I = D.items[it] || { name: it.toUpperCase(), desc: '' }, el = document.createElement('div'), W = C.weapons[it]; el.className = 'it' + (W ? ' wpn' + (it === wid ? ' on' : it === st.alt ? ' alt' : '') : '');
         const c = Render.icon(it, 24); c.className = 'px'; el.appendChild(c);
         let extra = '';
-        if (W) extra = `<div class="stats">${stat('HIT', W.dmg, 2)}${stat('REACH', W.reach, 18)}${stat('SPEED', 0.36 - W.time, 0.21)}${stat('PUSH', W.kb, 120)}</div>` + (W.block ? '<em>HOLD AFTER A SWING: BLOCKS SHOTS</em>' : W.reflect ? '<em>SENDS SHOTS BACK</em>' : W.dig ? '<em>DIGS UP X MARKS</em>' : '') + `<span class="eq">${it === wid ? '✔ IN HAND' : 'TAP TO EQUIP'}</span>`;
+        if (W && W.gun) extra = `<div class="stats">${stat('HIT', W.gun.dmg, 2)}${stat('RANGE', W.gun.range, 140)}${stat('SPEED', 0.6 - W.gun.cd, 0.5)}</div><em>${st.items.ammo || 0} BULLETS. TOUCH: PRESS AND DRAG ON THE RIGHT OF THE SCREEN TO AIM AND FIRE. PC: HOLD THE MOUSE BUTTON.</em>`;
+        else if (W) extra = `<div class="stats">${stat('HIT', W.dmg, 2)}${stat('REACH', W.reach, 18)}${stat('SPEED', 0.36 - W.time, 0.21)}${stat('PUSH', W.kb, 120)}</div>` + (W.block ? '<em>HOLD AFTER A SWING: BLOCKS SHOTS</em>' : W.reflect ? '<em>SENDS SHOTS BACK</em>' : W.dig ? '<em>DIGS UP X MARKS</em>' : '') + `<span class="eq">${it === wid ? '✔ IN HAND' : 'TAP TO EQUIP'}</span>`;
         else if (opens[it]) { const l = [...opens[it]]; extra = `<em>OPENS: ${esc(l.slice(0, 3).join(', '))}${l.length > 3 ? ' +' + (l.length - 3) + ' more' : ''}</em>`; }
         const t = document.createElement('div'); t.innerHTML = `<b>${esc(I.name)}${n > 1 ? ' x' + n : ''}</b><small>${esc(I.desc)}</small>` + extra; el.appendChild(t);
-        if (W) el.addEventListener('click', () => { if (G.equip(g, it)) { flush(); Sfx.play('tap'); renderMenu(); } });
+        if (W) { const tag = document.createElement('i'); tag.className = 'hand'; tag.textContent = it === wid ? 'IN HAND' : it === st.alt ? 'OTHER HAND' : 'TAP TO HOLD'; el.appendChild(tag); }
+        if (W) el.addEventListener('click', () => { if (G.hold(g, it)) { flush(); Sfx.play('tap'); renderMenu(); } });
         grid.appendChild(el);
       };
       const sum = document.createElement('div'); sum.className = 'isum';
-      sum.innerHTML = `<span>$${st.coins}</span><span>♥ ${st.maxHp / 2} hearts</span><span>◔ ${st.pieces || 0}/4 heart pieces</span><span>⚿ ${st.keys || 0} small keys</span>` + ((st.items.node || 0) ? `<span>◈ ${st.items.node}/${D.storyNeed} relay cores</span>` : '') + ((st.items.drink || 0) ? `<span>⚡ ${st.items.drink} energy drinks (one saves you from a black-out)</span>` : '');
+      sum.innerHTML = `<span>$${st.coins}</span><span>♥ ${st.maxHp / 2} hearts</span><span>◔ ${st.pieces || 0}/4 heart pieces</span><span>⚿ ${st.keys || 0} keys</span>` + ((st.items.node || 0) ? `<span>◈ ${st.items.node}/${D.storyNeed} relay cores</span>` : '') + ((st.items.drink || 0) ? `<span>⚡ ${st.items.drink} energy drinks (one saves you from a black-out)</span>` : '');
       body.appendChild(sum);
       const mk = () => { const g2 = document.createElement('div'); g2.className = 'grid'; return g2; };
       const ws = C.weaponOrder.filter(it => st.items[it]);
@@ -1072,7 +1139,7 @@
     const p = g.p, s = g.st;
     const key = p.hp + '/' + s.maxHp;
     if (key !== hk) { hk = key; const box = $('hearts'); box.innerHTML = ''; for (let i = 0; i < s.maxHp / 2; i++) { const v = p.hp - i * 2, c = document.createElement('canvas'); c.width = 9; c.height = 8; c.className = 'px'; c.getContext('2d').drawImage(heartCanvas(v >= 2 ? 2 : v === 1 ? 1 : 0), 0, 0); box.appendChild(c); } }
-    $('coins').textContent = '$' + s.coins;
+    $('coins').textContent = '$' + s.coins + (s.items.pistol ? '  \u2022 ' + (s.items.ammo || 0) : '');
     minimap(); dropTick();
     { const dk = g.p.drunkT > 0 ? Math.min(1, g.p.drunkT / 8) : 0, cv = $('game'); if (dk || cv.style.transform) cv.style.transform = dk ? 'rotate(' + (Math.sin(performance.now() / 700) * 1.6 * dk).toFixed(2) + 'deg) scale(' + (1 + 0.03 * dk).toFixed(3) + ')' : ''; }
     { const ab = $('adminBar'), on = !!settings.admin && !modal; if (ab.classList.contains('hidden') === on) { ab.classList.toggle('hidden', !on); document.body.classList.toggle('adm', on); } if (on && ab.dataset.m !== g.mapId) { ab.dataset.m = g.mapId; const ids = adminMaps(); $('admName').textContent = (ids.indexOf(g.mapId) + 1) + '/' + ids.length + ' ' + D.maps[g.mapId].name; } }
@@ -1080,7 +1147,7 @@
     { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
       if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
       lastNight = n; }
-    if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); pn.textContent = bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
+    if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); smsStep(); pn.textContent = bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
       if (lastNu !== null && nu > lastNu && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
     const mirrorStatus = $('mirrorStatus');
     const showMirror = g.mapId === 'observation' && !modal;
@@ -1125,6 +1192,7 @@
     $('bossBar').classList.toggle('hidden', !boss);
     if (boss) { $('bossName').textContent = boss.name + (boss.type === 'rex' && boss.phase > 1 ? (boss.phase === 2 ? ' (TRUE FORM)' : ' (ON AIR)') : ''); $('bossHp').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%'; }
     // the stick
+    { const am = input.aim, ae = $('aim'); if (ae) { if (am && !modal) { ae.classList.remove('hidden'); ae.style.left = am.ox + 'px'; ae.style.top = am.oy + 'px'; const dx = am.x - am.ox, dy = am.y - am.oy, l = Math.hypot(dx, dy), k = l > J.stickR ? J.stickR / l : 1; ae.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; } else ae.classList.add('hidden'); } }
     const st = input.stick, se = $('stick');
     if (st) { se.classList.remove('hidden', 'rest'); se.style.left = st.ox + 'px'; se.style.top = st.oy + 'px'; const dx = st.x - st.ox, dy = st.y - st.oy, l = Math.hypot(dx, dy), k = l > J.stickR ? J.stickR / l : 1; se.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`; }
     else if (TOUCH && !modal) { se.classList.remove('hidden'); se.classList.add('rest'); se.style.left = (settings.lefty ? innerWidth * 0.82 : innerWidth * 0.16) + 'px'; se.style.top = (innerHeight * 0.7) + 'px'; se.firstChild.style.transform = ''; }
@@ -1155,6 +1223,7 @@
   let dropNext = 0;
   function dropSend(fid, text) {
     const d = DROP(), F = D.friends[fid]; if (!F || !text) return;
+    if (F.dead && g.st.flags[F.dead] && text !== D.deathDrop) return;               // the dead do not write back (mourning.js)
     d.msgs.push({ f: fid, text, at: Math.floor(G.clockOf(g)) }); if (d.msgs.length > 240) d.msgs.shift();
     if (!(modal === 'phone' && phView === 'drop:' + fid)) toast('\u2709 ' + F.name + ': ' + (text.length > 80 ? text.slice(0, 78) + '\u2026' : text), 'drop'); else { d.msgs[d.msgs.length - 1].read = true; renderPhone(); }
     Sfx.play('beep'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate([12, 60, 12]); } catch (err) { /* no haptics */ }
@@ -1279,6 +1348,17 @@
     for (const i of el.children) i.classList.toggle('cur', +i.dataset.l === L);
     el.classList.add('on'); clearTimeout(depthT); depthT = setTimeout(() => el.classList.remove('on'), 3400);
   }
+  let lastMap = null;
+  function floorCard(big, small) {
+    let el = $('floorcard');
+    if (!el) { el = document.createElement('div'); el.id = 'floorcard'; el.style.cssText = 'position:fixed;inset:0;z-index:30;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:#fff;font-weight:900;text-align:center;opacity:0'; document.body.appendChild(el); }
+    el.innerHTML = `<div style="font-size:40px;letter-spacing:8px">${esc(big || '')}</div><div style="font-size:12px;letter-spacing:3px;color:#b48cff;margin-top:10px">${esc(small || '')}</div><div class="fcbar" style="height:2px;margin-top:16px;background:#b48cff;width:0"></div>`;
+    try {
+      for (const a of el.getAnimations()) a.cancel();
+      el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 1700, fill: 'forwards' });
+      el.querySelector('.fcbar').animate([{ width: '0px' }, { width: '160px' }], { duration: 900, fill: 'forwards', easing: 'ease-out' });
+    } catch (err) { el.style.opacity = 0; }
+  }
   function area(name, sub, red) {
     const el = $('area'); el.innerHTML = esc(name || '') + (sub ? `<small>${esc(sub)}</small>` : ''); el.style.color = red ? '#ff6b5a' : '#fff';
     el.classList.add('stroke'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
@@ -1309,10 +1389,11 @@
     Sfx.mood('title');
   }
   function startGame(fromSave) {
-    taskSeen = null; taskFresh = 0; appOn = null; lastNu = null; lastNight = null; pcApp = 'burrow'; pcBoard = 'lc'; phoneBack = false; ringing = null; ringNext = Date.now() + 20000; $('ring').classList.add('hidden');
+    taskSeen = null; taskFresh = 0; appOn = null; lastNu = null; lastNight = null; pcApp = 'burrow'; pcBoard = 'lc'; phoneBack = false; ringing = null; ringNext = Date.now() + 20000; $('ring').classList.add('hidden'); hideSms(); poolNext = Date.now() + 90000;
     let ng = null;
     if (fromSave) { try { ng = G.load(readSave(), seed()); } catch (e) { ng = null; } }
     if (!ng) ng = G.newGame(seed());
+    if (!fromSave || !g || ng.st.tnote === undefined && !readSave()) ng.st.tnote = ng.st.tnote || {};   // a new game hears every text arrive
     g = ng; bot = Bots.make('decent', g.seed); chapterShown = !!g.st.hyps.h_relay; hadBat = !!g.st.items.bat; wardrobeNext = false; applyLook();
     screen = 'play'; modal = null; hk = '';
     $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('phoneBtn').classList.remove('hidden'); document.body.classList.remove('ontitle');

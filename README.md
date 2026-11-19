@@ -147,6 +147,100 @@ so new quests get an arrow for free. It can be switched off in Settings.
   that slides when you pull the right book, 4 pieces of heart. Items open places in several districts.
 - **Investigate.** Collect evidence and connect it on the corkboard at home. Theories open new places, and
   debunked hoaxes calm you down.
+- **Levels are places, not screens.** Each built level is one building (or cave, or ship) you walk through:
+  rooms of different sizes, corridors between them, stairwells down to the next floor, and side rooms (stores,
+  offices, closets) with things to read and smash. The camera follows you through the doorways, and a room's
+  lights come on the first time you walk in. Doors are what that place would have: a **security door** stays open
+  until the people inside spot you, then the place goes into **LOCKDOWN** until they are all down or you smash
+  the **alarm box** beside the door; a **card reader** wants the keycard that one of them carries (it drops where
+  they fall); camera-flash sensors and lever panels open the rest. Masked rooms that never see you never lock.
+  Foes follow you into the halls next to their room; bosses stay in theirs.
+- **Big, and more than one floor.** Every dungeon is grown well past the rooms it was written with: more rooms of its own
+  kind between them (furnished, some with a few of its people, some quiet), back stairs that unlock once you have been
+  below them, and a second floor (B1, THE DEEP, or the floors above in a tower) on its own map, behind a card while it
+  loads. The doors past the middle of the first floor are dead until you go down and throw the breaker (or wind the winch)
+  at the far end of the second. The hand-drawn dungeons (WAVE 9, the Archives, the Lodge, NOT A BUNKER, the Dead Mall, the
+  Pyramid) each have a whole optional floor dug under them, with something at the bottom.
+- **The city underneath.** Every part of the city has its sewers and its station now (`js/data/undercity.js`).
+  - THE MIDTOWN SEWERS (manholes on Central Ave and Harbor Ave) hold the Squat, where people live in shacks round a fire,
+    and the Dry Bed, where the drinkers are. UNDER THE GRID holds the New Remainder (people who walked out of the
+    Grid and kept going down) and the Reservoir. THE SUMP, a shaft down from the old sewers, is a whole town on stilts.
+    Everyone who lives down there tells you why if you talk to them.
+  - Three stations that work: MAIN STREET, STACKS HILL and MIDTOWN CENTRAL (stairs from the street). Ticket hall up
+    top, escalators down, two platforms, a footbridge over the line, trains that do not stop, and crowds of people
+    in suits who never stop either. Board the carriage waiting in a bay to ride to the next station (Midtown runs
+    on to the Grid). Some of them will stop for you, and wish they hadn't.
+  - The DEEP LEVEL: from Midtown Central and from the Grid's concourse, three long escalators down to a line that
+    has been "suspended" since 1983 and runs anyway. Under the Grid it is the Dormitory Platform.
+- **Not all fighting.** Each dungeon has quiet rooms where somebody is hiding (a clerk, the janitor, an intern, a
+  technician, a lost visitor...). Talk to them: they tell you how that place works, from what is really in it (the
+  lockdowns, who carries the keycard, where the breaker is, the walkways, the holes in the floor, who waits at the end).
+- **Out past the edges.** Two new regions make the world bigger (`js/data/outskirts.js`).
+  - GREYMOOR, off the country road: HOLLOWAY HALL, a manor where the Lady's party has been going for four hundred
+    years (the ballroom, the portrait gallery, the library, the servants' stair); the family cemetery and its
+    mausoleum, with the OSSUARY under it; a ring of standing stones; a medium's cottage; a ghost hunter's camp; and
+    LOWER GREYMOOR, a village drowned in 1952, a causeway between the roofs, where the drowned still stand about
+    and will talk to you.
+  - THE FLATS, east of the Grid: a district hollowed out by a drug called GLOW (invented, and shown as harm). The
+    GLOWWORKS makes it, PHARM SEVEN "trials" it, and the people it is sold to live in the trailer park in between.
+    Dealers on the corners, people on GLOW, a drop-in centre trying to help, and residents who tell you how it
+    got this way. GLOW turns up in the sewers too.
+- **The heat** (`js/data/heat.js`). The phone rings a lot more as the story spreads: people you have met call when
+  what you found reaches them (Benny, Mum, the Night Nurse, Rena, Lou, Old Wren, a clerk at the Statehouse, a radio
+  phone-in, an operator putting through a call from Greymoor in 1952...). And the people at the top ring too: each of
+  the nine elite calls once you have put down somebody who answers to them, and tells you to stop.
+  - Two of those calls (answered or not) and they hire the SALT FAMILY, the harbour mob. Out on any street a black
+    car pulls up and a squad gets out, off screen, and comes for you. Beat them and the car goes; it comes back every
+    few minutes, with more of them each time. The first squad drops a MOORING TAG.
+  - Show the tag at the Salt & Sons jetty (below the fish market) to take the launch out to THE MOTHER SALT, the
+    family's ship past the breakwater: the gangway, the galley, the card room, the hold (GLOW going out as "fish oil"),
+    the telephone room (a payphone for each of the people at the top, and Mother Salt's BOOK OF FAVOURS), and the
+    captain's cabin, where Mother Salt waits. Put her down and the cars stop. The calls don't.
+- **People die** (`js/data/mourning.js`). Keep digging after they tell you to stop and they take people you know:
+  Benny from the Kwik Stop, then the Night Nurse, then Old Wren after you sink the Salt Family's ship. Each death
+  comes with a call, an empty place where they used to stand, a dead DEAD DROP thread ("THIS NUMBER IS NO LONGER IN
+  SERVICE"), and a funeral at MERCY HILL CEMETERY, through the gate at the top of Midtown: the old graves, the
+  forty-one from the blackout, the Thursday plots the Salt Family fills, the Coldblood vault with a doorbell, and,
+  once the machine has put you on its list, a stone with your own name on it, dated next Monday.
+- **Texts** (`js/data/texts.js`). Texts drop down from the top of the screen like calls (tap to read). Unknown
+  numbers tell you to stop, friends ask about nothing much, the carrier and wrong numbers chip in, some arrive at
+  random every few minutes, and some want an answer (two or three buttons; your answer gets a reply, or changes
+  things). Friends ask small favours (Nell's clock says 11:58; so does the station's). An unknown sender knows
+  exactly what you just took from the Cinder Annex. A text from "Dana" asks you to meet at "the usual door"; the
+  real Dana never says usual: go, call her back, or pin it to your board. Old threads come back with something extra.
+- **Three more cases** (`js/data/cases2.js`):
+  - THE FLOOD LINE: east off the Quiet Mile, Bellwether Cut, where the old street is under a canal lock. Fill the
+    lock to float a skiff up to the caretaker's balcony and cross the rafters; drain it to walk the old street
+    underneath. A survey photo and the depth marks show where the buried doorbell is. Ring it twice.
+  - STAND BY FOR WEATHER: WAVE 9 shows the canal bridge in the Flats collapsing while buses cross the real one. The
+    old effects studio by the canal has New Avalon at 1:50 under a lighting gantry: find the camera mount that
+    makes the same shot, and the bridge keeper they blamed is cleared. Then one tiny window in the model lights up.
+  - THE NIGHT DIRECTORY: Lamplight Row (top of Midtown, Grid side) has a No. 9 only after the lamps come on. The
+    directory by day and by night, a courier's photo, and the one fire escape that reaches a door on a roof.
+- **A compact HUD on phones.** On a small screen everything is a size smaller: hearts, money, the PHONE button, the
+  task line, the minimap, the admin bar, toasts (three at most), the text and call banners, and the touch buttons
+  (a fifth smaller than the size picked in Settings).
+- **Combat** (`js/data/arms.js`). After the first night you can always fight with your FISTS. A KNIFE (fast, short)
+  and a PISTOL (bullets, everyone nearby hears it) join the weapons. You hold two at a time: SWAP switches hands, the
+  rest wait in your pockets (POCKETS: tap a weapon to hold it). Picking up a small weapon puts it in your other hand,
+  so you are never disarmed by picking something up. With a gun on a phone, the right of the screen becomes a second
+  stick that only appears where you press: drag to aim, hold to keep firing (PC: hold the mouse button). Muggers carry
+  knives and sometimes drop them; armed officers and the Salt Family's torpedoes sometimes drop a pistol or bullets.
+  Office furniture breaks (desks, monitors, cabinets, servers, plants, boxes, vending machines) and now and then gives
+  up a heart or a few coins; anything with something to read or use on it does not break.
+- **The police** (`js/data/police.js`). THE PRECINCT, through a gate at the top of Midtown: the Central Precinct with a
+  public desk you can walk into, Command House (the chiefs' glass tower), a motor pool, and the Bureau of Continuity's
+  field office underneath. CASE 0618: Detective Brine asks you to look up Em Marr's old statement; the public desk gives
+  you a case number and a noise complaint; hours later a text calls your number and Records opens (the Desk Sergeant).
+  Command House (the Commissioner): the chiefs take their faces off for the guests from Coldblood Capital, and a human
+  deputy countersigns. Or climb in through the motor pool window the smokers leave open. Then down to the Continuity
+  Annex (the Case Officer), and back up to the public desk, where Brine takes Em's statement again, in the same chair.
+- **Up and down.** Levels have more than one storey inside them: a **balcony** along the back wall, a raised walkway
+  down one side, or (in industrial places) a **catwalk** right across the room, all a storey up with a **ladder** to
+  them. You walk over them and under them, and there is usually something worth the climb up top (coins, an energy
+  drink). Foes can't climb ladders, so a balcony is also somewhere to catch your breath. Some rooms have a **hole in the
+  floor** with steps down into a **cave** below (dirt, rocks, crystals, a note scratched into the rock, sometimes a
+  stash), and some stairwells between floors broke through into a cave on the way down.
 - **Fight, Zelda style.** You move in 8 directions and face and swing in 4. Your weapon swings in an arc;
   hold, then release for a spin. Dodge roll with i-frames. Enemies telegraph their attacks. Hearts, knockback,
   breakable pots and crates.

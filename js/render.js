@@ -209,7 +209,8 @@
     umbrella: [[58, 86, 184], [110, 70, 40], 0.4, 0.6], whip: [[60, 60, 68], [210, 214, 226], 1.4, 0.7], foilsword: [[224, 230, 242], [130, 134, 146], 0.3, 0.45],
     trowel: [[226, 186, 80], [120, 76, 40], 1.5, 0.55], bronze: [[214, 146, 66], [110, 60, 30], 0.2, 0.5],
     plunger: [[200, 62, 50], [196, 154, 100], 0.5, 0.6], baguette: [[208, 150, 78], [208, 150, 78], 0.2, 0.7], chicken: [[250, 216, 70], [244, 204, 60], 1.2, 0.8],
-    pan: [[44, 46, 54], [26, 26, 30], 0.8, 0.8], noodle: [[255, 116, 176], [255, 116, 176], 0.1, 0.6], fish: [[140, 166, 190], [110, 136, 164], 0.9, 0.7] };
+    pan: [[44, 46, 54], [26, 26, 30], 0.8, 0.8], noodle: [[255, 116, 176], [255, 116, 176], 0.1, 0.6], fish: [[140, 166, 190], [110, 136, 164], 0.9, 0.7],
+    knife: [[214, 220, 230], [60, 44, 34], 2.0, 0.32], pistol: [[44, 46, 54], [30, 30, 34], 2.1, 0.34] };
   // what the hero wears, from the wardrobe in the bedroom (looks only): a shirt colour, a trouser colour, a hairstyle
   const WEAR = {
     tops: [['MUSTARD', [170, 124, 56]], ['CHARCOAL', [58, 60, 70]], ['RUST', [138, 52, 40]], ['NAVY', [44, 56, 100]], ['MOSS', [76, 100, 62]], ['BONE', [204, 196, 178]]],
@@ -218,13 +219,13 @@
   };
   let HL = { top: 0, legs: 0, hair: 0 }, HSIG = '';
   function heroShape(fr, hat, wp) {
-    const h = 7, hood = (WEAR.tops[HL.top] || WEAR.tops[0])[1], W = HANG[wp || 'bat'] || HANG.bat;
+    const h = 7, hood = (WEAR.tops[HL.top] || WEAR.tops[0])[1], W = wp === 'none' ? null : HANG[wp || 'bat'] || HANG.bat;   // ('none': nothing in hand yet)
     return person({ h, fr, legs: (WEAR.legs[HL.legs] || WEAR.legs[0])[1], shoe: [210, 206, 196], skin: SKIN, arm: hood,
       bodyFn: (x, y, z) => (y > 0.55 && z > h * 0.62) ? tint(hood, 0.8) : (Math.abs(x) < 0.5 && y < -0.6 && Math.abs(z - h * 0.5) < 0.35) ? tint(hood, 0.75) : hood,
       head: headFn(h, { hair: [96, 62, 38], style: (WEAR.hair[HL.hair] || WEAR.hair[0])[1], hat: hat ? TINFOIL : null }),
       extra: (x, y, z, up) => {
         if (up || fr === 4) return null;
-        if (x > 1.3 && x < 1.3 + W[3] && y > -0.6 && y < 0.1 && z > W[2] && z < h * 0.5) return z > h * 0.5 - 0.8 ? W[1] : W[0];   // the weapon, hanging
+        if (W && x > 1.3 && x < 1.3 + W[3] && y > -0.6 && y < 0.1 && z > W[2] && z < h * 0.5) return z > h * 0.5 - 0.8 ? W[1] : W[0];   // the weapon, hanging
         return null;
       } });
   }
@@ -257,6 +258,7 @@
       bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.3 && z > h * 0.5 && z < h * 0.6) ? [255, 255, 255, 255, 1] : (y < -0.6 && Math.abs(Math.abs(x) - 0.5) < 0.12 && z > h * 0.58) ? [60, 110, 220] : [238, 238, 242],
       head: headFn(h, { hair: [140, 96, 52], style: 'bob', skin: [232, 190, 150], smile: true }) }); },
     internL: fr => lizardMan({ fr, ...LZ, uni: [238, 238, 242], uni2: [176, 156, 116] }),
+    lizcop: fr => lizardMan({ fr, ...LZ, uni: [44, 62, 116], uni2: [30, 38, 70] }),   // police.js: a scaled officer
     dana: fr => { const h = 7; return person({ h, fr, legs: [70, 60, 56], shoe: [60, 40, 30], skin: [238, 200, 170], arm: [196, 170, 120],
       bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.18 && z > h * 0.48) ? [240, 236, 228] : (y < -0.62 && x > 0.4 && x < 0.8 && Math.abs(z - h * 0.62) < 0.3) ? [255, 255, 255, 255, 1] : [196, 170, 120],
       head: headFn(h, { hair: [160, 70, 40], style: 'bob', skin: [238, 200, 170] }) }); },
@@ -610,6 +612,8 @@
     mobster: civ({ bodyFn: (x, y, z) => (y < -0.55 && Math.abs(x) < 0.36 && z > 3.6) ? (Math.abs(x) < 0.12 ? [20, 20, 24] : [240, 240, 244]) : (Math.floor(x * 3 + 9) % 3 === 0 ? [70, 72, 86] : [44, 46, 58]), legs: [44, 46, 58], arm: [44, 46, 58], hair: [30, 26, 24], style: 'slick', hat: brimHat([36, 36, 44], 1.15) }),
     enforcer: civ({ body: [60, 44, 36], legs: [36, 34, 38], arm: [60, 44, 36], skin: SKIN2, hair: [20, 18, 18], hat: capHat([30, 30, 34]), bw: 1.4, scale: 1.16 }),
     gunner: civ({ body: [150, 132, 104], legs: [50, 46, 44], arm: [150, 132, 104], hair: [60, 44, 30], hat: brimHat([84, 70, 56], 1.1), extra: (x, y, z, up) => (!up && x > 1.25 && x < 1.7 && y < -0.2 && y > -1.9 && Math.abs(z - 3.6) < 0.22) ? [40, 40, 46] : null }),
+    knifer: civ({ bodyFn: (x, y, z) => (z > 5.1 && Math.abs(x) < 0.95 && y > -0.2) ? [62, 66, 78] : (Math.abs(z - 3.4) < 0.18 ? [56, 60, 70] : [74, 78, 92]), legs: [40, 44, 56], arm: [74, 78, 92], hair: [24, 20, 18], style: 'slick', hat: capHat([60, 64, 76]),
+      extra: (x, y, z, up) => (!up && x > 1.25 && x < 1.6 && y < -0.15 && y > -1.5 && Math.abs(z - 3.4) < 0.16) ? (y > -0.55 ? [60, 44, 34] : [222, 228, 238]) : null }),
     counter: civ({ body: [92, 98, 84], legs: [70, 74, 62], arm: [92, 98, 84], hair: [50, 44, 38], hat: numMask(false) }),
     countgun: civ({ bodyFn: (x, y, z) => (Math.abs(z - 4.7) < 0.25 && x > 0.5) ? [190, 40, 44] : [78, 84, 72], legs: [60, 64, 54], arm: [78, 84, 72], hair: [50, 44, 38], hat: numMask(false), extra: (x, y, z, up) => (!up && x > 1.25 && x < 1.7 && y < -0.2 && y > -2.2 && Math.abs(z - 3.6) < 0.22) ? [40, 40, 46] : null }),
     oldsalt: civ({ body: [236, 232, 220], legs: [236, 232, 220], arm: [236, 232, 220], skin: SKIN2, hair: [230, 230, 232], beard: [230, 230, 232], hat: capHat([30, 40, 70]), bw: 1.45, scale: 1.5 }),
@@ -713,9 +717,10 @@
     facetailor: [4.2, 6.8, 15], matriarch: [5.0, 8.2, 18], host: [4.8, 5.4, 17.6], keystone: [4.6, 2.2, 13.2], bigear: [4.8, 3.2, 13.6], farseer: [4.8, 5.4, 17.6], nightporter: [4.6, 5.2, 16.6],
     drhush: [4.6, 5.2, 17], stormcoil: [3.2, 3.2, 14.6], mixer: [5.8, 4.2, 9.4], forecaster: [5.6, 5.6, 17.6], herdsman: [7.4, 7.4, 7], snowmachine: [5, 3.4, 11.4], maelstrom: [7.4, 7.4, 4], returnsender: [4.6, 1, 9.4] });
 
-  for (const w of Object.keys(C.weapons)) { SHAPE['hero_' + w] = fr => heroShape(fr, false, w); SHAPE['heroHat_' + w] = fr => heroShape(fr, true, w); BOX['hero_' + w] = BOX['heroHat_' + w] = BOX.hero; }
+  for (const w of Object.keys(C.weapons).concat(['none'])) { SHAPE['hero_' + w] = fr => heroShape(fr, false, w); SHAPE['heroHat_' + w] = fr => heroShape(fr, true, w); BOX['hero_' + w] = BOX['heroHat_' + w] = BOX.hero; }
   function foeShape(f, g) {
     if (f.F.mask) return f.masked ? (f.look || 'clerk') : 'mL_' + (f.look || 'clerk');
+    if (f.F.shape) return f.F.shape;                                   // (a newer foe can wear an older one's model)
     if (f.type === 'shifter') return f.disguised ? 'shifter' : 'shifterL';
     if (f.type === 'intern') return f.disguised ? (f.look === 'dana' ? 'dana' : 'intern') : (f.look === 'dana' ? 'danaL' : 'internL');
     if (f.type === 'rex') return f.phase >= 2 && f.st !== 'transform' ? 'rexL' : (f.phase >= 2 && frame % 6 < 3 ? 'rexL' : 'rex');
@@ -965,6 +970,15 @@
     globe: (x, y, z) => { if (z < 3 && Math.hypot(x, y) < 0.3) return [120, 90, 60]; if (z < 0.4 && Math.hypot(x, y) < 1.6) return [120, 90, 60]; if (Math.hypot(x, y, z - 4.4) < 2) return vnoise(x * 1.2 + 9, y * 1.2 + z, 3) > 0.55 ? [90, 160, 80] : [60, 110, 190]; return null; },
     box: (x, y, z) => box3(x, y, z, 2.4, 2.4, 0, 3.4) ? (Math.abs(x) < 0.25 && z > 3 ? [160, 120, 70] : [196, 150, 96]) : null,
     cabinet: (x, y, z) => { if (!box3(x, y, z, 3.4, 2.4, 0, 7)) return null; if (y > 2.1 && Math.abs(((z) % 2.3) - 1.15) < 0.12) return [60, 64, 70]; if (y > 2.1 && Math.abs(x) < 0.6 && Math.abs(((z) % 2.3) - 1.6) < 0.2) return [200, 200, 210]; return [120, 126, 134]; },
+    alarmbox: (x, y, z) => {                                             // the alarm box by a security door: smash it and the lockdown lifts
+      if (box3(x, y, z, 1.4, 1.1, 0, 6.2)) {
+        if (z < 1.6) return (Math.floor(x * 1.4 + z * 1.4 + 20) % 2) ? [230, 180, 40] : [36, 34, 30];
+        if (y > 0.8 && Math.abs(x) < 0.9 && z > 3.4 && z < 5.4) return z > 4.9 ? [40, 44, 52] : E([255, 70, 60]);
+        return z > 5.8 ? [70, 74, 86] : [150, 40, 40];
+      }
+      if (z >= 6.2 && z < 7.6 && Math.hypot(x, y) < 0.9 - (z - 6.2) * 0.3) return E([255, 40, 40]);
+      return null;
+    },
     mapboard: (x, y, z) => { if (z < 6 && Math.abs(Math.abs(x) - 2.6) < 0.25 && Math.abs(y) < 0.3) return [100, 70, 40]; if (box3(x, y, z, 3.2, 0.4, 3, 7.6)) return y > 0.1 ? (vnoise(x * 1.5 + 9, z * 1.5, 4) > 0.55 ? [200, 120, 80] : [230, 214, 170]) : [120, 90, 60]; return null; },
     ticketdesk: (x, y, z) => { if (box3(x, y, z, 8, 3, 0, 4.6)) return z > 4.2 ? [200, 196, 186] : (y > 2.6 ? [150, 60, 60] : [180, 90, 80]); if (box3(x + 4, y + 1, z, 1, 0.8, 4.6, 6)) return [60, 60, 66]; return null; },
     donation: (x, y, z) => { if (z < 3 && Math.hypot(x, y) < 0.4) return [100, 100, 110]; if (box3(x, y, z, 1.6, 1.6, 3, 5.6)) return Math.abs(x) > 1.4 || Math.abs(y) > 1.4 || z > 5.3 ? [180, 190, 200] : (z < 3.8 ? [220, 200, 80] : [200, 220, 240, 120]); return null; },
@@ -1290,7 +1304,7 @@
       return null;
     },
   });
-  const PROP_H = { pubbar: 7.6, barstool: 5, pubtable: 6, cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
+  const PROP_H = { alarmbox: 7.8, pubbar: 7.6, barstool: 5, pubtable: 6, cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
     eggs: 2.8, pipeend: 6, valve: 5.2, turnstile: 4.4, traincar: 10.8, booth: 10.2, cable: 10.2, mushroom: 9.2, minisun: 20.6, root: 30, ruinarch: 15.6, relaybox: 7.8, owlstatue: 29.4, sarcophagus: 4.6, lever: 7.4, arcade: 9.4, fountain: 7.4, biglevel: 3.8, mannequin2: 9.4, bed: 3.6, desk: 7.6, desk2: 6.4, closet: 11.2, fridge: 10.2, counter: 4.8, sink: 9.6, tv: 7.2, couch: 5.6, plant: 6.6, bookshelf: 9.2, lamp: 9.8,
@@ -1413,6 +1427,18 @@
           case 'lock': return edge ? [90, 60, 36] : (Math.abs(along) < 0.6 && Math.abs(z - hz * 0.45) < 1 ? [255, 214, 70] : (Math.floor(z * 0.8) % 3 === 0 ? [120, 80, 46] : [150, 104, 60]));
           case 'biglock': return edge || z > hz - 0.8 ? [70, 74, 86] : (Math.abs(along) < 1 && Math.abs(z - hz * 0.5) < 1.2 ? E([255, 60, 60]) : (Math.floor((along + 20) * 0.7) % 2 ? [120, 126, 140] : [104, 110, 124]));
           case 'shutter': return Math.floor(z * 1.4) % 2 ? [140, 146, 156] : [112, 118, 130];
+          case 'secure':                                                     // a security door: steel, hazard stripes, a red lamp over it
+            if (edge || z > hz - 0.6) return [62, 66, 78];
+            if (z > hz - 1.7 && Math.abs(along) < 2.2) return E([255, 46, 46]);
+            if (z < hz * 0.2) return ((Math.floor((along + 40 + z) * 0.9) % 2) ? [36, 34, 30] : [230, 180, 40]);
+            if (Math.abs(along) < 0.25) return [50, 54, 62];
+            return Math.floor(z * 0.7) % 3 === 0 ? [104, 110, 122] : [120, 126, 138];
+          case 'cardlock': {                                                 // a steel door with a card reader beside the handle
+            if (edge || z > hz - 0.6) return [70, 74, 86];
+            const rx = Math.abs(along - (tw > th ? hw : hh) * 0.5);
+            if (rx < 0.8 && Math.abs(z - hz * 0.5) < 1.1) return Math.abs(z - hz * 0.5 - 0.6) < 0.3 ? E([255, 60, 60]) : [28, 30, 36];
+            return Math.floor(z * 0.8) % 4 === 0 ? [92, 98, 110] : [112, 118, 130];
+          }
           case 'onair': return edge ? [60, 60, 66] : (z > hz * 0.7 && Math.abs(along) < 3 ? E([255, 50, 60]) : [90, 30, 36]);
           case 'gate': return (Math.abs((along + 40) % 2.2 - 1.1) < 0.25 || z < 0.4 || Math.abs(z - hz * 0.55) < 0.3 || z > hz - 0.5) ? [150, 156, 166] : null;
           case 'gate2': return (Math.abs((along + 40) % 1.6 - 0.8) < 0.22 || z < 0.4 || z > hz - 0.5) ? [90, 96, 110] : null;
@@ -1926,7 +1952,7 @@
         const zb = E.zb[ti];
         if (zb > 0) {                                    // a raised street: its surface up high, and a retaining wall in front
           const h = Math.round(zb * S * ZK), top0 = hmax - h, hS = topZ(g, tx, ty + 1, 'n'), hN = topZ(g, tx, ty - 1, 's'), hW = topZ(g, tx - 1, ty), hE = topZ(g, tx + 1, ty);
-          const fch = ch === '~' ? 'n' : ch;
+          const fch = ch === '~' && !g.mc.M.raisedWater ? 'n' : ch;          // (raisedWater: a lock holding water up high, cases2.js)
           for (let jj = 0; jj < TP; jj++) for (let i = 0; i < TP; i++) {
             const bx = x0 + i, by = ty * TP + jj, wx = (bx + 0.5) / S, wy = (by + 0.5) / S;
             let col = floorCol(g, fch, wx, wy, bx, by);
@@ -2281,7 +2307,7 @@
     for (const [f, a] of [[1, 0.3], [0.6, 0.4]]) { x.globalAlpha = a; disc(r + 1, r + 1, r * f, col, x); }
     return lightCache[k] = c;
   }
-  const PROP_LIGHT = { streetlamp: [36, '#ffe0a0', 15], lamp: [24, '#ffc070', 8], tv: [16, '#9fb8ff', 4], desk: [16, '#7ec8ff', 5], cooler: [26, '#c8f0ff', 5], busstop: [18, '#c8e8ff', 4],
+  const PROP_LIGHT = { alarmbox: [14, '#ff3030', 7], streetlamp: [36, '#ffe0a0', 15], lamp: [24, '#ffc070', 8], tv: [16, '#9fb8ff', 4], desk: [16, '#7ec8ff', 5], cooler: [26, '#c8f0ff', 5], busstop: [18, '#c8e8ff', 4],
     studiolight: [40, '#fff4d0', 9], monitor: [14, '#9fb8ff', 4], panel: [18, '#7ec8ff', 4], server: [12, '#9dff7a', 6], copcar: [26, '#ff4040', 3], core: [44, '#ff3a7a', 8], intercom: [8, '#9dff7a', 5], cubicle: [12, '#9fe0b0', 4], drone: [14, '#9dff7a', 1], generator: [16, '#ffb040', 4], payphone: [10, '#c8e0ff', 7] };
   Object.assign(PROP_LIGHT, { mushroom: [20, '#7effd8', 7], minisun: [80, '#ffe2a0', 15], root: [26, '#ff6ac8', 10], booth: [18, '#ffd9a0', 9], antenna: [10, '#ff6ac8', 14], civicantenna: [16, '#ff3040', 35] });
   function drawLights(g, dk) {
@@ -2292,7 +2318,8 @@
     x.globalCompositeOperation = 'destination-out';
     const glows = [];
     const add = (wx, wy, r, a, col, gl, z) => { const sx = X(wx), sy = Y(wy) - (z || 0) * S * ZK, rp = r * S; if (sx < -rp || sy < -rp || sx > W + rp || sy > H + rp) return; x.globalAlpha = clamp(a, 0, 1); x.drawImage(lightSpr(rp), Math.round(sx - rp - 1), Math.round(sy - rp - 1)); if (col) glows.push([sx, sy, rp * 0.8, col, gl || 0.22]); };
-    for (const d of LV.mapLights) if (!(d.day === 0 && !night) && (!d.when || Gm().cond(g, d.when))) {
+    const seenR = g.st.seen || {};
+    for (const d of LV.mapLights) if (!(d.day === 0 && !night) && (!d.when || Gm().cond(g, d.when)) && (!d.room || seenR[g.mapId + '/' + d.room])) {
       if (d._z == null) d._z = g.mc.elev && g.mc.elev.any ? Gm().zPlace(g, (d.x + 0.5) * T, (d.y + 0.5) * T, d.z) : 0; let a = 1; if (d.flicker && hash2(frame >> 2, d.x * 7, 3) > 0.9) a = 0.6; if (d.blink && frame % 40 >= 20) continue; if (d.pulse) a = 0.75 + 0.25 * Math.sin(frame / 9); add((d.x + 0.5) * T, (d.y + 0.5) * T, d.r, a, d.col, d.glow ?? 0.2, d._z); }
     for (const o of Gm().objsIn(g, ax0 / S - 60, ay0 / S - 60, (ax0 + W) / S + 60, (ay0 + H) / S + 60)) {
       if (o.k !== 'prop' || !o.live) continue;
@@ -2588,16 +2615,14 @@
     else if (LV.dirty) { LV.chunks.clear(); LV.dirty = false; }
     LV.baked = 0;
     const p = g.p, mc = g.mc, mapW = mc.w * T, mapH = mc.h * T, vw = W / S, vh = H / S;
-    // camera: follow the hero, lean ahead, clamp to the room (indoors) or the map
+    // camera: follow the hero, lean ahead, clamp to the map (a level is one place: the camera walks through its doorways with you)
     const E0 = mc.elev && mc.elev.any ? mc.elev : null;
     let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4 - (E0 ? (p.el || 0) * ZK : 0);
     let bx0 = 0, by0 = -LV.hmax / S, bx1 = mapW, by1 = mapH;
-    const room = g.room && Gm().roomById(g, g.room);
-    if (room && !ui.cam) { const rz = E0 ? E0.zb[room.y1 * g.w + room.x0] * ZK : 0; bx0 = room.x0 * T - T; by0 = room.y0 * T - T - LV.hmax / S * 0.6 - rz; bx1 = (room.x1 + 2) * T; by1 = (room.y1 + 2) * T - rz; }
     tx = (bx1 - bx0) <= vw ? (bx0 + bx1) / 2 : clamp(tx, bx0 + vw / 2, bx1 - vw / 2);
     ty = (by1 - by0) <= vh ? (by0 + by1) / 2 : clamp(ty, by0 + vh / 2, by1 - vh / 2);
     if (!camInit) { camX = tx; camY = ty; camInit = true; }
-    const kk = 1 - Math.pow(room ? 0.0005 : 0.004, dt);
+    const kk = 1 - Math.pow(0.004, dt);
     camX += (tx - camX) * kk; camY += (ty - camY) * kk;
     shake = Math.max(0, shake - dt * 14); flash = Math.max(0, flash - dt * 2.4); flashT = Math.max(0, flashT - dt);
     const sk = root.RH_SETTINGS && root.RH_SETTINGS.shake === false ? 0 : shake;
@@ -2948,8 +2973,11 @@
     }
     if (o.kind === 'papers') { for (let k = 0; k < 7; k++) { const px2 = x + (hash2(k, Math.round(o.x), 1) - 0.5) * 9 * S, py2 = y + (hash2(k, Math.round(o.y), 2) - 0.5) * 5 * S; ctx.fillStyle = '#101220'; ctx.fillRect(Math.round(px2) - 1, Math.round(py2) - 1, 6, 5); ctx.fillStyle = k % 3 ? '#f4efe1' : '#ffb0c8'; ctx.fillRect(Math.round(px2), Math.round(py2), 4, 3); } }
   }
-  function drawChest(o) { shadow(o.x, o.y + 1, o.big ? 5 : 3.5); const s = chestSpr(o.big, o.open); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); if (!o.open) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); }
-  function drawDoor(o) { const s = doorSpr(o.kind, o.d.tw, o.d.th); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
+  // a keycard on the floor, where whoever carried it went down
+  function cardSpr() { return sprite('keycard', () => voxModel((x, y, z) => { if (z > 0.8 || Math.abs(x) > 2.2 || Math.abs(y) > 1.5) return null; if (y < -0.7) return [70, 140, 230]; if (Math.abs(x + 1.1) < 0.6 && Math.abs(y - 0.25) < 0.55) return [200, 170, 140]; return [236, 238, 242]; }, 3, 2.4, 1.6), -Math.PI / 2 - 0.4); }
+  function drawChest(o) { if (o.d.card) { if (o.open) return; const s = cardSpr(); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); return; }
+    shadow(o.x, o.y + 1, o.big ? 5 : 3.5); const s = chestSpr(o.big, o.open); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); if (!o.open) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); }
+  function drawDoor(o) { const s = doorSpr(o.d.look || o.kind, o.d.tw, o.d.th); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
   function drawSensor(o) { const s = propSpr('sensor'); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); const lit = o.lit > 0; disc(X(o.x), Y(o.y) - 6 * S * ZK + 1, Math.max(1, S * 0.6), lit ? '#9ff8ff' : (frame % 50 < 25 ? '#ff4040' : '#601010')); }
   function drawPickup(k) {
     const x = X(k.x), y = Y(k.y) - k.z * S * ZK - 2;
@@ -2965,7 +2993,7 @@
   function frameOf(e, t) { if (Math.hypot(e.mvx || 0, e.mvy || 0) > 2) return 1 + (Math.floor((e.walk || 0) / 3.2) % 2); return 0; }
   let heroHa = null;                                       // the way the hero was last drawn facing
   function drawHero(g) {
-    const p = g.p, hat = !!g.st.items.hat, Wp = Gm().weaponOf(g), shape = (hat ? 'heroHat' : 'hero') + (Wp.id !== 'bat' ? '_' + Wp.id : '');
+    const p = g.p, hat = !!g.st.items.hat, Wp = Gm().weaponOf(g), wid = Gm().hasWeapon(g) ? Wp.id : 'none', shape = (hat ? 'heroHat' : 'hero') + (wid !== 'bat' ? '_' + wid : '');   // (empty-handed until the bat is out of the closet)
     if (p.iframes > 0 && !p.down && frame % 6 < 3) return;
     let fr = frameOf(p), rot = 0;
     const swinging = p.swingT > 0 || p.spinT > 0;
@@ -2997,6 +3025,7 @@
   // how each weapon looks mid-swing: colour, grip, thickness, swoosh colour, and a few specials
   const WLOOK = {
     bat: { c: '#c49660', grip: '#46301e', w: 2, sw: '#fff6c0' },
+    knife: { c: '#dfe4ee', grip: '#3c2c22', w: 1, sw: '#ffffff' }, pistol: { c: '#2c2e36', grip: '#1c1c20', w: 2, sw: '#ffe680' }, fists: { c: '#e0b090', grip: '#e0b090', w: 2, sw: '#ffe8d0' },
     paper: { c: '#f2eee2', grip: '#9a9aa8', w: 3, sw: '#ffffff', stripe: '#7a7a8a' },
     club: { c: '#c8ccd6', grip: '#2a2a30', w: 1, sw: '#e8f4ff', head: '#f0f4fc' },
     umbrella: { c: '#3a5ab8', grip: '#6a4428', w: 3, sw: '#c8d8ff' },

@@ -8,7 +8,7 @@
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
 require('../js/data/observation.js'); require('../js/data/observation-story.js');
-require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js'); require('../js/data/undercity.js'); require('../js/data/outskirts.js'); require('../js/data/heat.js'); require('../js/data/mourning.js'); require('../js/data/texts.js'); require('../js/data/cases2.js'); require('../js/data/arms.js'); require('../js/data/police.js');
 require('../js/game.js'); require('../js/bots.js');
 const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
@@ -27,6 +27,7 @@ const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
   for (const [k, r] of Object.entries(D.reads)) { scanDo(r.do, 'read ' + k); if (!r.pages || !r.pages.length) errs.push('read ' + k + ': no pages'); }
   for (const [k, K] of Object.entries(D.kindReads)) if (K && !D.pools[K.pool]) errs.push('kind read ' + k + ': unknown pool');
   for (const [id, I] of Object.entries(D.items)) if (I.onGet) scanDo(I.onGet, 'item ' + id);   // a found item can carry evidence
+  for (const t of D.texts || []) { scanDo(t.do, 'text ' + t.id); for (const d of Object.values(t.replyDo || {})) scanDo(d, 'text ' + t.id); }   // so can a text (texts.js)
   for (const t of D.forum.threads) { if (t.op.clue) clueSrc.add(t.op.clue); for (const p of t.posts) if (p.clue) clueSrc.add(p.clue); if (!D.forum.boards.some(b => b.id === t.board)) errs.push('thread ' + t.id + ': unknown board'); }
   for (const id in D.maps) {
     const M = D.maps[id], mc = G.compiled(id);
@@ -224,8 +225,8 @@ const NF = 8 * SCALE;
   const scan = (v, where) => { if (!v || typeof v !== 'object') return; if (Array.isArray(v)) { v.forEach(x => scan(x, where)); return; } if (v.give) [].concat(v.give).forEach(it => { src[it] = src[it] || where; }); for (const k in v) if (k !== 'give') scan(v[k], where); };
   for (const id in D.maps) for (const o of D.maps[id].objs) if (o.k === 'chest' && o.give) src[o.give] = src[o.give] || id + '/' + o.id;
   for (const s in D.scripts) scan(D.scripts[s], 'script ' + s);
-  const ws = Object.keys(C.weapons), missing = ws.filter(w => w !== 'bat' && !src[w]);
-  check('every weapon can be found in the world (' + ws.length + ')', !missing.length && ws.every(w => D.items[w]), missing.length ? 'missing: ' + missing.join(',') : ws.filter(w => w !== 'bat').map(w => w + '@' + src[w].split('/').pop()).join(' '));
+  const ws = Object.keys(C.weapons), missing = ws.filter(w => w !== 'bat' && !C.weapons[w].innate && !src[w]);   // (innate: your fists)
+  check('every weapon can be found in the world (' + ws.length + ')', !missing.length && ws.every(w => D.items[w] || C.weapons[w].innate), missing.length ? 'missing: ' + missing.join(',') : ws.filter(w => w !== 'bat' && !C.weapons[w].innate).map(w => w + '@' + src[w].split('/').pop()).join(' '));
   const sig = w => { const W = C.weapons[w]; return [W.dmg, W.reach, W.arc, W.time, W.kb, W.stun, !!W.block, !!W.reflect, !!W.dig].join('|'); };
   const dps = w => { const W = C.weapons[w]; return W.dmg / (W.time + W.rest); };
   const best = ws.slice().sort((a, b) => dps(b) - dps(a));
@@ -300,6 +301,20 @@ const NF = 8 * SCALE;
   check('Mr. Galleria shrugs off hits while you look at him', boss.hp === hp0 && boss.frozen, 'hp ' + boss.hp + '/' + hp0);
 }
 {
+  // the floors dug under the hand-drawn dungeons: optional, but each one can be walked to the bottom
+  const stuck = [], ids = Object.keys(D.floorPlans || {});
+  for (const fid of ids) {
+    const host = D.maps[fid].floorOf, last = D.maps[fid].objs.filter(o => o.k === 'chest' && o.big).pop(), key = fid + '/' + last.id;
+    const ok = [11, 18].every(seed => {
+      const g = G.newGame(seed, { map: host, at: fid + '_up', st: { items: { bat: true, flashlight: true, hat: true, camera: true }, weapon: 'bat', flags: { day: true }, maxHp: 10 } }), b = B.make('decent', seed * 3 + 1); b.plan = D.floorPlans[fid];
+      for (let s = 0; s < 900 * 60 && g.st.persist[key] !== 'open'; s++) { G.step(g, B.think(g, b)); while (g.ui.length) B.ui(g, b, g.ui.shift()); if (g.p.down) G.revive(g, false); }
+      return g.st.persist[key] === 'open';
+    });
+    if (!ok) stuck.push(fid);
+  }
+  check('every floor dug under a hand-drawn dungeon can be walked to the bottom (' + ids.length + ')', ids.length >= 6 && !stuck.length, stuck.length ? 'stuck: ' + stuck.join(',') : '');
+}
+{
   // the main story runs through every level: each one hides a HUM relay, and 12 open the tower
   const relays = []; for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay) relays.push(id);
   const levels = ['station', 'archives', 'bunker', 'lodge', 'pyramid'].concat(D.levels.filter(L => L.id !== 'tower').map(L => L.id));
@@ -341,7 +356,7 @@ const NF = 8 * SCALE;
     for (const o of gm.objs) {
       const ti = Math.floor(o.y / T) * gm.w + Math.floor(o.x / T);
       if (o.k === 'exit' && only(ti) && !o.d.swimOnly) exitsOnly.push(id + '/' + o.id);
-      if (o.k === 'chest' && only(ti)) secrets++;
+      if (o.k === 'chest' && only(ti) && !D.maps[id].swimRoute) secrets++;   // (a level with a swim room is swum through on purpose: its chests are not secrets)
     }
   }
   check('swimming reaches 3 hidden chests and never skips a door or a gate', secrets === 3 && !exitsOnly.length, secrets + ' swim-only chests' + (exitsOnly.length ? ', exits: ' + exitsOnly.join(',') : ''));
@@ -375,7 +390,7 @@ const NF = 8 * SCALE;
 
   // ---- the guide arrow: every task step points somewhere, and Chapter 1 walks you through doors in the right order
   {
-    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true }); for (const J of D.jobs || []) g.st.flags['job_' + J.id] = true; let n = 0; const lost = [];   // a side job's task only shows once a friend has offered it
+    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true, dead_benny: true, dead_nurse: true, dead_wren: true }); /* (the mourning quest only exists once they are dead) */ for (const J of D.jobs || []) g.st.flags['job_' + J.id] = true; let n = 0; const lost = [];   // a side job's task only shows once a friend has offered it
     for (const q of D.quests) q.steps.forEach((st, i) => { n++; if (!G.stepRef(g, st)) lost.push(q.id + '#' + i); });
     const c = G.newGame(4), at = () => { const o = G.objective(c, 'missing'); return o ? c.mapId + (o.here ? ':' : '>') + Math.round(o.x / T) + ',' + Math.round(o.y / T) : 'none'; }, route = [];
     route.push(at()); c.st.flags.read_dana = true; route.push(at()); c.st.flags.met_pruitt = true; route.push(at()); c.st.items.flashlight = true; route.push(at()); G.enter(c, 'avalon', 'home'); route.push(at());
@@ -468,6 +483,47 @@ const NF = 8 * SCALE;
   const tram = (x, y) => { const g = G.newGame(6, { map: 'observation', at: 'door', st: { maxHp: 12, flags: { hum_solved: true } } }); g.foes = []; let hits = 0; for (let k = 0; k < 60 * 16; k++) { g.p.x = x * T; g.p.y = y * T; g.p.el = 0; g.p.hp = Math.max(g.p.hp, 3); g.foes = g.foes.filter(f => f.type !== 'huntdrone'); const before = g.p.hp; G.step(g, null); if (g.p.hp < before) hits++; } return hits; };
   const onRail = tram(60.5, 17.9), onStop = tram(60.5, 15.4), inWalk = tram(24.5, 17.9);
   check('CIVIC MIRROR: tram 6 hits you on its rails, never on the platform, and stops before Mirror Walk', onRail > 0 && !onStop && !inWalk, 'rails ' + onRail + ', platform ' + onStop + ', Mirror Walk ' + inWalk);
+  // the heat: one elite call is only a warning; two hire the Salt Family, whose squad gets out of the car well away from you
+  // and leaves the mooring tag behind; once Mother Salt is down the cars stop coming
+  const heatRun = (calls, flags) => {
+    const g = G.newGame(8, { map: 'avalon', at: 'saltlaunch', st: { maxHp: 99, flags: Object.assign({ day: true }, flags) } }); g.st.calls = calls;
+    let cars = 0, gone = 0, near = 1e9;
+    for (let k = 0; k < 60 * 120; k++) {
+      g.p.hp = 99; G.step(g, null);
+      for (const e of g.events) {
+        if (e.type === 'hit') { cars++; for (const f of g.foes) if (f.hit) { near = Math.min(near, Math.hypot(f.x - g.p.x, f.y - g.p.y)); f.hp = 0; f.alive = false; } }
+        if (e.type === 'hitdone') gone++;
+      }
+    }
+    return { cars, gone, near: Math.round(near), tag: !!(g.st.items.mooringtag && g.st.flags.mob_seen && g.st.clues.hit_order) };
+  };
+  const warned = heatRun({ w_board: 'answered' }), hired = heatRun({ w_board: 'answered', w_cfo: 'missed' }), sunk = heatRun({ w_board: 'answered', w_cfo: 'missed' }, { saltship_boss: true });
+  check('THE HEAT: one call is a warning, two send the black car (squad lands 64+ away, leaves the tag), none after the ship',
+    !warned.cars && hired.cars >= 1 && hired.gone >= 1 && hired.tag && hired.near > 64 && !sunk.cars,
+    'one call ' + warned.cars + ' cars; two calls ' + hired.cars + ' cars, ' + hired.gone + ' beaten, nearest ' + hired.near + ', tag ' + hired.tag + '; after the ship ' + sunk.cars);
+  // mourning: nobody dies before the third call; then Benny, the Night Nurse four minutes after him, Old Wren after the ship
+  const deathRun = (n, flags) => {
+    const g = G.newGame(9, { map: 'avalon', at: 'saltlaunch', st: { maxHp: 99, flags: Object.assign({ day: true }, flags) } }); g.st.calls = {};
+    for (let i = 0; i < n; i++) g.st.calls['w_' + i] = 'answered';
+    g.hitNext = 1e9; const order = [];
+    for (let k = 0; k < 60 * 300; k++) { g.p.hp = 99; G.step(g, null); for (const e of g.events) if (e.type === 'death') order.push(e.flag.slice(5) + '@' + Math.round(g.t)); }
+    return order.join(' ');
+  };
+  const dTwo = deathRun(2, { mob_seen: true }), dThree = deathRun(3, { mob_seen: true }), dFive = deathRun(5, { mob_seen: true }), dShip = deathRun(0, { saltship_boss: true });
+  const at = (s, who) => { const m = new RegExp(who + '@(\\d+)').exec(s); return m ? +m[1] : -1; };
+  check('MOURNING: nobody dies before the third call; then Benny, the Night Nurse 4+ minutes later, Old Wren after the ship',
+    !dTwo && /^benny@\d+$/.test(dThree) && at(dFive, 'benny') >= 0 && at(dFive, 'nurse') - at(dFive, 'benny') >= 240 && /^wren@\d+$/.test(dShip),
+    'two calls [' + dTwo + '] three [' + dThree + '] five [' + dFive + '] ship [' + dShip + ']');
+  // the three cases (cases2.js): no shortcuts. The winding house only from the balcony (by skiff), the old front door
+  // only with the lock drained, the camera mounts only up the gantry ladder, No. 9's door only up a fire escape
+  {
+    const { reach } = require('./zreach.js'), can = (m, sp, x, y, z) => { const S = D.maps[m].objs.find(o => o.k === 'spawn' && o.id === sp); return reach(m, S.x, S.y, S.z).at(x, y, z); };
+    const r = { roofFromRoad: can('floodline', 'fromquiet', 44, 9, 28), roofWhenFull: can('floodline_high', 'fill', 44, 9, 28), roofFromBalcony: can('floodline_high', 'balcony', 44, 9, 28),
+      doorDrained: can('floodline_low', 'drain', 26, 9, 0), downFromRoof: can('floodline_high', 'balcony', 43, 11, 28),
+      camEast: can('fxstudio', 'door', 34, 25, 16), hale: can('nightblock', 'fromcity', 28, 9, 24) };
+    check('THE CASES: the balcony only by skiff, the old door only drained, the mounts up the gantry, No. 9 up a fire escape',
+      !r.roofFromRoad && !r.roofWhenFull && r.roofFromBalcony && r.downFromRoof && r.doorDrained && r.camEast && r.hale, JSON.stringify(r));
+  }
 }
 
 if (STATS) {

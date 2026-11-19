@@ -19,7 +19,7 @@
 
   // ------------------------------------------------------------------ THE DRACO DEPTHS (under Warehouse 9's throne)
   D.buildLevel({ id: 'draco', name: 'THE DRACO DEPTHS', place: 'THE DRACO DEPTHS (UNDER WAREHOUSE 9)', theme: 'nest', dark: 0.7, lightCol: '#9dff7a', flicker: 1,
-    entry: { map: 'w9', at: 'dracostairs', walk: false, kind: 'stairsdown', x: 12, y: 22.4, sx: 10.4, sy: 23.6, sdir: 'left', needs: { flag: 'w9_boss' }, deny: 'dracodeny', label: 'DESCEND' },
+    entry: { map: 'w9', at: 'dracostairs', walk: false, kind: 'stairsdown', x: D.maps.w9.rooms[6].x0 + 11, y: D.maps.w9.rooms[6].y0 + 1.4, sx: D.maps.w9.rooms[6].x0 + 9.4, sy: D.maps.w9.rooms[6].y0 + 2.6, sdir: 'left', needs: { flag: 'w9_boss' }, deny: 'dracodeny', label: 'DESCEND' },
     rooms: [
       { name: 'THE WARM STAIRS', floor: 'y', foes: ['draco', 'assassin'], gate: 'clear', walls: [['graffiti', 3, { read: 'dr_graffiti' }]] },
       { name: 'THE HATCHERY', floor: 'm', dark: 0.82, foes: ['assassin', 'assassin', 'shifter'], gate: 'key', props: [['generator', 2, 7.4, { read: 'dr_eggs' }], ['generator', 11.5, 7.4]] },
@@ -75,7 +75,7 @@
   // ------------------------------------------------------------------ THE GHOST SHIP (swim out to the wreck past the beach)
   A.paint.push(['b', 118, 88, 123, 91]);
   D.buildLevel({ id: 'ghostship', name: 'THE SS GLIMMER', place: 'THE SS GLIMMER (OUT AT SEA)', theme: 'ship', dark: 0.7, lightCol: '#a0f0ff', flicker: 1, music: 'tense',
-    entry: { map: 'avalon', at: 'shiphatch', walk: false, kind: 'stairsdown', x: 120, y: 89, sx: 121.5, sy: 90.4, label: 'BOARD', objs: [P('sign', 122.6, 88.4, { read: 'gs_sign' })] },
+    entry: { map: 'avalon', at: 'shiphatch', walk: false, kind: 'launch', x: 120, y: 89, sx: 121.5, sy: 90.4, label: 'ROW OUT TO THE GLIMMER', objs: [P('sign', 122.6, 88.4, { read: 'gs_sign' }), P('rowboat', 119, 92.2)] },   // a raft with a boat tied to it, no hatch
     rooms: [
       { name: 'THE MAIN DECK', floor: 'b', foes: ['sailorghost'], gate: 'open', props: [['barrel', 2, 1.4], ['barrel', 11.5, 7.4]] },
       { name: 'THE CREW QUARTERS', floor: 'w', foes: ['sailorghost', 'sailorghost'], gate: 'clear', props: [['cot', 1.6, 1.4], ['cot', 11.5, 1.4]] },
@@ -128,7 +128,7 @@
 
   // ------------------------------------------------------------------ THE SKY PROJECTOR (the Cloud Station's Phase 2)
   D.buildLevel({ id: 'skyproj', name: 'THE SKY PROJECTOR', place: 'THE SKY PROJECTOR (CLOUD STATION)', theme: 'sky', dark: 0.6, lightCol: '#c8e0ff',
-    entry: { map: 'cloud', at: 'skyhatch', walk: false, kind: 'stairsdown', x: 8, y: 12.4, sx: 6.2, sy: 12.6, sdir: 'right', needs: { flag: 'cloud_boss' }, deny: 'skydeny', label: 'GO UP' },
+    entry: { map: 'cloud', at: 'skyhatch', walk: false, kind: 'stairsdown', x: D.maps.cloud.rooms[5].x0 + 7, y: D.maps.cloud.rooms[5].y0 + 1.4, sx: D.maps.cloud.rooms[5].x0 + 5.2, sy: D.maps.cloud.rooms[5].y0 + 1.6, sdir: 'right', needs: { flag: 'cloud_boss' }, deny: 'skydeny', label: 'GO UP' },
     rooms: [
       { name: 'THE CATWALK', floor: 'm', foes: ['drone', 'guard'], gate: 'open', walls: [['wallscreens', 6.5, { read: 'sp_screens' }]] },
       { name: 'THE LENS ROOM', floor: 't', foes: ['drone', 'drone'], gate: 'sensors', props: [['crystal', 2, 7.4, { read: 'sp_lens' }]] },

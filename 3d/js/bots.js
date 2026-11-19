@@ -303,7 +303,7 @@
   // can you walk straight there without a step up or down (stairs taken along their length are fine)?
   function flatLine(g, x0, y0, x1, y1, z) {
     const E = g.mc.elev, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3);
-    for (let i = 1; i < n; i++) {
+    for (let i = 1; i <= n; i++) {                                         // (up to and including the far end: a ledge in the last stretch counts)
       const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, t = G.tileOf(g, x, y); if (t < 0) return false;
       const s = E.ramp[t] >= 0 ? G.rampZ(E.ramps[E.ramp[t]], x, y) : E.zb[t]; if (Math.abs(s - z) > 4) return false; z = s;
     }

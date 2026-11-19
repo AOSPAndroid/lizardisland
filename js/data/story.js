@@ -23,7 +23,7 @@
     camera: { name: 'CAMERA', desc: 'CAMERA button: FLASH. Stuns enemies, makes disguises slip and trips light sensors.' },
     masterkey: { name: 'MASTER KEYCARD', desc: 'Opens the big door downstairs.' },
     drink: { name: 'ENERGY DRINK', desc: 'Saves you once when you black out.', stack: true, buy: 'Energy drink. Tastes like a battery. Probably is one.' },
-    key: { name: 'SMALL KEY', desc: 'Opens one locked door in this building.' },
+    key: { name: 'KEY', desc: 'Somebody\'s key, or their keycard. Opens one locked door in this place.' },
     heartc: { name: 'HEART CONTAINER', desc: 'One more heart. You feel sturdier. And more paranoid.' },
   };
 
@@ -219,7 +219,7 @@
     hum: 'The HUM. Your teeth buzz. You can\'t think. (Something to block a signal?)',
     dark: 'Too dark to go in there without a light.',
     reptile: 'REPTILE SENSE: you can now spot who blinks sideways.',
-    locked: 'Locked. You need a small key.',
+    locked: 'Locked. You need a key (or a keycard: somebody here has one).',
     bigLocked: 'A big steel door. The card reader wants a MASTER KEYCARD.',
     noWrong: ["These don't connect.", 'Nope. Red string is expensive.', "You stare at them. Nothing. (Yet?)", "That's a stretch, even for you."],
     paranoidOK: 'IT ALL MAKES SENSE NOW.',

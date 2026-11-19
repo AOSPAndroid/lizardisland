@@ -70,7 +70,7 @@
       // the hall of records: quiet it down and the key turns up
       P('cabinet', 14.5, 1.5, { read: 'arc_cab1' }), P('cabinet', 17, 1.5), P('cabinet', 22, 1.5, { read: 'arc_cab2' }), P('cabinet', 24.5, 1.5),
       P('readtable', 19.5, 6.6, { read: 'arc_table' }), E('suit', 16, 5), E('suit', 23.5, 6), E('rat', 19.5, 8.6),
-      Ch('arckeychest', 19.5, 3.4, 'key', { appear: { flag: 'arc_rec_clear' } }), Dr('filmdoor', 'lock', 27, 4, { th: 2 }), L(19.5, 5, 40, '#fff0c8'),
+      Ch('arckeychest', 19.5, 3.4, 'key', { appear: { flag: 'arc_rec_clear' }, card: true }), Dr('filmdoor', 'lock', 27, 4, { th: 2, look: 'cardlock' }), L(19.5, 5, 40, '#fff0c8'),
       // the microfilm room (dark): the switchboard log, and two sensors that open the way down
       P('microfiche', 30.5, 1.5, { id: 'switchlog', act: 'switchlog' }), P('microfiche', 36, 1.5, { read: 'arc_fiche2' }),
       Se('fs1', 'film', 29, 8.4), Se('fs2', 'film', 37.6, 8.4), E('tvhead', 31, 5.5), E('tvhead', 36, 6),
@@ -153,10 +153,10 @@
       // food court
       P('stall', 16, 12.2, { read: 'mall_menu1' }), P('stall', 27, 12.2, { read: 'mall_menu2' }), P('table2', 18, 16), P('table2', 25, 16), P('table2', 18, 19), P('table2', 25, 19),
       E('rat', 17, 14), E('rat', 26, 18), E('mannequin', 21.5, 15.5),
-      Dr('stagedoor', 'shutter', 21, 10, { tw: 2, when: { flag: 'mall_power' }, trap: 'stage' }), Dr('deptdoor', 'lock', 30, 15, { th: 2 }), L(21.5, 15, 50, '#fff0c8', { flicker: 1 }),
+      Dr('stagedoor', 'shutter', 21, 10, { tw: 2, when: { flag: 'mall_power' }, trap: 'stage' }), Dr('deptdoor', 'lock', 30, 15, { th: 2, look: 'cardlock' }), L(21.5, 15, 50, '#fff0c8', { flicker: 1 }),
       // the arcade (dark): the key
       P('arcade', 2.5, 12, { read: 'mall_arcade1' }), P('arcade', 5.5, 12), P('arcade', 8.5, 12, { read: 'mall_arcade2' }), P('arcade', 11.4, 12),
-      Ch('mallkeychest', 3, 18.6, 'key'), E('tvhead', 5, 16), E('tvhead', 10, 18), E('rat', 7.5, 19.5),
+      Ch('mallkeychest', 3, 18.6, 'key', { card: true }), E('tvhead', 5, 16), E('tvhead', 10, 18), E('rat', 7.5, 19.5),
       L(2.5, 13.4, 10, '#ff5ac8', { pulse: 1 }), L(8.5, 13.4, 10, '#5ae0ff', { pulse: 1 }),
       // the department store: they are everywhere
       P('rack', 33.5, 12.6), P('rack', 40, 12.6), P('rack', 33.5, 19.2), P('rack', 40, 19.2), P('mannequin2', 41.4, 16, { read: 'mall_display' }),

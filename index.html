@@ -116,6 +116,10 @@
   #wpnBtn b { position: absolute; top: -3px; right: -3px; font-size: 11px; background: #3a5ab8; color: #fff; border-radius: 8px; padding: 0 3px; }
   #stick { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 2px solid rgba(232,240,255,.35); background: rgba(14,16,32,.25); pointer-events: none; z-index: 2; }
   #stick i { position: absolute; left: 32px; top: 32px; width: 40px; height: 40px; border-radius: 50%; background: rgba(232,240,255,.5); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  #aim { position: fixed; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid rgba(255,128,112,.6); background: rgba(40,10,14,.22); pointer-events: none; z-index: 2; }
+  #aim i { position: absolute; left: 30px; top: 30px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,140,120,.6); box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  #aim::after { content: "\2316"; position: absolute; left: 0; right: 0; top: 27px; text-align: center; font-size: 30px; color: rgba(255,210,200,.55); }
+  .modal #aim, .kbd #aim { display: none; }
   #stick.rest { opacity: .35; } #stick.rest i { background: rgba(232,240,255,.3); }
   /* ---- big screens (PC): a larger HUD */
   @media (min-width: 1100px) and (min-height: 600px) { #hudL, #obs, #keys, #usePrompt, #toasts, #area, #minimap { zoom: 1.4; } }
@@ -369,9 +373,34 @@
   #phone .phbtn { display: block; margin-top: 6px; background: #ffd23f; color: #1a1a22; font-weight: 900; font-size: 11px; letter-spacing: 1px; border-radius: 8px; padding: 5px 10px; } #phone .phbtn:disabled { background: rgba(255,255,255,.14); color: #aaa; }
   #phone .phack { background: rgba(200,30,50,.2); border: 1px solid #c81e32; border-radius: 12px; padding: 8px 11px; margin-bottom: 10px; font-size: 12px; line-height: 1.35; }
   #ring { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 9px; background: #101428; border: 3px solid #6fe04a; border-radius: 18px; padding: 6px 10px 6px 14px; pointer-events: auto; animation: ringshake .45s infinite; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  #sms { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9; display: flex; align-items: flex-start; gap: 9px; width: min(440px, calc(100vw - 32px)); background: #101428; border: 3px solid #1d9bf0; border-radius: 16px; padding: 7px 12px; pointer-events: auto; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.6); animation: smsdrop .28s ease-out; }
+  #sms > span { font-size: 20px; line-height: 1.2; } #sms b { display: block; font-size: 11px; letter-spacing: 1px; color: #9ad0ff; } #sms p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #eef2ff; }
+  @keyframes smsdrop { from { transform: translate(-50%, -140%); } to { transform: translate(-50%, 0); } }
+  #phone .msg .replies { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; } #phone .msg .replies .btn { font-size: 12px; padding: 4px 10px; } #phone .msg p.sent { color: #9effa0; font-size: 12px; }
   #ring b { font-size: 14px; letter-spacing: 1px; } #ring span { font-size: 11px; opacity: .8; } #ring .btn { font-size: 13px; padding: 5px 12px; box-shadow: 0 3px 0 var(--ink); } #ring #ringYes { background: linear-gradient(#c9ffb0, #6fe04a); }
   @keyframes ringshake { 0%, 100% { margin-left: 0; } 25% { margin-left: -3px; } 75% { margin-left: 3px; } }
   @media (max-height: 420px) { #phone .phw b { font-size: 24px; } #phone .app2 .ic { width: 42px; height: 42px; font-size: 21px; } #phone .apps { gap: 8px 6px; } }
+  /* phones: a compact HUD. Everything a size smaller, the minimap and the admin bar tucked up, three toasts at most */
+  @media (max-height: 500px), (max-width: 600px) {
+    #hudL { gap: 2px; } #hearts canvas { width: 13px; height: 12px; } .row { font-size: 11px; gap: 7px; }
+    #phoneBtn { font-size: 9px; padding: 3px 7px; border-radius: 7px; border-width: 1px; } #phoneN { font-size: 9px; padding: 0 4px; margin-left: 4px; }
+    #obj { font-size: 9.5px; max-width: 34vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #obs { font-size: 9px; gap: 4px; top: calc(4px + env(safe-area-inset-top)); } #obs .bar { width: 56px; height: 6px; border-width: 1px; }
+    #minimap { width: 66px; height: 66px; top: calc(6px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); }
+    #adminBar { gap: 4px; font-size: 9px; } body.mm #adminBar { top: calc(78px + env(safe-area-inset-top)); }
+    #adminBar button { font-size: 10px; padding: 1px 6px; border-width: 1px; } #adminBar span { max-width: 26vw; }
+    #toasts { top: calc(34px + env(safe-area-inset-top)); max-width: 42vw; gap: 3px; } body.mm #toasts { top: calc(80px + env(safe-area-inset-top)); } body.mm.adm #toasts { top: calc(102px + env(safe-area-inset-top)); }
+    #toasts div { font-size: 10px; padding: 2px 7px; border-width: 1px; border-radius: 6px; } #toasts div.big { font-size: 10.5px; } #toasts div:nth-child(n+4) { display: none; }
+    #depth { top: 30%; } #depth i { font-size: 7.5px; padding: 1px 5px; border-left-width: 2px; }
+    #area { font-size: 15px; letter-spacing: 3px; top: 14%; }
+    #usePrompt { font-size: 10px; padding: 3px 8px; bottom: calc(36px + env(safe-area-inset-bottom)); }
+    #sms { width: min(320px, calc(100vw - 210px)); padding: 4px 9px; border-width: 2px; gap: 6px; border-radius: 12px; } #sms > span { font-size: 14px; } #sms b { font-size: 9px; } #sms p { font-size: 10.5px; }
+    #ring { padding: 3px 7px 3px 10px; gap: 6px; border-width: 2px; } #ring b { font-size: 11px; } #ring span { font-size: 9px; } #ring .btn { font-size: 10px; padding: 3px 8px; }
+    #stick { width: 84px; height: 84px; margin: -42px 0 0 -42px; } #stick i { left: 25px; top: 25px; width: 34px; height: 34px; }
+  }
+  /* pockets: which hand a weapon is in (arms.js) */
+  .it .hand { position: absolute; right: 6px; top: 5px; font-style: normal; font-size: 8px; font-weight: 900; letter-spacing: 1px; color: #9aa4c0; } .it { position: relative; }
+  .it.wpn.on .hand { color: #ffd23f; } .it.wpn.alt .hand { color: #7ef0ff; } .it.wpn.alt { outline: 1px dashed rgba(126,240,255,.5); }
 </style>
 </head>
 <body>
@@ -389,6 +418,7 @@
   <canvas id="minimap" width="200" height="200"></canvas>
   <div id="adminBar" class="hidden"><button id="admPrev" title="previous map">&#9664;</button><span id="admName"></span><button id="admNext" title="next map">&#9654;</button></div>
   <div id="stick" class="hidden"><i></i></div>
+<div id="aim" class="hidden"><i></i></div>
   <div id="ctlpad">
     <button id="wpnBtn" class="ctl sm hidden"><canvas width="24" height="24" class="px"></canvas><b>⇄</b></button>
     <button id="camBtn" class="ctl md hidden"><canvas width="24" height="24" class="px"></canvas><div class="pips"></div></button>
@@ -464,6 +494,7 @@
   <div class="phbody" id="phBody"></div>
   <div class="phnav"><button id="phHome">&#9679; HOME</button><button id="phX">PUT AWAY</button></div>
 </div></div>
+<div id="sms" class="hidden"><span>&#128172;</span><div><b id="smsWho"></b><p id="smsText"></p></div></div>
 <div id="ring" class="hidden"><span>&#128222;</span><b id="ringWho"></b><span>is calling</span><button id="ringYes" class="btn">ANSWER</button><button id="ringNo" class="btn ghost">DECLINE</button></div>
 
 <div id="howto" class="overlay hidden"><div class="panel">
@@ -531,6 +562,14 @@
 <script src="js/data/bosstalk.js"></script>
 <script src="js/data/deaddrop.js"></script>
 <script src="js/data/bars.js"></script>
+<script src="js/data/undercity.js"></script>
+<script src="js/data/outskirts.js"></script>
+<script src="js/data/heat.js"></script>
+<script src="js/data/mourning.js"></script>
+<script src="js/data/texts.js"></script>
+<script src="js/data/cases2.js"></script>
+<script src="js/data/arms.js"></script>
+<script src="js/data/police.js"></script>
 <script src="js/game.js"></script>
 <script src="js/bots.js"></script>
 <script src="js/render.js"></script>

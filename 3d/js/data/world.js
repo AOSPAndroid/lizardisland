@@ -37,7 +37,7 @@
     hydrant: { w: 3.4, h: 3.4 }, car: { w: 18, h: 9 }, van: { w: 24, h: 10 }, copcar: { w: 18, h: 9 }, bench: { w: 12, h: 4 },
     tree: { w: 5, h: 5 }, bush: { w: 7, h: 6 }, busstop: { w: 16, h: 4 }, payphone: { w: 4, h: 4 }, tower: { w: 16, h: 16 },
     intercom: { w: 3, h: 3 }, cat: { w: 3, h: 3, solid: false }, drone: { w: 3, h: 3, solid: false }, spot: { w: 4, h: 4, solid: false },
-    crate: { w: 7, h: 7, hp: 2, drop: 'crate' }, pot: { w: 4.4, h: 4.4, hp: 1, drop: 'pot' }, cubicle: { w: 15, h: 8 },
+    crate: { w: 7, h: 7, hp: 2, drop: 'crate' }, alarmbox: { w: 5, h: 4, hp: 3, drop: 'alarm' }, pot: { w: 4.4, h: 4.4, hp: 1, drop: 'pot' }, cubicle: { w: 15, h: 8 },
     tapeshelf: { w: 30, h: 5 }, studiocam: { w: 5, h: 5 }, studiolight: { w: 4, h: 4 }, newsdesk: { w: 26, h: 8 },
     panel: { w: 15, h: 5 }, server: { w: 7, h: 5 }, generator: { w: 18, h: 12 }, core: { w: 14, h: 14 }, reception: { w: 26, h: 8 },
     monitor: { w: 6, h: 5 }, sensor: { w: 3, h: 3 },
@@ -460,7 +460,7 @@
       // newsroom: the interns are not interns
       P('cubicle', 46.5, 14.5), P('cubicle', 46.5, 19), P('cubicle', 58.5, 14.5), P('cubicle', 58.5, 19),
       E('intern', 48, 17), E('intern', 57, 13), E('intern', 60.5, 17.5), E('guard', 53, 20), E('guard', 44.5, 12.6),
-      Ch('keychest', 52.5, 16.5, 'key', { appear: { flag: 'news_clear' } }),
+      Ch('keychest', 52.5, 16.5, 'key', { appear: { flag: 'news_clear' }, card: true }),
       Se('onairsensor', 'onair', 43.4, 14.8), Dr('onair', 'onair', 42, 16, { th: 2, when: { flag: 'onair_open' }, trap: 'studio' }),
       L(48, 16.5, 44, '#e8f4ff'), L(57, 16.5, 44, '#e8f4ff'),
       // lobby (+ a secret behind a cracked wall that only an obsessed eye notices)
@@ -471,7 +471,7 @@
       L(49, 5, 56, '#fff4e0'), L(60, 5, 18, '#c46bff'),
       // tape archive (dark): the camera
       P('tapeshelf', 27, 25.2), P('tapeshelf', 36, 25.2), P('tapeshelf', 27, 30.2), P('tapeshelf', 36, 30.2),
-      Ch('camchest', 23.6, 27.5, 'camera', { big: true }), Dr('archdoor', 'lock', 42, 27, { th: 2 }),
+      Ch('camchest', 23.6, 27.5, 'camera', { big: true }), Dr('archdoor', 'lock', 42, 27, { th: 2, look: 'cardlock' }),
       E('rat', 31, 27.5), E('rat', 38, 28), E('rat', 33, 31.8), E('tvhead', 26, 31.4),
       // studio A: Big Dale
       P('newsdesk', 31.5, 13.6, { act: 'newsdesk' }), P('studiocam', 26.5, 19), P('studiocam', 36.5, 19), P('studiolight', 23, 13.4), P('studiolight', 40, 13.4),

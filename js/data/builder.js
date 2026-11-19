@@ -1,14 +1,18 @@
 // ============================================================================
-// THE RABBIT HOLE: the level builder. A level is a short list of rooms; the builder lays them out
-// in a snake (3 per row), cuts the doorways, places foes, props, readables, puzzles, the boss and
-// the rewards, wires the entrance into the world, and writes the autopilot's plan for it.
-// Every built level is registered in D.levels, and tools/sim.js proves each one can be finished.
+// THE RABBIT HOLE: the level builder. A level is a short list of rooms; the builder draws them as one place:
+// rooms of different sizes standing apart, joined by halls (a corridor from one room's door to the next,
+// with a jog where the doors don't line up, and a stairwell down between rows), a few side rooms off them,
+// then places foes, props, readables, puzzles, the boss and the rewards, wires the entrance into the world,
+// and writes the autopilot's plan for it. Every built level is registered in D.levels, and tools/sim.js
+// proves each one can be finished.
 //
 // Room spec: { name, floor, dark, light, foes: [types], gate, swim, gas, props: [[kind, rx, ry, o]],
 //   walls: [[kind, rx, o]], clue: [kind, rx, ry, clueId, lines], chest: [give, rx, ry, big], npc: [id, ch, rx, ry],
 //   levers: { order: [..], plaque: readId } }
-//   gate (how the way on opens): 'open' | 'clear' (beat the room) | 'key' (beat it: a key appears;
-//   the next door is locked) | 'sensors' (flash three lenses) | 'levers' (pull in the right order)
+//   (rx, ry are in the spec's own RW x RH frame, which sits in the middle of the room as built)
+//   gate (how the way on opens): 'open' | 'clear' (a security door: open until they spot you, then LOCKDOWN until
+//   they are all down or the alarm box by the door is smashed) | 'key' (one of them carries the keycard; the next
+//   door has a card reader) | 'sensors' (flash three lenses) | 'levers' (pull in the right order)
 // The last room holds the boss: boss: [type, rx, ry], reward: [give, rx, ry].
 // ============================================================================
 (function (root) {
@@ -31,50 +35,241 @@
   const opened = key => g => g.st.persist[key] === 'open';
   // levels inside towers keep one height from room to room: the 3D build shows each of their rooms as its own floor
   const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'clinic']);
+  // what stands in a side room (along its walls), by the kind of place
+  const SIDE_KIT = { office: ['cabinet', 'bookshelf', 'plant', 'boxes'], exec: ['bookshelf', 'plant', 'cabinet'], state: ['bookshelf', 'cabinet', 'plant'], bureau: ['cabinet', 'boxes', 'bookshelf'],
+    calm: ['cabinet', 'plant', 'boxes'], post: ['boxes', 'cabinet', 'rack'], hospital: ['cabinet', 'boxes', 'plant'], archive: ['bookshelf', 'cabinet', 'boxes'], library: ['bookshelf', 'bookshelf', 'cabinet'],
+    lab: ['cabinet', 'rack', 'boxes'], timelab: ['cabinet', 'rack', 'boxes'], manor: ['bookshelf', 'plant', 'cabinet'], hotel: ['plant', 'cabinet', 'boxes'], lodge: ['bookshelf', 'boxes'],
+    factory: ['boxes', 'crate', 'rack'], military: ['crate', 'rack', 'boxes'], station: ['boxes', 'rack', 'crate'], ship: ['crate', 'boxes', 'rack'], sky: ['boxes', 'rack'], cloud: ['boxes', 'rack'],
+    studio: ['boxes', 'rack', 'crate'], mall: ['boxes', 'crate', 'rack'] };
 
-  D.buildLevel = function (L) {
+  // multilevel rooms: a mezzanine or a catwalk (a deck you walk over and under, up a ladder: nobody follows you up a
+  // ladder) and caves below (a hole in the floor with steps down, or a stairwell that turned into a cave on the way)
+  const METAL = new Set(['factory', 'military', 'station', 'ship', 'lab', 'timelab', 'sky', 'cloud', 'studio', 'bureau', 'post', 'office', 'calm', 'hospital', 'archive', 'exec', 'state', 'mall']);
+  const CAVE_KIT = ['stone', 'stone', 'mushroom', 'crystal', 'stone'];
+  const UNDER = new Set(['crate', 'boxes', 'pot', 'barrel', 'can', 'stone', 'cabinet', 'desk', 'desk2', 'sidetable', 'box', 'rack', 'cot', 'plant', 'chair', 'stool', 'copier', 'monitor', 'watercooler', 'case', 'trunk']);
+  const CAVE_NOTES = [
+    ['TALLY MARKS', 'Forty-one tally marks in chalk. Then the chalk runs out, and somebody carries on in something darker.'],
+    ['A HARD HAT', 'Stencilled AVALON HOLDINGS - SURVEY. Crushed flat, slowly, by something that was in no hurry.'],
+    ['PICK MARKS', 'Somebody dug down here long before the building went up. The pick marks are old. The handprints in the mud are not.'],
+    ['SCRATCHED INTO THE ROCK', '"WE ARE UNDER IT NOW. YOU CAN STILL HEAR IT HUM."'],
+    ['A SURVEY PEG', 'An iron peg stamped 1583. Every peg down here says 1583, as if nothing has happened since.'],
+    ['A BEDROLL', 'Somebody slept here: a blanket, a tin cup, a list of names in pencil. Yours is not on it. Yet.'],
+    ['A WIRE', 'A cable runs along the rock and on into the dark. It is warm, and it is not plugged into anything you can see.'],
+    ['THURSDAY', 'The word THURSDAY, written over and over on the rock, a little smaller every time.'],
+    ['BONES', 'Bones of something with too many ribs, laid out neatly. A paper tag on a string: "RETURN TO SENDER".'],
+    ['A MINER\'S RHYME', '"Pay the lender, pay the lid, pay for every hole you hid." Scratched over a door that is not there any more.'],
+  ];
+  CAVE_NOTES.forEach(([title, text], k) => { D.reads['cave_note' + k] = { style: 'graffiti', title, pages: [text] }; });
+
+  // ---- one floor of a place: L.rooms in walking order (each with its _nm, the name its ids carry), laid out as one map.
+  // Returns the autopilot's plan for it. buildLevel (below) grows a level's rooms and adds floors, then calls this.
+  function layFloor(L) {
     const [RW, RH] = L.room || [14, 9], big = RW !== 14 || RH !== 9, mid = Math.floor((RH - 1) / 2), ch0 = Math.floor(RW / 2) - 2;
-    const n = L.rooms.length, cols = Math.min(L.cols || 3, n), rows = Math.ceil(n / cols), id = L.id, rnd = seeded(id);
-    const Wd = cols * (RW + 1) + 1, Ht = rows * (RH + 1) + 1;
-    const pos = i => { const r = Math.floor(i / cols), c = r % 2 === 0 ? i % cols : cols - 1 - (i % cols); return { x0: 1 + c * (RW + 1), y0: 1 + r * (RH + 1), r, c }; };
-    const rid = i => id + '_r' + i, clearF = i => id + '_c' + i, bossF = id + '_boss';
+    const n = L.rooms.length, cols = Math.min(L.cols || 3, n), rows = Math.ceil(n / cols), id = L.id, rnd = seeded(id), lay = seeded(id + '/plan');
+    const nm = i => L.rooms[i]._nm != null ? L.rooms[i]._nm : String(i), OUT = L.back || L.entry;
+    const rid = i => id + '_r' + nm(i), clearF = i => id + '_c' + nm(i), bossF = id + '_boss';
+    const PW = L.power ? L.rooms.findIndex(R => R._power) : -1, noFeat = new Set([PW, L.rooms.findIndex(R => R._breaker)]);   // (rooms with stairs or a breaker in the middle stay flat)
     const paint = [['fill', L.wall || '#']], rooms = [], objs = [], plan = [], swimAny = L.rooms.some(r => r.swim);
     const task = t => plan.push(Object.assign({ map: id }, swimAny ? { swim: true } : {}, t));
-    const p0 = pos(0), ymid = p0.y0 + mid;
-    // the way in and out
-    paint.push([L.rooms[0].floor || 'n', 0, ymid, 0, ymid + 1]);
-    objs.push(S('door', 1.3, ymid + 0.5, 'right'), X('out', 0, ymid, L.entry.map, L.entry.at, { th: 2 }), Z(id + 'z', p0.x0, p0.y0, p0.x0 + RW - 1, p0.y0 + RH - 1, { set: id + '_in' }));
+    const pick = (a, b) => b <= a ? a : a + Math.floor(lay() * (b - a + 1));
+    const CF = (root.CONFIG && root.CONFIG.foes) || {};
+
+    // ---- the plan of the place. Every room a little different in size (the spec's frame sits in its middle; the boss gets
+    // the biggest), set apart in a grid of cells, so there is room for halls between them and side rooms below them.
+    // Rooms built around the old doorways (water, gas, painted floors) keep their size and their doors mid-wall.
+    const fixed = R => !!(R.swim || R.gas || (R.paint && R.paint.length));
+    const isBoss = i => i === n - 1 && !!L.boss;
+    const cellOf = i => { const r = Math.floor(i / cols); return { r, c: r % 2 === 0 ? i % cols : cols - 1 - (i % cols) }; };
+    const SZ = L.rooms.map((R, i) => fixed(R) ? [RW, RH] : isBoss(i) ? [RW + pick(4, 7), RH + pick(2, 3)] : [RW + pick(0, big ? 4 : 7), RH + pick(0, big ? 2 : 3)]);
+    const colW = new Array(cols).fill(0), rowH = new Array(rows).fill(0);
+    L.rooms.forEach((R, i) => { const { r, c } = cellOf(i); colW[c] = Math.max(colW[c], SZ[i][0]); rowH[r] = Math.max(rowH[r], SZ[i][1]); });
+    const colX = [4]; for (let c = 1; c < cols; c++) colX.push(colX[c - 1] + colW[c - 1] + pick(6, 8));    // (x 0-3: the hall in from the street)
+    const rowY = [1]; for (let r = 1; r < rows; r++) rowY.push(rowY[r - 1] + rowH[r - 1] + 11);           // (11: a stairwell, a side room or a cave fits between rows)
+    const fin = A => { A.x1 = A.x0 + A.w - 1; A.y1 = A.y0 + A.h - 1; A.fx = A.x0 + Math.floor((A.w - RW) / 2); A.fy = A.y0 + Math.floor((A.h - RH) / 2); A.big2 = A.h >= 12; return A; };
+    const RM = L.rooms.map((R, i) => { const { r, c } = cellOf(i), [w, h] = SZ[i]; return fin({ i, r, c, w, h, x0: colX[c] + pick(0, colW[c] - w), y0: rowY[r] + pick(0, rowH[r] - h) }); });
+    const DROPS = L.floors !== false && !L.tower, rowZ = Array.from({ length: rows }, (_, r) => DROPS ? (rows - 1 - r) * 16 : 0);   // each row a floor below the last
+    const LX = big ? [RW / 2 - 8.5, RW / 2 - 4.5, RW / 2 + 3.5] : [3, 7, 11];          // levers (big rooms: clear of the middle of the back wall)
+    // where the spec puts solid things in room i (tile coordinates): doors keep away from them
+    const things = i => {
+      const R = L.rooms[i], A = RM[i], out = [];
+      for (const [, rx, ry] of R.props || []) out.push([A.fx + rx, A.fy + ry]);
+      if (R.chest) out.push([A.fx + R.chest[1], A.fy + R.chest[2]]);
+      if (R.clue) out.push([A.fx + R.clue[1], A.fy + R.clue[2]]);
+      for (const nn of (R.npc ? [R.npc] : []).concat(R.npcs || [])) out.push([A.fx + nn[2], A.fy + nn[3]]);
+      if (R.gate === 'levers') for (const lx of LX) out.push([A.fx + lx, A.fy + (big ? 2 : 1.6)]);
+      if (isBoss(i)) { out.push([A.fx + L.boss[1], A.fy + L.boss[2]]); if (L.reward) out.push([A.fx + L.reward[1], A.fy + L.reward[2]]); }
+      if (i === n - 1 && L.relay !== false) { const [rx, ry] = L.relayAt || [RW - 2.4, 1.6]; out.push([A.fx + rx, A.fy + ry]); }
+      if (R._breaker) for (const dx of [-1, 0, 1]) out.push([A.fx + RW / 2 - 1 + dx, A.fy + 2.1]);         // (a breaker panel is wide)
+      if (R._power) out.push([A.fx + RW / 2 - 0.5, A.fy + mid - 0.6], [A.fx + RW / 2 - 0.5, A.fy + mid + 1.1], [A.fx + RW / 2 + 1.9, A.fy + mid - 1]);   // (the stairs down, where you come back up, a lamp)
+      return out;
+    };
+    // what hangs on a room's back wall (x positions): a doorway from a stairwell keeps clear of them
+    const wallThings = i => { const R = L.rooms[i], A = RM[i], out = (R.walls || []).map(w => A.fx + w[1]); if (R.gate === 'levers') out.push(A.fx + RW - 2); if (R._breaker) out.push(A.fx + RW / 2 - 1.5, A.fx + RW / 2 - 0.5, A.fx + RW / 2 + 0.5); if (i === n - 1 && L.relay !== false) out.push(A.fx + (L.relayAt || [RW - 2.4])[0]); return out; };
+    // a stairwell between rows comes down through the floor of the room above into the room below: where the two overlap
+    const XD = {};
+    for (let i = 0; i + 1 < n; i++) {
+      const A = RM[i], B = RM[i + 1]; if (A.r === B.r) continue;
+      const c0 = colX[A.c], c1 = colX[A.c] + colW[A.c] - 1, fa = fixed(L.rooms[i]), fb = fixed(L.rooms[i + 1]);
+      if (fa || fb) {                                                         // a room drawn round the old doors: its door stays in the middle
+        const F = fa ? A : B, O = fa ? B : A, xd = F.fx + Math.floor(RW / 2) - 1;
+        if (fa && fb) O.x0 = F.x0; else O.x0 = Math.max(Math.max(c0, xd + 3 - O.w), Math.min(Math.min(c1 - O.w + 1, xd - 1), O.x0));
+        fin(O); XD[i] = xd; continue;
+      }
+      const lo = Math.max(A.x0, B.x0) + 1, hi = Math.min(A.x1, B.x1) - 2, wt = wallThings(i + 1), ok = [];
+      for (let x = lo; x <= hi; x++) if (!wt.some(v => v > x - 2.5 && v < x + 3.5) && !things(i + 1).some(([tx, ty]) => tx > x - 2 && tx < x + 3 && ty < B.y0 + 3) && !things(i).some(([tx, ty]) => tx > x - 2 && tx < x + 3 && ty > A.y1 - 3)) ok.push(x);   // (clear of what stands by either wall)
+      XD[i] = ok.length ? ok[Math.floor(lay() * ok.length)] : Math.floor((lo + hi) / 2);
+    }
+    // a door in a side wall: below the back-wall galleries, clear of whatever stands near that wall
+    const sideRow = (i, east) => {
+      const A = RM[i]; if (fixed(L.rooms[i])) return A.fy + mid;
+      const wx = east ? A.x1 : A.x0, th = things(i), ok = [];
+      for (let y = A.y0 + (A.big2 ? 5 : 3); y <= A.y1 - 2; y++) if (!th.some(([tx, ty]) => Math.abs(tx - wx) < 3.5 && ty > y - 2 && ty < y + 3)) ok.push(y);
+      return ok.length ? ok[Math.floor(lay() * ok.length)] : A.fy + mid;
+    };
+    // ---- halls: what joins room i to room i+1 (and the hall in from the street)
+    const OPEN = new Set(), key2 = (x, y) => y * 4096 + x, mark = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) OPEN.add(key2(x, y)); };
+    RM.forEach(A => mark(A.x0, A.y0, A.x1, A.y1));
+    const halls = RM.map(() => []), doorsOf = RM.map(() => []), links = [];
+    const ye = sideRow(0, false), A0 = RM[0];
+    halls[0].push([0, ye, A0.x0 - 1, ye + 1]); mark(0, ye, A0.x0 - 1, ye + 1); doorsOf[0].push([A0.x0 - 1, ye, 1, 2]);
+    for (let i = 0; i + 1 < n; i++) {
+      const A = RM[i], B = RM[i + 1], segs = [];
+      let lk;
+      if (A.r === B.r) {
+        const east = B.c > A.c, ya = sideRow(i, east), yb = sideRow(i + 1, !east), xa = east ? A.x1 + 1 : A.x0 - 1, xb = east ? B.x0 - 1 : B.x1 + 1;
+        if (ya === yb) segs.push([Math.min(xa, xb), ya, Math.max(xa, xb), ya + 1]);
+        else {
+          const xm = pick(Math.min(xa, xb) + 2, Math.max(xa, xb) - 3);
+          segs.push(east ? [xa, ya, xm + 1, ya + 1] : [xm, ya, xa, ya + 1], [xm, Math.min(ya, yb), xm + 1, Math.max(ya, yb) + 1], east ? [xm, yb, xb, yb + 1] : [xb, yb, xm + 1, yb + 1]);
+        }
+        lk = { i, segs, out: [xa, ya, 1, 2], into: [xb, yb, 1, 2], side: east ? 'e' : 'w' };
+      } else {
+        const xd = XD[i]; segs.push([xd, A.y1 + 1, xd + 1, B.y0 - 1]);
+        lk = { i, segs, out: [xd, A.y1 + 1, 2, 1], into: [xd, B.y0 - 1, 2, 1], down: true };
+      }
+      for (const s of segs) { mark(...s); halls[i].push(s); halls[i + 1].push(s); }
+      doorsOf[i].push(lk.out); doorsOf[i + 1].push(lk.into); links.push(lk);
+    }
+    // ---- shortcuts: two rooms stacked one above the other that the walk doesn't join get a stair between them, behind a
+    // door that unlocks from the lower side once you have been there (the long way round)
+    const CUTS = [];
+    for (let i = 0; i < n && CUTS.length < 2; i++) for (let j = i + 2; j < n; j++) {
+      const A = RM[i], B = RM[j]; if (B.r !== A.r + 1 || B.c !== A.c || isBoss(j) || isBoss(i) || fixed(L.rooms[i]) || fixed(L.rooms[j]) || lay() > 0.55) continue;
+      const lo = Math.max(A.x0, B.x0) + 1, hi = Math.min(A.x1, B.x1) - 2, wt = wallThings(j), ok = [];
+      for (let x = lo; x <= hi; x++) {
+        if (wt.some(v => v > x - 2.5 && v < x + 3.5) || things(j).some(([tx, ty]) => tx > x - 2 && tx < x + 3 && ty < B.y0 + 3) || things(i).some(([tx, ty]) => tx > x - 2 && tx < x + 3 && ty > A.y1 - 3)) continue;
+        if (doorsOf[i].concat(doorsOf[j]).some(([dx, dy, tw]) => (dy === A.y1 + 1 || dy === B.y0 - 1) && dx + tw > x - 3 && dx < x + 5)) continue;
+        let clear = true; for (let y = A.y1 + 1; y <= B.y0 - 1 && clear; y++) for (let xx = x - 1; xx <= x + 2; xx++) if (OPEN.has(key2(xx, y)) && y !== A.y1 + 1 && y !== B.y0 - 1) clear = false;
+        if (clear) ok.push(x);
+      }
+      if (!ok.length) continue;
+      const xd = ok[Math.floor(lay() * ok.length)], seg = [xd, A.y1 + 1, xd + 1, B.y0 - 1];
+      mark(...seg); halls[i].push(seg); halls[j].push(seg); doorsOf[i].push([xd, A.y1 + 1, 2, 1]); doorsOf[j].push([xd, B.y0 - 1, 2, 1]);
+      CUTS.push({ i, j, xd, seg, k: CUTS.length }); break;
+    }
+    // ---- side rooms: a store, an office, a closet, off the south wall of some rooms (never the boss's)
+    const SIDE = [], CAVES = [], kit = SIDE_KIT[L.theme] || ['boxes', 'cabinet', 'crate'];
+    // a lumpy cave: tiles inside any of the circles, between two rows; it must keep a wall's width from everything else
+    const blob = (circles, ylo, yhi) => { const out = new Map(); for (const [cx, cy, r] of circles) for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) if (x >= 2 && y >= ylo && y <= yhi && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) out.set(key2(x, y), [x, y]); return out; };
+    const fits = (tiles, allow) => { for (const [x, y] of tiles.values()) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = key2(x + dx, y + dy); if (OPEN.has(k) && !tiles.has(k) && !allow.has(k)) return false; } return true; };
+    const alone = (tiles, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = key2(x + dx, y + dy); if (OPEN.has(k) && !tiles.has(k)) return false; } return true; };   // (a wall shared with nothing else)
+    const ring = (tiles, above) => { const out = new Map(); for (const [x, y] of tiles.values()) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = key2(x + dx, y + dy); if (!tiles.has(k) && !OPEN.has(k) && y + dy > above && alone(tiles, x + dx, y + dy)) out.set(k, [x + dx, y + dy]); } return out; };
+    // a hole in a room's floor near its south wall, steps down through the wall, and a cave below
+    const digCave = (A, i, down) => {
+      for (let tries = 0; tries < 6; tries++) {
+        const dx = pick(A.x0 + 3, A.x1 - 4), hole = [dx, A.y1 - 3, dx + 1, A.y1];
+        if (down && Math.abs(dx - down.out[0]) < 5) continue;
+        if (things(i).some(([tx, ty]) => tx > dx - 2 && tx < dx + 3.5 && ty > A.y1 - 5.5)) continue;
+        const circles = [[dx + 1, A.y1 + 3, 1.8]]; for (let k = 0; k < 3; k++) circles.push([dx + 1 + lay() * 7 - 3.5, A.y1 + 4.6 + lay() * 2.6, 1.7 + lay() * 1.5]);
+        const tiles = blob(circles, A.y1 + 2, A.y1 + 9); tiles.set(key2(dx, A.y1 + 2), [dx, A.y1 + 2]); tiles.set(key2(dx + 1, A.y1 + 2), [dx + 1, A.y1 + 2]);
+        if (tiles.size < 18 || !fits(tiles, new Set([key2(dx, A.y1 + 1), key2(dx + 1, A.y1 + 1)]))) continue;
+        for (const [x, y] of tiles.values()) OPEN.add(key2(x, y)); mark(dx, A.y1 + 1, dx + 1, A.y1 + 1);
+        let bx0 = 1e9, by1 = 0, bx1 = 0; for (const [x, y] of tiles.values()) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); }
+        CAVES.push({ i, kind: 'pocket', z: rowZ[A.r], dx, hole, tiles, top: A.y1 + 1 });
+        halls[i].push([bx0, A.y1 + 1, bx1, by1]); doorsOf[i].push([dx, A.y1 + 1, 2, 1]);
+        return true;
+      }
+      return false;
+    };
+    // some stairwells between rows broke through into a cave on the way down
+    for (const k of links) if (k.down && rowZ[RM[k.i].r] !== rowZ[RM[k.i + 1].r] && lay() < 0.4) {
+      const A = RM[k.i], B = RM[k.i + 1], xd = k.out[0], col = new Set(); for (let y = A.y1 + 1; y <= B.y0 - 1; y++) { col.add(key2(xd, y)); col.add(key2(xd + 1, y)); }
+      const circles = []; for (let t = 0; t < 4; t++) circles.push([xd + 1 + lay() * 4 - 2, A.y1 + 3 + t * (B.y0 - A.y1 - 5) / 3, 1.7 + lay() * 1.3]);
+      const tiles = blob(circles, A.y1 + 2, B.y0 - 2); for (const c of col) tiles.delete(c);
+      if (tiles.size < 14 || !fits(tiles, col)) continue;
+      for (const [x, y] of tiles.values()) OPEN.add(key2(x, y));
+      CAVES.push({ i: k.i, kind: 'descent', z: rowZ[B.r], top: A.y1 + 1, xd, tiles, link: k, bottom: B.y0 - 1 });
+    }
+    RM.forEach((A, i) => {
+      if (isBoss(i) || fixed(L.rooms[i]) || noFeat.has(i)) return;
+      const down = links.find(k => k.i === i && k.down);
+      if (rowZ[A.r] >= 16 && lay() < 0.3 && digCave(A, i, down)) return;
+      if (lay() > 0.5) return;
+      for (let tries = 0; tries < 6; tries++) {
+        const sw = pick(5, 7), sh = 4, sx0 = pick(A.x0, A.x1 - sw + 1), dx = pick(Math.max(sx0, A.x0 + 1), Math.min(sx0 + sw - 2, A.x1 - 2)), sy0 = A.y1 + 2;
+        if (down && Math.abs(dx - down.out[0]) < 5) continue;
+        if (things(i).some(([tx, ty]) => tx > dx - 2.5 && tx < dx + 3.5 && ty > A.y1 - 3)) continue;
+        let clear = true;
+        for (let y = sy0; y <= sy0 + sh && clear; y++) for (let x = sx0 - 1; x <= sx0 + sw && clear; x++) if (OPEN.has(key2(x, y))) clear = false;
+        if (!clear) continue;
+        mark(sx0, sy0, sx0 + sw - 1, sy0 + sh - 1); mark(dx, A.y1 + 1, dx + 1, A.y1 + 1);
+        SIDE.push({ i, x0: sx0, y0: sy0, x1: sx0 + sw - 1, y1: sy0 + sh - 1, dx });
+        halls[i].push([sx0, A.y1 + 1, sx0 + sw - 1, sy0 + sh - 1]); doorsOf[i].push([dx, A.y1 + 1, 2, 1]);
+        break;
+      }
+    });
+    const nearDoor = (i, x, y, m) => doorsOf[i].some(([dx, dy, tw, th]) => x > dx - m && x < dx + tw - 1 + m && y > dy - m && y < dy + th - 1 + m);
+    const northDoors = i => doorsOf[i].filter(([, dy]) => dy === RM[i].y0 - 1);
+    // where you come into a room (for the checkpoint before the boss)
+    const arrive = i => {
+      if (i === 0) return [A0.x0 + 1.4, ye + 0.5, 'right'];   // (from the hall in)
+      if (fixed(L.rooms[i])) return [RM[i].fx + 1.4, RM[i].fy + mid + 0.5, 'right'];        // (water or gas down the middle: the dry west side)
+      const k = links[i - 1], [x, y] = k.into, B = RM[i];
+      return k.down ? [x + 0.5, B.y0 + 1.4, 'down'] : k.side === 'e' ? [B.x0 + 1.4, y + 0.5, 'right'] : [B.x1 - 1.4, y + 0.5, 'left'];
+    };
+
+    // ---- the way in and out
+    objs.push(S('door', 1.3, ye + 0.5, 'right'), X('out', 0, ye, OUT.map, OUT.at, { th: 2 }), Z(id + 'z', A0.x0, A0.y0, A0.x1, A0.y1, { set: id + '_in' }));
+    // the shortcuts: stairs, a door at the top that opens once you have stood in the room at the bottom
+    for (const c of CUTS) {
+      const A = RM[c.i], B = RM[c.j], f = id + '_cut' + c.k;
+      paint.push([L.hall || L.rooms[c.i].floor || 'n', ...c.seg]);
+      objs.push(Dr(id + '_cutdoor' + c.k, 'shutter', c.xd, A.y1 + 1, { tw: 2, th: 1, when: { flag: f }, look: 'cardlock' }), Z(id + '_cutz' + c.k, B.x0, B.y0, B.x1, B.y1, { set: f }), Lt(c.xd + 0.5, (A.y1 + B.y0) / 2, 26, L.lightCol || '#ffe0a0'));
+    }
     plan.push(Object.assign({ map: id, room: rid(0), done: { flag: id + '_in' } }));
+    paint.push([L.hall || L.rooms[0].floor || 'n', 0, ye, A0.x0 - 1, ye + 1]);
+    objs.push(Lt(Math.max(1, (A0.x0 - 1) / 2), ye + 0.5, 26, L.lightCol || '#ffe0a0'));
     L.rooms.forEach((R, i) => {
-      const { x0, y0 } = pos(i), fl = R.floor || 'n', boss = i === n - 1 && L.boss;
-      paint.push([fl, x0, y0, x0 + RW - 1, y0 + RH - 1]);
-      if (R.swim) paint.push(['~', x0 + ch0, y0, x0 + ch0 + 3, y0 + RH - 1]);
-      if (R.gas) paint.push(['G', x0 + ch0 - 1, y0, x0 + ch0 + 4, y0 + RH - 1]);
-      (R.paint || []).forEach(([c, a0, b0, a1, b1]) => paint.push([c, x0 + a0, y0 + b0, x0 + a1, y0 + b1]));
+      const A = RM[i], { x0, y0, x1, y1, w, h } = A, fx = A.fx, fy = A.fy, fl = R.floor || 'n', boss = isBoss(i);
+      paint.push([fl, x0, y0, x1, y1]);
+      if (R.swim) paint.push(['~', fx + ch0, y0, fx + ch0 + 3, y1]);
+      if (R.gas) paint.push(['G', fx + ch0 - 1, y0, fx + ch0 + 4, y1]);
+      (R.paint || []).forEach(([c, a0, b0, a1, b1]) => paint.push([c, fx + a0, fy + b0, fx + a1, fy + b1]));
       const hasFoes = (R.foes || []).length > 0 || boss;
-      rooms.push(Object.assign({ id: rid(i), x0, y0, x1: x0 + RW - 1, y1: y0 + RH - 1, name: R.name, dark: R.dark != null ? R.dark : (L.dark != null ? L.dark : 0.6) },
-        R.needLight ? { needLight: true } : {}, hasFoes && !boss ? { clear: clearF(i) } : {}, i === n - 2 || i === 0 ? { check: i === 0 ? 'door' : 'c' + i } : {}));
-      if (i === n - 2) objs.push(S('c' + i, x0 + 1.4, y0 + mid + 0.5, 'right'));
+      rooms.push(Object.assign({ id: rid(i), ord: i, spec: R._spec, x0, y0, x1, y1, name: R.name, dark: R.dark != null ? R.dark : (L.dark != null ? L.dark : 0.6), halls: halls[i] },
+        R.needLight ? { needLight: true } : {}, hasFoes && !boss ? { clear: clearF(i) } : {}, (i === n - 2 && L.boss) || i === 0 ? { check: i === 0 ? 'door' : 'c' + nm(i) } : {}));
+      if (i === n - 2 && L.boss) { const [ax, ay, dir] = arrive(i); objs.push(S('c' + nm(i), ax, ay, dir)); }
       const base = big ? BIG_SPOTS.map(([u, v]) => [u * RW, v * RH]) : FOE_SPOTS, spots = R.swim ? base.filter(([rx]) => rx < ch0 - 0.5 || rx > ch0 + 4.5) : base;
+      const mine = [];
       (R.foes || []).forEach((t, k) => {
-        if (Array.isArray(t)) { const [type, rx, ry, o] = t; objs.push(Object.assign({ k: 'foe', type, x: x0 + rx, y: y0 + ry }, o)); return; }
-        const [rx, ry] = spots[k % spots.length]; objs.push({ k: 'foe', type: t, x: x0 + rx + (k >= spots.length ? 0.6 : 0), y: y0 + ry });
+        if (Array.isArray(t)) { const [type, rx, ry, o] = t; const f = Object.assign({ k: 'foe', type, x: fx + rx, y: fy + ry }, o); objs.push(f); mine.push(f); return; }
+        const [rx, ry] = spots[k % spots.length], f = { k: 'foe', type: t, x: fx + rx + (k >= spots.length ? 0.6 : 0), y: fy + ry }; objs.push(f); mine.push(f);
       });
-      (R.props || []).forEach(([kind, rx, ry, o]) => objs.push(P(kind, x0 + rx, y0 + ry, o)));
-      (R.walls || []).forEach(([kind, rx, o]) => objs.push(W(kind, x0 + rx, y0 - 1, o)));
-      for (const nn of (R.npc ? [R.npc] : []).concat(R.npcs || [])) objs.push({ k: 'npc', id: nn[0], ch: nn[1], dlg: nn[0], x: x0 + nn[2], y: y0 + nn[3], face: 'down' });
-      if (!big) objs.push(Lt(x0 + 6.5, y0 + 4, R.light || 44, L.lightCol || '#ffe0a0', L.flicker ? { flicker: 1 } : {}));
-      else for (const [u, v] of [[0.26, 0.3], [0.74, 0.3], [0.26, 0.74], [0.74, 0.74]]) objs.push(Lt(x0 + u * RW, y0 + v * RH, R.light || 58, L.lightCol || '#ffe0a0', L.flicker ? { flicker: 1 } : {}));
+      (R.props || []).forEach(([kind, rx, ry, o]) => objs.push(P(kind, fx + rx, fy + ry, o)));
+      (R.walls || []).forEach(([kind, rx, o]) => objs.push(W(kind, fx + rx, y0 - 1, o)));
+      for (const nn of (R.npc ? [R.npc] : []).concat(R.npcs || [])) objs.push({ k: 'npc', id: nn[0], ch: nn[1], dlg: nn[0], x: fx + nn[2], y: fy + nn[3], face: 'down' });
+      const lo = { room: rid(i) }, lc = L.lightCol || '#ffe0a0';                     // (a room's lamps come on when you first walk in)
+      if (!big) { const r = R.light || 44; if (w >= 18) objs.push(Lt(x0 + w * 0.3 - 0.5, y0 + h / 2 - 0.5, r, lc, Object.assign({}, lo, L.flicker ? { flicker: 1 } : {})), Lt(x0 + w * 0.7 - 0.5, y0 + h / 2 - 0.5, r, lc, Object.assign({}, lo, L.flicker ? { flicker: 1 } : {}))); else objs.push(Lt(x0 + w / 2 - 0.5, y0 + h / 2 - 0.5, r, lc, Object.assign({}, lo, L.flicker ? { flicker: 1 } : {}))); }
+      else for (const [u, v] of [[0.26, 0.3], [0.74, 0.3], [0.26, 0.74], [0.74, 0.74]]) objs.push(Lt(x0 + u * w, y0 + v * h, R.light || 58, lc, Object.assign({}, lo, L.flicker ? { flicker: 1 } : {})));
       // big rooms get furnished: scattered props along the walls, clear of the doorways and of what is already there
       if (big && !R.swim) {                                                            // (and two pots to smash for hearts, where there are fights)
-        const taken = objs.filter(o => o.x >= x0 - 1 && o.x <= x0 + RW && o.y >= y0 - 1 && o.y <= y0 + RH).map(o => [o.x, o.y]);
+        const taken = objs.filter(o => o.x >= x0 - 1 && o.x <= x1 + 1 && o.y >= y0 - 1 && o.y <= y1 + 1).map(o => [o.x, o.y]);
         for (const [kind, cnt, o] of (R.scatter || L.scatter || []).concat(L.peaceful ? [] : [['pot', 2]])) {
           let put = 0;
           for (let tries = 0; put < cnt && tries < 80; tries++) {
-            const side = Math.floor(rnd() * 4), u = 1.6 + rnd() * (RW - 4.2), v = 1.6 + rnd() * (RH - 4.2);
-            const rx = side === 0 || side === 1 ? u : (side === 2 ? 1.6 + rnd() * 1.4 : RW - 3 + rnd() * 1.4), ry = side === 0 ? 1.4 + rnd() * 1.2 : side === 1 ? RH - 2.6 + rnd() * 1.2 : v;
-            if (Math.abs(ry - mid) < 2.6 && (rx < 3.6 || rx > RW - 4.6)) continue;              // the doorways east and west
-            if (Math.abs(rx - (RW / 2 - 0.5)) < 3 && (ry < 3 || ry > RH - 3.6)) continue;       // and north and south
+            const side = Math.floor(rnd() * 4), u = 1.6 + rnd() * (w - 4.2), v = 1.6 + rnd() * (h - 4.2);
+            const rx = side === 0 || side === 1 ? u : (side === 2 ? 1.6 + rnd() * 1.4 : w - 3 + rnd() * 1.4), ry = side === 0 ? 1.4 + rnd() * 1.2 : side === 1 ? h - 2.6 + rnd() * 1.2 : v;
+            if (nearDoor(i, x0 + rx, y0 + ry, 3.6)) continue;                         // the doorways
             if (taken.some(([tx, ty]) => Math.hypot(tx - x0 - rx, ty - y0 - ry) < 3)) continue;
             objs.push(P(kind, x0 + rx, y0 + ry, o || {})); taken.push([x0 + rx, y0 + ry]); put++;
           }
@@ -82,49 +277,114 @@
       }
       // in this room: fight, then clues and chests
       if (hasFoes && !boss && (R.gate === 'clear' || R.gate === 'key')) task({ room: rid(i), done: { flag: clearF(i) } });
-      if (R.clue) { const [kind, rx, ry, clue, lines] = R.clue, sid = id + '_clue' + i; objs.push(P(kind, x0 + rx, y0 + ry, { id: sid, act: sid })); D.scripts[sid] = [{ if: { noClue: clue }, say: lines, do: { clue } }, { say: [lines[lines.length - 1]] }]; if (!boss) task({ obj: sid, done: { clue } }); }
-      if (R.chest) { const [give, rx, ry, big] = R.chest, cid = id + '_chest' + i; objs.push(Ch(cid, x0 + rx, y0 + ry, give, big ? { big: true } : {})); task({ obj: cid, done: opened(id + '/' + cid) }); }
+      if (R.clue) { const [kind, rx, ry, clue, lines] = R.clue, sid = id + '_clue' + nm(i); objs.push(P(kind, fx + rx, fy + ry, { id: sid, act: sid })); D.scripts[sid] = [{ if: { noClue: clue }, say: lines, do: { clue } }, { say: [lines[lines.length - 1]] }]; if (!boss) task({ obj: sid, done: { clue } }); }
+      if (R.chest) { const [give, rx, ry, bg] = R.chest, cid = id + '_chest' + nm(i); objs.push(Ch(cid, fx + rx, fy + ry, give, bg ? { big: true } : {})); task({ obj: cid, done: opened(id + '/' + cid) }); }
       if (boss) {
-        const [type, rx, ry] = L.boss; objs.push({ k: 'foe', type, id: id + 'boss', x: x0 + rx, y: y0 + ry, dead: bossF });
+        const [type, rx, ry] = L.boss; objs.push({ k: 'foe', type, id: id + 'boss', x: fx + rx, y: fy + ry, dead: bossF });
         task({ room: rid(i), done: { flag: bossF } });
-        if (L.reward) { const [give, rx2, ry2] = L.reward; objs.push(Ch(id + 'prize', x0 + rx2, y0 + ry2, give, { big: true, appear: { flag: bossF } })); task({ obj: id + 'prize', done: opened(id + '/' + id + 'prize') }); }
-        if (R.clue) task({ obj: id + '_clue' + i, done: { clue: R.clue[3] } });
-        objs.push(W('ladder', x0 + 1, y0 - 1, { k: 'exit', id: id + 'ladder', walk: false, to: L.entry.map, at: L.entry.at, label: 'CLIMB', show: { flag: bossF } }));
+        if (L.reward) { const [give, rx2, ry2] = L.reward; objs.push(Ch(id + 'prize', fx + rx2, fy + ry2, give, { big: true, appear: { flag: bossF } })); task({ obj: id + 'prize', done: opened(id + '/' + id + 'prize') }); }
+        if (R.clue) task({ obj: id + '_clue' + nm(i), done: { clue: R.clue[3] } });
+        const nd = northDoors(i), wt = wallThings(i), lx = [x0 + 1, x1 - 1, x0 + 3, x1 - 3].find(x => !nd.some(([dx]) => x > dx - 3 && x < dx + 4) && !wt.some(v => Math.abs(v - x) < 2.5));
+        objs.push(W('ladder', lx != null ? lx : x0 + 1, y0 - 1, { k: 'exit', id: id + 'ladder', walk: false, to: L.entry.map, at: L.entry.at, label: 'CLIMB', show: { flag: bossF } }));
+      }
+      if (R._breaker) {                                    // the end of a floor below: what powers the floor above
+        const B = R._breaker; objs.push(P(B.kind, fx + RW / 2 - 1, fy + 2.1, { id: B.id, act: B.id, glint: { not: B.flag }, label: B.kind === 'lever' ? 'WIND' : 'RESET' }));   // (inside one tile's width, so you can reach it from the next)
+        D.scripts[B.id] = [{ if: { flag: B.flag }, say: [B.after] }, { say: B.say, do: { set: B.flag } }];
+        task({ obj: B.id, done: { flag: B.flag } });
+      }
+      if (i === PW) {                                      // the stairs down to the floor that has the power
+        const sx = fx + RW / 2 - 0.5, sy = fy + mid - 0.6, Q = L.power;
+        objs.push(Object.assign({ k: 'exit', id: Q.stairs, kind: 'stairsdown', x: sx, y: sy, walk: false, to: Q.floor, at: 'door', label: Q.label }, swimAny ? { swimOnly: true } : {}),   // (past a swim room, everything is)
+          S(Q.back, sx, sy + 1.7, 'down'), P('lamp', sx + 2.4, sy - 0.4));
+        plan.push({ splice: Q.floor });
       }
       if (i === n - 1 && L.relay !== false) {            // the HUM relay this place was hiding: the main story runs through every level
         const rf = 'relay_' + id, [rx, ry] = L.relayAt || [RW - 2.4, 1.6];
-        objs.push(P('relaybox', x0 + rx, y0 + ry, { id: id + '_relay', act: rf, relay: rf }));
+        objs.push(P('relaybox', fx + rx, fy + ry, { id: id + '_relay', act: rf, relay: rf }));
         D.scripts[rf] = D.scripts[rf] || [{ if: { flag: rf }, say: ['Unplugged. This place is quiet now.'] }, { say: ['Behind everything here: a WAVE 9 relay, humming.', 'You pull its core out. The whole room exhales.'], do: { give: 'node', set: rf } }];
         task({ obj: id + '_relay', done: { flag: rf } });
       }
       if (i === n - 1) return;
-      // the way on: a doorway to the next room, and what keeps it shut
-      const nx = pos(i + 1), fl2 = L.rooms[i + 1].floor || 'n', same = nx.r === pos(i).r;
-      const dx = same ? Math.max(x0, nx.x0) - 1 : x0 + Math.floor(RW / 2) - 1, dy = same ? y0 + mid : y0 + RH, size = same ? { th: 2 } : { tw: 2 };
-      paint.push([fl2, dx, dy, dx + (same ? 0 : 1), dy + (same ? 1 : 0)]);
-      const into = i + 1 === n - 1 && L.boss ? { trap: rid(n - 1) } : {}, did = id + '_door' + i;
-      const gate = (R.gate === 'clear' && !hasFoes) ? 'open' : (R.gate || 'open');
-      if (gate === 'clear') objs.push(Dr(did, 'shutter', dx, dy, Object.assign({ when: { flag: clearF(i) } }, size, into)));
-      else if (gate === 'key') {
-        const kid = id + '_key' + i; objs.push(Ch(kid, x0 + RW / 2 - 0.5, y0 + mid + 0.2, 'key', hasFoes ? { appear: { flag: clearF(i) } } : {}), Dr(did, 'lock', dx, dy, Object.assign({}, size, into)));
+      // the way on: the hall to the next room, and the door at this end of it that keeps it shut
+      const lk = links[i], [ox, oy, otw, oth] = lk.out, size = { tw: otw, th: oth }, did = id + '_door' + nm(i), hf = L.hall || fl;
+      for (const s of lk.segs) paint.push([hf, ...s]);
+      { const s = lk.segs.reduce((a, b) => ((b[2] - b[0]) + (b[3] - b[1]) > (a[2] - a[0]) + (a[3] - a[1]) ? b : a)); objs.push(Lt((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 30, lc)); }
+      const gate = i === PW ? 'power' : (R.gate === 'clear' && !hasFoes) ? 'open' : (R.gate || 'open');
+      if (gate === 'power') {
+        // dead: the doors on this floor run on a breaker downstairs (a notice says so, by the door)
+        const Q = L.power; objs.push(Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: Q.flag }, look: Q.look }, size)));
+        D.reads[Q.note] = D.reads[Q.note] || { style: 'notice', title: Q.noteTitle, pages: [Q.noteText] };
+        const nx = [x0 + 2, x1 - 2, x0 + 4, x1 - 4].find(x => !doorsOf[i].some(([dx, dy]) => dy === y0 - 1 && x > dx - 3 && x < dx + 4) && !wallThings(i).some(v => Math.abs(v - x) < 2.5));
+        if (nx != null) objs.push(W('notice', nx, y0 - 1, { read: Q.note }));
+      } else if (gate === 'clear') {
+        // a security door: open until they spot you, then the place locks itself down. Put them all down, or smash the
+        // alarm box beside the door (three good hits), and it opens again.
+        objs.push(Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: clearF(i) }, lock: rid(i), look: 'secure' }, size)));
+        const th = things(i), cand = lk.down ? [[ox - 2.2, y1 - 0.9], [ox + 3.2, y1 - 0.9], [ox - 4, y1 - 0.9], [ox + 5, y1 - 0.9]]
+          : [[lk.side === 'e' ? x1 - 0.9 : x0 + 0.9, oy - 2], [lk.side === 'e' ? x1 - 0.9 : x0 + 0.9, oy + 3], [lk.side === 'e' ? x1 - 0.9 : x0 + 0.9, oy - 3.4], [lk.side === 'e' ? x1 - 0.9 : x0 + 0.9, oy + 4.4]];
+        const spot = cand.find(([ax, ay]) => ax >= x0 + 0.6 && ax <= x1 - 0.6 && ay >= y0 + (A.big2 ? 4.6 : 2.6) && ay <= y1 - 0.6 && !th.some(([tx, ty]) => Math.hypot(tx - ax, ty - ay) < 2.6) && !nearDoor(i, ax, ay, 1.6)
+          && !mine.some(f => Math.hypot(f.x - ax, f.y - ay) < 1.6));
+        if (spot) objs.push(P('alarmbox', spot[0], spot[1], { id: id + '_alarm' + nm(i), alarm: rid(i), flag: clearF(i) }));
+      } else if (gate === 'key') {
+        // the keycard is on one of them (the toughest): it drops where they go down. Nobody here: it is lying about.
+        const kid = id + '_key' + nm(i), carrier = mine.filter(f => f.type && CF[f.type] && !CF[f.type].boss).sort((a, b) => (CF[b.type].hp || 0) - (CF[a.type].hp || 0))[0];
+        if (carrier) carrier.carry = kid;
+        objs.push(Ch(kid, fx + RW / 2 - 0.5, fy + mid + 0.2, 'key', Object.assign({ card: true }, hasFoes ? { appear: { any: [{ flag: kid + '_drop' }, { flag: clearF(i) }] } } : {})), Dr(did, 'lock', ox, oy, Object.assign({ look: 'cardlock' }, size)));
         task({ obj: kid, done: opened(id + '/' + kid) }); task({ obj: did, done: opened(id + '/' + did) });
       } else if (gate === 'sensors') {
-        const grp = id + i, cx = x0 + RW / 2 - 0.5, cy = y0 + mid + 0.5, sx = big ? 5.2 : 4.6;   // (within a camera flash of the middle)
-        objs.push(Se(grp + 'a', grp, cx - sx, cy - 0.2), Se(grp + 'b', grp, cx - (big ? 2.6 : 0), cy - (big ? 4.6 : mid + 0.1)), Se(grp + 'c', grp, cx + sx, cy - 0.2), Dr(did, 'gate2', dx, dy, Object.assign({ when: { flag: grp + '_open' } }, size, into)));
+        const grp = id + nm(i), cx = fx + RW / 2 - 0.5, cy = fy + mid + 0.5, sx = big ? 5.2 : 4.6;   // (within a camera flash of the middle)
+        objs.push(Se(grp + 'a', grp, cx - sx, cy - 0.2), Se(grp + 'b', grp, cx - (big ? 2.6 : 0), cy - (big ? 4.6 : mid + 0.1)), Se(grp + 'c', grp, cx + sx, cy - 0.2), Dr(did, 'gate2', ox, oy, Object.assign({ when: { flag: grp + '_open' } }, size)));
         task({ sensors: grp, at: [cx, cy + 0.2], done: { flag: grp + '_open' } });
       } else if (gate === 'levers') {
-        const lv = R.levers, done = id + '_lv' + i, f = k => id + '_lvf' + i + '_' + k;
+        const lv = R.levers, done = id + '_lv' + nm(i), f = k => id + '_lvf' + nm(i) + '_' + k;
         lv.order.forEach((which, step) => {
-          const lid = id + '_lever' + i + '_' + which; D.scripts[lid] = step === 0
+          const lid = id + '_lever' + nm(i) + '_' + which; D.scripts[lid] = step === 0
             ? [{ if: { flag: done }, say: ['The lever is locked in place.'] }, { say: ['*CLUNK* Something shifts behind the walls.'], do: { set: f(0), unset: [f(1)] } }]
             : step === 1 ? [{ if: { flag: done }, say: ['The lever is locked in place.'] }, { if: { flag: f(0) }, say: ['*CLUNK* Closer.'], do: { set: f(1) } }, { say: ['*CLONK* Wrong order. Everything resets.'], do: { unset: [f(0), f(1)] } }]
             : [{ if: { flag: done }, say: ['The lever is locked in place.'] }, { if: { flag: [f(0), f(1)] }, say: ['*CLUNK* *CLUNK* *GRIND* The way opens.'], do: { set: done } }, { say: ['*CLONK* Wrong order. Everything resets.'], do: { unset: [f(0), f(1)] } }];
         });
-        const LX = big ? [RW / 2 - 8.5, RW / 2 - 4.5, RW / 2 + 3.5] : [3, 7, 11];          // (big rooms: clear of the north doorway)
-        [0, 1, 2].forEach(which => objs.push(P('lever', x0 + LX[which], y0 + (big ? 2 : 1.6), { id: id + '_lever' + i + '_' + which, act: id + '_lever' + i + '_' + which })));
-        objs.push(W('plaque2', x0 + RW - 2, y0 - 1, { read: lv.plaque }), Dr(did, 'shutter', dx, dy, Object.assign({ when: { flag: done } }, size, into)));
-        lv.order.forEach((which, step) => task({ obj: id + '_lever' + i + '_' + which, done: step === 2 ? { flag: done } : { flag: f(step) } }));
-      } else if (into.trap) objs.push(Dr(did, 'shutter', dx, dy, Object.assign({}, size, into)));
+        [0, 1, 2].forEach(which => objs.push(P('lever', fx + LX[which], fy + (big ? 2 : 1.6), { id: id + '_lever' + nm(i) + '_' + which, act: id + '_lever' + nm(i) + '_' + which })));
+        objs.push(W('plaque2', fx + RW - 2, y0 - 1, { read: lv.plaque }), Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: done } }, size)));
+        lv.order.forEach((which, step) => task({ obj: id + '_lever' + nm(i) + '_' + which, done: step === 2 ? { flag: done } : { flag: f(step) } }));
+      }
+      // the boss's door, at the far end of the hall: it shuts behind you while the boss is up
+      if (isBoss(i + 1)) { const [bx, by, btw, bth] = lk.into; objs.push(Dr(did + 't', 'shutter', bx, by, { tw: btw, th: bth, trap: rid(n - 1), look: 'secure' })); }
+      // a big room that was grown in, not written: something to smash, often something to read
+      if (R._gen && !L.peaceful && !R.swim) { const pr = seeded(id + '/pots' + nm(i)); if (pr() < 0.6) { const t = [[x0 + 0.9, y1 - 0.8], [x1 - 0.9, y1 - 0.8], [x0 + 0.9, y0 + 1.2], [x1 - 0.9, y0 + 1.2]].find(([ax, ay]) => !nearDoor(i, ax, ay, 2.6) && !objs.some(o => o.x != null && o.k !== 'light' && o.k !== 'zone' && Math.hypot(o.x - ax, o.y - ay) < 2)); if (t) objs.push(P('pot', t[0], t[1])); } }
+    });
+    // side rooms: their light comes on with the room they open off; things along their walls; often something to smash
+    for (const s of SIDE) {
+      const A = RM[s.i], sw = s.x1 - s.x0 + 1, hf = L.hall || L.rooms[s.i].floor || 'n', r = seeded(id + '/side' + s.i);
+      paint.push([hf, s.x0, s.y0, s.x1, s.y1], [hf, s.dx, A.y1 + 1, s.dx + 1, A.y1 + 1]);
+      objs.push(Lt((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, 28, L.lightCol || '#ffe0a0', { room: rid(s.i) }));
+      const spots = [[s.x0 + 0.6, s.y1 - 0.5], [s.x1 - 0.6, s.y1 - 0.5], [s.x0 + 0.5, s.y0 + 1.4], [s.x1 - 0.5, s.y0 + 1.4], [s.x0 + sw / 2 - 0.5, s.y1 - 0.4]]
+        .filter(([x, y]) => !(x > s.dx - 1.6 && x < s.dx + 2.6 && y < s.y0 + 2.2));          // (not in front of its door)
+      const k = Math.min(spots.length, 2 + Math.floor(r() * 2));
+      for (let j = 0; j < k; j++) {
+        const [x, y] = spots.splice(Math.floor(r() * spots.length), 1)[0];
+        objs.push(P(j === k - 1 && !L.peaceful && r() < 0.7 ? 'pot' : kit[Math.floor(r() * kit.length)], x, y));
+      }
+    }
+    // caves: dirt underfoot, rocks and things that grow in the dark along the edges, a dim light, something left behind
+    CAVES.forEach((cv, c) => {
+      const r = seeded(id + '/cave' + c), list = [...cv.tiles.values()], A = RM[cv.i];
+      for (const [x, y] of list) paint.push(['d', x, y, x, y]);
+      if (cv.kind === 'pocket') paint.push(['d', cv.dx, cv.top, cv.dx + 1, cv.top]);
+      else for (let y = cv.top + 1; y <= cv.bottom; y++) if (y > A.y1 + 1 + (A.big2 || RM[cv.i + 1].big2 ? 5 : 4)) paint.push(['d', cv.xd, y, cv.xd + 1, y]);
+      let sx = 0, sy = 0; for (const [x, y] of list) { sx += x; sy += y; } sx /= list.length; sy /= list.length;
+      objs.push(Lt(sx, sy, 46, '#a8e0c0', { room: rid(cv.i) }));
+      const edge = list.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !cv.tiles.has(key2(x + a, y + b))));
+      const path = cv.kind === 'pocket' ? ([x, y]) => Math.abs(x - cv.dx - 0.5) < 2 && y < cv.top + 3 : ([x]) => Math.abs(x - cv.xd - 0.5) < 2.5;   // (the way in stays clear)
+      const spots = edge.filter(t => !path(t)), taken = [];
+      const put = (o) => { objs.push(o); taken.push([o.x, o.y]); };
+      const freeAt = ([x, y], m) => !taken.some(([a, b]) => Math.hypot(a - x, b - y) < m);
+      for (let k = 0, n2 = 2 + Math.floor(r() * 3); k < n2 && spots.length; k++) { const t = spots.splice(Math.floor(r() * spots.length), 1)[0]; if (freeAt(t, 2)) put(P(CAVE_KIT[Math.floor(r() * CAVE_KIT.length)], t[0], t[1])); }
+      // something left down here: always a note on the rock, often a stash
+      const inner = list.filter(t => !path(t) && freeAt(t, 2) && !edge.includes(t)), pool = inner.length ? inner : list.filter(t => !path(t) && freeAt(t, 1.6));
+      const note = pool[Math.floor(r() * pool.length)];
+      if (note) put(P('stone', note[0], note[1], { read: 'cave_note' + Math.floor(r() * CAVE_NOTES.length) }));
+      const st = list.filter(t => !path(t) && freeAt(t, 2.2));
+      if (st.length && r() < 0.55) { const t = st[Math.floor(r() * st.length)]; put(Ch(id + '_cave' + c, t[0], t[1], r() < 0.3 ? 'drink' : 'coins:' + (15 + Math.floor(r() * 4) * 5))); }
     });
     // dress the walls to suit the place (windows, portraits, notices, symbols): added last, so nothing else shifts
     const DECO = { office: ['window', 'clock', 'notice'], exec: ['portrait', 'window', 'clock'], state: ['portrait', 'banner', 'window'], manor: ['portrait', 'window', 'clock'], hotel: ['portrait', 'window'],
@@ -136,65 +396,124 @@
     if (kinds && L.wall !== 'T') {
       const drnd = seeded(id + '/deco'), deco = [];
       L.rooms.forEach((R, i) => {
-        const { x0, y0 } = pos(i), used = (R.walls || []).map(w => w[1]);
-        for (const u of (big ? [0.12, 0.3, 0.7, 0.88] : [0.2, 0.8])) {
-          const rx = Math.round(u * RW); if (drnd() < 0.22) continue;
-          if (used.some(v => Math.abs(v - rx) < 3) || Math.abs(rx - (RW / 2 - 0.5)) < 3 || (R.gate === 'levers' && rx > RW - 5) || (i === n - 1 && rx < 4)) continue;
-          deco.push(W(kinds[Math.floor(drnd() * kinds.length)], x0 + rx, y0 - 1, {})); used.push(rx);
+        const A = RM[i], used = objs.filter(o => o.k === 'prop' && o.wall && o.y === A.y0 - 1 && o.x >= A.x0 - 1 && o.x <= A.x1 + 1).map(o => o.x).concat(wallThings(i)), nd = northDoors(i);
+        for (const u of (big ? [0.12, 0.3, 0.7, 0.88] : A.w >= 18 ? [0.15, 0.5, 0.85] : [0.2, 0.8])) {
+          const rx = A.x0 + Math.round(u * A.w); if (drnd() < 0.22) continue;
+          if (used.some(v => Math.abs(v - rx) < 3) || nd.some(([dx]) => rx > dx - 3 && rx < dx + 4) || (i === n - 1 && rx < A.x0 + 4)) continue;
+          deco.push(W(kinds[Math.floor(drnd() * kinds.length)], rx, A.y0 - 1, {})); used.push(rx);
         }
       });
       objs.push(...deco);
     }
-    // ---- heights. Each row of rooms is a floor lower than the one before it (a stairwell goes down to the doorway), and
-    // some rooms have a gallery along the back wall or a dais in the middle, with steps up. Seeded, so a level is the
-    // same every time; anything standing where steps would go keeps that room flat instead. (L.floors: false for none.)
+    // the size of it all (the side rooms below the last row included)
+    let Wd = 0, Ht = 0;
+    for (const op of paint) if (op[0] !== 'fill') { Wd = Math.max(Wd, op[3] + 2); Ht = Math.max(Ht, op[4] + 2); }
+    // ---- heights. Each row of rooms is a floor lower than the one before it (the stairwell between them goes down), and
+    // some rooms have a gallery along the back wall, a raised corner, a dais in the middle or a pit, with steps. Seeded,
+    // so a level is the same every time; anything standing where steps would go keeps that room flat instead.
+    // (L.floors: false for none; tower levels keep one floor all the way.)
     if (L.floors !== false) {
-      const hr = seeded(id + '/heights'), DROP = 16, UP = 8, ZB = new Float32Array(Wd * Ht), big2 = RH >= 12, cx = Math.floor(RW / 2), ops = [], stairs = [];
+      const hr = seeded(id + '/heights'), DROP = 16, UP = 8, ZB = new Float32Array(Wd * Ht), ops = [], stairs = [];
       const lv = (z, a0, b0, a1, b1) => { ops.push(['lv', z, a0, b0, a1, b1]); for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) ZB[y * Wd + x] = z; };
-      const ramp = (z0, z1, r, dir) => { ops.push(['ramp', z0, z1, r[0], r[1], r[2], r[3], dir, 'stairs']); stairs.push(r); };
-      const plain = R => !R.swim && !R.gas && !(R.paint && R.paint.length);
+      const ramp = (z0, z1, r, dir, kind) => { ops.push(['ramp', z0, z1, r[0], r[1], r[2], r[3], dir, kind || 'stairs']); stairs.push(r); };
       const busy = o => o.x != null && o.k !== 'foe' && o.k !== 'light' && o.k !== 'zone' && o.k !== 'spawn' && o.k !== 'door' && !(o.k === 'prop' && o.wall);
       const hits = (r, m) => objs.filter(o => busy(o) && o.x + 0.5 > r[0] - m && o.x + 0.5 < r[2] + 1 + m && o.y + 0.5 > r[1] - m && o.y + 0.5 < r[3] + 1 + m);
       const edgy = r => hits(r, 0.8).filter(o => !(o.x + 0.5 > r[0] + 0.8 && o.x + 0.5 < r[2] + 0.2 && o.y + 0.5 > r[1] + 0.8 && o.y + 0.5 < r[3] + 0.2));   // standing across an edge
       const overlap = (a, b, m) => a[0] <= b[2] + m && a[2] >= b[0] - m && a[1] <= b[3] + m && a[3] >= b[1] - m;
       const flight = (r, along) => hits(along === 'y' ? [r[0], r[1] - 2, r[2], r[3] + 2] : [r[0] - 2, r[1], r[2] + 2, r[3]], 0.7).length > 0;   // the steps, and room to get on and off them
-      // floors: where one row of rooms turns into the next, stairs down through the floor of the last room to the doorway
-      const rowZ = new Array(rows).fill(0), well = [];
-      if (!TOWER_LEVELS.has(id)) for (let r = 0; r < rows - 1; r++) {
-        const k = (r + 1) * cols - 1; if (k + 1 >= n || !plain(L.rooms[k]) || !plain(L.rooms[k + 1])) continue;
-        const { x0, y0 } = pos(k), dx = x0 + cx - 1, len = big2 ? 5 : 4, sr = [dx, y0 + RH - len, dx + 1, y0 + RH - 1];
-        let bl = hits([sr[0], sr[1] - 2, sr[2], sr[3]], 1);
-        const kc = bl.length === 1 && bl[0].k === 'chest' && bl[0].id === id + '_key' + k ? bl[0] : null;       // the room's key chest stands in the middle: move it aside
-        if (kc && !objs.some(o => o !== kc && busy(o) && Math.abs(o.x - (kc.x - 3)) < 1.6 && Math.abs(o.y - kc.y) < 1.6)) { kc.x -= 3; bl = []; }
-        if (!bl.length) well.push({ r, k, sr, dx, dy: y0 + RH });
+      for (let r = 0; r < rows; r++) if (rowZ[r]) lv(rowZ[r], 0, r ? rowY[r] - 1 : 0, Wd - 1, r < rows - 1 ? rowY[r + 1] - 2 : Ht - 1);
+      // the stairwells: down the hall from the doorway, then level to the room below
+      for (const k of links) if (k.down) {
+        const A = RM[k.i], B = RM[k.i + 1], z0 = rowZ[A.r], z1 = rowZ[B.r], xd = k.out[0], len = A.big2 || B.big2 ? 5 : 4;
+        if (z0 === z1) continue;
+        ramp(z0, z1, [xd, A.y1 + 2, xd + 1, A.y1 + 1 + len], 's'); lv(z1, xd, A.y1 + 2 + len, xd + 1, B.y0 - 1);
       }
-      for (let r = rows - 2; r >= 0; r--) rowZ[r] = rowZ[r + 1] + (well.some(w => w.r === r) ? DROP : 0);
-      for (let r = 0; r < rows; r++) if (rowZ[r]) { const y0 = pos(r * cols).y0; lv(rowZ[r], 0, r ? y0 : 0, Wd - 1, y0 + RH); }
-      for (const w of well) { lv(rowZ[w.r + 1], w.dx, w.dy, w.dx + 1, w.dy); ramp(rowZ[w.r], rowZ[w.r + 1], w.sr, 's'); }
-      // rooms: a gallery along the back wall (not where a doorway comes in from the north), or a dais in the middle
+      for (const c of CUTS) { const A = RM[c.i], B = RM[c.j], z0 = rowZ[A.r], z1 = rowZ[B.r], len = A.big2 || B.big2 ? 5 : 4; if (z0 !== z1) { ramp(z0, z1, [c.xd, A.y1 + 2, c.xd + 1, A.y1 + 1 + len], 's'); lv(z1, c.xd, A.y1 + 2 + len, c.xd + 1, B.y0 - 1); } }
+      // caves: the floor (and the rock around it) a storey down; a hole in the floor has steps down to it
+      const holes = {};
+      for (const cv of CAVES) {
+        const z1 = cv.kind === 'pocket' ? cv.z - DROP : cv.z;
+        if (cv.kind === 'pocket') { ramp(cv.z, z1, cv.hole, 's'); lv(z1, cv.dx, cv.top, cv.dx + 1, cv.top); holes[cv.i] = cv.hole; }
+        for (const [x, y] of cv.tiles.values()) lv(z1, x, y, x, y);
+        const rim = cv.kind === 'pocket' ? cv.z : rowZ[RM[cv.i].r];                           // the rock around it: a dirt cliff up to the floor above
+        for (const [x, y] of ring(cv.tiles, cv.top).values()) { ops.push(['d', x, y, x, y]); lv(rim, x, y, x, y); }
+      }
+      // mezzanines and catwalks: a deck a storey up (walk over it, and under it), a ladder to it, the walls beside it taller,
+      // and up top something worth the climb. Foes can't climb ladders, so it is also somewhere to catch your breath.
+      const MEZ = 16, mr = seeded(id + '/mez'), deckCh = METAL.has(L.theme) ? 'm' : 'b', wallH = L.wallH || 10, mezz = {};
+      const hasDoor = (i, side) => doorsOf[i].some(([dx, dy]) => side === 'w' ? dx === RM[i].x0 - 1 : side === 'e' ? dx === RM[i].x1 + 1 : side === 'n' ? dy === RM[i].y0 - 1 : dy === RM[i].y1 + 1);
+      const doorRows = (i, x) => doorsOf[i].filter(([dx]) => dx === x).map(([, dy, , th]) => [dy, dy + th - 1]);
+      const tall = (a0, b0, a1, b1) => ops.push(['ht', MEZ + wallH, a0, b0, a1, b1]);
+      const ladder = (x, y, z) => ramp(z, z + MEZ, [x, y, x, y], 'n', 'ladder');
+      const stash = (i, spots, z) => {                                                        // up top: a stash, a pot, sometimes a cabinet
+        const r = mr(), [a, b] = spots[0];
+        objs.push(Ch(id + '_mez' + nm(i), a, b, r < 0.25 ? 'drink' : 'coins:' + (20 + Math.floor(mr() * 5) * 5), { z: z + MEZ }));
+        if (spots[1]) objs.push(P(mr() < 0.5 || deckCh === 'b' ? 'pot' : 'boxes', spots[1][0], spots[1][1], { z: z + MEZ }));
+        if (spots[2] && deckCh === 'm' && mr() < 0.5) objs.push(P('cabinet', spots[2][0], spots[2][1], { z: z + MEZ }));
+        objs.push(Lt(a, b, 26, L.lightCol || '#ffe0a0', { room: rid(i), z: z + MEZ }));
+      };
       L.rooms.forEach((R, i) => {
-        if (!plain(R)) return;
-        const { x0, y0, r } = pos(i), z = rowZ[r], north = i > 0 && pos(i - 1).r !== r, wl = well.find(w => w.k === i), roll = hr();
-        const clearOf = (...rs) => !wl || rs.every(q => !overlap(q, wl.sr, 1));
+        if (fixed(R) || isBoss(i) || holes[i] || noFeat.has(i) || mr() > 0.5) return;
+        const A = RM[i], { x0, y0, x1, y1, w, h } = A, z = rowZ[A.r], free = (r, m) => !hits(r, m).length;
+        const under = (r, m) => !hits(r, m).some(o => !(o.k === 'prop' && UNDER.has(o.kind) && !o.act && !o.read && !o.relay && !o.hack));   // crates and pots can sit under a deck
+        const ladderAt = (cands, y) => cands.find(x => free([x, y, x, y + 1], 0.9) && !nearDoor(i, x, y, 3));
+        const kinds = deckCh === 'm' && w >= 17 ? ['catwalk', 'back', 'side'] : mr() < 0.5 ? ['back', 'side'] : ['side', 'back'];
+        for (const kind of kinds) {
+          if (kind === 'back') {                                                              // a balcony along the back wall
+            const d = A.big2 ? 3 : 2, deck = [x0, y0, x1, y0 + d - 1];
+            if (hasDoor(i, 'n') || !under(deck, 0.6)) continue;
+            const lx = ladderAt([x0 + 2, x1 - 2, x0 + 4, x1 - 4, Math.floor((x0 + x1) / 2)], y0 + d); if (lx == null) continue;
+            ops.push(['deck', z + MEZ, ...deck, deckCh]); ladder(lx, y0 + d, z);
+            tall(x0 - 1, y0 - 1, x1 + 1, y0 - 1); tall(x0 - 1, y0, x0 - 1, y0 + d - 1); tall(x1 + 1, y0, x1 + 1, y0 + d - 1);
+            const far = lx < (x0 + x1) / 2 ? [x1 - 1.5, x1 - 3.5, x1 - 6] : [x0 + 1, x0 + 3, x0 + 5.5];
+            stash(i, far.map(x => [x, y0 + (d - 1) / 2 - 0.3]), z); mezz[i] = kind; break;
+          }
+          if (kind === 'side') {                                                              // a raised walkway down one side
+            const d = w >= 19 ? 3 : 2, len = Math.min(h - 3, 5 + Math.floor(mr() * 3)), west = mr() < 0.5, sides = west ? ['w', 'e'] : ['e', 'w'];
+            let done = false;
+            for (const sd of sides) {
+              const ax = sd === 'w' ? x0 : x1 - d + 1, deck = [ax, y0, ax + d - 1, y0 + len - 1], lx = sd === 'w' ? ax + d - 1 : ax;
+              if (hasDoor(i, sd) || doorsOf[i].some(([dx, dy, tw]) => dy === y0 - 1 && dx + tw - 1 >= ax - 1 && dx <= ax + d) || !under(deck, 0.6) || ladderAt([lx], y0 + len) == null) continue;
+              ops.push(['deck', z + MEZ, ...deck, deckCh]); ladder(lx, y0 + len, z);
+              const wx = sd === 'w' ? x0 - 1 : x1 + 1; tall(wx, y0 - 1, wx, y0 + len - 1); tall(Math.min(wx, ax), y0 - 1, Math.max(wx, ax + d - 1), y0 - 1);
+              const cx = ax + (d - 1) / 2; stash(i, [[cx, y0 + 0.6], [cx, y0 + 2.6], [cx, y0 + 4.4]], z); mezz[i] = kind; done = true; break;
+            }
+            if (done) break;
+            continue;
+          }
+          // a catwalk right across the room, a ladder at each end
+          const sideRows = doorRows(i, x0 - 1).concat(doorRows(i, x1 + 1));
+          const cy = [y0 + 1, y0 + 2, y0 + 3].find(c => !sideRows.some(([a, b]) => b >= c - 1 && a <= c + 3)); if (cy == null) continue;
+          const deck = [x0, cy, x1, cy + 1]; if (!under(deck, 0.6) || ladderAt([x0 + 1], cy + 2) == null || ladderAt([x1 - 1], cy + 2) == null) continue;
+          ops.push(['deck', z + MEZ, ...deck, 'm']); ladder(x0 + 1, cy + 2, z); ladder(x1 - 1, cy + 2, z);
+          tall(x0 - 1, cy, x0 - 1, cy + 1); tall(x1 + 1, cy, x1 + 1, cy + 1);
+          const mx = (x0 + x1) / 2; stash(i, [[mx, cy + 0.4], [mx - 3, cy + 0.4], [mx + 3, cy + 0.4]], z); mezz[i] = kind; break;
+        }
+      });
+      // rooms: a gallery along the back wall (not where a doorway comes in from the north), a raised corner, or a dais in the middle
+      L.rooms.forEach((R, i) => {
+        if (fixed(R) || mezz[i] || holes[i] || noFeat.has(i) || R.npc || (R.npcs && R.npcs.length)) return;   // (people standing about: keep the floor flat round them)
+        const A = RM[i], { x0, y0, w, h } = A, z = rowZ[A.r], nd = northDoors(i).map(([dx, dy]) => [dx, dy, dx + 1, dy]), roll = hr(), big2 = A.big2, cx = Math.floor(w / 2), md = Math.floor((h - 1) / 2);
+        const clearOf = (...rs) => rs.every(q => !doorsOf[i].some(([dx, dy, tw, th]) => overlap(q, [dx, dy, dx + tw - 1, dy + th - 1], 2)));
         for (const kind of roll < 0.24 ? ['gallery', 'corner', 'dais'] : roll < 0.46 ? ['dais', 'corner', 'gallery'] : roll < 0.68 ? ['corner', 'gallery', 'pit'] : roll < 0.86 ? ['pit', 'dais', 'corner'] : []) {
           if (kind === 'gallery') {
-            if (north) continue;
-            const gd = big2 ? 4 : 2, sc = x0 + (hr() < 0.5 ? cx - (big2 ? 6 : 3) : cx + (big2 ? 4 : 1)), gr = [x0, y0, x0 + RW - 1, y0 + gd - 1], st = [sc, y0 + gd, sc + 1, y0 + gd + 1];
+            if (nd.length) continue;
+            const gd = big2 ? 4 : 2, sc = x0 + (hr() < 0.5 ? cx - (big2 ? 6 : 3) : cx + (big2 ? 4 : 1)), gr = [x0, y0, x0 + w - 1, y0 + gd - 1], st = [sc, y0 + gd, sc + 1, y0 + gd + 1];
             if (edgy(gr).length || flight(st, 'y') || !clearOf(st)) continue;
-            lv(Math.max(ZB[(y0 - 1) * Wd + x0], z + UP), x0, y0 - 1, x0 + RW - 1, y0 - 1);      // the wall behind it rises with it
-            lv(z + UP, x0 - 1, y0, x0 + RW, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
+            lv(Math.max(ZB[(y0 - 1) * Wd + x0], z + UP), x0, y0 - 1, x0 + w - 1, y0 - 1);      // the wall behind it rises with it
+            lv(z + UP, x0 - 1, y0, x0 + w, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
           }
           if (kind === 'corner') {                                                                   // a raised corner, steps down its front
-            const gd = big2 ? 4 : 2, cw = big2 ? 8 : 5, west = hr() < 0.5, ax = west ? x0 : x0 + RW - cw, cr = [ax, y0, ax + cw - 1, y0 + gd - 1];
+            const gd = big2 ? 4 : 2, cw = big2 ? 8 : 5, west = hr() < 0.5, ax = west ? x0 : x0 + w - cw, cr = [ax, y0, ax + cw - 1, y0 + gd - 1];
             const sx = west ? ax + cw - 3 : ax + 1, st = [sx, y0 + gd, sx + 1, y0 + gd + 1];
-            if (edgy(cr).length || flight(st, 'y') || !clearOf(cr, st) || (north && overlap(cr, [x0 + cx - 1, y0, x0 + cx, y0], 2))) continue;
+            if (edgy(cr).length || flight(st, 'y') || !clearOf(st) || nd.some(d => overlap(cr, d, 2))) continue;
             lv(Math.max(ZB[(y0 - 1) * Wd + ax], z + UP), ax, y0 - 1, ax + cw - 1, y0 - 1);
-            lv(z + UP, west ? x0 - 1 : ax, y0, west ? ax + cw - 1 : x0 + RW, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
+            lv(z + UP, west ? x0 - 1 : ax, y0, west ? ax + cw - 1 : x0 + w, y0 + gd - 1); ramp(z, z + UP, st, 'n'); break;
           }
-          // a dais in the middle (steps up from the west and east doorways' line), or on an upper floor a pit (steps down)
+          // a dais in the middle (steps up from the west and east), or on an upper floor a pit (steps down)
           const dz = kind === 'pit' ? -UP : UP; if (kind === 'pit' && z < UP) continue;
-          const hw = big2 ? 3 : 2, dr = [x0 + cx - hw, y0 + mid - (big2 ? 2 : 1), x0 + cx + hw - 1, y0 + mid + (big2 ? 3 : 2)];
-          const sw = [dr[0] - 2, y0 + mid, dr[0] - 1, y0 + mid + 1], se = [dr[2] + 1, y0 + mid, dr[2] + 2, y0 + mid + 1];
+          const hw = big2 ? 3 : 2, dr = [x0 + cx - hw, y0 + md - (big2 ? 2 : 1), x0 + cx + hw - 1, y0 + md + (big2 ? 3 : 2)];
+          const sw = [dr[0] - 2, y0 + md, dr[0] - 1, y0 + md + 1], se = [dr[2] + 1, y0 + md, dr[2] + 2, y0 + md + 1];
           if (edgy(dr).length || flight(sw, 'x') || flight(se, 'x') || !clearOf(dr, sw, se)) continue;
           lv(z + dz, dr[0], dr[1], dr[2], dr[3]); ramp(z, z + dz, sw, 'e'); ramp(z, z + dz, se, 'w'); break;
         }
@@ -206,9 +525,135 @@
         for (const o of objs) if (o.k === 'exit' && o.walk === false && o.z == null && o.y >= 1) o.z = ZB[(Math.floor(o.y + 0.5) + 1) * Wd + Math.floor(o.x + 0.5)];   // a ladder on a wall: used from the floor in front of it
       }
     }
+    rooms.sort((a, b) => (a.spec != null ? a.spec : 1e3 + a.ord) - (b.spec != null ? b.spec : 1e3 + b.ord));   // (others find a room by its written number)
+    D.maps[id] = Object.assign({ name: L.name, size: [Wd, Ht], theme: L.theme || 'archive', wallH: L.wallH || 10, dark: L.dark != null ? L.dark : 0.6, music: L.music || 'dungeon', paint, rooms, objs, peaceful: !!L.peaceful, swimRoute: swimAny },
+      L.floorOf ? { floorOf: L.floorOf, floorLabel: L.floorLabel } : {});
+    return plan;
+  }
+
+  // ---- growing a level. Its written rooms stay as written; between them it grows rooms of its own kind (furnished, with
+  // some of the same people in them), and a big level gets a floor below (or above, in a tower) that the floor you are on
+  // depends on: its doors are dead until you throw the breaker down there.
+  const NAMES = {
+    office: ['OPEN PLAN', 'FILING', 'COPY ROOM', 'MEETING ROOM 3', 'BREAK ROOM', 'HOT DESKS', 'RECORDS', 'FACILITIES', 'THE QUIET FLOOR', 'ACCOUNTS'],
+    factory: ['LINE TWO', 'LOADING BAY', 'STORES', 'BOILER ROOM', 'QUALITY CONTROL', 'PACKING', 'THE OLD LINE', 'MAINTENANCE'],
+    lab: ['SAMPLE STORE', 'CLEAN ROOM', 'OBSERVATION', 'COLD ROOM', 'PREP ROOM', 'WASTE', 'ISOLATION'],
+    military: ['ARMOURY', 'BARRACKS', 'MESS', 'BRIEFING', 'SIGNALS', 'STORES', 'GUARDROOM'],
+    ship: ['THE HOLD', 'GALLEY', 'BUNKS', 'ENGINE ROOM', 'CHART ROOM', 'LOWER DECK', 'BILGE'],
+    ritual: ['VESTRY', 'CRYPT', 'OSSUARY', 'CHAPTER HOUSE', 'THE QUIET ROOM', 'ANTECHAMBER', 'THE CELLS'],
+    hotel: ['LINEN ROOM', 'SERVICE CORRIDOR', 'SUITE 12', 'LAUNDRY', 'THE BALLROOM', 'KITCHENS', 'LOST LUGGAGE'],
+    manor: ['GUN ROOM', 'LIBRARY', 'SCULLERY', 'THE LONG GALLERY', 'SERVANTS\' HALL', 'WINE CELLAR', 'NURSERY WING'],
+    station: ['TAPE STORE', 'EDIT SUITE', 'GREEN ROOM', 'TRANSMITTER ROOM', 'ARCHIVE', 'STUDIO C'],
+    hospital: ['WARD 4', 'DISPENSARY', 'RECORDS', 'THE COLD ROOM', 'WAITING ROOM', 'SLUICE'],
+    nest: ['THE BURROW', 'EGG CHAMBER', 'THE MIDDEN', 'FEEDING ROOM', 'THE DEEP'],
+    buried: ['THE STREET BELOW', 'A DROWNED HALL', 'THE COLONNADE', 'MUD CHAMBER', 'THE ARCHES'],
+    pyramid: ['A SIDE CHAMBER', 'THE GALLERY', 'THE PIT', 'A FALSE TOMB', 'THE SHAFT'],
+    atlantis: ['A DROWNED HALL', 'THE COLONNADE', 'THE OYSTER ROOM', 'THE TIDE STAIR'],
+    calm: ['WELLNESS SUITE', 'THE QUIET ROOM', 'INTAKE', 'MOOD BOARD', 'BREATHING SPACE'],
+    bureau: ['LISTENING ROOM', 'TAPE LIBRARY', 'INTERVIEW 2', 'THE DUTY OFFICE', 'REDACTION'],
+    _: ['STOREROOM', 'ANTEROOM', 'WORKSHOP', 'THE OLD WING', 'SIDE HALL', 'CLOAKROOM', 'A LONG ROOM', 'THE ANNEXE', 'UTILITY', 'THE BACK ROOM'],
+  };
+  const READ_KIT = { office: ['cubicle', 'plant', 'bookshelf'], exec: ['bookshelf', 'plant'], state: ['bookshelf', 'plant'], library: ['bookshelf'], archive: ['bookshelf'], manor: ['bookshelf', 'plant'],
+    lodge: ['bookshelf'], studio: ['tapeshelf'], station: ['tapeshelf'], calm: ['cubicle', 'plant'], bureau: ['cubicle', 'tapeshelf'], hospital: ['plant'], hotel: ['plant', 'bookshelf'], post: ['bookshelf'], timelab: ['bookshelf'] };
+  // not everyone down here wants a fight: somebody hiding in a quiet room, who tells you what they know about the place
+  const WHO = {
+    clerk: ['A CLERK', ['I work here. Worked. Nobody has told me to stop, so I come in.', 'I hid in here when the alarms started. That was a while ago.']],
+    janitor: ['THE JANITOR', ['Nobody looks at the janitor. That is how I have seen everything.', 'I have the keys to every room but one. I do not want that one.']],
+    intern: ['AN INTERN', ['It is my first week. I think it has been my first week for a long time.', 'They said there would be training. This is the training, I think.']],
+    tech: ['A TECHNICIAN', ['I keep the lights on. Some of them should not be on.', 'I fix things down here. Nobody asks what the things are for.']],
+    librarian: ['A LIBRARIAN', ['Everything ever filed here is still here. Even the people who filed it.', 'Shh. Not for me. For them.']],
+    butler: ['THE BUTLER', ['The family is not receiving. They never were.', 'I was told to keep the house. I was not told from what.']],
+    preacher: ['A PREACHER', ['I came down to pray for them. Now I pray they do not notice me.', 'There is a hymn they sing down here. I will not teach it to you.']],
+    ranger: ['A RANGER', ['I followed the tracks in. The tracks kept going.', 'I have a map of this place. It is wrong in a different way every time I look.']],
+    tourist: ['A LOST VISITOR', ['I came in out of the rain. I have been trying to leave for two days.', 'Is this still part of the tour? Nobody is answering the number on the ticket.']],
+  };
+  const WHO_BY = { office: ['clerk', 'intern', 'janitor'], exec: ['clerk', 'intern'], state: ['clerk', 'janitor'], bureau: ['clerk', 'tech'], calm: ['intern', 'clerk'], post: ['clerk', 'janitor'],
+    factory: ['tech', 'janitor'], military: ['tech', 'janitor'], station: ['tech', 'janitor'], lab: ['tech', 'intern'], timelab: ['tech'], sky: ['tech'], cloud: ['tech', 'janitor'], ship: ['tech', 'janitor'],
+    studio: ['tech', 'intern'], hospital: ['janitor', 'clerk'], hotel: ['butler', 'janitor'], manor: ['butler', 'janitor'], library: ['librarian'], archive: ['librarian', 'clerk'], mall: ['janitor', 'tourist'],
+    ritual: ['preacher'], lodge: ['preacher', 'butler'], temple33: ['preacher'], nest: ['ranger', 'tourist'], buried: ['ranger', 'tourist'], pyramid: ['tourist', 'ranger'], atlantis: ['tourist', 'ranger'],
+    cabin: ['ranger'], barn: ['ranger', 'tourist'] };
+  // a quiet room: nobody to fight, somebody by the back wall (and what they sat on while they waited)
+  function quietRoom(L, R, nid, r) {
+    const [RW] = L.room || [14, 9], kinds = WHO_BY[L.theme] || ['janitor', 'tourist', 'clerk'], who = kinds[Math.floor(r() * kinds.length)], side = r() < 0.5 ? 0.24 : 0.68;
+    R.foes = []; R.gate = 'open'; R.npc = [nid, who, RW * side, 1.7]; R.props = (R.props || []).filter(([, x, y]) => Math.hypot(x - RW * side, y - 1.7) > 3).concat([[NATURAL.has(L.theme) ? 'campfire' : 'cot', RW * side + 2.2, 1.6]]);
+    R._who = who; return R;
+  }
+  // what they tell you, from what is actually in the place
+  function talk(nid, who, tips) {
+    const W = WHO[who] || WHO.janitor, r = seeded(nid + '/talk');
+    D.scripts[nid] = [{ who: W[0], say: [W[1][Math.floor(r() * W[1].length)]].concat(tips.slice(0, 3)) }];
+  }
+  const NATURAL = new Set(['nest', 'buried', 'pyramid', 'atlantis', 'cabin', 'barn', 'ritual', 'temple33', 'lodge', 'cloud']);
+  // one room grown for a level: furnished for the kind of place it is, sometimes with a few of the level's own people in it
+  function grownRoom(L, r, k, pool, used, peaceful) {
+    const [RW, RH] = L.room || [14, 9], big = RW !== 14 || RH !== 9, names = (NAMES[L.theme] || []).concat(NAMES._).filter(x => !used.has(x));
+    const name = names.length ? names[Math.floor(r() * Math.min(names.length, 8))] : 'A ROOM'; used.add(name);
+    const nf = peaceful || !pool.length || r() < 0.22 ? 0 : 1 + Math.floor(r() * (big ? 4 : 3)), foes = [];
+    for (let j = 0; j < nf; j++) foes.push(pool[Math.floor(r() * pool.length)]);
+    const kit = SIDE_KIT[L.theme] || ['boxes', 'cabinet', 'crate'], reads = READ_KIT[L.theme] || [];
+    const slots = (big ? [[0.1, 0.12], [0.9, 0.12], [0.1, 0.86], [0.9, 0.86], [0.5, 0.1], [0.3, 0.86]] : [[0.1, 0.13], [0.83, 0.13], [0.1, 0.78], [0.83, 0.78], [0.46, 0.11]]).map(([u, v]) => [u * RW, v * RH]);
+    const props = [];
+    for (let j = 0, m = 2 + Math.floor(r() * 2); j < m && slots.length; j++) { const [x, y] = slots.splice(Math.floor(r() * slots.length), 1)[0]; props.push([j === 0 && reads.length ? reads[Math.floor(r() * reads.length)] : kit[Math.floor(r() * kit.length)], x, y]); }
+    return { name, foes, gate: nf ? 'clear' : 'open', props, _gen: true, _nm: 'x' + k };
+  }
+  D.buildLevel = function (L) {
+    const id = L.id, r = seeded(id + '/grow'), CF = (root.CONFIG && root.CONFIG.foes) || {}, used = new Set(L.rooms.map(R => R.name));
+    // who lives here: the level's own people (no bosses, nobody who only works here: the autopilot can't clear a room of colleagues)
+    const pool = []; for (const R of L.rooms) for (const t of R.foes || []) { const ty = Array.isArray(t) ? t[0] : t, F = CF[ty]; if (F && !F.boss && !F.calm && F.ai !== 'relay' && F.ai !== 'phantom' && !F.water) pool.push(ty); }
+    // the walk: the written rooms, with grown ones between them (not between the last room and the boss: that stays as written)
+    const n0 = L.rooms.length, gaps = Math.max(1, n0 - (L.boss ? 2 : 1)), want = Math.max(4, Math.min(9, 13 - n0)), path = [];
+    let k = 0;
+    L.rooms.forEach((R, i) => {
+      if (i === 0 && n0 - (L.boss ? 2 : 1) <= 0) for (let j = 0; j < want; j++) path.push(grownRoom(L, r, k++, pool, used, L.peaceful));
+      path.push(Object.assign({}, R, { _spec: i, _nm: String(i) }));
+      if (i < n0 - (L.boss ? 2 : 1)) { const m = Math.floor(want / gaps) + (r() < (want % gaps) / gaps ? 1 : 0); for (let j = 0; j < m; j++) path.push(grownRoom(L, r, k++, pool, used, L.peaceful)); }
+    });
+    const tower = TOWER_LEVELS.has(id), cols = L.cols >= 5 ? path.length : Math.max(L.cols || 3, Math.min(5, Math.round(Math.sqrt(path.length * 1.3))));
+    // a floor below (a tower: the floors above) for any level with room for one: its breaker opens a dead door up here
+    const deep = !L.noFloor && path.length >= 8, fid = id + '_b1', natural = NATURAL.has(L.theme), label = tower ? 'UPPER FLOORS' : natural ? 'THE DEEP' : 'B1';
+    let power = null, fplan = [], ftalkers = [];
+    if (deep) {
+      const pw = path.findIndex((R, i) => R._gen && i >= Math.floor(path.length * 0.4) && i < path.length - (L.boss ? 3 : 2));
+      if (pw >= 0) {
+        path[pw]._power = true;
+        power = { floor: fid, flag: id + '_power', stairs: id + '_down', back: 'from_b1', look: natural ? 'gate' : 'secure', label: tower ? 'GO UP' : 'GO DOWN', note: id + '_powernote',
+          noteTitle: natural ? 'SCRATCHED BY THE GATE' : 'POWER FAILURE', noteText: natural ? '"THE WINCH IS BELOW. THE GATE WILL NOT LIFT ITSELF."' : 'THE DOORS PAST THIS POINT ARE ON THE BACKUP CIRCUIT. RESET THE BREAKERS ' + (tower ? 'UPSTAIRS' : 'DOWNSTAIRS') + ' (' + label + ').' };
+        const fr = seeded(fid + '/grow'), fused = new Set(used), frooms = [], nf = 7 + Math.floor(fr() * 4);
+        for (let j = 0; j < nf; j++) frooms.push(grownRoom(L, fr, j, pool, fused, L.peaceful));
+        { const j = Math.floor(nf / 2); ftalkers.push({ R: quietRoom(L, frooms[j], fid + '_npc0', fr) }); }
+        frooms[nf - 1] = Object.assign(frooms[nf - 1], { name: natural ? 'THE WINCH' : 'BREAKER ROOM', gate: 'open', _breaker: { id: fid + '_breaker', flag: power.flag, kind: natural ? 'lever' : 'panel',
+          say: natural ? ['An old winch, its chain running up through the rock.', 'You lean on it until something far above gives way. A gate lifts.'] : ['A breaker panel. Every switch has been pushed to OFF, by hand, recently.', 'You push them all back up. Somewhere above you, a door shudders and opens.'],
+          after: natural ? 'The winch is wound tight. The gate above stays up.' : 'The breakers are on. Upstairs is humming again.' } });
+        fplan = layFloor(Object.assign({}, L, { id: fid, name: L.name + ': ' + label, rooms: frooms, cols: Math.min(4, Math.max(3, Math.round(Math.sqrt(nf * 1.3)))), boss: null, reward: null, relay: false, hyp: null,
+          back: { map: id, at: power.back }, tower, floorOf: id, floorLabel: label, power: null, entry: null }));
+      }
+    }
+    // somebody hiding up here (one early, one late), not in the room with the stairs
+    const tr = seeded(id + '/talk'), talkers = [];
+    for (const frac of [0.15, 0.6]) { const j = path.findIndex((R, i) => R._gen && !R._power && !R._quiet && i >= Math.floor(path.length * frac)); if (j >= 0) { path[j]._quiet = true; talkers.push({ R: quietRoom(L, path[j], id + '_npc' + talkers.length, tr), at: 'main', late: frac > 0.5 }); } }
+    const plan = layFloor(Object.assign({}, L, { rooms: path, cols, tower, power }));
+    // what they know: how this place locks, who carries the keycard, where the power is, how to get out of trouble, who is at the end
+    {
+      const M = D.maps[id], FM = D.maps[fid], has = (map, f) => !!map && (map.objs.some(f) || false), deck = map => !!map && map.paint.some(op => op[0] === 'deck');
+      const bossName = L.boss && CF[L.boss[0]] ? CF[L.boss[0]].name : null, pw = path.findIndex(R => R._power), below = tower ? 'upstairs' : NATURAL.has(L.theme) ? 'further down' : 'downstairs';
+      const tips = {
+        lock: has(M, o => o.kind === 'alarmbox') ? 'The doors seal the second they see you. There is a red box by every one of those doors: three good hits and it dies, and the door gives up.' : null,
+        key: has(M, o => o.k === 'chest' && o.card) ? 'One of them always carries the keycard. The one who hits hardest. Take it off them.' : null,
+        power: power && pw >= 0 ? 'Past ' + path[pw + 1].name + ' the doors are dead. The power for this whole floor is ' + below + '. There are stairs in ' + path[pw].name + '.' : null,
+        climb: deck(M) || deck(FM) ? 'If it gets bad, climb. There are walkways up top. They do not do ladders. Never have.' : null,
+        cave: has(M, o => o.read && /^cave_note/.test(o.read)) ? 'The floor is rotten in places: holes, with steps going down into the rock. People hide things down there.' : null,
+        cut: has(M, o => /_cutdoor/.test(o.id || '')) ? 'There is a back stair, locked from the bottom. Once you have been down there it lets you back up.' : null,
+        boss: bossName ? 'The one who runs this place waits in the last room. They call it ' + bossName + '. Do not let it corner you.' : null,
+        relay: L.relay !== false ? 'Behind the last door something hums, all day, all night. Pull it out of the wall and the whole place goes quiet.' : null,
+        breaker: 'The breakers are at the far end of this floor. Everything above runs off them. Somebody switched them all off by hand.',
+      };
+      const pickTips = keys => keys.map(k => tips[k]).filter(Boolean);
+      for (const t of talkers) talk(t.R.npc[0], t.R._who, t.late ? pickTips(['boss', 'relay', 'climb', 'cut']) : pickTips(['lock', 'power', 'key', 'cave']));
+      for (const t of ftalkers) talk(t.R.npc[0], t.R._who, pickTips(['breaker', 'cave', 'climb', 'lock']));
+    }
+    const sp = plan.findIndex(t => t.splice); if (sp >= 0) plan.splice(sp, 1, ...fplan);
     if (L.hyp) plan.push(Object.assign({ map: 'home', obj: 'board', done: { hyp: L.hyp } }, L.swimHome ? { swim: true } : {}));
-    D.maps[id] = { name: L.name, size: [Wd, Ht], theme: L.theme || 'archive', wallH: L.wallH || 10, dark: L.dark != null ? L.dark : 0.6, music: L.music || 'dungeon', paint, rooms, objs, peaceful: !!L.peaceful, swimRoute: swimAny };
-    // the entrance in the world
+    // the entrance in the world (a level under another level: place it from that level's rooms, which are not where they used to be)
     const E = L.entry, M = D.maps[E.map];
     if (E.building) { const b = E.building; M.paint.push(['B', b.x0, b.y0, b.x1, b.y1], ['D', E.x, E.y, E.x, E.y]); M.facades.push(Object.assign({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }, b.facade)); }
     if (E.paint) M.paint.push(...E.paint);
@@ -217,7 +662,27 @@
       : X(E.at, E.x, E.y, id, 'door', Object.assign({ tw: E.tw || 1, th: E.th || 1 }, E.needs ? { needs: E.needs, deny: E.deny } : {})),
       S(E.at, E.sx, E.sy, E.sdir || 'down'), ...(E.objs || []));
     D.places.push({ id, name: L.place || L.name, map: E.map, at: E.at, req: { flag: id + '_in' } });
-    D.levels.push({ id, name: L.name, plan, kit: L.kit, done: L.hyp ? (g => !!g.st.hyps[L.hyp]) : (g => !!g.st.flags[bossF]), secs: L.secs || 600, peaceful: !!L.peaceful });
+    D.levels.push({ id, name: L.name, plan, kit: L.kit, done: L.hyp ? (g => !!g.st.hyps[L.hyp]) : (g => !!g.st.flags[id + '_boss']), secs: Math.max(L.secs || 600, 60 * (path.length + (deep ? 10 : 0)) + 240), peaceful: !!L.peaceful });
     return D.maps[id];
   };
+  // ---- a whole floor below a place that was drawn by hand: stairs in one of its rooms, rooms grown for its kind of place,
+  // some of its own people, something at the bottom worth the trip
+  D.addFloor = function (host, o) {
+    const M = D.maps[host], fid = host + '_deep', r = seeded(fid + '/grow'), used = new Set(), CF = (root.CONFIG && root.CONFIG.foes) || {};
+    const pool = (o.pool || []).filter(t => CF[t] && !CF[t].boss && !CF[t].calm), L = { id: fid, theme: o.theme, room: [14, 9], dark: M.dark != null ? M.dark : 0.6, lightCol: o.lightCol, peaceful: !pool.length, music: M.music || 'dungeon' };
+    const rooms = [], nf = o.rooms || 10;
+    for (let j = 0; j < nf; j++) rooms.push(grownRoom(L, r, j, pool, used, L.peaceful));
+    Object.assign(rooms[nf - 1], { name: o.last, gate: 'open', chest: ['coins:' + (o.coins || 60), 6.5, 2.4, true] });
+    rooms[Math.floor(nf / 2)].chest = ['drink', 2.4, 6.6];
+    { const R = quietRoom(L, rooms[2], fid + '_npc0', r); talk(fid + '_npc0', R._who, ['Nobody comes down here. That is why it is all still here.', 'Whatever they did upstairs, they practised it down here first.', 'At the bottom there is a room they forgot to empty. Take what is in it before they remember.']); }
+    (D.floorPlans = D.floorPlans || {})[fid] = layFloor(Object.assign(L, { name: o.name, rooms, cols: 3, boss: null, reward: null, relay: false, back: { map: host, at: fid + '_up' }, tower: false, floorOf: host, floorLabel: o.label, power: null, entry: null }));
+    const [x, y] = o.at;
+    M.objs.push({ k: 'exit', id: fid + '_stairs', kind: 'stairsdown', x, y, walk: false, to: fid, at: 'door', label: 'GO DOWN' }, { k: 'spawn', id: fid + '_up', x, y: y + 1.7, dir: 'down' });
+  };
+  D.addFloor('station', { at: [11, 27], theme: 'station', label: 'B2', name: 'WAVE 9: THE SUB-BASEMENT', last: 'THE OLD TRANSMITTER', pool: ['suit', 'guard', 'rat', 'tvhead'], coins: 60 });
+  D.addFloor('archives', { at: [8, 4], theme: 'archive', label: 'B2', name: 'THE DEEP STACKS', last: 'THE SEALED STACK', pool: ['rat', 'suit', 'tvhead', 'guard'], coins: 70 });
+  D.addFloor('lodge', { at: [17, 15], theme: 'lodge', label: 'BELOW', name: 'THE UNDERLODGE', last: 'THE FIRST LODGE ROOM', pool: [], coins: 50 });
+  D.addFloor('bunker', { at: [2, 5], theme: 'military', label: 'LEVEL 2', name: 'NOT A BUNKER: LEVEL 2', last: 'THE ROOM THAT IS NOT THERE', pool: ['rat', 'tvhead'], coins: 60 });
+  D.addFloor('mall', { at: [9, 15], theme: 'mall', label: 'SERVICE LEVEL', name: 'THE DEAD MALL: SERVICE LEVEL', last: 'THE LOADING DOCK', pool: ['mannequin', 'rat', 'tvhead', 'guard'], coins: 70 });
+  D.addFloor('pyramid', { at: [21, 30], theme: 'pyramid', label: 'BELOW', name: 'THE LOWER CHAMBERS', last: 'THE CHAMBER UNDER THE CHAMBER', pool: ['scarab', 'mummy'], coins: 80 });
 })(typeof window !== 'undefined' ? window : globalThis);

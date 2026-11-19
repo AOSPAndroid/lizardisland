@@ -79,7 +79,7 @@
   function build(g, id) {
     const mc = compiled(id), M = mc.M, st = g.st;
     g.mapId = id; g.mc = mc; g.w = mc.w; g.h = mc.h; g.grid = mc.grid.slice(); g.lightsT = 0;
-    g.objs = []; g.foes = []; g.shots = []; g.rings = []; g.pickups = []; g.alarm = {}; g.camCalls = {}; g.camOff = {};
+    g.objs = []; g.foes = []; g.shots = []; g.rings = []; g.pickups = []; g.alarm = {}; g.camCalls = {}; g.camOff = {}; g.locked = {};
     M.objs.forEach((d, i) => {
       const oid = d.id || ('o' + i), key = id + '/' + oid;
       if (d.if && !cond(g, d.if)) return;
@@ -87,7 +87,8 @@
       switch (d.k) {
         case 'prop': {
           const pr = D.props[d.kind] || {};
-          g.objs.push({ k: 'prop', id: oid, key, d, kind: d.kind, x: cx, y: d.wall ? wy : cy, w: pr.w || 4, h: d.wall ? 3 : (pr.h || 4), solid: !d.wall && pr.solid !== false, hp: pr.hp || 0, drop: pr.drop, live: true, wall: !!d.wall });
+          const brk = !pr.hp && pr.brk && !d.wall && !d.read && !d.act && !d.id && !d.relay && !(C.ease.skip || []).includes(id) ? pr.brk : 0;
+          g.objs.push({ k: 'prop', id: oid, key, d, kind: d.kind, x: cx, y: d.wall ? wy : cy, w: pr.w || 4, h: d.wall ? 3 : (pr.h || 4), solid: !d.wall && pr.solid !== false, hp: pr.hp || brk, drop: pr.drop, live: true, wall: !!d.wall });
           break;
         }
         case 'npc': g.objs.push({ k: 'npc', id: oid, key, d, ch: d.ch, x: cx, y: cy, face: DIRS[d.face] != null ? DIRS[d.face] : Math.PI / 2, w: 4.4, h: 4.4, solid: true, live: true }); break;
@@ -101,7 +102,7 @@
           for (let ty = d.y; ty < d.y + d.th; ty++) for (let tx = d.x; tx < d.x + d.tw; tx++) o.tiles.push(ty * mc.w + tx);
           g.objs.push(o); break;
         }
-        case 'chest': { const big = !!d.big; g.objs.push({ k: 'chest', id: oid, key, d, big, x: cx, y: cy, w: big ? 10 : 7, h: big ? 8 : 6, solid: true, live: true, open: st.persist[key] === 'open' }); break; }
+        case 'chest': { const big = !!d.big; g.objs.push({ k: 'chest', id: oid, key, d, big, x: cx, y: cy, w: big ? 10 : 7, h: big ? 8 : 6, solid: !d.card, live: true, open: st.persist[key] === 'open' }); break; }   // (a keycard lies on the floor: you walk over it)
         case 'sensor': g.objs.push({ k: 'sensor', id: oid, key, d, group: d.group, x: cx, y: cy, w: 3, h: 3, solid: true, live: true, lit: st.flags[d.group + '_open'] ? 1e9 : 0 }); break;
         case 'zone': g.objs.push({ k: 'zone', id: oid, d, x0: d.x0 * T, y0: d.y0 * T, x1: (d.x1 + 1) * T, y1: (d.y1 + 1) * T, live: true }); break;
         case 'crack': {
@@ -197,8 +198,12 @@
     if (c.any && !c.any.some(x => cond(g, x))) return false;
     if (c.stage != null && stage(g) < c.stage) return false;
     if (c.stageBelow != null && stage(g) >= c.stageBelow) return false;
+    if (c.beat && !arr(c.beat).some(t => { const w = (s.web || {})[t]; return w && w !== 'met'; })) return false;   // you have put down one of these
+    if (c.heat != null && heat(g) < c.heat) return false;                                                        // this many of the elite have rung you
     return true;
   }
+  // the heat: how many of the people at the top have rung you about yourself (heat.js, calls w_*; answered or missed)
+  const heat = g => Object.keys(g.st.calls || {}).filter(k => k.slice(0, 2) === 'w_').length;
   // how deep you are: 0 curious, 1 investigating, 2 obsessed (inside WAVE 9), 3 after the rescue
   const stage = g => { const f = g.st.flags; return f.rescued ? 3 : f.station_in ? 2 : (f.in_dana || Object.keys(g.st.hyps).length) ? 1 : 0; };
   function setFlag(g, f) {
@@ -228,7 +233,12 @@
     else if (it === 'heartp') { s.pieces = (s.pieces || 0) + 1; if (s.pieces >= 4) { s.pieces -= 4; s.maxHp += 2; g.p.hp = s.maxHp; ev(g, 'msg', { text: D.text.heartp, big: true }); } }
     else if (I.stack) s.items[it] = (s.items[it] || 0) + 1;
     else s.items[it] = true;
-    if (C.weapons[it]) s.weapon = it;
+    if (C.weapons[it]) {
+      const cur = s.weapon && s.items[s.weapon] && s.weapon !== it ? s.weapon : null;
+      if (C.weapons[it].minor && cur) s.alt = it;                    // (what was in that hand goes in your pocket)
+      else { if (cur) s.alt = cur; s.weapon = it; }
+    }
+    if (I.ammo) s.items.ammo = (s.items.ammo || 0) + I.ammo;          // a gun comes loaded
     if (I.onGet) apply(g, I.onGet);
     ev(g, 'item', { item: it });
     if (!quiet) g.ui.push({ type: 'item', item: it });
@@ -353,7 +363,7 @@
   function trackRoom(g) {
     const p = g.p, r = roomAtTile(g, Math.floor(p.x / T), Math.floor(p.y / T));
     if (r && r.id !== g.room) {
-      g.room = r.id; g.wakeT = C.world.wake || 0.9; if (r.check) g.st.check = { map: g.mapId, at: r.check }; ev(g, 'room', { id: r.id, name: r.name });
+      g.room = r.id; g.wakeT = C.world.wake || 0.9; if (r.check) g.st.check = { map: g.mapId, at: r.check }; ev(g, 'room', { id: r.id, name: r.name, first: !(g.st.seen || {})[g.mapId + '/' + r.id] });
       (g.st.seen = g.st.seen || {})[g.mapId + '/' + r.id] = 1;                              // for the map screen: rooms you have been in
       if (!g.st.flags.tip_masks && g.foes.some(f => f.alive && f.masked && f.room === r.id)) { g.st.flags.tip_masks = true; ev(g, 'msg', { text: 'Everyone in here is smiling a little too hard. Hit one and see what is underneath.', big: true }); }
     }
@@ -407,6 +417,7 @@
     if (tx < 0 || ty < 0 || tx >= g.w || ty >= g.h) return true;
     const E = g.mc.elev, i = ty * g.w + tx, px = clamp(e.x, tx * T, tx * T + T - 0.01), py = clamp(e.y, ty * T, ty * T + T - 0.01);
     if (rk >= 0 && E.ramp[i] === rk) return false;                                  // more of the same stairs
+    if (e !== g.p && E.ramp[i] >= 0 && E.ramps[E.ramp[i]].kind === 'ladder') return true;   // only you climb ladders (foes, and whatever they drop, stay down)
     return surfAt(g, i, px, py, rk >= 0 && E.ramp[i] < 0 ? rampEdge(E.ramps[rk], px, py) : (e.el || 0), fly) === null;
   }
   // the height of a ramp at the point of it nearest to (x, y): its bottom edge, its top edge, or its side
@@ -435,6 +446,7 @@
         else if (i >= 0 && E.ramp[i] < 0) {          // shoved off a ledge (a boss's bulk, a hit across a corner): drop to whatever is under you
           const lo = !g.block[i] || (fly && g.grid[i] === '~') ? E.zb[i] : null, hi = E.zhi[i] === E.zhi[i] ? E.zhi[i] : null;
           const under = [lo, hi].filter(z => z !== null && z < (e.el || 0)).sort((u, v) => v - u)[0]; if (under != null) e.el = under;
+          else if (lo !== null && lo > (e.el || 0) && lo - (e.el || 0) <= 10) e.el = lo;   // pushed INTO a step's side (a dais, a gallery): you end up on top of it, not stuck in it
         }
       }
     }
@@ -548,7 +560,9 @@
     // talk / open / read (only when not mid-swing)
     if (c.act && p.rollT <= 0 && p.swingT <= 0 && p.spinT <= 0) { const o = target(g); if (o) { interact(g, o); return; } }
     // bat: swing, keep holding to charge, release to spin
-    if (c.atk && hasWeapon(g) && p.rollT <= 0 && p.swingT <= 0 && p.spinT <= 0 && p.rest <= 0 && !busy && !p.swim) startSwing(g);
+    if (p.gunCd > 0) p.gunCd -= DT;
+    if (A.gun) { const aim = c.ax || c.ay ? Math.atan2(c.ay, c.ax) : null; if ((c.atk || c.fire) && !(p.gunCd > 0) && p.rollT <= 0 && !busy && !p.swim) fireGun(g, aim != null ? aim : p.face); else if (aim != null && p.rollT <= 0) faceAngle(p, aim); }
+    else if (c.atk && (hasWeapon(g) || fistsOk(g)) && p.rollT <= 0 && p.swingT <= 0 && p.spinT <= 0 && p.rest <= 0 && !busy && !p.swim) startSwing(g);
     if (!c.held) { if (p.charging && p.chargeT >= SP.charge && p.rollT <= 0 && !busy && !p.swim) startSpin(g); p.charging = false; p.chargeT = 0; }
     else if (p.charging && p.swingT <= 0 && p.rollT <= 0) { const was = p.chargeT; p.chargeT += DT; if (was < SP.charge && p.chargeT >= SP.charge) ev(g, 'charged', { x: p.x, y: p.y }); }
     // camera flash
@@ -618,16 +632,35 @@
   }
   // the weapon in your hands: the bat's numbers, overridden by what you equipped
   const WCACHE = {};
+  const fistsOk = g => !!(C.weapons.fists && g.st.flags.day);         // (not in the opening: it is played, and tuned, with the bat)
   function weaponOf(g) {
-    const id = (g.st.weapon && g.st.items[g.st.weapon]) ? g.st.weapon : 'bat';
+    const s = g.st, id = (s.weapon && s.items[s.weapon]) ? s.weapon : s.items.bat ? 'bat' : fistsOk(g) ? 'fists' : 'bat';
     if (!WCACHE[id]) { const W = C.weapons[id] || C.weapons.bat; WCACHE[id] = Object.assign({ id }, P.bat, W, { hitFrom: W.time * 0.14, hitTo: W.time * 0.68 }); }
     return WCACHE[id];
   }
   const hasWeapon = g => !!g.st.items[g.st.weapon || 'bat'] || !!g.st.items.bat;
   function equip(g, id) { if (!C.weapons[id] || !g.st.items[id]) return false; g.st.weapon = id; ev(g, 'equip', { item: id }); return true; }
   function cycleWeapon(g) {
-    const own = C.weaponOrder.filter(id => g.st.items[id]); if (own.length < 2) return false;
-    const i = own.indexOf(g.st.weapon || 'bat'); return equip(g, own[(i + 1) % own.length]);
+    const s = g.st, cur = s.weapon && s.items[s.weapon] ? s.weapon : s.items.bat ? 'bat' : null;
+    if (!s.alt || !s.items[s.alt] || s.alt === cur) { const own = C.weaponOrder.filter(id => s.items[id] && id !== cur); if (!own.length) return false; s.alt = own[0]; }
+    const a = s.alt; s.alt = cur; return equip(g, a);
+  }
+  // hold this one: it goes into your hand, what was there goes to your other hand, and what was in that goes in your pocket
+  function hold(g, id) {
+    const s = g.st; if (!C.weapons[id] || !s.items[id]) return false;
+    const cur = s.weapon && s.items[s.weapon] ? s.weapon : s.items.bat ? 'bat' : null; if (id === cur) return false;
+    if (id === s.alt) return cycleWeapon(g);
+    s.alt = cur; return equip(g, id);
+  }
+  // a gun: one shot where you aim, if you have a bullet; everyone nearby hears it
+  function fireGun(g, a) {
+    const p = g.p, s = g.st, GN = weaponOf(g).gun;
+    if ((s.items.ammo || 0) <= 0) { p.gunCd = 0.45; ev(g, 'dryfire', { x: p.x, y: p.y }); return; }
+    s.items.ammo--; p.gunCd = GN.cd; faceAngle(p, a);
+    const ox = p.x + Math.cos(a) * (p.r + 2), oy = p.y + Math.sin(a) * (p.r + 2);
+    g.shots.push({ id: ++g.nid, el: p.el || 0, x: ox, y: oy, vx: Math.cos(a) * GN.speed, vy: Math.sin(a) * GN.speed, r: GN.r, dmg: GN.dmg, kind: 'bullet', life: GN.range / GN.speed, a, friendly: true });
+    ev(g, 'gunshot', { x: ox, y: oy, a });
+    for (const f of g.foes) if (f.alive && Math.hypot(f.x - p.x, f.y - p.y) < (GN.noise || 100)) { f.alert = true; f.alarmed = true; }
   }
   function dig(g, o) {
     o.live = false; g.st.persist[o.key] = 'dug'; ev(g, 'dig', { x: o.x, y: o.y });
@@ -696,7 +729,10 @@
     const E = C.economy;
     if (o.drop === 'can') dropCoins(g, o.x, o.y, ri(g, E.can));
     else if (o.drop === 'crate') dropCoins(g, o.x, o.y, ri(g, E.crate));
+    else if (o.drop === 'office') { const r = g.rand(); if (r < 0.06 && g.p.hp < g.st.maxHp) drop(g, o.x, o.y, 'heart', 2); else if (r < 0.26) dropCoins(g, o.x, o.y, 1 + Math.floor(g.rand() * 3)); }
+    else if (o.drop === 'vend') dropCoins(g, o.x, o.y, 2 + Math.floor(g.rand() * 5));
     else if (o.drop === 'pot') { if (g.p.hp < g.st.maxHp && g.rand() < 0.6) drop(g, o.x, o.y, 'heart', 2); else dropCoins(g, o.x, o.y, ri(g, E.pot)); }
+    else if (o.drop === 'alarm' && o.d.flag && !g.st.flags[o.d.flag]) { setFlag(g, o.d.flag); ev(g, 'alarmoff', { x: o.x, y: o.y, room: o.d.alarm }); }   // the alarm box: the lockdown lifts
     rebuildPBlock(g);
   }
   function drop(g, x, y, kind, n) { const a = g.rand() * TAU; g.pickups.push({ el: g._dropEl != null ? g._dropEl : zPlace(g, x, y), x, y, kind, n, t: 0, vx: Math.cos(a) * 14, vy: Math.sin(a) * 14, z: 0, vz: 30 }); }
@@ -782,7 +818,7 @@
     if (o.k === 'weak') return g && g.st.items.crowbar ? 'PRY' : 'CHECK';
     if (o.k === 'dig') return g && g.st.items.trowel ? 'DIG' : 'LOOK';
     if (o.k === 'prop' && !o.d.act && g) { const r = readOf(g, o); if (r) return READ_STYLES[r.R.style] ? 'READ' : 'LOOK'; }
-    return o.k === 'npc' ? 'TALK' : o.k === 'chest' ? 'OPEN' : o.k === 'door' ? 'UNLOCK' : o.k === 'exit' ? 'CLIMB' : 'CHECK';
+    return o.k === 'npc' ? 'TALK' : o.k === 'chest' ? (o.d.card ? 'TAKE' : 'OPEN') : o.k === 'door' ? 'UNLOCK' : o.k === 'exit' ? 'CLIMB' : 'CHECK';
   }
   function interact(g, o) {
     const p = g.p, s = g.st;
@@ -1086,6 +1122,52 @@
     g.suspect = { type, name: C.foes[type].name, map: g.mapId, x: route[0][0], y: route[0][1], el: zPlace(g, route[0][0], route[0][1]), path: route.slice(1), i: 0, st: 'walk', look: 3.5, t: 0, face: 0 };
     ev(g, 'sighting', { type, name: C.foes[type].name, x: route[0][0], y: route[0][1] });
   }
+  // the hits: once two of the elite have rung you, they hire the Salt Family. Out on a street a black car pulls up and a
+  // squad gets out, 10-16 tiles away along the ground (off the screen). Beat the squad and the car goes; the first one leaves a mooring tag.
+  // It stops when Mother Salt is down (heat.js).
+  const HIT_WAVES = [['mobster', 'mobster', 'gunner'], ['mobster', 'gunner', 'mobster', 'gunner'], ['enforcer', 'mobster', 'gunner', 'gunner']];
+  function hits(g) {
+    const s = g.st, p = g.p, H = g.hit;
+    if (H) {
+      if (H.map !== g.mapId) { g.hit = null; return; }
+      if (g.foes.some(f => f.alive && f.hit === H.n)) return;
+      g.hit = null; g.hitNext = g.t + 200 + g.rand() * 160; s.hits = (s.hits || 0) + 1;
+      ev(g, 'hitdone', { n: s.hits });
+      if (s.hits === 1) apply(g, { set: 'mob_seen', give: 'mooringtag' });      // (the tag carries the order from the car: items.mooringtag.onGet)
+      return;
+    }
+    if (heat(g) < 2 || s.flags.saltship_boss || !g.mc.M.outdoor || g.room || p.down || g.suspect) return;
+    if (g.hitNext == null) g.hitNext = g.t + 40;
+    if (g.t < g.hitNext) return;
+    g.hitNext = g.t + 30;                                        // (try again soon if there is nowhere to put them)
+    const w = g.w, h = g.h, E = g.mc.elev, open = i => i >= 0 && i < w * h && !g.block[i] && !g.pblock[i] && (!E.any || (E.ramp[i] < 0 && Math.abs(E.zb[i] - (p.el || 0)) < 3));
+    const start = tileOf(g, p.x, p.y); if (start < 0) return;
+    const dist = new Int16Array(w * h).fill(-1), q = [start], far = []; dist[start] = 0;
+    for (let hd = 0; hd < q.length; hd++) {
+      const i = q[hd], x = i % w; if (dist[i] > 16) break;
+      if (dist[i] >= 10 && Math.hypot((x + 0.5) * T - p.x, (((i / w) | 0) + 0.5) * T - p.y) > 80) far.push(i);
+      for (const j of [i - 1, i + 1, i - w, i + w]) if (open(j) && dist[j] < 0 && Math.abs((j % w) - x) <= 1) { dist[j] = dist[i] + 1; q.push(j); }
+    }
+    if (far.length < 6) return;
+    const c = far[Math.floor(g.rand() * far.length)], cx = c % w, cy = (c / w) | 0, done = s.hits || 0, n = done + 1;
+    const near = q.filter(i => Math.abs(i % w - cx) <= 2 && Math.abs(((i / w) | 0) - cy) <= 2 && Math.hypot((i % w + 0.5) * T - p.x, (((i / w) | 0) + 0.5) * T - p.y) > 64);
+    const wave = HIT_WAVES[Math.min(HIT_WAVES.length - 1, done)].concat(done >= 2 && isNight(g) ? ['mobster'] : []);
+    wave.forEach((type, k) => {
+      const i = near[k % near.length], f = mkFoe(g, { type }, 'hit' + n + '_' + k, null, (i % w + 0.5) * T, (((i / w) | 0) + 0.5) * T);
+      f.hit = n; f.introd = true; f.st = 'move'; f.alert = true; f.alarmed = true; f.room = null; g.foes.push(f);
+    });
+    g.hit = { n, map: g.mapId };
+    const say = D.text.hitman || ['The family sends its regards.'];
+    ev(g, 'hit', { n, x: (cx + 0.5) * T, y: (cy + 0.5) * T });
+    ev(g, 'say', { id: 'hit' + n + '_0', x: (cx + 0.5) * T, y: (cy + 0.5) * T, text: say[Math.floor(g.rand() * say.length)] });
+  }
+  // deaths (mourning.js): people you know, killed for what you found. One at a time, only out on a street, never in the
+  // middle of a hit, and at least four minutes apart
+  function deaths(g) {
+    if (!D.deaths || g.tick % 60 || g.hit || g.p.down || !g.mc.M.outdoor || g.t < (g.deathNext || 0)) return;
+    const s = g.st;
+    for (const d of D.deaths) if (!s.flags[d.flag] && cond(g, d.when)) { setFlag(g, d.flag); g.deathNext = g.t + 240; ev(g, 'death', { flag: d.flag, name: d.name, drop: d.drop || null }); return; }
+  }
   // a walk for a suspect: from somewhere 50-90 units from you, 30 to 45 tiles along the ground, ending somewhere out of the way
   function quietRoute(g) {
     const p = g.p, w = g.w, h = g.h, E = g.mc.elev, open = i => i >= 0 && !g.block[i] && !g.pblock[i] && (!E.any || (E.ramp[i] < 0 && Math.abs(E.zb[i] - (g.p.el || 0)) < 3));
@@ -1244,8 +1326,19 @@
     }
     if (f.d && f.d.dead) { st.persist[f.key] = 'dead'; setFlag(g, f.d.dead); }
     if (f.key && f.key.indexOf('/sum') < 0) (st.killed = st.killed || {})[f.key] = 1;
+    if (f.d && f.d.carry) dropCard(g, f);
     dropCoins(g, f.x, f.y, ri(g, f.F.coins || [0, 0]));
+    if (f.F.drops) for (const [it, ch] of f.F.drops) if (g.rand() < ch && D.items[it] && (D.items[it].stack || !st.items[it])) { drop(g, f.x, f.y, it === 'ammo' ? 'ammo' : 'item', it === 'ammo' ? 4 + Math.floor(g.rand() * 5) : 1); g.pickups[g.pickups.length - 1].id = it; }
     if (g.p.hp < st.maxHp && g.rand() < C.economy.dropHeart * (eased(g) ? C.ease.hearts : 1)) drop(g, f.x, f.y, 'heart', 2);
+  }
+  // the one who carried the keycard drops it where they fall (on open floor; otherwise it turns up where it was put)
+  function dropCard(g, f) {
+    const c = g.objs.find(o => o.k === 'chest' && o.id === f.d.carry);
+    if (c && !c.open) {
+      const i = tileOf(g, f.x, f.y), crowded = g.objs.some(o => o !== c && o.live && o.k !== 'door' && actable(g, o) && Math.hypot(o.x - f.x, o.y - f.y) < P.actR + 6);   // (not where USE would pick something else)
+      if (i >= 0 && !g.block[i] && !g.pblock[i] && !crowded) { c.x = f.x; c.y = f.y; c.el = f.el || 0; buckets(g); }
+    }
+    setFlag(g, f.d.carry + '_drop'); if (c && !c.open) ev(g, 'keydrop', { x: c.x, y: c.y });
   }
   function hurtPlayer(g, dmg, fx, fy, kbMul) {
     const p = g.p, s = g.st;
@@ -1332,7 +1425,10 @@
   function keepInRoom(g, f) {
     if (f.room == null || !g.mc.rooms.length) return;
     const r = roomById(g, f.room); if (!r) return;
-    const x0 = r.x0 * T + f.r, x1 = (r.x1 + 1) * T - f.r, y0 = r.y0 * T + f.r, y1 = (r.y1 + 1) * T - f.r;
+    // (a built level's rooms come with halls and side rooms: they follow you into those, the boss excepted)
+    if (!r.hb) { r.hb = [r.x0, r.y0, r.x1, r.y1]; for (const h of r.halls || []) { r.hb[0] = Math.min(r.hb[0], h[0]); r.hb[1] = Math.min(r.hb[1], h[1]); r.hb[2] = Math.max(r.hb[2], h[2]); r.hb[3] = Math.max(r.hb[3], h[3]); } }
+    const b = f.boss ? [r.x0, r.y0, r.x1, r.y1] : r.hb;
+    const x0 = b[0] * T + f.r, x1 = (b[2] + 1) * T - f.r, y0 = b[1] * T + f.r, y1 = (b[3] + 1) * T - f.r;
     if (f.x < x0) { f.x = x0; f.kvx = 0; } else if (f.x > x1) { f.x = x1; f.kvx = 0; }
     if (f.y < y0) { f.y = y0; f.kvy = 0; } else if (f.y > y1) { f.y = y1; f.kvy = 0; }
   }
@@ -1659,12 +1755,21 @@
         if (k.kind === 'coin') { s.coins += k.n; ev(g, 'coin', { x: k.x, y: k.y, n: k.n }); }
         else if (k.kind === 'heart') heal(g, k.n);
         else if (k.kind === 'heartc') give(g, 'heartc');
+        else if (k.kind === 'ammo') { s.items.ammo = (s.items.ammo || 0) + k.n; ev(g, 'ammo', { x: k.x, y: k.y, n: k.n }); }
+        else if (k.kind === 'item' && k.id) give(g, k.id);
       }
     }
     g.pickups = g.pickups.filter(k => !k.dead);
   }
+  // a security door (a shutter with `lock`: the room it guards) stands open until that room's people spot you; then the
+  // place locks itself down until they are all down or the alarm box is smashed (both set the room's `when` flag)
+  function lockdown(g, rid) {
+    if (g.locked[rid]) return true;
+    if (g.room !== rid || !g.foes.some(f => f.alive && f.room === rid && f.st !== 'idle' && f.ai !== 'phantom' && f.ai !== 'relay' && !calmNow(g, f))) return false;
+    g.locked[rid] = true; ev(g, 'lockdown', { room: rid }); return true;
+  }
   function doorWants(g, o) {
-    let open = (o.kind === 'lock' || o.kind === 'biglock') ? g.st.persist[o.key] === 'open' : cond(g, o.d.when);
+    let open = (o.kind === 'lock' || o.kind === 'biglock') ? g.st.persist[o.key] === 'open' : cond(g, o.d.when) || (!!o.d.lock && !lockdown(g, o.d.lock));
     if (o.d.trap && g.room === o.d.trap && g.foes.some(f => f.alive && f.boss && f.room === o.d.trap)) open = false;
     return open;
   }
@@ -1721,7 +1826,7 @@
     for (const o of g.objs) if (o.k === 'trap' && (o.room == null || o.room === g.room) && !p.down) trapStep(g, o);
     pushesStep(g);
     if (g.shows.length && g.tick % 15 === 0) for (const o of g.shows) o.live = cond(g, o.d.show);
-    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g); sightings(g);
+    separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g); sightings(g); hits(g); deaths(g);
     if (p.drunkT > 0) p.drunkT -= DT;
     g.foes = g.foes.filter(f => f.alive || f.ai === 'relay');
   }
@@ -1762,6 +1867,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
