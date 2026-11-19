@@ -14,11 +14,12 @@
 
   // ------------------------------------------------------------ settings + save
   const SKEY = 'rabbithole.save.v1', OKEY = 'rabbithole.settings.v1';
-  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true, admin: false, minimap: true };
+  const settings = { sound: true, shake: true, lefty: false, fastText: false, haptics: true, btnSize: 1, guide: true, smooth: true, admin: false, minimap: false };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(OKEY) || '{}')); } catch (e) { /* private mode */ }
   if (new URLSearchParams(location.search).has('admin')) settings.admin = true;
   window.RH_SETTINGS = settings;
   const saveSettings = () => { try { localStorage.setItem(OKEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } };
+  if (!settings.mmOff1) { settings.minimap = false; settings.mmOff1 = true; saveSettings(); }   // it used to start on: turn it off once (SETTINGS > MINIMAP brings it back)
   const readSave = () => { try { return localStorage.getItem(SKEY); } catch (e) { return null; } };
   const writeSave = () => { if (!g || screen !== 'play' || RH.autopilot) return; try { localStorage.setItem(SKEY, G.save(g)); } catch (e) { /* ignore */ } };
   Sfx.setMuted(!settings.sound);
@@ -290,7 +291,7 @@
       case 'gunshot': Sfx.play('shot'); if (settings.haptics && navigator.vibrate) try { navigator.vibrate(14); } catch (err) { /* no haptics */ } break;
       case 'dryfire': toast('CLICK. NO BULLETS.'); Sfx.play('nope'); break;
       case 'ammo': toast('+' + e.n + ' BULLETS'); Sfx.play('coin'); break;
-      case 'hit': toast(e.n === 1 ? 'A BLACK CAR PULLS UP. THE SALT FAMILY SENDS ITS REGARDS.' : 'THE BLACK CAR AGAIN. MORE OF THEM THIS TIME.', 'big'); Sfx.play('boss'); break;
+      case 'hitsquad': toast(e.n === 1 ? 'A BLACK CAR PULLS UP. THE SALT FAMILY SENDS ITS REGARDS.' : 'THE BLACK CAR AGAIN. MORE OF THEM THIS TIME.', 'big'); Sfx.play('boss'); break;
       case 'hitdone': toast(e.n === 1 ? 'The car pulls away without them. Something fell out of the door: a brass tag on a ring.' : 'The car pulls away without them. It will be back.', 'big');
         if (e.n === 1 && g.st.drop && g.st.drop.joined.dana) dropSend('dana', 'that was the salt family. the harbour mob. somebody at the top is paying for you now. check what fell out of the car');
         break;
@@ -894,6 +895,7 @@
       const x2 = cv.getContext('2d'), COL = MAPCOL;
       for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { x2.fillStyle = COL[g.grid[y * cw + x]] || '#6c6a70'; x2.fillRect(x * sc, y * sc, sc, sc); }
       const seenR = g.st.seen || {}; if (!settings.admin) for (const r of mc.rooms) if (!seenR[g.mapId + '/' + r.id]) { x2.fillStyle = 'rgba(8,8,20,0.86)'; x2.fillRect(r.x0 * sc, r.y0 * sc, (r.x1 - r.x0 + 1) * sc, (r.y1 - r.y0 + 1) * sc); }
+      if (g.mc.M.outdoor && !settings.admin) { const fg = fogged(cv, g.mapId, sc); x2.clearRect(0, 0, cv.width, cv.height); x2.drawImage(fg, 0, 0); }   // outside: where you haven't been is a blur
       const TT = C.T, dot = (wx, wy, col, r) => { const px = Math.round(wx / TT * sc), py = Math.round(wy / TT * sc); x2.fillStyle = '#0a0a16'; x2.fillRect(px - r - 1, py - r - 1, r * 2 + 3, r * 2 + 3); x2.fillStyle = col; x2.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1); };
       const inSeen = o => { if (!mc.rooms.length || settings.admin) return true; const rid = G.roomAt(g, o.x, o.y); return !rid || !!seenR[g.mapId + '/' + rid]; };
       for (const o of g.objs) { if (!inSeen(o)) continue; if (o.k === 'exit' && o.live) dot(o.x, o.y, '#7ef0ff', 1); else if (o.k === 'npc') dot(o.x, o.y, '#ffffff', 1); else if (o.k === 'chest' && o.live && !o.open && G.cond(g, o.d.appear)) dot(o.x, o.y, '#ffd23f', 1); }
@@ -997,7 +999,9 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'), img = x.createImageData(W, H), d = img.data;
     for (let i = 0; i < W * H; i++) { d[i * 4] = 18; d[i * 4 + 1] = 40; d[i * 4 + 2] = 58; d[i * 4 + 3] = 255; }   // the sea between
+    const hidden = {}; for (const w of D.worlds || []) if (w.unmapped) for (const m of w.maps) hidden[m] = 1;   // a town that isn't on any map
     for (const id in A.pos) {
+      if (hidden[id]) continue;
       const mc = G.compiled(id), [px, py] = A.pos[id];
       for (let ty = 0; ty < mc.h; ty++) for (let tx = 0; tx < mc.w; tx++) {
         const c = rgb[mc.grid[ty * mc.w + tx]] || [108, 106, 112], i = ((py - by0 + ty) * W + (px - bx0 + tx)) * 4;
@@ -1032,8 +1036,8 @@
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0, W, H);
     const rect = id => { const [px, py] = A.pos[id], [w, h] = A.size[id]; return [(px - bx0) * AK, (py - by0) * AK, w * AK, h * AK]; };
-    // fog over the places you haven't found
-    for (const id in A.pos) { const w = worldOf(id); if (known[w]) continue; x.fillStyle = near[w] ? 'rgba(10,12,26,0.78)' : 'rgba(8,8,18,0.92)'; x.fillRect(...rect(id)); }
+    // fog over the places you haven't found (and nothing at all over a place that isn't on any map)
+    for (const id in A.pos) { const w = worldOf(id); if (known[w] || (byId[w] && byId[w].unmapped)) continue; x.fillStyle = near[w] ? 'rgba(10,12,26,0.78)' : 'rgba(8,8,18,0.92)'; x.fillRect(...rect(id)); }
     // the region you are in, outlined
     if (here) for (const id in A.pos) if (worldOf(id) === here) { x.strokeStyle = 'rgba(255,74,106,0.9)'; x.lineWidth = 3; x.strokeRect(...rect(id)); }
     // names: in the middle of each region's open-air maps
@@ -1042,9 +1046,22 @@
       const ms = w.maps.filter(m => A.pos[m]); if (!ms.length) continue;
       if (!known[w.id] && !near[w.id]) continue;
       let cx = 0, cy = 0; for (const m of ms) { const [rx, ry, rw, rh] = rect(m); cx += rx + rw / 2; cy += ry + rh / 2; } cx /= ms.length; cy /= ms.length;
-      const label = known[w.id] ? w.name : '???', tw = x.measureText(label).width;
+      if (w.unmapped && !known[w.id]) continue;
+      const label = known[w.id] ? w.name + (w.unmapped ? ' (NOT ON ANY MAP)' : '') : '???', tw = x.measureText(label).width;
       x.fillStyle = 'rgba(6,7,16,0.8)'; x.fillRect(cx - tw / 2 - 6, cy - 15, tw + 12, 30);
       x.fillStyle = w.id === here ? '#ff9aae' : known[w.id] ? '#f4ecd8' : 'rgba(170,180,230,0.75)'; x.fillText(label, cx, cy + 1);
+    }
+    // the old straight tracks (leylines.js): each stone you have read draws its line to the heart stone
+    if (D.ley) {
+      const wp = s => A.pos[s.map] ? [(A.pos[s.map][0] + s.x - bx0) * AK, (A.pos[s.map][1] + s.y - by0) * AK] : null, c = wp(D.ley.centre);
+      if (c) {
+        x.save(); x.lineWidth = 3; x.setLineDash([10, 7]); x.strokeStyle = 'rgba(255,200,90,0.85)'; x.shadowColor = '#ffb040'; x.shadowBlur = 8;
+        for (const s of D.ley.stones) { const p2 = wp(s); if (!p2 || !g.st.flags[s.id]) continue; x.beginPath(); x.moveTo(p2[0], p2[1]); x.lineTo(c[0], c[1]); x.stroke(); }
+        x.setLineDash([]); x.fillStyle = '#ffd27a';
+        for (const s of D.ley.stones) { const p2 = wp(s); if (p2 && g.st.flags[s.id]) { x.beginPath(); x.arc(p2[0], p2[1], 6, 0, 7); x.fill(); } }
+        if (g.st.flags.ley_done) { x.beginPath(); x.arc(c[0], c[1], 10, 0, 7); x.fill(); }
+        x.restore();
+      }
     }
     // you
     let me = A.pos[g.mapId] ? [A.pos[g.mapId][0] + g.p.x / TT, A.pos[g.mapId][1] + g.p.y / TT] : anchorOf(g.mapId);
@@ -1362,6 +1379,44 @@
   // your task (amber, held at the edge when it is further off), ways in and out (cyan), people (white), anyone after you (red).
   // Rooms you have not been in stay dark, as on the map app.
   const MM = { key: '', base: null, next: 0 };
+  // what you have seen of each open-air map: 4-tile cells within a few cells of where you have walked (g.st.disc, as hex).
+  // The minimap and the MAP app draw the rest blurred and dark. Buildings and levels keep their rooms (g.st.seen) instead.
+  const DC = 4, DR = 3;
+  let DISC = null;
+  function discOf(id) {
+    const mc = G.compiled(id), w = Math.ceil(mc.w / DC), h = Math.ceil(mc.h / DC), bits = new Uint8Array(w * h), hex = ((g.st.disc || {})[id]) || '';
+    for (let i = 0; i < bits.length; i++) { const v = parseInt(hex[i >> 2] || '0', 16); bits[i] = (v >> (i & 3)) & 1; }
+    return { map: id, w, h, bits, ver: 0, cx: null, cy: null };
+  }
+  function discTick() {
+    if (!g || !g.mc.M.outdoor) return;
+    if (!DISC || DISC.map !== g.mapId || DISC.g !== g) { DISC = discOf(g.mapId); DISC.g = g; }
+    const cx = Math.floor(g.p.x / C.T / DC), cy = Math.floor(g.p.y / C.T / DC); if (cx === DISC.cx && cy === DISC.cy) return;
+    DISC.cx = cx; DISC.cy = cy; let ch = false;
+    for (let dy = -DR; dy <= DR; dy++) for (let dx = -DR; dx <= DR; dx++) {
+      const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= DISC.w || y >= DISC.h || dx * dx + dy * dy > DR * DR + 1) continue;
+      const i = y * DISC.w + x; if (!DISC.bits[i]) { DISC.bits[i] = 1; ch = true; }
+    }
+    if (!ch) return;
+    DISC.ver++; let hex = '';
+    for (let i = 0; i < DISC.bits.length; i += 4) hex += (DISC.bits[i] | DISC.bits[i + 1] << 1 | DISC.bits[i + 2] << 2 | DISC.bits[i + 3] << 3).toString(16);
+    (g.st.disc = g.st.disc || {})[g.mapId] = hex.replace(/0+$/, '');
+  }
+  RH.disc = () => DISC;
+  // the map as you know it: the seen cells sharp, everything else a blur of the same map, darkened (open-air maps only)
+  function fogged(sharp, id, k) {
+    const D2 = id === g.mapId && DISC && DISC.map === id ? DISC : discOf(id), W = sharp.width, H = sharp.height;
+    const small = document.createElement('canvas'); small.width = Math.max(1, Math.ceil(W / (6 * k))); small.height = Math.max(1, Math.ceil(H / (6 * k)));
+    const sx = small.getContext('2d'); sx.imageSmoothingEnabled = true; sx.drawImage(sharp, 0, 0, small.width, small.height);
+    const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d');
+    ox.imageSmoothingEnabled = true; ox.drawImage(small, 0, 0, W, H); ox.fillStyle = 'rgba(8,10,22,0.62)'; ox.fillRect(0, 0, W, H);
+    const mask = document.createElement('canvas'); mask.width = W; mask.height = H; const mx = mask.getContext('2d'); mx.fillStyle = '#fff';
+    for (let y = 0; y < D2.h; y++) for (let x = 0; x < D2.w; x++) if (D2.bits[y * D2.w + x]) mx.fillRect(x * DC * k, y * DC * k, DC * k, DC * k);
+    const cut = document.createElement('canvas'); cut.width = W; cut.height = H; const cx2 = cut.getContext('2d');
+    cx2.drawImage(sharp, 0, 0); cx2.globalCompositeOperation = 'destination-in'; if ('filter' in cx2) cx2.filter = 'blur(' + (2 * k) + 'px)'; cx2.drawImage(mask, 0, 0);
+    ox.drawImage(cut, 0, 0);
+    return out;
+  }
   function mmBase() {
     const mc = g.mc, w = mc.w, h = mc.h, c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'), img = x.createImageData(w, h), d = img.data, rgb = {};
@@ -1379,8 +1434,8 @@
     if (cv.classList.contains('hidden') === on) cv.classList.toggle('hidden', !on);
     if (document.body.classList.contains('mm') !== on) document.body.classList.toggle('mm', on);
     const now = performance.now(); if (!on || now < MM.next) return; MM.next = now + 80;
-    const key = g.mapId + ':' + Object.keys(g.st.seen || {}).length + ':' + (settings.admin ? 1 : 0);
-    if (MM.key !== key) { MM.key = key; MM.base = mmBase(); }
+    const fog = g.mc.M.outdoor && !settings.admin, key = g.mapId + ':' + Object.keys(g.st.seen || {}).length + ':' + (settings.admin ? 1 : 0) + ':' + (fog && DISC ? DISC.ver : '-');
+    if (MM.key !== key) { MM.key = key; MM.base = mmBase(); if (fog) MM.base = fogged(MM.base, g.mapId, 1); }
     const x = cv.getContext('2d'), W = cv.width, H = cv.height, Z = 3.4, TT = C.T, p = g.p, cx = p.x / TT, cy = p.y / TT, t = now / 1000;
     const SX = wx => (wx / TT - cx) * Z + W / 2, SY = wy => (wy / TT - cy) * Z + H / 2;
     x.clearRect(0, 0, W, H); x.save();
@@ -1420,14 +1475,14 @@
     const key = p.hp + '/' + s.maxHp;
     if (key !== hk) { hk = key; const box = $('hearts'); box.innerHTML = ''; for (let i = 0; i < s.maxHp / 2; i++) { const v = p.hp - i * 2, c = document.createElement('canvas'); c.width = 9; c.height = 8; c.className = 'px'; c.getContext('2d').drawImage(heartCanvas(v >= 2 ? 2 : v === 1 ? 1 : 0), 0, 0); box.appendChild(c); } }
     $('coins').textContent = '$' + s.coins + (s.items.pistol ? '  \u2022 ' + (s.items.ammo || 0) : '');
-    minimap(); dropTick();
+    discTick(); minimap(); dropTick();
     { const dk = g.p.drunkT > 0 ? Math.min(1, g.p.drunkT / 8) : 0, cv = $('game'); if (dk || cv.style.transform) cv.style.transform = dk ? 'rotate(' + (Math.sin(performance.now() / 700) * 1.6 * dk).toFixed(2) + 'deg) scale(' + (1 + 0.03 * dk).toFixed(3) + ')' : ''; }
     { const ab = $('adminBar'), on = !!settings.admin && !modal; if (ab.classList.contains('hidden') === on) { ab.classList.toggle('hidden', !on); document.body.classList.toggle('adm', on); } if (on && ab.dataset.m !== g.mapId) { ab.dataset.m = g.mapId; const ids = adminMaps(); $('admName').textContent = (ids.indexOf(g.mapId) + 1) + '/' + ids.length + ' ' + D.maps[g.mapId].name; } }
     $('keys').textContent = g.mapId === 'station' ? '🗝 ' + s.keys : '';
     { const ck = $('clock'), n = G.isNight(g); if (ck) { const c = G.clockOf(g), hh = Math.floor(c / 60), mm = Math.floor(c % 60); ck.textContent = (n ? '\u263E ' : '\u2600 ') + (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); }
       if (lastNight !== null && n !== lastNight) { const M = D.maps[g.mapId]; toast(n ? 'NIGHT FALLS.' : 'MORNING.'); if (M && M.dayMusic && !bossShown) Sfx.mood(n ? M.music || 'night' : M.dayMusic); }
       lastNight = n; }
-    if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); smsStep(); pn.textContent = bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
+    if (hudN++ % 40 === 0) { const nu = phoneCount(), bd = phoneBadge(), pn = $('phoneN'); ringStep(); smsStep(); pn.textContent = bd > 9 ? '9+' : bd || ''; pn.style.display = bd ? '' : 'none'; $('phoneBtn').classList.remove('hidden');
       if (lastNu !== null && nu > lastNu && !modal) { toast('\uD83D\uDCF1 Something new online (' + nu + ' unread).'); Sfx.play('beep'); } lastNu = nu; }
     const mirrorStatus = $('mirrorStatus');
     const showMirror = g.mapId === 'observation' && !modal;
@@ -1478,7 +1533,7 @@
     else if (TOUCH && !modal) { se.classList.remove('hidden'); se.classList.add('rest'); se.style.left = (settings.lefty ? innerWidth * 0.82 : innerWidth * 0.16) + 'px'; se.style.top = (innerHeight * 0.7) + 'px'; se.firstChild.style.transform = ''; }
     else se.classList.add('hidden');
     // first-minute hint
-    const hint = !s.flags.read_dana && g.mapId === 'home' && s.time < 90 ? 'WALK TO YOUR COMPUTER · TAP ' + (('ontouchstart' in window) ? 'THE BIG BUTTON' : 'SPACE') : '';
+    const hint = !s.flags.read_dana && g.mapId === 'home' && s.time < 90 ? 'WALK TO YOUR COMPUTER · ' + (('ontouchstart' in window) ? 'TAP ✋ USE' : 'PRESS SPACE') : '';
     const he = $('hint'); he.classList.toggle('hidden', !hint || modal); if (hint) he.textContent = hint;
   }
   // ------------------------------------------------------------ tasks (an app on the phone): follow the story, or ignore it and explore
@@ -1644,6 +1699,7 @@
     el.classList.add('stroke'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   function toast(text, cls) {
+    for (const c of [...$('toasts').children]) if (c.textContent === text) c.remove();   // the same line twice: just the newest
     const d = document.createElement('div'); d.textContent = text; if (cls) d.className = cls;
     $('toasts').prepend(d); while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
     setTimeout(() => d.remove(), cls === 'big' ? 5000 : 3500);
@@ -1653,7 +1709,7 @@
   let titleFeedT = null;
   function titleFeed() {                               // the title screen has a monitor on it: threads and posts scroll by
     const box = $('titleFeed'); if (!box || titleFeedT) return;
-    const pool = []; for (const t of D.forum.threads) pool.push(['/' + t.board + '/', t.title]); for (const p of D.feed || []) pool.push([(D.feedAccounts[p.a] || {}).h || '@anon', p.t]);
+    const pool = []; for (const t of D.forum.threads) if (!t.req) pool.push(['/' + t.board + '/', t.title]); for (const p of D.feed || []) if (!p.req) pool.push([(D.feedAccounts[p.a] || {}).h || '@anon', p.t]);   // only what a new player could read: no spoilers on the title
     let k = 3;
     const add = () => { if (screen !== 'title') return; const [a, b] = pool[(k * 7919) % pool.length]; k++; const d = document.createElement('div'); d.className = 'tf'; d.innerHTML = '<b>' + esc(a) + '</b> ' + esc(b.length > 92 ? b.slice(0, 90) + '\u2026' : b); box.appendChild(d); while (box.children.length > 6) box.firstChild.remove(); };
     for (let i = 0; i < 6; i++) add(); titleFeedT = setInterval(add, 2600);

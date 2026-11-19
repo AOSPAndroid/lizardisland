@@ -1315,6 +1315,39 @@
       return null;
     },
   });
+  // moon.js: the hero lander off the Tranquillity backlot (gold foil, four legs, a cabin with two windows), and
+  // leylines.js: a standing stone (weathered, lichen on top, a spiral cut in its face)
+  Object.assign(PROP, {
+    lander: (x, y, z) => PROP.landerS(x / 1.7, y / 1.7, z / 1.7),   // drawn at 1.7x: a lander should dwarf you
+    landerS: (x, y, z) => {
+      const ax = Math.abs(x), ay = Math.abs(y);
+      for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {               // the legs, splayed, and their pads
+        const t = z / 4.2, lx = sx * (4.2 - t * 1.8), ly = sy * (4.2 - t * 1.8);
+        if (z < 0.5 && Math.hypot(x - sx * 4.2, y - sy * 4.2) < 1.1) return [150, 150, 156];
+        if (z < 4.2 && Math.hypot(x - lx, y - ly) < 0.35) return [176, 176, 182];
+      }
+      if (z >= 3.4 && z < 6.4 && ax < 2.6 && ay < 2.6 && ax + ay < 4.4) {          // the descent stage, in crinkled gold foil
+        const n = vnoise(x * 2.1 + 5, y * 2.1 + z * 1.7, 21); return n > 0.62 ? [236, 200, 96] : n < 0.35 ? [176, 132, 44] : [214, 170, 62];
+      }
+      if (z >= 6.4 && z < 10 && ax < 2.1 && ay < 1.9) {                             // the cabin: two dark windows facing us, a hatch
+        if (y > 1.7 && z > 7.6 && z < 8.8 && ax > 0.3 && ax < 1.4) return [34, 40, 52];
+        if (y > 1.7 && z < 7.4 && ax < 0.7) return [120, 122, 130];
+        return (Math.floor(z * 1.5) % 2) ? [204, 204, 210] : [186, 188, 196];
+      }
+      if (y > 2.4 && y < 3.0 && ax < 0.6 && z > 1 && z < 3.6 && Math.floor(z * 2) % 2 === 0) return [190, 190, 196];   // the ladder rungs
+      if (z >= 10 && z < 11.6 && Math.hypot(x - 1.2, y) < 0.18) return [160, 160, 166];  // the antenna, and its little dish
+      if (z >= 11.4 && z < 12 && Math.hypot(x - 1.2, y) < 0.9) return [220, 220, 226];
+      return null;
+    },
+    menhir: (x, y, z) => {
+      const w = 1.5 - z * 0.035 + (vnoise(z * 0.6 + 2, x * 0.3, 31) - 0.5) * 0.5, d = 1.0 - z * 0.02, top = 12.6 - Math.abs(x) * 0.8;
+      if (z >= top || Math.abs(x) > w || Math.abs(y) > d) return null;
+      if (z > top - 1.2 && vnoise(x * 2 + 4, y * 2 + 4, 33) > 0.5) return [96, 122, 82];   // lichen on the crown
+      if (y > d - 0.3) { const r = Math.hypot(x, z - 6.4), a = Math.atan2(z - 6.4, x); if (r < 1.2 && Math.abs(((r * 2.6 - a / 6.283 * 2.6) % 1 + 1) % 1 - 0.5) < 0.13) return [208, 200, 170]; }   // the spiral
+      const lit = -x * 0.18 + (z / 12) * 0.3 + (vnoise(x * 1.4 + 7, z * 0.9, 35) - 0.5) * 0.45;
+      return lit > 0.3 ? [150, 148, 140] : lit > 0 ? [124, 122, 116] : [96, 96, 94];
+    },
+  });
   const PROP_H = { alarmbox: 7.8, pubbar: 7.6, barstool: 5, pubtable: 6, cinder_siren: 23, bench: 5.4, ghostcar: 11.2, clonetank: 11.4, ducks: 3.6, vending: 9.2, sprayplane: 6.8, terminal: 7.4, bigscreen: 24.2, campole: 14.2, robotbay: 11.2, ufowreck: 12.4, ufoold: 15.4, ufoice: 9.8, ufosunk: 9.4, ufoparked: 12.8, ufofly: 8.2, ufodebris: 3, ufopod: 6.4, ufohatch: 9, slots: 7.2, pokertable: 3.2, fishcrate: 3.6, greenscreen: 12.2, ammocrate: 3.8, bombprop: 4.2, body: 1.6, bodysheet: 1.9, bodybag: 1.9, altar: 5.4, skinrack: 8.2, candles: 2.9, boardtable: 3.2, deskexec: 5.4, safe: 5.2, terrarium: 6.8, keyring: 0.6, mop: 7.2, haybale: 3.4, cow: 6, floatcow: 8.6, tractor: 6.6, letterpile: 2.6, sorting: 7.6, gurney: 4.2, dripstand: 8, tapereel: 5.6, vat: 7.8, maskrack: 7.2, sewing: 4.8, parasol: 7.6, cake: 7.2,
     snowpile: 5.2, tent: 5.8, wreck: 11.2, lifebuoy: 0.8, lostpile: 5.2, chalkboard: 6.2, hedge: 4.2, coil: 8.6, mast: 29.4, mailbox: 5, rowboat: 2, cropsign: 7.6, icecol: 12.2, scope2: 9.6,
     watercooler: 8.6, copier: 6.2, rumormill: 12.6, sailboat: 17.4, tug: 9.8, watertower: 21.8, acunit: 4.8, antenna: 14.6, civicantenna: 35.6, telescope: 7.8, skylight: 3.2, chimney: 8.2, laundry: 9, lawnchair: 4.6, gargoyle: 7, dish: 6.4,
@@ -1326,6 +1359,7 @@
     stone: 6.2, lighthouse: 40, bottle: 1.2, stall: 7, libdesk: 6.6, readtable: 4.2, microfiche: 8.2, catalog: 5.2, globe: 6.6, box: 3.6, cabinet: 7.2, mapboard: 7.8, ticketdesk: 6.2,
     donation: 5.8, case: 7.2, skeleton: 3, mothman: 9.8, pillar: 12.2, incense: 6.2, crystal: 5.2, cat2: 2.4, bimah: 5.2, pew: 4.6, displaycase: 6.8, oven: 8.2, breadrack: 9.2,
     radio: 2.8, sacks: 3.6, diorama: 5.2, piano: 8.2, bar: 6.2, table2: 4, laptop: 5.2, ladderup: 12.2, bedmessy: 3.8, bush2: 4.8, barrel: 6.2 };
+  Object.assign(PROP_H, { lander: 21, menhir: 12.8 }); Object.assign(PROP_R, { lander: [9.6, 9.6], menhir: [1.8, 1.4] }); Object.assign(PROP_SH, { lander: 8.8, menhir: 1.8 });
   // vehicles lie along x
   function carShape(col) {
     return (x, y, z) => {
@@ -2494,6 +2528,9 @@
     look('starpriest', ['giant', 'keystone'], c => [c[0] * 0.9 + 46, c[1] * 0.78 + 30, c[2] * 0.42 + 6], ['#d0a84a', '#3a2a14']);
     look('lastcitizen', ['keystone', 'giant'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 30, v * 0.5 + 20, v * 0.42 + 14]; }, ['#6a4a34', '#ffb060']);
     look('surgeon', ['herdsman', 'manager'], c => [c[0] * 0.5 + 120, c[1] * 0.5 + 124, c[2] * 0.5 + 126], ['#e0e6ea', '#c83232']);
+    look('lunadirector', ['manager', 'forecaster'], c => [c[0] * 0.5 + 40, c[1] * 0.45 + 30, c[2] * 0.45 + 30], ['#4a2a2a', '#f0e0c0']);   // moon.js: the Director, in a polo neck
+    look('townclerk', ['manager', 'forecaster'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.55 + 50, v * 0.55 + 52, v * 0.55 + 60]; }, ['#6a6c78', '#e8e8f0']);   // bramwick.js: the Town Clerk, grey all through
+    look('docvitality', ['manager', 'forecaster'], c => [c[0] * 0.4 + 40, c[1] * 0.5 + 110, c[2] * 0.4 + 60], ['#2a8a4a', '#fff8e0']);   // wintershot.js: Doc Vitality, in his brand green
     look('colonel', ['mibboss', 'manager'], c => [c[0] * 0.5 + 60, c[1] * 0.55 + 66, c[2] * 0.4 + 30], ['#6a6a3a', '#e8d070']);   // zone51.js: the Colonel, in olive
     look('cirrus', ['herdsman', 'manager'], c => [c[0] * 0.4 + 96, c[1] * 0.45 + 128, c[2] * 0.45 + 150], ['#a8c8e0', '#5ad0ff']);   // airbase.js: the chief scientist, out of his coat
     if (!BOX.labcoat) BOX.labcoat = BOX.staff || BOX.civ;

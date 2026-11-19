@@ -96,11 +96,11 @@
         clue: ['boxes', 7, 6.6, 'harrow_film', ['A projector and a can of film: "RANGE 3. 16.11.83. TEST: CARRIER, OPEN AIR."', 'You thread it up. A mast on a dry lake. At 23:58 the grass flattens toward the Quiet Mile, and every sheep in shot lies down at once, calm, eyes open.', 'No flash. No bang. The soundtrack is one note. You know the note. It is the HUM.']] },
       { name: 'THE CONTROL ROOM', foes: ['rangeguard', 'rangeguard', 'decon'], gate: 'clear', props: [['server', 2.4, 1.6], ['terminal', 11.6, 1.6]],
         clue: ['papers', 7, 6.6, 'range_timetable', ['The test timetable, pinned under glass. "23:58: CARRIER ON. 23:58 TO 00:58: SUBJECTS CALM. HOUR TO BE STRUCK FROM ALL RECORDS."', '"PUBLIC CLOCKS IN THE CARRIER AREA TO BE SET TO STOP AT 23:58 AND RESUME AT 01:00. THE HOUR DID NOT OCCUR."']] },
-      { name: 'THE RANGE MASTER', props: [['deskexec', 11, 1.8, { read: 'bk_desk' }], ['cabinet', 2.4, 1.6]] },
+      { name: 'THE RANGE MASTER', props: [['deskexec', 11, 1.8, { read: 'bb_desk' }], ['cabinet', 2.4, 1.6]] },
     ],
     boss: ['rangemaster', 6.5, 3.4], reward: ['heartc', 2.5, 6.6], kit: kit('harrow', 'bunkerdoor', { bunkerkey: true }, {}) });
   read('bk_slit', 'notice', 'THE OBSERVATION SLIT', ['A slot of thick glass facing the lake. Taped beside it: "DO NOT WATCH THE LAKE AT 23:58. YOU WILL LIE DOWN."']);
-  read('bk_desk', 'note', 'THE RANGE MASTER\'S DESK', ['A medal for "SERVICE TO CALM", a jar of humbugs, and a letter of thanks from Dr. Hush: "The open-air carrier was a triumph. Now let us try it on a city."']);
+  read('bb_desk', 'note', 'THE RANGE MASTER\'S DESK', ['A medal for "SERVICE TO CALM", a jar of humbugs, and a letter of thanks from Dr. Hush: "The open-air carrier was a triumph. Now let us try it on a city."']);
 
   // =================================================================== HALLAM OLD TOWN
   {

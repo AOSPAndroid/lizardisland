@@ -319,13 +319,17 @@
       { who: 'MR. WHITLOCK', say: ['Welcome! Everything here is real. Mostly.', 'The skeleton is plaster, the moon rock is a potato, and the Lost Civilizations gallery is partly closed for being "too real". Enjoy!'] },
     ],
     donation: [{ say: ['A donation box: "SUPPORT THE MUSEUM. OR DON\'T. WE\'LL KNOW."'], choices: [{ t: 'Donate $1', do: { coinsNeed: 1, coins: -1, obs: -1 }, say: ['Clink. A small voice from inside the box: "thank you". You decide it was the echo.'] }, { t: 'Walk away', say: ['You feel watched by a box.'] }] }],
+    // Ophelia's greeting changes as you go deeper; the shelf is the same
     ophelia: [
-      { who: 'OPHELIA', say: ['Welcome to Third Eye Books. Everything is connected, and everything is twenty percent off.'], choices: [
+      [{ stage: 3 }, ['Oh, it\'s you. The one from the news. Not the news. The other news. The real one.', 'I\'ve put your picture up behind the till. Customers keep asking if you\'re for sale. I say not yet.']],
+      [{ stage: 2 }, ['You\'ve got the look now. The look of somebody who has read page two.', 'Everything on the bottom shelf is cursed, by the way. That\'s not a sales thing. Mind your ankles.']],
+      [{ stage: 1 }, ['Back again! I knew you\'d come back. I didn\'t, actually. I say it to everyone. It\'s very good for business.']],
+      [undefined, ['Welcome to Third Eye Books. Everything is connected, and everything is twenty percent off.']],
+    ].map(([c, say]) => ({ if: c, who: 'OPHELIA', say, choices: [
         { t: 'Reptile-spotting guide ($15)', if: { noItem: 'guide' }, do: { buy2: 'guide' } },
         { t: 'Decoder ring ($3)', if: { noItem: 'decoder' }, do: { buy2: 'decoder' } },
         { t: 'Artisanal foil ($9)', if: { noItem: ['foil2', 'foilsword'] }, do: { buy2: 'foil2' } },
-        { t: 'Just looking', say: ['That\'s how it starts.'] }] },
-    ],
+        { t: 'Just looking', say: ['That\'s how it starts. Next it\'s "just reading". Then it\'s string. Then it\'s a corkboard.', 'I sell corkboards. Second aisle.'] }] })),
     schrodinger: [{ if: { obs: 67 }, say: ['The cat is here. The cat is here. The cat is here.', '(You blink. The cat is gone. You blink. The cat was never gone.)'] }, { say: ['A grey cat named Schrödinger, asleep on a pile of books. A tag on the collar: "PROBABLY".'] }],
     // the stolen ledger
     kessler: [

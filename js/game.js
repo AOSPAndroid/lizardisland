@@ -887,7 +887,7 @@
   const posts = (g, t) => t.posts.filter(p => !p.req || cond(g, p.req));
   function readThread(g, id) {
     const t = D.forum.threads.find(x => x.id === id); if (!t || (t.req && !cond(g, t.req))) return null;
-    if (!g.st.read[id]) { g.st.read[id] = true; addObs(g, O.read); apply(g, t.onRead); ev(g, 'read', { id }); }
+    if (!g.st.read[id]) { g.st.read[id] = true; if (!t.calm) addObs(g, O.read); apply(g, t.onRead); ev(g, 'read', { id }); }   // (calm: a help thread, it doesn't feed the obsession)
     return t;
   }
   function takeClue(g, threadId, clue) {
@@ -1158,7 +1158,7 @@
     });
     g.hit = { n, map: g.mapId };
     const say = D.text.hitman || ['The family sends its regards.'];
-    ev(g, 'hit', { n, x: (cx + 0.5) * T, y: (cy + 0.5) * T });
+    ev(g, 'hitsquad', { n, x: (cx + 0.5) * T, y: (cy + 0.5) * T });   // (the black car: not 'hit', which is every blow landed)
     ev(g, 'say', { id: 'hit' + n + '_0', x: (cx + 0.5) * T, y: (cy + 0.5) * T, text: say[Math.floor(g.rand() * say.length)] });
   }
   // deaths (mourning.js): people you know, killed for what you found. One at a time, only out on a street, never in the

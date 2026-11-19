@@ -146,7 +146,7 @@ so new quests get an arrow for free. It can be switched off in Settings.
   cracked walls and loose boards you pry open with the **crowbar**. Manholes into the Undercity, a bookshelf
   that slides when you pull the right book, 4 pieces of heart. Items open places in several districts.
 - **Investigate.** Collect evidence and connect it on the corkboard at home. Theories open new places, and
-  debunked hoaxes calm you down.
+  solving a mystery calms you down a little. Every theory turns out to be true (`js/data/alltrue.js`): that's the joke.
 - **Levels are places, not screens.** Each built level is one building (or cave, or ship) you walk through:
   rooms of different sizes, corridors between them, stairwells down to the next floor, and side rooms (stores,
   offices, closets) with things to read and smash. The camera follows you through the doorways, and a room's
@@ -283,6 +283,49 @@ so new quests get an arrow for free. It can be switched off in Settings.
   the terminal under Highveil's tower, a Bureau courier's envelope on Main Street, the HOA mailbox bank) and HOUSE
   CALLS (the Lowe Bay pier safe, the Hallam works fuse box, the Precinct yard terminal, a private's pocket at Zone 51).
   Three theories: THE HOUR HAS GUESTS, THE BUREAU DELIVERS THE HOUR, HOUSE 23 IS THE ONLY REAL ONE.
+- **A primer for the first night** (`js/data/primer.js`). Two sticky threads at the top of /lc/ on the Burrow, the
+  first thing on your computer: NEW HERE? READ THIS FIRST (who Dana Vox is and what you are doing, then how digging
+  works: evidence, the board and theories, the arrow, the phone, the eye, sleeping, help) and WHO'S WHO IN NEW AVALON
+  (the people you meet, explained; more replies appear as you meet the Salt Family, Brine, the Bureau, Walt, Merle...).
+- **The minimap** starts off (SETTINGS > MINIMAP; it was switched off once for everyone), and outside it only shows
+  sharply the places you have walked: 4-tile cells near your path, kept in the save (`g.st.disc`); the rest of the map is
+  a dark blur, on the minimap and in the MAP app. Messages no longer stack copies of the same line.
+- **The Moon, the second time** (`js/data/moon.js`). In 1969 Lunar Pictures built a Moon under cover of a beach movie and
+  kept it (the islands' Stage 7); in 1984, after the sky shut, the city's own Luna 1 was filmed on it, on the desert lot west of
+  Zone 51: THE TRANQUILLITY BACKLOT, a crater field under lighting towers, a hero lander and a painted Earth. COMMANDER RAY
+  TULLOCH (Elm Park, by Tin Tom) gives his logbook and the mission ONE SMALL STAGE: the lander, the payroll safe (safe
+  mini-game), a crew pass off the stage manager (steal it), SOUNDSTAGE 9 (the wire rig, the editing suite, the lighting
+  desk, THE SECOND UNIT DIRECTOR). Theories: THE LANDING WAS SHOT ON STAGE 9, THEY COULDN'T GO SO THEY FILMED IT (the
+  Moon you see is a lamp on a dimmer), THE CREW WERE ACTORS.
+- **The town that isn't there** (`js/data/bramwick.js`). BRAMWICK, up a lane north out of Hallam's square, is on no map:
+  the world map leaves it blank even after you have walked its streets (`unmapped` in D.worlds). Everybody there was
+  reported missing somewhere else. Mission THE TOWN THAT ISN'T THERE: the town sign, the postman's ledger (pickpocket),
+  the Town Hall keys off the deputy clerk (steal them), BRAMWICK TOWN HALL (the census, the map room, THE TOWN CLERK).
+  Theories: THE MISSING LIVE IN BRAMWICK, SOMEBODY PAYS TO KEEP IT OFF THE MAP.
+- **Ley lines** (`js/data/leylines.js`). MAGS GORLEY, a dowser on Greymoor, gives you her gran's hazel rods and the
+  mission THE OLD STRAIGHT TRACKS: six standing stones (Greymoor, Hallam, the back country, Elm Park, the Outer Islands,
+  Bramwick), each read with the rods (the terminal mini-game). Every stone you read draws its line on the world map, and
+  all six meet at the heart stone in the Pale Harrow crater, where the 1983 craft came down. Theory: THE LINES ARE A
+  RUNWAY. New props for these: `lander` and `menhir` (render.js, both builds).
+- **The winter shot** (`js/data/wintershot.js`). Like every theory here, it's true. In the Flats a free clinic (sponsored
+  by Calmwater) gives the winter flu shot; DOC VITALITY (a verified account on the feed) says it has a chip in it and
+  sells blue "detox drops" at $49.99. He's right: every dose carries a CW-7 marker. It doesn't hurt anyone and the shot
+  still stops the flu (the annoying part); the chip only tells Calmwater when you're worried. Mission THE WINTER SHOT: the
+  flyer, the vial sheet's small print, the nurse's batch certificate (THE WINTER SHOT HAS A CHIP IN IT), the boy's mother
+  (shot AND tinfoil hat), then his warehouse VITALITY DIRECT (crack the loading-door terminal): his drops carry the same
+  chip and Calmwater pays him to shout about it (THE LOUDEST SKEPTIC WORKS FOR THEM).
+- **The janitor** (`js/data/builder.js`). The man hiding in a quiet room of about sixty buildings is always the same
+  janitor: Brightway Facilities has the contract for every secret base in the city. Each new one you talk to picks up the
+  running gag where the last one left off (flags `jan_1`..`jan_8`), and talking to the same one twice doesn't move it on.
+  The other people hiding in quiet rooms (clerk, intern, technician, lost visitor, preacher, librarian, butler, ranger)
+  each draw from a bigger pool of lines now, so you rarely hear the same one twice. The main story stays grim; these
+  are the comic relief. Ophelia's greeting at Third Eye Books changes as you go deeper.
+- **Everything is true** (`js/data/alltrue.js`). Twelve older mysteries used to end DEBUNKED; now every one turns out
+  true, with a twist: the park UFO is real and follows Mia home, the Site 9 "dummy" blinks, the Grove's owl eats the
+  city's worries, the visitors ordered the pyramid, the beach movie was a cover for building a Moon, Atlantis World was
+  built on Atlantis, the eye drops let the Order see through your eyes, the summit's buffet decides the world, the
+  Glimmer really vanished, the World's Fair moved into Tartaria, and the earth is hollow (somebody left the light on).
+  The Stolen Ledger's smear stays what it was: a true conspiracy by the thief against the congregation he robbed.
 - **Up and down.** Levels have more than one storey inside them: a **balcony** along the back wall, a raised walkway
   down one side, or (in industrial places) a **catwalk** right across the room, all a storey up with a **ladder** to
   them. You walk over them and under them, and there is usually something worth the climb up top (coins, an energy
@@ -339,20 +382,20 @@ schedule on your board and the HUM goes quiet (an ending, and a tease: the sky s
 | The Blackout Archives | City Hall door: flash it with the camera | dungeon, the Night Shift; the Blackout was a test |
 | The Lodge of the Level | show the doorkeeper the trowel | no fights; lever puzzle; the LODGE COMPASS points at hidden chests |
 | NOT A BUNKER | pry the hatch in Avalon Woods (crowbar) | short dungeon; Gordo's radio points to the islands |
-| The Pyramid of Avalon | dig the sand away (trowel) | Orion lenses (camera), swim the flooded shaft, crowbar wall, boulder gallery, the Founder; debunks the ancient-aliens and Orion theories |
+| The Pyramid of Avalon | dig the sand away (trowel) | Orion lenses (camera), swim the flooded shaft, crowbar wall, boulder gallery, the Founder; forty paid labourers built it in 1924, and the client who paid them signed with a spiral (the visitors ordered it) |
 | Chapter 2: the Dead Mall | pry the Galleria boards (crowbar) | mannequins that only move when you look away; Mr. Galleria |
 | Warehouse 9 (reptilians) | WAVE 9 master card | shapeshifters, assassins, soldiers, the Reptilian King; REPTILIAN VISION glasses |
-| The Owl Grove | west trail from the north woods clearing (compass) | robed "members" and a forty-foot carved wooden owl statue; the Great Owl; debunked as a camping trip |
+| The Owl Grove | west trail from the north woods clearing (compass) | robed "members" and a forty-foot carved wooden owl statue; the Great Owl; forty retired dentists who burn the whole city's worries, and the owl eats them |
 | The NutriMax Factory | the outflow pipe at the east end of the Undercity | food factory, the Quality Controller |
 | The Outer Islands | ferry ticket from the sailor (after Gordo's note) | a new region: Site 9 (Area 51/Roswell parody, the Man in Black), the Cloud Station (chemtrails; gas mask; the Cloudmaker), Lunar Pictures (moon-set parody; camera puzzles; the Director), sunken Atlantis (swim to the ruin) |
 
 | The Draco Depths | stairs under the Reptilian King's throne | the reptile empire (it's a timeshare); the Draco Empress |
-| The 33rd Floor | stairs in the Galleria's security office (power on) | the Order of the Unblinking Eye; the Grand Architect; debunked as an eye-drop logo |
+| The 33rd Floor | stairs in the Galleria's security office (power on) | the Order of the Unblinking Eye; the Grand Architect; an eye-drop company whose drops let it see through its customers' eyes |
 | The Hotel Bellwether | a new island off the Outer Islands boardwalk | the secret summit (it argues about the buffet); the Chairman |
 | The Lighthouse Time Lab | hidden door at the lighthouse base (compass) | the harbor relives Thursday; time echoes; the Timekeeper |
-| The SS Glimmer | swim out to the deck past the beach | a ghost ship that just had too much camouflage paint; the Captain |
+| The SS Glimmer | swim out to the deck past the beach | a ghost ship with eleven coats of a camouflage that took it out of the world; the Captain |
 | The Moth Woods | dark path east of the north woods path (flashlight) | no fights: Bigfoot and the Mothman are on your side, and they point at the tower |
-| The Buried City | stairs in the museum alley's secret room | Tartaria / mud flood, debunked as the 1898 World's Fair; the Giant |
+| The Buried City | stairs in the museum alley's secret room | Tartaria / mud flood: the 1898 World's Fair moved into the empire of the giants, then a flood was ordered; the Giant |
 | The Sky Projector | the Cloud Station runway, after the Cloudmaker | the Blue Sky Project: the sky has a seam; the Projectionist |
 | Glassmoor Manor | the gatekeeper on the Glassmoor hill, with the invitation from the Dead Letter Office | the Long Table's masquerade; every guest's mask is on top of another mask; a hidden archive; the Host |
 | Very Normal Faces Ltd. | the factory with no sign, in the back country's east fields | where the reptiles' human faces are made; the Face Tailor; reward: a LIZARD MASK |

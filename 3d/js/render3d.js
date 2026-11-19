@@ -763,7 +763,7 @@
   // the country and the coast: two; a house or a hut: one.
   function extraAt(g, tx, ty) {
     const i = ty * g.w + tx, ch = g.grid[i], M = g.mc.M;
-    if ((ch !== 'B' && ch !== 'D') || !M.outdoor || isUnder(g) || walkRoof(g, i)) return 0;
+    if ((ch !== 'B' && ch !== 'D') || !M.outdoor || M.plain || isUnder(g) || walkRoof(g, i)) return 0;
     const E = g.mc.elev, ht = E && E.ht ? E.ht[i] : 0, base = E && E.any ? E.zb[i] : 0, hz = ht ? base + ht : K.wallHeight(g, tx, ty);
     if (hz >= TALL) return 0;
     return (hz - base <= 10 ? 1 : M.theme === 'street' ? 3 : 2) * STOREY;

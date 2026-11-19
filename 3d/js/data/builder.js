@@ -557,16 +557,45 @@
     lodge: ['bookshelf'], studio: ['tapeshelf'], station: ['tapeshelf'], calm: ['cubicle', 'plant'], bureau: ['cubicle', 'tapeshelf'], hospital: ['plant'], hotel: ['plant', 'bookshelf'], post: ['bookshelf'], timelab: ['bookshelf'] };
   // not everyone down here wants a fight: somebody hiding in a quiet room, who tells you what they know about the place
   const WHO = {
-    clerk: ['A CLERK', ['I work here. Worked. Nobody has told me to stop, so I come in.', 'I hid in here when the alarms started. That was a while ago.']],
-    janitor: ['THE JANITOR', ['Nobody looks at the janitor. That is how I have seen everything.', 'I have the keys to every room but one. I do not want that one.']],
-    intern: ['AN INTERN', ['It is my first week. I think it has been my first week for a long time.', 'They said there would be training. This is the training, I think.']],
-    tech: ['A TECHNICIAN', ['I keep the lights on. Some of them should not be on.', 'I fix things down here. Nobody asks what the things are for.']],
-    librarian: ['A LIBRARIAN', ['Everything ever filed here is still here. Even the people who filed it.', 'Shh. Not for me. For them.']],
-    butler: ['THE BUTLER', ['The family is not receiving. They never were.', 'I was told to keep the house. I was not told from what.']],
-    preacher: ['A PREACHER', ['I came down to pray for them. Now I pray they do not notice me.', 'There is a hymn they sing down here. I will not teach it to you.']],
-    ranger: ['A RANGER', ['I followed the tracks in. The tracks kept going.', 'I have a map of this place. It is wrong in a different way every time I look.']],
-    tourist: ['A LOST VISITOR', ['I came in out of the rain. I have been trying to leave for two days.', 'Is this still part of the tour? Nobody is answering the number on the ticket.']],
+    clerk: ['A CLERK', ['I work here. Worked. Nobody has told me to stop, so I come in.', 'I hid in here when the alarms started. That was a while ago.',
+      'I file things. I do not read them. I read one once. Now I file things.', 'There is a form for leaving. It has to be signed by somebody who has left.',
+      'My job is to stamp RECEIVED on things. Yesterday I stamped a man. He did not seem to mind. That is what worries me.',
+      'Everything that happens here happens in triplicate. Even the bad things. Especially the bad things.', 'I have had the same lunch every day for nine years. I do not remember choosing it.']],
+    intern: ['AN INTERN', ['It is my first week. I think it has been my first week for a long time.', 'They said there would be training. This is the training, I think.',
+      'It is unpaid, but I am getting exposure. Mostly to whatever is in the vents.', 'My supervisor has not blinked since Tuesday. Is that a promotion thing?',
+      'They gave me a lanyard that says VISITOR. I have worked here for eight months.', 'This is going to look so good on my CV. If they ever give me back my name.',
+      'I made the coffee wrong on my first day, so I am not allowed upstairs. The ones who make it right go up. They do not come down.']],
+    tech: ['A TECHNICIAN', ['I keep the lights on. Some of them should not be on.', 'I fix things down here. Nobody asks what the things are for.',
+      'I turned it off and on again. It is still on. It was never off. I do not think it has an off.', 'There is a ticket open for the noise in the walls. Opened 1979. Priority: do not.',
+      'Every machine here has a sticker: IF THIS BEEPS, LEAVE. Nothing has beeped. I check every hour. I am very tired.',
+      'I asked what the big one in the basement does. They gave me a pay rise. I stopped asking.', 'The server room is warm. Not machine warm. Person warm.']],
+    librarian: ['A LIBRARIAN', ['Everything ever filed here is still here. Even the people who filed it.', 'Shh. Not for me. For them.',
+      'There is a book in the back with every name in the city in it. Some are crossed out, in a hand I know.', 'Overdue fines here are not paid in money.']],
+    butler: ['THE BUTLER', ['The family is not receiving. They never were.', 'I was told to keep the house. I was not told from what.',
+      'The master dines at eight. He has dined at eight for two hundred years. He has never once finished the soup.', 'Tea? It is always time for tea. I have not been allowed to stop serving it since 1962.']],
+    preacher: ['A PREACHER', ['I came down to pray for them. Now I pray they do not notice me.', 'There is a hymn they sing down here. I will not teach it to you.',
+      'I said grace in here once. Something said it back.', 'Every faith I know has a story about a place under the ground. They all got the address slightly wrong. It is here.',
+      'I brought holy water. It is still in the bottle. I am saving it for when I am sure.']],
+    ranger: ['A RANGER', ['I followed the tracks in. The tracks kept going.', 'I have a map of this place. It is wrong in a different way every time I look.',
+      'Footprints going in. None coming out. Mine included, technically.', 'Saw a bear down here. It had a lanyard on. I did not ask, and it did not tell.']],
+    tourist: ['A LOST VISITOR', ['I came in out of the rain. I have been trying to leave for two days.', 'Is this still part of the tour? Nobody is answering the number on the ticket.',
+      'I was looking for the toilets. I have found four secret rooms and a man in a robe. Still no toilets.', 'The gift shop is the only door that opens. I have bought eleven fridge magnets.',
+      'I asked a guard for directions. He hissed at me. I think it was directions.', 'My wife is on the coach. The coach left in March. I am going to be in so much trouble.',
+      'The sign said NO ENTRY. I thought it meant no entry FEE. I was so pleased.']],
   };
+  // the janitor is always the same man. Brightway Facilities has the contract for every secret building in the city,
+  // and he keeps finding you in them: each one you talk to picks up where the last left off (jan_1 .. jan_8)
+  const JANITOR = [
+    ['Mind the floor. I just did the floor.', 'Nobody looks at the janitor. That is how I have seen everything. Mostly floors. But also everything.'],
+    ['You again. You were in the other one. The one with the robes.', 'Same contractor. Brightway Facilities. We do all of them: the Bureau, the Lodge, the lizards. Evil is very hard on a floor.'],
+    ['Are you following me? I am on a rota. What is your excuse?', 'The lizards are the best clients. They shed, but they tip. The Bureau never tips. The Bureau signs for things.'],
+    ['Let me guess. You are not here either.', 'Every secret in this city ends the same way. A big meeting about the end of the world, somebody spills coffee on the end of the world, and guess who gets the mop.'],
+    ['I have the keys to every room but one. They would give me that one. I have seen what comes out of it. It is not my department.'],
+    ['You have been in more secret bases than me this month. Do you want a job? Brightway pays in cash and silence.', 'Mostly silence.'],
+    ['Brightway sent round a drawing of you. It is not a good likeness. They gave you a moustache.', 'I have pinned it up in the break room, next to the rota. You are on the rota now, by the way. Wednesdays.'],
+    ['I put in for a transfer. Somewhere quiet. They offered me the Moon.', 'I said I am not going to the Moon. They said it is a forty-minute drive. That is all I am going to say about the Moon.'],
+    ['Wipe your feet. I am not going to say it again.', '(He is going to say it again. In the next building.)'],
+  ];
   const WHO_BY = { office: ['clerk', 'intern', 'janitor'], exec: ['clerk', 'intern'], state: ['clerk', 'janitor'], bureau: ['clerk', 'tech'], calm: ['intern', 'clerk'], post: ['clerk', 'janitor'],
     factory: ['tech', 'janitor'], military: ['tech', 'janitor'], station: ['tech', 'janitor'], lab: ['tech', 'intern'], timelab: ['tech'], sky: ['tech'], cloud: ['tech', 'janitor'], ship: ['tech', 'janitor'],
     studio: ['tech', 'intern'], hospital: ['janitor', 'clerk'], hotel: ['butler', 'janitor'], manor: ['butler', 'janitor'], library: ['librarian'], archive: ['librarian', 'clerk'], mall: ['janitor', 'tourist'],
@@ -580,8 +609,15 @@
   }
   // what they tell you, from what is actually in the place
   function talk(nid, who, tips) {
-    const W = WHO[who] || WHO.janitor, r = seeded(nid + '/talk');
-    D.scripts[nid] = [{ who: W[0], say: [W[1][Math.floor(r() * W[1].length)]].concat(tips.slice(0, 3)) }];
+    const t = tips.slice(0, 3), n = JANITOR.length - 1;
+    if (who === 'janitor' || !WHO[who]) {   // the newest meeting first: the node for jan_k says line k+1 and moves the count on
+      const met = 'met_' + nid;   // the same janitor twice doesn't move the gag on
+      D.scripts[nid] = [{ who: 'THE JANITOR', if: { flag: met }, say: ['Still here. Still mopping. The floor does not care what they do upstairs.'].concat(t) }].concat(
+        JANITOR.map((say, k) => ({ who: 'THE JANITOR', if: k ? { flag: 'jan_' + k } : undefined, say: say.concat(t), do: { set: k < n ? [met, 'jan_' + (k + 1)] : [met] } })).reverse());
+      return;
+    }
+    const W = WHO[who], r = seeded(nid + '/talk');
+    D.scripts[nid] = [{ who: W[0], say: [W[1][Math.floor(r() * W[1].length)]].concat(t) }];
   }
   const NATURAL = new Set(['nest', 'buried', 'pyramid', 'atlantis', 'cabin', 'barn', 'ritual', 'temple33', 'lodge', 'cloud']);
   // one room grown for a level: furnished for the kind of place it is, sometimes with a few of the level's own people in it

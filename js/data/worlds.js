@@ -126,8 +126,8 @@
     bld(14, 60, 46, 77, 22); front(14, 46, 77, 'hall', [236, 230, 214], 'THE GRAND HOTEL');
     bld(52, 68, 66, 77, 10); front(52, 66, 77, 'shop', [120, 180, 220], 'FISH BAR');
     bld(70, 68, 86, 77, 10); front(70, 86, 77, 'shop', [250, 190, 210], 'ROCK SHOP');
-    bld(122, 66, 136, 77, 12); front(122, 136, 77, 'house', [200, 220, 200], 'SEA VIEW B&B');
-    bld(140, 66, 154, 77, 12); front(140, 154, 77, 'house', [220, 210, 240], 'BAY VIEW B&B');
+    bld(122, 66, 136, 77, 12); front(122, 136, 77, 'house', [200, 220, 200], 'SEA VIEW GUEST HOUSE');
+    bld(140, 66, 154, 77, 12); front(140, 154, 77, 'house', [220, 210, 240], 'BAY VIEW GUEST HOUSE');
     bld(164, 60, 196, 77, 14); front(164, 196, 77, 'warehouse', [120, 130, 140], 'LOWE BAY TIDAL AUTHORITY');
     // the town up the hill: terraces along the high street
     for (let x = 6; x <= BW - 16; x += 13) { if (x + 10 >= 115 && x <= 120) continue; bld(x, 28, x + 10, 37, 12); front(x, x + 10, 37, 'house', [[200, 170, 150], [170, 190, 200], [210, 200, 160], [190, 160, 170]][(x / 13 | 0) % 4]); doors.push([x + 5, 37, 'boarded']); }

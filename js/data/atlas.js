@@ -6,7 +6,7 @@
 //              a walk outwards from the city. The few places you reach by boat or train sit where FIXED puts them.
 //              overlaps: pairs of maps that would sit on top of each other (sim.js checks there are none)
 // Also here: the walking routes that make almost everywhere reachable on foot.
-// Loaded last (after missions.js).
+// Loaded last (after wintershot.js).
 // ============================================================================
 (function (root) {
   'use strict';
@@ -46,9 +46,11 @@
     { id: 'country', name: 'THE BACK COUNTRY', maps: ['country'], links: ['greymoor', 'harrow', 'deadline'] },
     { id: 'deadline', name: 'THE DEAD LINE', maps: ['railway'], links: [] },
     { id: 'greymoor', name: 'GREYMOOR', maps: ['greymoor'], links: ['hallam'] },
-    { id: 'hallam', name: 'HALLAM OLD TOWN', maps: ['hallam'], links: [] },
+    { id: 'hallam', name: 'HALLAM OLD TOWN', maps: ['hallam'], links: ['bramwick'] },
     { id: 'harrow', name: 'THE PALE HARROW', maps: ['harrow'], links: ['zone51'] },
-    { id: 'zone51', name: 'ZONE 51', maps: ['zone51'], links: [] },
+    { id: 'zone51', name: 'ZONE 51', maps: ['zone51'], links: ['moon'] },
+    { id: 'moon', name: 'THE TRANQUILLITY BACKLOT', maps: ['moonset'], links: [] },
+    { id: 'bramwick', name: 'BRAMWICK', maps: ['bramwick'], links: [], unmapped: true },   // a town that isn't on any map: never drawn on the world map
   ];
 
   // ------------------------------------------------------------------ the atlas

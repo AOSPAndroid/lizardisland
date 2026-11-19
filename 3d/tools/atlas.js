@@ -14,7 +14,9 @@ const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pars
 const put = (x, y, c, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; a = a == null ? 1 : a; px[i] = px[i] * (1 - a) + c[0] * a; px[i + 1] = px[i + 1] * (1 - a) + c[1] * a; px[i + 2] = px[i + 2] * (1 - a) + c[2] * a; };
 const box = (x0, y0, w, h, c, a) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) put(x, y, c, a); };
 box(0, 0, W, H, [18, 40, 58]);                                                     // the sea
+const hidden = {}; for (const w of D.worlds) if (w.unmapped) for (const m of w.maps) hidden[m] = 1;   // a town that isn't on any map
 for (const id in A.pos) {
+  if (hidden[id]) continue;
   const mc = G.compiled(id), [ox, oy] = A.pos[id];
   for (let ty = 0; ty < mc.h; ty++) for (let tx = 0; tx < mc.w; tx++) {
     const c = rgb(MAPCOL[mc.grid[ty * mc.w + tx]] || '#6c6a70'), sx = (ox - bx0 + tx) * K, sy = (oy - by0 + ty) * K;
@@ -30,7 +32,7 @@ const text = (s, cx, cy, S, col) => {
 for (const w of D.worlds) {
   const ms = w.maps.filter(m => A.pos[m]); if (!ms.length) continue;
   let cx = 0, cy = 0; for (const m of ms) { cx += (A.pos[m][0] - bx0 + A.size[m][0] / 2) * K; cy += (A.pos[m][1] - by0 + A.size[m][1] / 2) * K; }
-  text(w.name, cx / ms.length, cy / ms.length, Math.max(2, K), [244, 236, 216]);
+  text(w.name + (w.unmapped ? ' (NOT ON ANY MAP)' : ''), cx / ms.length, cy / ms.length, Math.max(2, K), w.unmapped ? [150, 160, 190] : [244, 236, 216]);
 }
 text('THE RABBIT HOLE - THE WORLD ABOVE GROUND', W / 2, 8 * K, Math.max(2, K), [255, 210, 120]);
 // PNG: 8-bit RGB, no filter
