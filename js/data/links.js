@@ -98,7 +98,7 @@
     ['Ask who keeps you busy.', { hyp: 'x_busy' }, 'Your file from the Bureau of Listening and the place card from Glassmoor.'],
     ['See the edge.', { hyp: 'x_edge' }, 'Project Farsight\'s sketch and the Observatory\'s plates.'],
     ['Find the door.', { hyp: 'x_door' }, 'The Triangle\'s Thursday tag and the Observatory\'s sky chart.'],
-    ['Tell Dana.', { flag: 'edge_told' }, 'At your apartment.'],
+    ['Tell Dana.', { flag: 'edge_told' }, 'She is at your apartment, once you have got her out of WAVE 9.'],
   ], true);
 
   // ------------------------------------------------------------------ Dana's take

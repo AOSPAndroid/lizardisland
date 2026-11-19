@@ -150,7 +150,7 @@
   ]);
   Q('orgchart', 'THE ORG CHART', { any: [{ has: { deptmemo: 1 } }, { flag: 'know_hq' }] }, [
     ['Collect the department memos.', { has: { deptmemo: 8 } }, 'One in each level that was secretly a department: Warehouse 9, the Cloud Station, Lunar Pictures, Site 9, the Owl Grove, the NutriMax factory, the Buried City, the Sky Projector.'],
-    ['Bring them to Dana.', { flag: 'orgmemos_done' }, 'She is at your apartment.'],
+    ['Bring them to Dana.', { flag: 'orgmemos_done' }, 'She is at your apartment, once you have got her out of WAVE 9.'],
     ['Find the org chart.', { clue: 'org_chart' }, 'In the Archive of Avalon Holdings HQ, in Midtown.'],
     ['Put it all together.', { hyp: 'h_org' }, 'The memos and the org chart, on your board.'],
   ], true);

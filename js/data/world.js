@@ -479,7 +479,7 @@
       Ch('cardchest', 31.5, 16.8, 'masterkey', { big: true, appear: { flag: 'dale_dead' } }),
       Dr('studioshut', 'shutter', 24, 11, { tw: 2, when: { flag: 'dale_dead' } }),
       L(31.5, 15, 58, '#fff4d0'),
-      // control room: three light sensors, flash all of them inside 3.6 s
+      // control room: three light sensors, flash all of them inside 6 s
       P('panel', 27, 1.0, { act: 'panel' }), P('panel', 36, 1.0, { act: 'panel' }), P('server', 23.2, 9.4), P('server', 39.8, 9.4),
       Se('s1', 'ctrl', 26.5, 2.6), Se('s2', 'ctrl', 36.5, 2.6), Se('s3', 'ctrl', 31.5, 9.4),
       E('guard', 27, 6), E('guard', 37, 6), W('wallscreens', 31.5, 0),

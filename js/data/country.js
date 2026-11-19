@@ -300,7 +300,7 @@
   Q('neighbours', 'THE NEIGHBOURS', { any: [{ flag: 'tip_masks' }, { flag: NB[0] }, { flag: 'read_neighbours' }, { flag: 'country_in' }] }, [
     ['Unmask the six shapeshifters living in the city.', { flag: NB }, 'They walk the pavements like everyone else: Main St, Old Town, the Lower Stacks, Harbor Ave, Central Ave. One hit knocks a face off. Reptilian Vision shows their eyes.'],
     ['Unmask the four in Little Avalon.', { flag: NB2 }, 'In the back country village. They smile a lot.'],
-    ['Tell Dana what you saw.', { flag: 'neighbours_done' }, 'She is at your apartment.'],
+    ['Tell Dana what you saw.', { flag: 'neighbours_done' }, 'She is at your apartment, once you have got her out of WAVE 9.'],
   ], true);
   D.scripts.danahome.unshift({ if: { flag: NB.concat(NB2), not: 'neighbours_done' }, who: 'DANA VOX', say: ['Ten faces. Ten rubber faces, and ten lizards walking home without them.', 'They\'re not invading. They\'re COMMUTING. They live here. Somebody sells them the faces.', 'Here: I kept this for the day somebody believed me.'], do: { set: 'neighbours_done', clue: 'neighbours_file', give: 'heartc' } });
   Object.assign(D.clues, {

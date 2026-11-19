@@ -163,7 +163,7 @@
     },
 
     // ---- sensors (light sensors you flash with the camera) --------------------------
-    sensors: { ctrl: { hold: 3.6 }, onair: { hold: 99 }, film: { hold: 4.5 } },
+    sensors: { ctrl: { hold: 6 }, onair: { hold: 99 }, film: { hold: 6 } },   // seconds a flashed sensor stays lit (was 3.6 / 4.5: too tight with a thumb stick)
 
     // ---- input ------------------------------------------------------------------------
     input: { stickR: 52, dead: 8 },

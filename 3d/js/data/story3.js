@@ -176,7 +176,7 @@
   Q('chairs', 'THE FIVE CHAIRS', { any: [{ flag: 'hum_lead' }, { flag: 'know_chairs' }, { has: { seat: 1 } }] }, [
     ['Find out who sits on the Board.', { flag: 'know_chairs' }, 'Dana\'s notes mention a 1983 charter. Lost books end up in the Library Beneath (stairs in the library\'s secret room).'],
     ['Empty the five chairs: take each boss\'s nameplate.', { has: { seat: 5 } }, 'The Chairman (Hotel Bellwether), the Grand Architect (33rd Floor), the Director (Lunar Pictures), the Man in Black (Site 9), the Quality Controller (NutriMax).'],
-    ['Tell Dana.', { flag: 'chairs_done' }, 'She is at your apartment.'],
+    ['Tell Dana.', { flag: 'chairs_done' }, 'She is at your apartment, once you have got her out of WAVE 9.'],
   ]);
   Q('notebook', 'DANA\'S NOTEBOOK', { flag: 'rescued' }, [
     ['Find the six pages Dana lost.', { has: { page: 6 } }, 'Warehouse 9, Site 9, Lunar Pictures, the Hotel Bellwether, the Draco Depths, and the WAVE 9 holding cell. They sparkle.'],
@@ -184,7 +184,7 @@
   ]);
   Q('memos', 'THE BOARD MEMOS', { any: [{ flag: 'met_danahome' }, { has: { memo: 1 } }] }, [
     ['Find the eight Avalon Holdings memos.', { has: { memo: 8 } }, 'File boxes marked CONFIDENTIAL: NutriMax, the Cloud Station, the Time Lab, the SS Glimmer, the Buried City, the 33rd Floor, the Sky Projector, mall security.'],
-    ['Show them to Dana.', { flag: 'memos_done' }, 'At your apartment.'],
+    ['Show them to Dana.', { flag: 'memos_done' }, 'She is at your apartment, once you have got her out of WAVE 9.'],
   ], true);
   Q('y1983', 'THE 1983 SWITCH-ON', { any: [{ has: { page: 3 } }, { flag: 'nightcap_in' }, { clue: 'number_station' }, { clue: 'moth_sighting' }] }, [
     ['Find Project Nightcap.', { flag: 'nightcap_in' }, 'Behind the Visitor Center\'s staff door, which has a light-sensor lock (camera).'],

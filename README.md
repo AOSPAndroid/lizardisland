@@ -324,7 +324,13 @@ so new quests get an arrow for free. It can be switched off in Settings.
   item's own `opens` (story.js: the camera names WAVE 9's red ON AIR door, the hat the HUM tunnel). Quest items show
   FOR: and the person who wants them (any talk node that needs the item and takes it or sets a flag with it). A light
   sensor within 3 tiles trips whichever way you face (game.js `flash`): a player stood right beside the ON AIR sensor,
-  facing away, and the door never opened.
+  facing away, and the door never opened. Sensors stay lit 6 s (C.sensors, was 3.6 / 4.5) and each flash says how many
+  of the group are lit (main.js `sensor` event), after a player got stuck at the control room gate.
+- **Hand-over quests finish.** A step that only asks you to carry something (`item`/`has`) now stays done once a later
+  step in the same quest is done (game.js `journal`). Before, giving Margo her logbook, Gordo his beans, Bigfoot his photo,
+  the Mothman his lanterns, the janitor his keys, Pip his letter, Brine the tags or Mara's roommate the badge sent the
+  quest back to "find it" forever, because the item was gone. "Tell Dana" hints now say she's home only once you've got
+  her out of WAVE 9 (some of those quests can start before the rescue).
 - **Everything is true** (`js/data/alltrue.js`). Twelve older mysteries used to end DEBUNKED; now every one turns out
   true, with a twist: the park UFO is real and follows Mia home, the Site 9 "dummy" blinks, the Grove's owl eats the
   city's worries, the visitors ordered the pyramid, the beach movie was a cover for building a Moon, Atlantis World was

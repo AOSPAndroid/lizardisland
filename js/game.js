@@ -921,7 +921,10 @@
     for (const q of D.quests) {
       if (q.req && !cond(g, q.req)) continue;
       const steps = []; let cur = -1;
-      q.steps.forEach((s, i) => { const done = cond(g, s.done); if (!done && cur < 0) cur = i; let text = s.text; if (s.done && s.done.has) { const k = Object.keys(s.done.has)[0]; text += ' (' + Math.min(s.done.has[k], g.st.items[k] || 0) + '/' + s.done.has[k] + ')'; } steps.push({ text, done, hint: s.hint }); });
+      // a step that only asks you to carry something stays done once a later step is: handing it over is how you finish
+      // (Margo's logbook, Gordo's beans, the five tags... used to send the quest back to "find it" forever)
+      const carry = d => !!d && Object.keys(d).every(k => k === 'item' || k === 'has');
+      q.steps.forEach((s, i) => { const done = cond(g, s.done) || (carry(s.done) && q.steps.slice(i + 1).some(t => cond(g, t.done))); if (!done && cur < 0) cur = i; let text = s.text; if (s.done && s.done.has) { const k = Object.keys(s.done.has)[0]; text += ' (' + (done ? s.done.has[k] : Math.min(s.done.has[k], g.st.items[k] || 0)) + '/' + s.done.has[k] + ')'; } steps.push({ text, done, hint: s.hint }); });
       out.push({ id: q.id, title: q.title, side: !!q.side, steps, cur, done: cur < 0 });
     }
     return out;

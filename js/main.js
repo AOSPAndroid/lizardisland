@@ -304,6 +304,8 @@
         break;
       case 'alarmoff': toast('The alarm dies. The doors unlock.'); break;
       case 'keydrop': toast('They dropped a keycard.'); break;
+      case 'sensor': { const all = g.objs.filter(o => o.k === 'sensor' && o.group === e.group), lit = all.filter(o => o.lit > 0).length;   // say how many are lit, so the puzzle explains itself
+        if (all.length > 1 && lit < all.length) toast('SENSOR ' + lit + '/' + all.length + ' LIT. FLASH THE ' + (all.length - lit > 1 ? 'OTHERS' : 'LAST ONE') + ' BEFORE IT GOES DARK.'); break; }
       case 'solved': toast(({ onair: 'The ON AIR light blinks off. Studio A is open.', ctrl: 'The sensors click. The stairwell gate grinds open.', film: 'Both sensors click. Somewhere below, a gate grinds open.', orion: 'Three stars blaze at once. Stone grinds against stone.' })[e.group] || 'The sensors click. Something opens.', 'big'); break;
       case 'secret': toast('Your obsession found something nobody else would.', 'big'); break;
       case 'phantom': if (Math.random() < 0.3) toast('...was that real?', 'big'); break;
