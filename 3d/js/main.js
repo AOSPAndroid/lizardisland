@@ -185,8 +185,27 @@
     keep(g.p); for (const f of g.foes) keep(f); for (const s of g.shots) keep(s);
     const cmd = RH.autopilot ? Bots.think(g, bot) : humanCmd();
     G.step(g, cmd);
+    doorBump(cmd);
     flush();
     pumpUI();
+  }
+  // walking into a shut door says what opens it, the phone's RIGHT HERE tip in the world (once a door, again after a while):
+  // a player leaned on the WAVE 9 control room gate with no idea it wanted three camera flashes
+  let bumpT = 0, bumpO = null; const bumpSaid = {};
+  const plain = h => { const t = document.createElement('textarea'); t.innerHTML = h; return t.value; };
+  function doorBump(cmd) {
+    const p = g.p, m = Math.hypot(cmd.mx, cmd.my); let hit = null;
+    if (m > 0.5) for (const o of g.objs) {
+      if (o.k !== 'door' || o.open || !o.live) continue;
+      const bx = Math.max(o.x - o.w / 2, Math.min(p.x, o.x + o.w / 2)), by = Math.max(o.y - o.h / 2, Math.min(p.y, o.y + o.h / 2)), dx = bx - p.x, dy = by - p.y, d = Math.hypot(dx, dy);
+      if (d < p.r + 3 && (d < 0.5 || (dx * cmd.mx + dy * cmd.my) / (d * m) > 0.5) && G.sameLevel(g, o, p)) { hit = o; break; }
+    }
+    if (hit !== bumpO) { bumpO = hit; bumpT = 0; }
+    if (!hit || (bumpT += C.dt) < 0.45) return;
+    const k = g.mapId + '/' + hit.id, now = performance.now() / 1000;
+    if (bumpSaid[k] != null && now - bumpSaid[k] < 15) return;
+    bumpSaid[k] = now;
+    const w = doorWhy(hit); if (w) toast(plain(w[2]), 'big');
   }
   // events: drawing, sound and the UI flow (also after UI calls that change the game)
   function flush() { for (const e of g.events) { Render.onEvent(e, g); sound(e); flow(e); } g.events.length = 0; hadBat = !!g.st.items.bat; }
@@ -215,6 +234,8 @@
     if (downT > 0 && (downT -= dt) <= 0) { downT = -1; openDown(); }
     titleT += dt;
   }
+  RH.doorWhy = (o) => doorWhy(o);   // (what a shut door says: for checking every door from the console)
+  G.whyLocked = (o) => { const w = doorWhy(o); return w ? plain(w[2]) : null; };   // a locked door's USE says where its key is
   RH.advance = (sec) => { const n = Math.round(sec / C.dt); for (let i = 0; i < n && !modal; i++) tick(); draw(Math.min(0.1, sec)); };
   RH.warp = (map, at) => { G.enter(g, map, at); flush(); };
   function draw(dt) {
@@ -1639,8 +1660,72 @@
     shooter: 'It keeps its distance and throws darts. Come in at an angle, roll through a dart, swing twice, and back off.',
     galleria: 'It cannot move while you watch it with the lights on. Flash it with the camera, or turn your back, charge a spin and let it come.',
   };
+  // RIGHT HERE: what is shut around you and what opens it (sensor gates, keys, fights, power, levers, plates, locked ways
+  // in, the dark, the HUM). The task says where to go; this says what to do once you are there. A player stood at the
+  // WAVE 9 control room gate with no idea it wanted three camera flashes.
+  // what opens a shut door: [icon, the phone's tip, the short line when you walk into it] (null: nothing useful to say).
+  // One place for it, so the phone and the door never disagree
+  function doorWhy(o) {
+    const s = g.st, M = D.maps[g.mapId], mc = g.mc, d = o.d || {}, f = d.when && d.when.flag, n = x => esc((C.foes[x] || {}).name || 'whoever guards it');
+    const sets = (name, fl) => (D.scripts[name] || []).some(x => [].concat((x.do && x.do.set) || []).includes(fl));
+    const MK = esc((D.items.masterkey || {}).name || 'MASTER KEYCARD');
+    if (o.kind === 'biglock') return ['&#128273;', s.items.masterkey ? 'The big steel door: you have the ' + MK + '. Walk up to it and press USE.' : 'The big steel door takes the ' + MK + '. The toughest one in this place guards it.', s.items.masterkey ? 'Press USE: you have the ' + MK + '.' : 'It takes the ' + MK + '.'];
+    if (o.kind === 'lock') {
+      const card = g.objs.find(c => c.k === 'chest' && !c.open && c.d.give === 'key'), carrier = card && g.foes.find(x => x.alive && x.d && x.d.carry === card.id);
+      const hid = card && card.d.appear && !G.cond(g, card.d.appear), fr = hid && [].concat(card.d.appear.flag || []).map(fl => mc.rooms.find(r => r.clear === fl)).find(Boolean);   // (a card that turns up once a room is won)
+      const where = carrier ? ' One of the guards on this floor carries the keycard: put them down and pick it up.' : fr ? ' The keycard turns up once everyone in ' + esc(fr.name) + ' is down.' : hid ? ' The keycard has not turned up yet: keep clearing this floor.' : card && card.d.card ? ' The keycard is lying on this floor' + (s.flags[card.id + '_drop'] ? ', where its guard went down' : '') + ': walk over it to pick it up.' : card ? ' There is a key in a chest on this floor.' : ' Keys turn up in chests and on guards.';
+      return ['&#128273;', 'A locked door: it takes a KEY (you have ' + (s.keys || 0) + ').' + (s.keys ? ' Walk up to it and press USE.' : where), s.keys ? 'Press USE to unlock it.' : 'Locked.' + where];
+    }
+    if (d.trap && g.room === d.trap) { const b = g.foes.find(x => x.alive && x.boss && x.room === d.trap); if (b) return ['&#9760;', 'Sealed in with ' + n(b.type) + '. The door opens when it is down.', 'Sealed in. It opens when ' + n(b.type) + ' is down.']; }
+    if (d.lock && g.locked && g.locked[d.lock]) return ['&#128680;', 'LOCKDOWN: the doors shut when the fight started. Beat everyone in here, or smash the red alarm box on the wall.', 'LOCKDOWN. Beat everyone in here, or smash the red alarm box.'];
+    const wi = d.when && d.when.item && [].concat(d.when.item).find(k => !s.items[k]);
+    if (wi) { const nm = esc((D.items[wi] || {}).name || wi.toUpperCase()); return ['&#128273;', 'This door takes the ' + nm + '.', 'It takes the ' + nm + '.']; }
+    if (!f) return null;
+    if (M.objs.some(x => x.k === 'zone' && [].concat(x.set || []).includes(f)) && /_cut\d+$/.test(f)) return ['&#8634;', 'A shortcut, locked from this side. Reach the room behind it the long way round and it opens for good.', 'A shortcut, locked from this side. Get behind it the long way round and it opens for good.'];
+    const sens = g.objs.filter(x => x.k === 'sensor' && x.group + '_open' === f);
+    if (sens.length) {
+      const lit = sens.filter(x => x.lit > 0).length, hold = Math.round((C.sensors[sens[0].group] || C.sensors.film).hold), cam = s.items.camera ? '' : ' You need the CAMERA first.';
+      if (sens.length === 1) return ['&#128248;', 'This door opens when you flash the sensor beside it (a post with a red light) with the CAMERA button. Stand a few steps away and face it.' + cam, 'Wired to a light sensor: flash its red-light post with your CAMERA.' + cam];
+      return ['&#128248;', 'This gate is wired to ' + sens.length + ' light sensors: the posts with a red light. Flash every one with the CAMERA button within ' + hold + ' seconds. Stand where you can turn to each: you get 3 flashes.' + (lit ? ' Lit now: ' + lit + ' of ' + sens.length + '.' : '') + cam,
+        'Wired to ' + sens.length + ' light sensors (the red-light posts). Flash ' + (sens.length === 2 ? 'both' : 'all ' + sens.length) + ' with your CAMERA within ' + hold + ' seconds.' + cam];
+    }
+    const R = mc.rooms.find(r => r.clear === f);
+    if (R) { const al = M.objs.some(x => x.drop === 'alarm' && x.flag === f) ? ', or when you smash its red alarm box' : ''; return ['&#9876;', 'This door opens when everyone in ' + esc(R.name) + ' is down' + al + '.', 'It opens when everyone in ' + esc(R.name) + ' is down' + al + '.']; }
+    if (M.objs.some(x => x.k === 'plate' && x.set === f)) return ['&#9635;', 'A pressure plate opens this: push a block onto it and leave it there.', 'A pressure plate opens it: push a block onto the plate.'];
+    const LV = M.objs.find(x => x.kind === 'lever' && x.act && sets(x.act, f));
+    if (LV) {   // (one lever, or a row of them in one room, whose order is often on a plaque on its wall)
+      const LR = mc.rooms.find(r => LV.x >= r.x0 && LV.x <= r.x1 + 1 && LV.y >= r.y0 && LV.y <= r.y1 + 1), inR = (x, m) => LR ? x.x >= LR.x0 - m && x.x <= LR.x1 + 1 + m && x.y >= LR.y0 - m && x.y <= LR.y1 + 1 + m : Math.hypot(x.x - LV.x, x.y - LV.y) < 12;
+      const lv = M.objs.filter(x => x.kind === 'lever' && inR(x, 0)).length, pq = M.objs.some(x => /plaque/.test(x.kind || '') && inR(x, 1.5));
+      if (lv < 2) return ['&#9881;', 'A lever in this place opens it: find it and pull it.', 'A lever in here opens it.'];
+      return ['&#9881;', 'The ' + lv + ' levers in here open it. ' + (pq ? 'The plaque on the wall gives the order; a' : 'Pull them in the right order: a') + ' wrong pull resets them all.', 'The ' + lv + ' levers open it' + (pq ? '. Read the plaque for the order.' : ', in the right order.')];
+    }
+    if (/_power$/.test(f)) return ['&#9889;', 'No power to this door. Take the stairs down: the breaker is in the last room of the floor below. Then come back up.', 'No power. The breaker is in the last room of the floor below.'];
+    const boss = M.objs.find(x => x.k === 'foe' && x.dead === f) || ({ dale_dead: { type: 'dale' }, rex_dead: { type: 'rex' } })[f];
+    if (boss) return ['&#9760;', 'This opens when ' + n(boss.type) + ' is down.', 'It opens when ' + n(boss.type) + ' is down.'];
+    const by = M.objs.find(x => (x.act && sets(x.act, f)) || (x.k === 'npc' && x.dlg && sets(x.dlg, f)));
+    if (by) return by.k === 'npc' ? ['&#128161;', 'Somebody in this place can open it: talk to everyone here.', 'Shut. Somebody in here can open it: talk to everyone.'] : ['&#128161;', 'Something in this place opens it: look for a panel, a switch or a terminal to use.', 'Shut. A panel, a switch or a terminal in here opens it.'];
+    return null;
+  }
+  function hereTips() {
+    const out = [], s = g.st, mc = g.mc, TT = C.T, room = g.room ? mc.rooms.find(r => r.id === g.room) : null;
+    const near = o => room ? o.x / TT >= room.x0 - 2 && o.x / TT <= room.x1 + 3 && o.y / TT >= room.y0 - 2 && o.y / TT <= room.y1 + 3 : Math.hypot(o.x - g.p.x, o.y - g.p.y) < 16 * TT;
+    const add = (i, t) => { if (!out.some(r => r[1] === t)) out.push([i, t]); };
+    if (room && g.locked && g.locked[room.id] && !(room.clear && s.flags[room.clear])) add('&#128680;', 'LOCKDOWN: the doors shut when the fight started. Beat everyone in here, or smash the red alarm box on the wall.');
+    for (const o of g.objs) if (o.k === 'door' && !o.open && near(o)) { const w = doorWhy(o); if (w && w[0] !== '&#8634;') add(w[0], w[1]); }   // (a shortcut is no job: only the door itself says so)
+    for (const o of g.objs) if (o.k === 'exit' && o.d && o.d.needs && near(o) && !G.cond(g, o.d.needs) && !(o.d.show && !G.cond(g, o.d.show))) {
+      const miss = [].concat(o.d.needs.item || []).filter(k => !s.items[k]);
+      if (miss.length) add('&#128274;', 'A way through near you needs: ' + miss.map(k => esc((D.items[k] || {}).name || k.toUpperCase())).join(' + ') + '.');
+    }
+    if (room && room.needLight && !s.items.flashlight) add('&#128294;', 'Too dark in here to see. The FLASHLIGHT is in the kitchen drawer at home.');
+    if (!s.items.hat) { const tx = Math.floor(g.p.x / TT), ty = Math.floor(g.p.y / TT); let hum = false;
+      for (let y = ty - 10; y <= ty + 10 && !hum; y++) for (let x = tx - 14; x <= tx + 14 && !hum; x++) if (x >= 0 && y >= 0 && x < g.w && y < g.h && g.grid[y * g.w + x] === '%') hum = true;
+      if (hum) add('&#12336;', 'The HUM is close. Walking through it without a tinfoil hat fills up your obsession: buy foil at the Kwik Stop, and Tin Tom in Elm Park will make you a hat.'); }
+    return out.slice(0, 4);
+  }
   function briefing() {
     const L = (D.levels || []).find(l => l.id === g.mapId), rows = []; let tip = null;
+    const here = hereTips();
+    if (here.length && !L) { const room = g.room ? g.mc.rooms.find(r => r.id === g.room) : null; rows.push(['&#128205;', esc(D.maps[g.mapId].name) + (room ? ' &middot; ' + esc(room.name) : '')]); }
     if (L) {
       const mc = g.mc, room = g.room ? mc.rooms.find(r => r.id === g.room) : null, fights = mc.rooms.filter(r => r.clear), won = fights.filter(r => g.st.flags[r.clear]).length;
       const bo = (D.maps[g.mapId].objs || []).find(o => o.k === 'foe' && o.id === g.mapId + 'boss'), F = bo && C.foes[bo.type], ws = bo && (g.st.web || {})[bo.type];
@@ -1652,6 +1737,7 @@
         if (ws !== 'down' && ws !== 'fled') tip = FIGHT_TIP[F.ai] ? FIGHT_TIP[F.ai] + (F.summon ? ' At half strength it calls for help: deal with the helpers first.' : '') : null;
       }
     }
+    for (const [i, t] of here) rows.push([i, '<em>RIGHT HERE:</em> ' + t]);
     const tr = trackedTask(activeTasks()), Q = tr && D.quests.find(x => x.id === tr.id), step = Q && Q.steps[tr.cur];
     if (step && step.done) {
       const dn = step.done;
@@ -1668,7 +1754,7 @@
     el.innerHTML = briefing() + '<div class="th"><small>Tap one to follow it, or ignore them all and go exploring.</small></div>';
     for (const q of list) {
       const d = document.createElement('div'); d.className = 'tk' + (q.side ? ' side' : '') + (tr && q.id === tr.id ? ' on' : '');
-      const hq = tr && q.id === tr.id ? (D.quests.find(x => x.id === q.id) || { steps: [] }).steps[q.cur] : null;
+      const hq = tr && q.id === tr.id ? q.steps[q.cur] : null;   // (the journal's hint: a staged step's tip follows you)
       d.innerHTML = `<b>${esc(q.title)}</b><span>${esc(q.steps[q.cur].text)}</span>` + (hq && hq.hint ? `<i>💡 ${esc(hq.hint)}</i>` : '');
       d.addEventListener('click', (e) => { e.stopPropagation(); g.st.track = q.id; objT = 0; renderTasks(); Sfx.play('tap'); });
       el.appendChild(d);

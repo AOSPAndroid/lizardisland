@@ -376,6 +376,15 @@ so new quests get an arrow for free. It can be switched off in Settings.
   the Mothman his lanterns, the janitor his keys, Pip his letter, Brine the tags or Mara's roommate the badge sent the
   quest back to "find it" forever, because the item was gone. "Tell Dana" hints now say she's home only once you've got
   her out of WAVE 9 (some of those quests can start before the rescue).
+- **The phone says what to do.** TASKS' briefing has RIGHT HERE tips on every map (main.js `hereTips`): for each shut
+  door around you, what opens it (the light sensors and how many are lit, a KEY, the MASTER KEYCARD, clearing a room or
+  smashing its alarm box, a pressure plate, the three levers and their plaque, the power, a boss going down, someone
+  or something in the place), plus locked ways through that need an item, a dark room without the flashlight, and the
+  HUM without a hat. A step can carry `hints: [[cond, text], ...]` (game.js `stepHint`): the first that holds is shown,
+  so "Find Dana" now walks you through the station room by room (newsroom key, tape archive camera, ON AIR door, Big
+  Dale, the control room's three sensors, the hat, the master key and Rex, the cell). The doors say it too: lean on a
+  shut one and a line comes up with what opens it (main.js `doorBump`; one helper, `doorWhy`, feeds the phone and the
+  door, so they never disagree), and a locked door's USE says where its keycard is. All 575 shut doors have a line.
 - **Everything is true** (`js/data/alltrue.js`). Twelve older mysteries used to end DEBUNKED; now every one turns out
   true, with a twist: the park UFO is real and follows Mia home, the Site 9 "dummy" blinks, the Grove's owl eats the
   city's worries, the visitors ordered the pyramid, the beach movie was a cover for building a Moon, Atlantis World was

@@ -847,7 +847,8 @@
       }
       case 'door': {
         const big = o.kind === 'biglock', ok = big ? s.items.masterkey : s.keys > 0;
-        if (!ok) { g.ui.push({ type: 'talk', lines: [{ who: null, text: big ? D.text.bigLocked : D.text.locked }] }); ev(g, 'nope'); break; }
+        if (!ok) { const why = !big && root.Game.whyLocked && root.Game.whyLocked(o);   // (the screen can say where this door's key is)
+          g.ui.push({ type: 'talk', lines: [{ who: null, text: why || (big ? D.text.bigLocked : D.text.locked) }] }); ev(g, 'nope'); break; }
         if (!big) s.keys--;
         s.persist[o.key] = 'open'; ev(g, 'unlock', { x: o.x, y: o.y, big });
         break;
@@ -916,6 +917,9 @@
     for (const id in s.hyps) { const H = D.hyps[id], r = H && H.rival; if (!r || !s.hyps[r] || seen[r]) continue; seen[id] = 1; out.push({ q: 'Both fit the evidence and they cannot both be true: "' + H.title + '" and "' + D.hyps[r].title + '".', open: true, never: true, rival: true }); }
     return out;
   }
+  // a long step can carry `hints: [[cond, text], ...]`: the first whose cond holds (or has none) is shown, so the tip
+  // follows you through the step instead of repeating its opening line
+  function stepHint(g, s) { if (s.hints) for (const [c, t] of s.hints) if (!c || cond(g, c)) return t; return s.hint; }
   function journal(g) {
     const out = [];
     for (const q of D.quests) {
@@ -924,7 +928,7 @@
       // a step that only asks you to carry something stays done once a later step is: handing it over is how you finish
       // (Margo's logbook, Gordo's beans, the five tags... used to send the quest back to "find it" forever)
       const carry = d => !!d && Object.keys(d).every(k => k === 'item' || k === 'has');
-      q.steps.forEach((s, i) => { const done = cond(g, s.done) || (carry(s.done) && q.steps.slice(i + 1).some(t => cond(g, t.done))); if (!done && cur < 0) cur = i; let text = s.text; if (s.done && s.done.has) { const k = Object.keys(s.done.has)[0]; text += ' (' + (done ? s.done.has[k] : Math.min(s.done.has[k], g.st.items[k] || 0)) + '/' + s.done.has[k] + ')'; } steps.push({ text, done, hint: s.hint }); });
+      q.steps.forEach((s, i) => { const done = cond(g, s.done) || (carry(s.done) && q.steps.slice(i + 1).some(t => cond(g, t.done))); if (!done && cur < 0) cur = i; let text = s.text; if (s.done && s.done.has) { const k = Object.keys(s.done.has)[0]; text += ' (' + (done ? s.done.has[k] : Math.min(s.done.has[k], g.st.items[k] || 0)) + '/' + s.done.has[k] + ')'; } steps.push({ text, done, hint: stepHint(g, s) }); });
       out.push({ id: q.id, title: q.title, side: !!q.side, steps, cur, done: cur < 0 });
     }
     return out;

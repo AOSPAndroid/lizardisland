@@ -202,7 +202,18 @@
       { text: "Search Dana's apartment.", done: { clue: ['dana_notes', 'answering'] }, hint: 'Play the answering machine. The desk drawer is locked: buy a hobby lockpick kit at Kwik Stop ($10).' },
       { text: 'Connect the evidence on your board at home.', done: { hyp: ['h_station', 'h_code'] }, hint: 'Connect the van photo (Burrow, /lc/) with the parking stub (van dashboard). Connect the 3:33 dead air (Burrow, /cn/) with Dana\'s notebook.' },
       { text: 'Get into the WAVE 9 station.', done: { flag: 'station_in' }, hint: 'Cross the canal bridge. Talk your way past the gate intercom, then type the code into the service door keypad.' },
-      { text: 'Find Dana.', done: { flag: 'rescued' }, hint: 'She is below the station. The tunnel HUMS: bring foil (Kwik Stop) to Tin Tom in Elm Park for a hat.' },
+      { text: 'Find Dana.', done: { flag: 'rescued' }, hint: 'She is below the station. The tunnel HUMS: bring foil (Kwik Stop) to Tin Tom in Elm Park for a hat.',
+        // the station, one room at a time (the tip moves on as you do)
+        hints: [
+          [{ not: 'news_clear' }, 'The NEWSROOM is north of the loading dock. Beat everyone in it: a KEY drops in the middle of the room.'],
+          [{ noItem: 'camera' }, 'The KEY opens the steel door on the west wall of the loading dock: the TAPE ARCHIVE. It is pitch dark, so bring the FLASHLIGHT. The CAMERA is in the big chest at the back.'],
+          [{ not: 'onair_open' }, 'The red ON AIR door, on the west wall of the newsroom, has no keyhole. Stand a few steps from the post with a red light beside it and press the CAMERA button.'],
+          [{ not: 'dale_dead' }, 'BIG DALE hides behind a riot shield. Flash him with the CAMERA, then hit him while he is dazed. His shades block the next flash for a few seconds: roll away and wait. He drops the MASTER KEYCARD.'],
+          [{ not: 'ctrl_open' }, 'The CONTROL ROOM is north of Studio A. Its gate opens when all three posts with a red light are flashed with the CAMERA within 6 seconds: two on the top wall, one on the bottom wall. Stand in the middle and turn to each.'],
+          [{ noItem: 'hat' }, 'The stairwell goes down into a tunnel that HUMS. You need a tinfoil hat: buy foil at the Kwik Stop and give it to Tin Tom in Elm Park.'],
+          [{ not: 'rex_dead' }, 'Down the stairs, through the HUM tunnel and the generator room. In the antechamber, the MASTER KEYCARD opens the big door. REX VARNISH is behind it: flash him to stun him, and when he hides in the core, break his three relays (flash them, then hit them).'],
+          [null, 'Dana is in the holding cell past the transmitter hall, east of where you fought Rex.'],
+        ] },
     ] },
     { id: 'signal', title: 'THE SIGNAL', req: { flag: 'rescued' }, steps: [
       { text: 'Find where the signal comes from.', done: { hyp: 'h_relay' }, hint: "Connect Dana's relay coordinates with the flyer on the boarded-up Avalon Galleria (east end of Main St)." },
