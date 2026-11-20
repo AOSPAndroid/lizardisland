@@ -114,7 +114,9 @@ function jobs(only, verbose) {
   return out;
 }
 // the middle and late stories (endgame.js): each from the street outside Elm Arms, with what that part of the game would have
-const STORY = { misspelt: { eg_spell_read: true }, backs: { eg_backs_read: true }, lantern: {}, widens: { hum_solved: true }, hourguest: { hum_solved: true, near_eg_grey: true }, bottom: { hum_solved: true, $items: { eg_appt: true } } };
+const STORY = { misspelt: { eg_spell_read: true }, backs: { eg_backs_read: true }, lantern: {}, widens: { hum_solved: true }, hourguest: { hum_solved: true, near_eg_grey: true }, bottom: { hum_solved: true, $items: { eg_appt: true } },
+  spike: { hum_lead: true, bal_spike_read: true }, ward: { hum_lead: true, bal_case1: true }, eighteen: { hum_lead: true, bal_case1: true, bal_case2: true }, emergency: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_hearing: true },
+  notai: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_case4: true }, floodfutures: { hum_lead: true, near_bal_ebb: true } };
 function story(only, verbose) {
   const out = [];
   for (const [id, fl] of Object.entries(STORY)) {

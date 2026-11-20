@@ -286,6 +286,22 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   first, a roll goes straight through any of them, and they hurt enemies too: lead a riot cop over the spikes. A trapped
   room keeps a flat floor, and the traps have their own dice, so nothing else in a level moved. The autopilot rolls clear
   when a trap under it starts to warn. The sim checks each kind in a bare room, and that 300 or so are placed.
+- **THE COUNT, and WEATHER FUTURES** (`js/data/count.js`; the first arc and the priority case from `CONSPIRACY_IDEAS.md`).
+  Five cases with Dana, one after another, once she is home: THE 2:13 SPIKE (re-create the upload with the night count
+  clerk in City Hall's east wing: the famous jump is one honest batch; the scandal is that WAVE 9 called the race at
+  1:58 while the harbour ward was still queueing), THE UNCOUNTED WARD (the harbour clerk's receipt; ride the ferry,
+  find the dock hand, lift his docket off the harbour master, turn the word lock on the Bureau's Store 4, slip past
+  two storemen and pick the cage: nine sealed crates, enough to change the winner), EIGHTEEN NAMES (it grows out of
+  the Quiet Mile's eighteen: most names are noise; three wrote a report, pulped in the university archive, showing the
+  emergency machine can make one false alarm look like three warnings), THE EMERGENCY THAT NEVER ENDED (the renewal
+  hearing: listen to what the clerk reads aloud, lift the Bureau courier's copy, and show the sponsor the amendment she
+  never read: witness locations, kept for ever) and THEY'LL SAY IT'S AI (the chief's real recording, called a fake:
+  play it in his own office and find the squeaky bucket and the humming under his voice; the night cleaner will
+  testify). The finale is a choice at WAVE 9: show the ballots on air now and the clerk who let you in is seen (and
+  transferred), or, with the dock copy, her signed statement and an independent count (side task THE QUIET WAY), prove
+  it without her face. WEATHER FUTURES: an old man's three flood marks on three stairwells, a gauge moved upriver into
+  a dip, and the land registry: a Coldblood company bought every house the new compensation line left out. New places:
+  CITY HALL (EAST WING) with the count room, the council chamber and the land registry, Store 4, and the chief's office.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels
