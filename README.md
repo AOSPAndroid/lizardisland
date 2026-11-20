@@ -508,6 +508,25 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   HELD THE DOOR. Dana's rescue lines say what the basement was for (nine nights in a chair with the voice in her ears).
   THE SIGNAL now starts with her broadcast (four seconds of the tape before they cut to weather) and a tail: Mrs.
   Halloway spots one of the van crew, and you follow him from Elm Block to the WAVE 9 lot and into the dead mall.
+- **DOUBLES** (`js/data/doubles.js`): the conspiracy is not one thing, and not everybody on your side is on your side.
+  Four chapters laid over THE LADDER, each of which changes what an earlier part of the story meant.
+  THE HELPFUL ANON (city rung): a clerk on the Burrow "has the Creditor's name" and wants to meet in the back room of
+  SUDZ. It is bait. Behind the staff door is DESK FOUR (a level): the Agency runs forty of the Burrow's most helpful
+  accounts from one desk, two true leads for every one that moves you, and one of them posted the van photo in Chapter
+  1. THE MODERATOR. Also in there: transcripts of everything you say at home, timed 03:33 ("VOX, D. (ASLEEP)"), and
+  the Elm Block file, source "MITTENS".
+  SOURCE: MITTENS: Mrs. Halloway has reported on every window on Main St for nine years; they have her husband
+  (re-filed) and pay her in ten minutes a month through glass. She also told you about the van. CHOICE: she reports
+  what you tell her (`hal_double`) or stops (`hal_stop`). If TRANSFERRED is done, Arthur comes home on the night bus.
+  3:33 A.M.: Dana was not rescued, she was released: every night at 3:33 she sits up and reports your day (which is
+  how Hollis knew you would come alone). Barry Gale, the weatherman from her evidence wall, reads the sky for biscuits
+  in the camp's market; fetch Dana's dictaphone and he records the off switch he said on air four thousand times:
+  "AND NOW, THE WEATHER". Play it to her at 3:33. CHOICE: go dark (`dana_dark`) or keep talking and lie (`dana_feeds`).
+  THE FACE PROBLEM (scales rung): a man in a grey raincoat on Main St: the Agency is human and frightened, the family
+  is replacing it desk by desk, and you were steered as its deniable weapon. CHOICE: take the deal (`ag_deal`: the
+  executives vanish from the streets, and the Agency keeps the faces) or refuse (`ag_refused`: Agency men hunt you at
+  night, except on Elm Block if Mittens is telling them you are somewhere else). Theories: THE HELPFUL ANONS WORK AT A
+  DESK, DANA TALKS IN HER SLEEP, THE AGENCY IS HUMAN, AND FRIGHTENED.
 - **THE LADDER** (`js/data/blueline.js`): the conspiracy is a pyramid and you climb it in order. Each rung opens when
   you pin the theory that points at the next one (rung flags `rung_city`, `rung_agency`, `rung_scales`, `rung_family`,
   `rung_top`, set by those theories); until then its places are shut by whoever guards that rung (police tape, a man in
