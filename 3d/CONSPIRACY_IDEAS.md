@@ -1,6 +1,6 @@
 # Conspiracy ideas for The Rabbit Hole 3D
 
-These 36 investigations take place in fictional New Avalon. They draw on recognizable X/Twitter rabbit holes and documented political scandals.
+These 42 investigations take place in fictional New Avalon. They draw on recognizable X/Twitter rabbit holes and documented political scandals.
 
 ## First arc to build
 
@@ -69,3 +69,15 @@ These cases center on **Meridian Day**, a fictional disaster in New Avalon. The 
 34. **Ghost Rent.** Three rival landlords raise rents by the same odd amount. Visit their leasing offices on the same day and compare the offer sheets. All three use the same pricing vendor. One manager tried to lower the rent and was told to leave the flats empty until winter. [DOJ’s RealPage antitrust case](https://www.justice.gov/atr/case/us-and-plaintiff-states-v-realpage-inc)
 35. **The Last Trade.** A prediction market moves minutes before the city announces emergencies. One bet pays out while firefighters are still telling dispatch there’s no emergency. Compare the settlement timestamp with the city’s declaration. The people placing the bets are working from a schedule of announcements the rest of the city experiences as breaking news.
 36. **Eighteen Names.** A post claims eighteen scientists vanished after working on the same project. Track the list through retirement homes, a university archive, and a widow who keeps getting messages from strangers. Most names were pulled together from unrelated stories. Three people did share a project, and all three had signed a report showing the city’s emergency AI could make a false alarm look like three independent warnings.
+
+## Satanic CEOs and the Creditor
+
+37. **Years of Service.** The human CEO of a payroll company holds a midnight service for the Creditor. At the factory archive, slide employees’ punched timecards into an old clock and watch the hands advance by years. The CEO pledged workers’ remaining years to extend her own life. A retired machinist gets one minute back when you pull his original card out of the machine. Find the master roster before the company shreds its last paper records.
+38. **The Black Gala.** After the guests leave an Avalon Holdings charity gala, three human CEOs carry the donor book downstairs and call on the Creditor. The only voice that answers comes from an empty chair. Walk the service balcony to read the seating chart from the other side. The donation at each table is a person selected for collection. Dana finds the name of the flood surveyor from **Weather Futures** on a card printed before the city moved the gauge.
+39. **A Quorum of Echoes.** At a private renewal hearing, empty council seats say “aye” to extending the Creditor’s pact. Move around the chamber as the clerk calls the roll and follow the echoes to brass tubes behind the gallery. The CEOs upstairs are answering for absent councilors. Bring a councilor back to her seat and let her challenge the count on the record. Her testimony gives Dana another way to establish what the Bureau stands to lose in **The Emergency That Never Ended**.
+
+## Reptilian CEOs and Coldblood Capital
+
+40. **The Shared Face.** Coldblood’s CEO appears to give one uninterrupted televised speech. Ride the glass lift beside the stage and watch six reptilian executives trade the same human face and speech cards behind the set. Hand the stage manager an unscripted clinic bill and follow it up the building. The public CEO’s name is a role six people can play. Only the executive who controls the company can sign the bill.
+41. **The Deeds Beneath the Waterline.** Follow the changed compensation boundary from **Weather Futures** down a submerged stairwell during low water. In a Coldblood property showroom, compare the public flood map with a reptilian CEO’s scale model of apartments built below the waterline. The acquisition contracts were signed before the city moved the gauge. Take the residents’ representative through the showroom so she can identify which homes were marked for purchase.
+42. **A Chair Kept Warm.** A reptilian executive texts Dana from an office Coldblood claims has been empty for forty years. She has the paper contract connecting the police chief to the warehouse that held the ballots. In the mirror-lined boardroom, she lowers the lights and takes off her human face before she hands it over. She’ll let Dana publish the contract if Dana helps move the face-factory workers whose home addresses appear in its annex. The original signature can corroborate the recording in **They’ll Say It’s AI**.
