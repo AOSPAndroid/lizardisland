@@ -31,7 +31,7 @@
   const floorsOf = ht => Math.round(40 + clamp((ht - 38) / 58, 0, 1) * 20);   // 40 to 60 floors
   const CH = 16;                                            // tiles per chunk side (the 2D build's chunk)
   const MAXL = COARSE ? 14 : 20;                            // lights per frame (fewer on a phone)
-  const UNDER_T = { sewer: 1, metro: 1, hollow: 1 }, OFFICE_T = { office: 1, bureau: 1, hospital: 1, calm: 1, station: 1, watch: 1, server: 1, exec: 1, lab: 1, factory: 1, state: 1, studio: 1, military: 1 };
+  const UNDER_T = { sewer: 1, metro: 1, hollow: 1 }, OFFICE_T = { prison: 1, office: 1, bureau: 1, hospital: 1, calm: 1, station: 1, watch: 1, server: 1, exec: 1, lab: 1, factory: 1, state: 1, studio: 1, military: 1 };
   const isUnder = g => !!UNDER_T[g.mc.M.theme] || g.mapId === 'railway';
   const R = {};
   let use2d = false;
@@ -1355,7 +1355,7 @@
     const sun = out ? clamp(1 - nk * 1.4, 0, 1) * (dk < 0.5 ? 1 : 0) : 0;
     // the light. By day outdoors: a warm low sun and a cool sky in the shadows, and more of the sun than the sky (so things
     // have a lit side and a dark side). Indoors: lamplight, warm in offices and homes, cold in labs, hospitals and bunkers.
-    const COLD = { lab: 1, timelab: 1, hospital: 1, military: 1, bunker: 1, station: 1, sky: 1, cloud: 1, saucer: 1, calm: 1, ice: 1, server: 1 }[M.theme];
+    const COLD = { prison: 1, lab: 1, timelab: 1, hospital: 1, military: 1, bunker: 1, station: 1, sky: 1, cloud: 1, saucer: 1, calm: 1, ice: 1, server: 1 }[M.theme];
     const warmIn = !out && !under && !COLD;
     if (out) { U.uSunCol.value.set(1.12 + 0.78 * sun, 1.1 + 0.56 * sun, 1.16 + 0.16 * sun); U.uAmbCol.value.set(0.66 + 0.22 * sun, 0.74 + 0.2 * sun, 0.96 + 0.14 * sun); }
     else if (warmIn) { U.uSunCol.value.set(1.38, 1.26, 1.08); U.uAmbCol.value.set(0.98, 0.9, 0.8); }

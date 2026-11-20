@@ -37,7 +37,7 @@
   const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'successor', 'clinic']);
   // what stands in a side room (along its walls), by the kind of place
   if (!D.props.rug) D.props.rug = { w: 24, h: 16, solid: false };   // (a rug: painted into the floor, walked over)
-  const SIDE_KIT = { office: ['cabinet', 'bookshelf', 'plant', 'boxes'], exec: ['bookshelf', 'plant', 'cabinet'], state: ['bookshelf', 'cabinet', 'plant'], bureau: ['cabinet', 'boxes', 'bookshelf'],
+  const SIDE_KIT = { prison: ['cot', 'boxes', 'cabinet'], office: ['cabinet', 'bookshelf', 'plant', 'boxes'], exec: ['bookshelf', 'plant', 'cabinet'], state: ['bookshelf', 'cabinet', 'plant'], bureau: ['cabinet', 'boxes', 'bookshelf'],
     calm: ['cabinet', 'plant', 'boxes'], post: ['boxes', 'cabinet', 'rack'], hospital: ['cabinet', 'boxes', 'plant'], archive: ['bookshelf', 'cabinet', 'boxes'], library: ['bookshelf', 'bookshelf', 'cabinet'],
     lab: ['cabinet', 'rack', 'boxes'], timelab: ['cabinet', 'rack', 'boxes'], manor: ['bookshelf', 'plant', 'cabinet'], hotel: ['plant', 'cabinet', 'boxes'], lodge: ['bookshelf', 'boxes'],
     factory: ['boxes', 'crate', 'rack'], military: ['crate', 'rack', 'boxes'], station: ['boxes', 'rack', 'crate'], ship: ['crate', 'boxes', 'rack'], sky: ['boxes', 'rack'], cloud: ['boxes', 'rack'],
@@ -45,7 +45,7 @@
 
   // multilevel rooms: a mezzanine or a catwalk (a deck you walk over and under, up a ladder: nobody follows you up a
   // ladder) and caves below (a hole in the floor with steps down, or a stairwell that turned into a cave on the way)
-  const METAL = new Set(['factory', 'military', 'station', 'ship', 'lab', 'timelab', 'sky', 'cloud', 'studio', 'bureau', 'post', 'office', 'calm', 'hospital', 'archive', 'exec', 'state', 'mall']);
+  const METAL = new Set(['prison', 'factory', 'military', 'station', 'ship', 'lab', 'timelab', 'sky', 'cloud', 'studio', 'bureau', 'post', 'office', 'calm', 'hospital', 'archive', 'exec', 'state', 'mall']);
   const CAVE_KIT = ['stone', 'stone', 'mushroom', 'crystal', 'stone'];
   const UNDER = new Set(['crate', 'boxes', 'pot', 'barrel', 'can', 'stone', 'cabinet', 'desk', 'desk2', 'sidetable', 'box', 'rack', 'cot', 'plant', 'chair', 'stool', 'copier', 'monitor', 'watercooler', 'case', 'trunk']);
   const CAVE_NOTES = [
@@ -846,6 +846,7 @@
   };
   // what a room is furnished with, by the kind of place (floor pieces no wider than two tiles; things for the back wall)
   const FURN = {
+    prison: ['cot', 'bench', 'cabinet', 'boxes', 'cot'],
     office: ['desk2', 'cubicle', 'copier', 'watercooler', 'plant', 'cabinet', 'bookshelf', 'monitor'], exec: ['deskexec', 'bookshelf', 'plant', 'couch', 'sidetable', 'globe'],
     state: ['deskexec', 'bookshelf', 'plant', 'cabinet', 'globe'], bureau: ['desk2', 'cabinet', 'cabinet', 'server', 'copier', 'boxes'], calm: ['desk2', 'monitor', 'plant', 'watercooler', 'cubicle'],
     post: ['sorting', 'letterpile', 'boxes', 'cabinet'], hospital: ['gurney', 'dripstand', 'cabinet', 'plant', 'sidetable'], archive: ['bookshelf', 'cabinet', 'microfiche', 'readtable', 'catalog'],
@@ -859,10 +860,11 @@
   };
   const RUGS = { office: ['#34445e', '#8aa0c0'], exec: ['#6a1a24', '#c8a850'], state: ['#2a3a5a', '#c8a850'], hotel: ['#5a2030', '#d8b878'], manor: ['#4a2a5a', '#c8a850'],
     library: ['#2a4a3a', '#c8b078'], lodge: ['#4a1a1a', '#c8a850'], calm: ['#5a7a8a', '#e0f0f0'], bureau: ['#4a4a40', '#a0a090'], archive: ['#4a3a2a', '#b09a70'], hospital: ['#4a6a6a', '#d0e8e8'] };
-  const CLUTTER = { office: ['papers', 'papers', 'papers', 'papers', 'papers', 'cat'], exec: ['papers', 'papers', 'papers', 'cat'], bureau: ['papers', 'papers'], archive: ['papers', 'papers'], library: ['papers'], state: ['papers'], calm: ['papers'],
+  const CLUTTER = { prison: ['papers', 'bottle', 'papers'], office: ['papers', 'papers', 'papers', 'papers', 'papers', 'cat'], exec: ['papers', 'papers', 'papers', 'cat'], bureau: ['papers', 'papers'], archive: ['papers', 'papers'], library: ['papers'], state: ['papers'], calm: ['papers'],
     post: ['papers', 'papers'], hotel: ['bottle', 'bottle', 'bottle', 'cat'], manor: ['candles', 'candles', 'candles', 'cat'], lodge: ['candles', 'candles'], temple33: ['candles'], ritual: ['candles', 'candles'], pyramid: ['candles'],
     factory: ['bottle', 'papers'], military: ['bottle', 'papers'], station: ['papers', 'bottle'], ship: ['bottle'], hospital: ['papers'], lab: ['papers', 'bottle'], _: ['papers', 'bottle'] };
   const WALLDECO = {
+    prison: ['clock', 'poster', 'wallnotes', 'corkboard'],
     office: ['clock', 'poster', 'calendar', 'corkboard', 'window', 'wallnotes'], exec: ['portrait', 'clock', 'window', 'photo'], state: ['portrait', 'clock', 'window'], bureau: ['clock', 'calendar', 'corkboard', 'mapboard'],
     calm: ['poster', 'clock', 'window'], post: ['clock', 'calendar', 'poster'], hospital: ['clock', 'poster', 'window', 'chalkboard'], archive: ['clock', 'calendar', 'mapboard'], library: ['clock', 'portrait', 'poster'],
     lab: ['chalkboard', 'clock', 'wallnotes'], timelab: ['clock', 'clock', 'chalkboard'], manor: ['portrait', 'portrait', 'clock', 'window'], hotel: ['portrait', 'window', 'clock'], lodge: ['portrait', 'clock'],

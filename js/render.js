@@ -1799,7 +1799,7 @@
       }
       fox.putImageData(fimg, 0, 0); c.foam = foc;
     }
-    if (g.mc.M.theme === 'street') {                                   // road centre line and crossings
+    if (g.mc.M.theme === 'street' && !g.mc.M.noLines) {               // road centre line and crossings (not on a street map with no road)
       fx.fillStyle = '#d8c060';
       for (let x = 0; x < g.w * TP; x += Math.round(3 * TP / 2)) if (x >= ox - TP && x < ox + pw) fx.fillRect(x - ox, Math.round(12 * TP) - 1 - oy, Math.round(TP * 0.7), 2);
       fx.fillStyle = '#d6d6d0';
@@ -1840,6 +1840,7 @@
     bakery: { top: [70, 60, 56], face: [238, 232, 220], stripe: [200, 120, 90], base: [150, 110, 80] },
     cabin: { top: [56, 40, 30], face: [140, 98, 60], stripe: [110, 74, 44], base: [90, 60, 36] },
     under: { top: [30, 32, 34], face: [86, 72, 62], stripe: [70, 58, 50], base: [50, 46, 42] },
+    prison: { top: [44, 48, 50], face: [168, 178, 166], stripe: [196, 170, 70], base: [92, 98, 94] },   // (hush.js: institution green, a yellow line at hip height)
     nest: { top: [40, 30, 28], face: [110, 70, 60], stripe: [150, 90, 60], base: [70, 44, 36] },
     temple33: { top: [30, 30, 50], face: [60, 64, 110], stripe: [200, 170, 80], base: [40, 42, 70] },
     hotel: { top: [50, 40, 40], face: [196, 176, 150], stripe: [150, 60, 60], base: [110, 90, 80] },
@@ -2535,6 +2536,7 @@
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
     look('underwriter', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 52, v * 0.5 + 34, v * 0.34 + 18]; }, ['#5a4628', '#ffd890']);   // (endgame.js: the one at the bottom of the line, in old ledger brown)
     look('fancier', ['detective', 'farmer', 'suit'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.55 + 40, v * 0.6 + 44, v * 0.5 + 34]; }, ['#5a6450', '#c8d8b0']);   // (spray.js: the pigeon fancier, in loft green)
+    look('panopticon', ['lullaby', 'versionone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.45 + 120, v * 0.45 + 126, v * 0.45 + 134]; }, ['#e8eef8', '#ff3a3a']);   // (hush.js: the Panopticon, white plastic and one red eye)
     look('rainmaker', ['cloudmaker', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 60, v * 0.7 + 70, v * 0.25 + 20]; }, ['#a8c83c', '#e8ffb0']);   // (acid.js: the Rainmaker, sulphur yellow-green)
     // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)
     const shieldX = (col, z0, z1, w) => (x, y, z, up) => (!up && y < -1.12 && y > -1.5 && Math.abs(x + 0.15) < w && z > z0 && z < z1) ? (Math.abs(z - (z1 - 0.9)) < 0.22 ? [236, 236, 240] : Math.abs(x + 0.15) > w - 0.2 || z < z0 + 0.25 || z > z1 - 0.25 ? [40, 44, 56] : col) : null;

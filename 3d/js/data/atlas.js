@@ -55,7 +55,7 @@
 
   // ------------------------------------------------------------------ the atlas
   const UNDERGROUND = ['sewer', 'metro', 'hollow'];
-  const SKIP = ['observation', 'floodline_high', 'floodline_low'];   // a walled square through a door; two other states of Bellwether Cut
+  const SKIP = ['observation', 'floodline_high', 'floodline_low', 'rem_camp', 'hush_yard'];   // a walled square through a door; two other states of Bellwether Cut; the camp under the flyover; the prison yard
   const FIXED = { islands: [70, 130], railway: [-60, -90] };        // the ferry's islands, out in the bay; the Dead Line, a cutting north of the country
   const open = id => !!D.maps[id] && !!D.maps[id].outdoor && !SKIP.includes(id) && !UNDERGROUND.includes(D.maps[id].theme);
   const sideOf = (o, w, h) => o.x <= 1 ? 'W' : o.x >= w - 2 ? 'E' : o.y <= 1 ? 'N' : o.y >= h - 2 ? 'S' : null;

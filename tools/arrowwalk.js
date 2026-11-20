@@ -117,7 +117,8 @@ function jobs(only, verbose) {
 const STORY = { misspelt: { eg_spell_read: true }, backs: { eg_backs_read: true }, lantern: {}, widens: { hum_solved: true }, hourguest: { hum_solved: true, near_eg_grey: true }, bottom: { hum_solved: true, $items: { eg_appt: true } },
   spike: { hum_lead: true, bal_spike_read: true }, ward: { hum_lead: true, bal_case1: true }, eighteen: { hum_lead: true, bal_case1: true, bal_case2: true }, emergency: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_hearing: true },
   notai: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_case4: true }, floodfutures: { hum_lead: true, near_bal_ebb: true },
-  sprayday: { hum_lead: true, spr_thread_read: true }, skysold: { hum_lead: true, spr_case1: true }, rain: { hum_lead: true, near_spr_dowling: true }, skywriting: { hum_lead: true, near_spr_pip: true }, lastmile: { hum_lead: true, spr_case1: true }, acidrain: { hum_lead: true, acd_thread_read: true } };
+  sprayday: { hum_lead: true, spr_thread_read: true }, skysold: { hum_lead: true, spr_case1: true }, rain: { hum_lead: true, near_spr_dowling: true }, skywriting: { hum_lead: true, near_spr_pip: true }, lastmile: { hum_lead: true, spr_case1: true }, acidrain: { hum_lead: true, acd_thread_read: true },
+  flyover: { hum_lead: true, seen_remainder: true }, standup: { hum_lead: true, met_rem_standup: true }, hush: { hum_lead: true, rem_swept: true, met_rem_juno2: true }, letters: { hum_lead: true, rem_swept: true, hu_briefed: true, hu_letters: true } };
 function story(only, verbose) {
   const out = [];
   for (const [id, fl] of Object.entries(STORY)) {

@@ -285,6 +285,40 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   RAINMAKER on the roof. Two theories (THE RAIN ERASES WHAT THEY WANT GONE, THE RAIN IS AIMED) and three ties: the
   rain buys the Flats (Weather Futures), stone can be eaten but pencil can't (the wrong spelling), erosion is a booking
   (the spray calendar).
+- **UNDER THE FLYOVER** (`js/data/flyover.js`; a chapter of the main story). The Remainder was only the front step:
+  its middle street runs on under the ring road into the camp itself (`rem_camp`, 100 x 60), four hundred and twelve
+  people between the flyover's concrete legs. THE ROW is the ones a machine replaced: a radiologist (SECOND LOOK reads
+  four thousand scans an hour and missed her sister's), a claims adjuster (NO, version four, has no Friday), a court
+  translator (the machine turned "I was there" into "I did it": six years), Fen (who built MERIT, the staffing model
+  that fired everybody, and was fired by it at 0.31 against his own threshold of 0.32), Rosa the pharmacist, Rennie
+  the laundry-van driver (the van drives itself now and still stops for him), and five more round the fires (a
+  warehouse picker, a call-centre voice, an illustrator, a teacher, a reporter). THE WITNESS CORNER is the ones who
+  told the truth: Margit Voss (the Deputy City Auditor who found CHEMICAL RESTRAINT in the Bureau's budget), a drone
+  pilot, a Bureau records clerk, one of the three authors of the do-not-deploy report, and Otis, a prison officer who
+  reported the porridge. Also the market (a barber who used to be a surgeon, a bicycle that charges phones), the soup,
+  the lending tent, the towpath and the canal. The case: everybody's letter has the same sentence ("YOUR ROLE HAS BEEN
+  RECONCILED"), you LIFT THE VETTA ASSESSOR'S BADGE to open his van (VETTA scores the Row 4 to 30 and every
+  whistleblower nought, for "disloyalty", source: the Bureau), and the counting mast says what the drone counts for:
+  the prison's contract guarantees 95% occupancy, the shortfall is 212, the source is the camp, zeros first. Pin THE
+  CAMP IS THE PRISON'S WAITING ROOM and the sweep comes: the Witness Corner is taken in the night. Side task: THE
+  STANDUP, four ex-heads of department who still hold a standup every morning by the pillar (a kettle, a tarp,
+  batteries). Theories: the camp is the prison's waiting room, the machine that hires is the machine that fires, the
+  witness list is the arrest list.
+- **THE HUSH** (`js/data/hush.js`; a chapter of the main story, with its own level, boss and HUM relay). Continuity
+  Correctional, out on the salt marsh. The crew is the camp: Otis briefs you, you LIFT A PASS off an off-duty officer
+  buying dim in the Remainder, Fen makes a scarf the drones cannot see from the eye of a drone that came down in the
+  sweep, Rosa makes one dose to wake Margit (from a vial of the Remainder's dim: the same drug), and Rennie's laundry
+  van takes you in. THE YARD (`hush_yard`): get from the sally port to Block C's staff door unseen. Drones over the walks
+  and the exercise yard (blind to Fen's scarf), searchlights on the four towers and two officers by the door (not
+  blind); anyone who sees you long enough has you walked back to the van; the calming vents in the exercise yard dose
+  you. Prisoners walk slow laps, dosed. BLOCK C (a level, theme `prison`): intake (212 admissions, charge: LOITERING
+  (PREDICTED)), the canteen (HUSH in every bowl, Lull Pharmaceuticals, custodial grade), the label room (prisoners
+  click FACE / NOT FACE on drone footage all day, and the footage is of the camp), the quiet rooms, the infirmary
+  (trial 7, consent assumed) and the tower: THE PANOPTICON, the machine that runs the prison (there has been no warden
+  since the contract). Wake Margit in her glass cell with Rosa's dose and every door in Block C opens. Side task:
+  LETTERS IN (the Hush scans the post and burns it; carry three letters to people on the yard). Theories: they drug
+  them quiet and make them train the eye, one drug inside and out, they arrest what the machine predicts, the machine
+  is always believed. Margit, Saul and Agnes come home; the doctor was TRANSFERRED: CONTINUITY.
 - **Furniture.** Built levels now furnish their plain rooms along the walls from each kind of place's own set
   (`builder.js` `furnishRoom`, `FURN`, `WALLDECO`: desks, cubicles, copiers and water coolers in offices; gurneys and
   drips in hospitals; servers in labs; shelves and reading tables in archives; crates, barrels and vats in factories;
