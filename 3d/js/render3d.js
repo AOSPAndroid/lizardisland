@@ -1441,6 +1441,40 @@
       return;
     }
   }
+  // traps that cover ground (game.js hazardStep): spikes, vents (fire is a lit column), snares and the posts of beams and wires
+  // (the beams and wires themselves are lines, drawn with the overlay)
+  const HZK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
+  function trap3(g, o, z) {
+    const d = o.d, ph = o.ph, E2 = K.E;
+    if (d.kind === 'spikes') {
+      const tw = d.tw || 1, th = d.th || 1, st = ph === 'up' ? 2 : ph === 'warn' ? 1 : 0, top = st === 2 ? 7 : 1.4;
+      put(vgeom('spk' + tw + 'x' + th + '_' + st, () => voxData((x, y, zz) => {
+        if (zz < 0.5) return Math.abs(x) > tw * 4 - 0.8 || Math.abs(y) > th * 4 - 0.8 ? [40, 42, 50] : [66, 68, 78];
+        if (!st) return null; const cx = ((x % 4) + 6) % 4 - 2, cy = ((y % 4) + 6) % 4 - 2;
+        const rr = Math.hypot(cx, cy), k = 1 - (zz - 0.5) / top; return zz < top && rr < 1.15 * k ? (k < 0.3 ? [250, 250, 255] : rr > 0.8 * k ? [150, 154, 166] : [214, 218, 230]) : null;
+      }, tw * 4, th * 4, st === 2 ? 7.4 : 2, 2)), o.x, o.y, z, 0, st === 1 ? { tint: [1, 0.15, 0.1, K.frame % 8 < 4 ? 0.45 : 0.15] } : null);
+    } else if (d.kind === 'flames') {
+      put(vgeom('vent', () => voxData((x, y, zz) => zz < 0.6 && Math.abs(x) < 3.4 && Math.abs(y) < 3.4 ? (Math.abs(x) > 2.8 || Math.abs(y) > 2.8 ? [50, 52, 58] : (Math.floor((x + 9) * 1.2) % 2 ? [24, 24, 28] : [74, 76, 84])) : null, 3.5, 3.5, 0.8, 2)), o.x, o.y, z, 0);
+      if (ph === 'up') { const k = K.frame % 3; put(vgeom('flame' + k, () => voxData((x, y, zz) => { const r = 2.7 * (1 - zz / 15) + 0.5 * Math.sin(zz * 1.3 + k * 2.1); return Math.hypot(x - Math.sin(zz * 0.6 + k) * 0.5, y) < r ? E2(zz < 4 ? [255, 240, 170] : zz < 9 ? [255, 160, 50] : [255, 80, 30]) : null; }, 3.2, 3.2, 15, 1.5)), o.x, o.y, z + 0.4, 0);
+        if (K.fresh) K.puff(o.x + (Math.random() - 0.5) * 4, o.y, { kind: 'spark', z: 10, vz: 26, vx: (Math.random() - 0.5) * 8, life: 0.45, col: '#ffb040' }); }
+      else if (ph === 'warn' && K.fresh && K.frame % 5 === 0) K.puff(o.x + (Math.random() - 0.5) * 4, o.y, { kind: 'dust', r: 1, gr: 2.5, vy: -6, life: 0.8 });
+    } else if (d.kind === 'snare') {
+      const shut = o.shut > 0;
+      put(vgeom('snare' + (shut ? 1 : 0), () => voxData((x, y, zz) => { const r = Math.hypot(x, y);
+        if (shut) return r < 2.2 && zz < 1.6 && Math.abs(x) < 2.2 ? (zz > 1.2 ? [170, 176, 188] : [96, 100, 110]) : null;
+        if (zz < 0.4 && r < 3) return r > 2.4 ? [90, 94, 104] : r < 1.2 ? [60, 62, 70] : [40, 42, 48];
+        return zz < 1.2 && r > 2.2 && r < 3 && Math.floor(Math.atan2(y, x) * 2.6 + 9) % 2 ? [200, 204, 214] : null; }, 3, 3, 1.8, 2)), o.x, o.y, z, 0);
+    } else if (d.kind === 'laser' || d.kind === 'tripwire') {
+      const lz = d.kind === 'laser', key = lz ? 'lpost' + (ph === 'down' ? 0 : 1) : 'tpeg', ends = [[(d.x + 0.5) * T, (d.y + 0.5) * T], [((d.x2 != null ? d.x2 : d.x) + 0.5) * T, ((d.y2 != null ? d.y2 : d.y) + 0.5) * T]];
+      const geo = vgeom(key, () => voxData((x, y, zz) => lz ? (Math.abs(x) < 0.9 && Math.abs(y) < 0.9 && zz < 5.6 ? (zz > 4.2 && zz < 5.2 ? (ph === 'down' ? [96, 20, 20] : E2([255, 50, 40])) : [44, 46, 54]) : null) : (Math.abs(x) < 0.5 && Math.abs(y) < 0.5 && zz < 1.6 ? [110, 90, 60] : null), 1, 1, lz ? 6 : 1.8, 2));
+      for (const [ex, ey] of ends) put(geo, ex, ey, z, 0);
+    }
+  }
+  function beam3(o, z) {                                     // a laser (bright when on, a flicker before) or a wire (thin, grey; two stubs once cut)
+    const d = o.d, x = K.withCtx ? null : null, lz = d.kind === 'laser' ? 4.8 : 1.2;
+    const a = P3((d.x + 0.5) * T, (d.y + 0.5) * T, z + lz), b = P3(((d.x2 != null ? d.x2 : d.x) + 0.5) * T, ((d.y2 != null ? d.y2 : d.y) + 0.5) * T, z + lz);
+    return [a, b];
+  }
   function drawEntities(g, ui) {
     poolN = 0; spoolN = 0; rpoolN = 0; rgN = 0;
     const f60 = K.frame, objs = Gm().objsIn(g, camX - view, camY - view * 1.2, camX + view, camY + view);
@@ -1458,6 +1492,7 @@
       else if (o.k === 'push') { shadowAt(o.x, o.y, z, 3.4); put(propGeom(o.kind === 'statue' ? 'guardian' : o.kind), o.x, o.y, z, -Math.PI / 2); }
       else if (o.k === 'sensor') put(propGeom('sensor'), o.x, o.y, z, -Math.PI / 2);
       else if (o.k === 'exit' && o.kind === 'ladderup') put(propGeom('ladderup'), o.x, o.y, z, -Math.PI / 2);
+      else if (o.k === 'trap' && HZK[o.d.kind]) trap3(g, o, z);
       else if (o.k === 'prop' && DYNPROP[o.kind]) {
         if (o.kind === 'drone') { shadowAt(o.x, o.y, z, 2); put(propGeom('drone'), o.x, o.y, z + 14 + Math.sin(f60 / 20) * 2, -Math.PI / 2); }
         else if (o.kind === 'pigeons' && !(K.AMB && K.AMB.hide.has(o))) put(propGeom('pigeons'), o.x, o.y, z, -Math.PI / 2);
@@ -1737,6 +1772,13 @@
     }
     for (const o of Gm().objsIn(g, camX - view, camY - view, camX + view, camY + view)) {
       if (!o.live || !inRoom(o)) continue; const z = o.el || 0;
+      if (o.k === 'trap' && (o.d.kind === 'laser' || o.d.kind === 'tripwire')) {
+        const [a, b] = beam3(o, z), ph = o.ph; x.save(); x.lineCap = 'round';
+        if (o.d.kind === 'laser') { if (ph === 'up') { x.globalAlpha = 0.35; x.strokeStyle = '#ff5050'; x.lineWidth = Math.max(3, SC * 2.6); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); x.globalAlpha = 1; x.strokeStyle = '#ffd8d8'; x.lineWidth = Math.max(1, SC * 0.7); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
+          else if (ph === 'warn' && K.frame % 4 < 2) { x.globalAlpha = 0.55; x.strokeStyle = '#ff3030'; x.lineWidth = 1; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); } }
+        else { x.strokeStyle = K.frame % 50 < 4 ? '#ffffff' : '#b8bcc6'; x.lineWidth = 1; x.beginPath(); if (o.cut) { x.moveTo(a[0], a[1]); x.lineTo(a[0] + (b[0] - a[0]) * 0.18, a[1] + (b[1] - a[1]) * 0.18); x.moveTo(b[0], b[1]); x.lineTo(b[0] - (b[0] - a[0]) * 0.18, b[1] - (b[1] - a[1]) * 0.18); } else { x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); } x.stroke(); }
+        x.restore(); continue;
+      }
       if (o.k === 'chest' && !o.open && Gm().cond(g, o.d.appear)) star(o, z + (o.big ? 6 : 4.4), o.big ? 9 : 7, SC);
       else if (o.k === 'prop' && o.d && !o.wall && (o.d.glint ? Gm().cond(g, o.d.glint) : o.d.act && K.pays(g, o))) star(o, z + Math.min(12, (K.PROP_H[o.kind] || 6) * 0.8), Math.min(10, (D.props[o.kind] || { w: 6 }).w || 6), SC);
       else if (o.k === 'dig') star(o, z + 1, 6, SC);

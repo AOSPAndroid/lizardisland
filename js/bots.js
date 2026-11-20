@@ -281,6 +281,10 @@
       }
       if (hot && react('f' + f.id + f.st + (f.atk || '') + Math.floor(f.t * 2), true)) return rollDir(g, b, a, mode);
     }
+    for (const o of g.objs) if (o.k === 'trap' && G.HAZ && G.HAZ[o.d.kind] && o.ph === 'warn' && G.inHaz(g, o, { x: p.x, y: p.y, r: p.r + 5 })) {   // (a trap about to go: get off it)
+      const a = o.d.kind === 'laser' ? (o.d.y2 === o.d.y ? Math.atan2(p.y >= o.y ? 1 : -1, 0) : Math.atan2(0, p.x >= o.x ? 1 : -1)) : Math.atan2(p.y - o.y, p.x - o.x);
+      if (react('t' + o.id + Math.floor(g.t / 2), true)) return rollDir(g, b, a, 'away');
+    }
     for (const s of g.shots) {
       const rx = p.x - s.x, ry = p.y - s.y, sp = Math.hypot(s.vx, s.vy) || 1, along = (rx * s.vx + ry * s.vy) / sp;
       if (along < 0 || along > sp * 0.4) continue;

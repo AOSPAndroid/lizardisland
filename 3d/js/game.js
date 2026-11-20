@@ -119,7 +119,13 @@
           g.objs.push({ k: 'push', id: oid, key, d, kind: d.kind, tx, ty, x: (tx + 0.5) * T, y: (ty + 0.5) * T, w: 7.4, h: 7.4, solid: true, live: true, mv: null }); break;
         }
         case 'plate': g.objs.push({ k: 'plate', id: oid, key, d, tx: d.x, ty: d.y, x: cx, y: cy, w: T, h: T, live: true, on: !!st.flags[d.set] }); break;
-        case 'trap': g.objs.push({ k: 'trap', id: oid, key, d, x: cx, y: cy, w: 6, h: 6, live: true, t: d.phase || 0, room: roomAt(g, cx, cy) }); break;
+        case 'trap': {
+          if (!HAZ[d.kind]) { g.objs.push({ k: 'trap', id: oid, key, d, x: cx, y: cy, w: 6, h: 6, live: true, t: d.phase || 0, room: roomAt(g, cx, cy) }); break; }
+          const mx = d.x2 != null ? (d.x + d.x2) / 2 : d.x + ((d.tw || 1) - 1) / 2, my = d.y2 != null ? (d.y + d.y2) / 2 : d.y + ((d.th || 1) - 1) / 2, hx = (mx + 0.5) * T, hy = (my + 0.5) * T;
+          g.objs.push({ k: 'trap', id: oid, key, d, x: hx, y: hy, w: d.x2 != null ? Math.max(8, Math.abs(d.x2 - d.x) * T + T) : (d.tw || 1) * T, h: d.y2 != null ? Math.max(8, Math.abs(d.y2 - d.y) * T + T) : (d.th || 1) * T,
+            live: true, t: d.phase || 0, ph: 'down', shut: 0, rearm: 0, cut: st.persist[key] === 'cut', hit: {}, room: roomAt(g, hx, hy), el: 0 });
+          break;
+        }
         case 'dig': g.objs.push({ k: 'dig', id: oid, key, d, x: cx, y: cy, w: 7, h: 6, live: st.persist[key] !== 'dug' }); break;
         case 'weak': {
           const open = st.persist[key] === 'open', tiles = [];
@@ -805,6 +811,7 @@
     if (o.k === 'door') return !o.open && (o.kind === 'lock' || o.kind === 'biglock');
     if (o.k === 'exit') return !o.d.walk;
     if (o.k === 'push') return !!o.d.puzzle && !o.mv && (o.tx !== o.d.x || o.ty !== o.d.y) && !g.objs.some(q => q.k === 'plate' && q.on && q.tx === o.tx && q.ty === o.ty);
+    if (o.k === 'trap') return o.d.kind === 'tripwire' && !o.cut && !(o.rearm > 0);
     return false;
   }
   function target(g) {
@@ -825,6 +832,7 @@
     if (o.d && o.d.label) return o.d.label;
     if (o.k === 'weak') return g && g.st.items.crowbar ? 'PRY' : 'CHECK';
     if (o.k === 'push') return 'PUT BACK';
+    if (o.k === 'trap') return 'CUT';
     if (o.k === 'dig') return g && g.st.items.trowel ? 'DIG' : 'LOOK';
     if (o.k === 'prop' && !o.d.act && g) { const r = readOf(g, o); if (r) return READ_STYLES[r.R.style] ? 'READ' : 'LOOK'; }
     return o.k === 'npc' ? 'TALK' : o.k === 'chest' ? (o.d.card ? 'TAKE' : 'OPEN') : o.k === 'door' ? 'UNLOCK' : o.k === 'exit' ? 'CLIMB' : 'CHECK';
@@ -864,6 +872,9 @@
       case 'exit':
         if (!o.d.needs || cond(g, o.d.needs)) { if (o.d.set) setFlag(g, o.d.set); enter(g, o.d.to, o.d.at); }
         else runScript(g, o.d.deny, o);
+        break;
+      case 'trap':                                       // a tripwire: snip it, carefully, and it is done with
+        o.cut = true; s.persist[o.key] = 'cut'; ev(g, 'clank', { x: o.x, y: o.y }); ev(g, 'say', { id: o.id, x: o.x, y: o.y, text: 'SNIP.' });
         break;
       case 'push':                                       // a puzzle block, stuck somewhere: drag it back to where it began
         o.tx = o.d.x; o.ty = o.d.y; o.x = (o.tx + 0.5) * T; o.y = (o.ty + 0.5) * T; o.mv = null; s.persist[o.key] = [o.tx, o.ty]; rebuildPBlock(g);
@@ -1751,8 +1762,62 @@
     if (f.y < y0) { f.y = y0; f.kvy = 0; } else if (f.y > y1) { f.y = y1; f.kvy = 0; }
   }
   // a trap in the wall: every few seconds it lets go of something heavy (the pyramid's boulders)
+  // ---- traps that cover ground (traps in built rooms: builder.js trapRoom). Each one warns first (a rattle, a hiss, a
+  // flicker), a roll goes straight through any of them, and they hurt whoever is standing there, foes included.
+  //   spikes   a patch of floor (tw x th) on a cycle: down, warn, up        flames  a vent on a cycle (a column of fire)
+  //   laser    a beam between two tiles, blinking                           tripwire  a wire: cross it and darts come out of
+  //   snare    a jaw on the floor: it snaps, holds you, and resets            the wall along it (USE to cut it)
+  const HAZ = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
+  const segD = (x, y, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, t = clamp(((x - ax) * vx + (y - ay) * vy) / l2, 0, 1); return Math.hypot(x - ax - vx * t, y - ay - vy * t); };
+  const hazEnds = o => { const d = o.d; return [(d.x + 0.5) * T, (d.y + 0.5) * T, ((d.x2 != null ? d.x2 : d.x) + 0.5) * T, ((d.y2 != null ? d.y2 : d.y) + 0.5) * T]; };
+  function inHaz(g, o, e) {                              // is e (anything with x, y, r) in it?
+    const d = o.d, r = e.r || 2;
+    if (d.kind === 'spikes') return e.x > d.x * T - 1 && e.x < (d.x + (d.tw || 1)) * T + 1 && e.y > d.y * T - 1 && e.y < (d.y + (d.th || 1)) * T + 1;
+    if (d.kind === 'flames') return Math.hypot(e.x - o.x, e.y - o.y) < (d.reach || 7) + r * 0.5;
+    if (d.kind === 'laser' || d.kind === 'tripwire') { const [ax, ay, bx, by] = hazEnds(o); return segD(e.x, e.y, ax, ay, bx, by) < r + 0.6; }
+    if (d.kind === 'snare') return Math.hypot(e.x - o.x, e.y - o.y) < r + 2.2;
+    return false;
+  }
+  function hazardStep(g, o) {
+    const d = o.d, p = g.p, K = d.kind, foesIn = () => g.foes.filter(f => f.alive && !f.boss && f.ai !== 'relay' && f.ai !== 'phantom' && (K === 'laser' || !f.F.fly) && inHaz(g, o, f));
+    if (K === 'spikes' || K === 'flames' || K === 'laser') {
+      const every = d.every || 3, up = d.up || 1.1, warn = d.warn || 0.6;
+      o.t = (o.t + DT) % every;
+      const ph = o.t < every - up - warn ? 'down' : o.t < every - up ? 'warn' : 'up';
+      if (ph !== o.ph) { o.ph = ph; ev(g, ph === 'up' ? 'trapup' : ph === 'warn' ? 'trapwarn' : 'trapdown', { x: o.x, y: o.y, kind: K, id: o.id }); }
+      if (ph !== 'up') return;
+      if (!p.down && sameLevel(g, o, p) && inHaz(g, o, p)) hurtPlayer(g, d.dmg || 1, o.x, o.y, 0.7);
+      for (const f of foesIn()) if ((o.hit[f.id] || 0) <= g.t) { o.hit[f.id] = g.t + 1; hurtFoe(g, f, d.foeDmg || 2, o.x, o.y, 40, 0.3); }
+      return;
+    }
+    if (K === 'tripwire') {
+      if (o.cut) return;
+      if (o.rearm > 0) { o.rearm -= DT; return; }
+      const who = (!p.down && sameLevel(g, o, p) && !(p.rollT > 0) && inHaz(g, o, p)) || foesIn().length;
+      if (!who) return;
+      o.rearm = d.rearm || 4; ev(g, 'trapup', { x: o.x, y: o.y, kind: K, id: o.id });
+      const [ax, ay, bx, by] = hazEnds(o), len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, sp = d.speed || 130;
+      for (let k = 0; k < (d.n || 3); k++) {             // (out of the wall at the wire's first end, along it: a burst, each a little slower)
+        const sx = ax - ux * T * 0.4, sy = ay - uy * T * 0.4, v = sp * (1 - k * 0.16);
+        g.shots.push({ id: ++g.nid, el: o.el || 0, x: sx, y: sy, vx: ux * v, vy: uy * v, r: 1.1, dmg: d.dmg || 1, life: (len + T) / v + 0.15, kind: 'dart', a: Math.atan2(uy, ux), deflect: false });
+      }
+      ev(g, 'shot', { x: ax, y: ay, a: Math.atan2(uy, ux), kind: 'dart' });
+      return;
+    }
+    if (K === 'snare') {
+      if (o.shut > 0) { o.shut -= DT; return; }
+      if (!p.down && sameLevel(g, o, p) && !(p.rollT > 0) && inHaz(g, o, p)) {
+        o.shut = d.reset || 6; ev(g, 'trapup', { x: o.x, y: o.y, kind: K, id: o.id }); ev(g, 'thud', { x: o.x, y: o.y });
+        hurtPlayer(g, d.dmg || 1, o.x, o.y, 0.05); p.stun = Math.max(p.stun, d.hold || 0.8); p.kvx = p.kvy = 0;
+        return;
+      }
+      const f = foesIn()[0];
+      if (f) { o.shut = d.reset || 6; ev(g, 'trapup', { x: o.x, y: o.y, kind: K, id: o.id }); ev(g, 'thud', { x: o.x, y: o.y }); hurtFoe(g, f, d.foeDmg || 2, o.x, o.y, 0, 2.5); f.stun = Math.max(f.stun, 2.5); }
+    }
+  }
   function trapStep(g, o) {
     const d = o.d;
+    if (HAZ[d.kind]) { hazardStep(g, o); return; }
     o.t -= DT;
     if (d.warn && !o.warned && o.t <= d.warn && !o.left) { o.warned = true; ev(g, d.kind === 'train' || d.ghost ? 'trainhorn' : 'rumble', { ghost: !!d.ghost, x: o.x, y: o.y, t: d.warn, near: Math.abs(g.p.y - o.y) < 90 && Math.abs(g.p.x - o.x) < 1400 && sameLevel(g, o, g.p) }); }
     if (o.t > 0) return;
@@ -2281,6 +2346,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon, hurtFoe, mkFoe,
+    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon, hurtFoe, mkFoe, inHaz, HAZ,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

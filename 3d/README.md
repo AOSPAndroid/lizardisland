@@ -278,6 +278,14 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   or a medic, a lizard a spitter, a brute or a chameleon, a grey a flickering grey, a tall grey or a probe). Each has
   its own voxel model (`render.js`, both builds). The sim checks each behaviour in a bare room, and the autopilot sidesteps
   charges and backs away from anything beeping.
+- **Traps** (`game.js` `hazardStep`, placed by `builder.js` `trapRoom`). About one plain room in three in a built level
+  now has some, picked for the kind of place it is: SPIKE FLOORS (patches that rattle, then come up, on a rhythm),
+  FLAME VENTS (a row of grates that hiss smoke, then throw a column of fire, out of step with each other), LASER BEAMS
+  (across the room, flickering before they come on), TRIPWIRES (cross one and darts come out of the wall along it; USE
+  on it to CUT it for good) and SNARES (a jaw on the floor that snaps, holds you a moment and resets). Every one warns
+  first, a roll goes straight through any of them, and they hurt enemies too: lead a riot cop over the spikes. A trapped
+  room keeps a flat floor, and the traps have their own dice, so nothing else in a level moved. The autopilot rolls clear
+  when a trap under it starts to warn. The sim checks each kind in a bare room, and that 300 or so are placed.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels

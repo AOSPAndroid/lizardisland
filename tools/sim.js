@@ -481,6 +481,36 @@ const NF = 8 * SCALE;
     for (const [t, ok] of out) check('new enemies: ' + t, ok, '');
     delete D.maps.__arena;
   }
+  // ---- traps (game.js hazardStep, builder.js trapRoom): each one hurts when it is up and not when it is down, hurts foes too,
+  // and has its way out (a roll over a snare, USE to cut a wire); and they are in the built levels
+  {
+    let AN = 0; const arena = (traps, seed) => { const mid = '__tarena' + (++AN); D.maps[mid] = { name: 'TRAPS', size: [30, 16], theme: 'lab', wallH: 10, paint: [['fill', '#'], ['n', 1, 1, 28, 14]], objs: [{ k: 'spawn', id: 'door', x: 3, y: 8, dir: 'right' }].concat(traps) };
+      const g = G.newGame(seed || 1, { map: mid, at: 'door', st: { items: { bat: true }, flags: { day: true }, maxHp: 10 } }); g.foes.length = 0; g.p.hp = 10; g.wakeT = 0; return g; };
+    const run = (g, sec, cmd) => { for (let k = 0; k < sec * 60; k++) { G.step(g, Object.assign({ mx: 0, my: 0 }, cmd || {})); while (g.ui.length) g.ui.shift(); } };
+    const at = (g, tx, ty) => { g.p.x = (tx + 0.5) * T; g.p.y = (ty + 0.5) * T; g.p.kvx = g.p.kvy = 0; };
+    const out = [];
+    // spikes: standing on them through a cycle hurts; standing beside them does not; a foe on them is hurt too
+    { const g = arena([{ k: 'trap', id: 's', kind: 'spikes', x: 10, y: 7, tw: 2, th: 2, every: 3, up: 1, warn: 0.6 }]); at(g, 10, 7); run(g, 3.1); const on = 10 - g.p.hp;
+      const g2 = arena([{ k: 'trap', id: 's', kind: 'spikes', x: 10, y: 7, tw: 2, th: 2, every: 3, up: 1, warn: 0.6 }]); at(g2, 13, 7); run(g2, 3.1); const off = 10 - g2.p.hp;
+      const g3 = arena([{ k: 'trap', id: 's', kind: 'spikes', x: 10, y: 7, tw: 2, th: 2, every: 3, up: 1, warn: 0.6 }]); at(g3, 3, 3); const f = G.mkFoe(g3, { type: 'officer' }, 'f1', 'x/f1', 11 * T, 8 * T); f.stun = 99; g3.foes.push(f); const h0 = f.hp; run(g3, 3.1);
+      out.push(['spikes: on them ' + on + ' lost, beside them ' + off + ', an officer on them ' + (h0 - f.hp), on > 0 && off === 0 && f.hp < h0]); }
+    // flames and a laser: the same, on their own cycles
+    { const g = arena([{ k: 'trap', id: 'v', kind: 'flames', x: 10, y: 7, every: 3, up: 1, warn: 0.6 }]); at(g, 10, 7); run(g, 3.1);
+      const g2 = arena([{ k: 'trap', id: 'l', kind: 'laser', x: 1, y: 7, x2: 28, y2: 7, every: 2.8, up: 1.3, warn: 0.4 }]); at(g2, 14, 7); run(g2, 2.9); const g3 = arena([{ k: 'trap', id: 'l', kind: 'laser', x: 1, y: 7, x2: 28, y2: 7, every: 2.8, up: 1.3, warn: 0.4 }]); at(g3, 14, 9); run(g3, 2.9);
+      out.push(['flames: ' + (10 - g.p.hp) + ' lost in the vent; laser: ' + (10 - g2.p.hp) + ' on the beam, ' + (10 - g3.p.hp) + ' two tiles off it', g.p.hp < 10 && g2.p.hp < 10 && g3.p.hp === 10]); }
+    // tripwire: walk across it and darts come out of the wall; cut it with USE and nothing does
+    { const tw = [{ k: 'trap', id: 'w', kind: 'tripwire', x: 1, y: 7, x2: 6, y2: 7 }]; const g = arena(tw); at(g, 4, 5); run(g, 0.3); for (let k = 0; k < 40; k++) run(g, 1 / 60, { my: 1 }); const shots = g.shots.length; run(g, 1.5);
+      const g2 = arena(tw); at(g2, 4, 6); g2.p.face = Math.PI / 2; run(g2, 0.2); const tg = G.target(g2); run(g2, 1 / 60, { act: true }); const cut = g2.objs.find(o => o.k === 'trap').cut; at(g2, 4, 5); for (let k = 0; k < 40; k++) run(g2, 1 / 60, { my: 1 });
+      out.push(['tripwire: crossing it fires ' + shots + ' darts; USE says ' + (tg && G.label(tg, g2)) + ' and cuts it (' + cut + '), then crossing fires ' + g2.shots.length, shots >= 3 && cut && g2.shots.length === 0]); }
+    // snare: it snaps, holds you, then resets; a roll goes over it
+    { const sn = [{ k: 'trap', id: 'n', kind: 'snare', x: 10, y: 7 }]; const g = arena(sn); at(g, 9, 7); for (let k = 0; k < 30; k++) run(g, 1 / 60, { mx: 1 }); const held = g.p.stun > 0.3, x0 = g.p.x; run(g, 0.3, { mx: 1 }); const stuck = Math.abs(g.p.x - x0) < 2;
+      const g2 = arena(sn); at(g2, 8, 7); g2.p.face = 0; run(g2, 1 / 60, { mx: 1, roll: true }); run(g2, 0.6, { mx: 1 });
+      out.push(['snare: it snaps (' + (10 - g.p.hp) + ' lost) and holds you (' + held + ', ' + stuck + '); a roll goes over it (' + (10 - g2.p.hp) + ' lost)', g.p.hp < 10 && held && stuck && g2.p.hp === 10]); }
+    for (const [t, ok] of out) check('traps: ' + t, ok, '');
+    let nT = 0, nM = 0; for (const M of Object.values(D.maps)) { const k = (M.objs || []).filter(o => o.k === 'trap' && G.HAZ[o.kind]).length; nT += k; if (k) nM++; }
+    check('traps: ' + nT + ' of them in ' + nM + ' built levels', nT >= 150 && nM >= 30, nT + ' traps');
+    for (const k of Object.keys(D.maps)) if (k.startsWith('__tarena')) delete D.maps[k];
+  }
   // ---- AVALON HOLDINGS HQ: staff take you for a colleague while you wear the lanyard; hit one and their whole room turns on you
   {
     const room = (lan) => { const g = G.newGame(12, { map: 'hq', at: 'door', st: { items: { bat: true, lanyard: lan }, flags: { day: true }, maxHp: 12 } }); const r = g.mc.rooms[1], staff = g.foes.filter(f => f.type === 'staff' && f.room === r.id); g.foes = staff; return { g, r, staff }; };

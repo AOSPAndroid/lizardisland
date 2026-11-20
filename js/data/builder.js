@@ -69,7 +69,8 @@
     const nm = i => L.rooms[i]._nm != null ? L.rooms[i]._nm : String(i), OUT = L.back || L.entry;
     const rid = i => id + '_r' + nm(i), clearF = i => id + '_c' + nm(i), bossF = id + '_boss';
     const PW = L.power ? L.rooms.findIndex(R => R._power) : -1, noFeat = new Set([PW, L.rooms.findIndex(R => R._breaker)]);
-    L.rooms.forEach((R, i) => { if (R._kind && R._kind !== 'brawl' && R._kind !== 'dark') noFeat.add(i); });   // (a room with a puzzle or a layout of its own stays one flat floor)   // (rooms with stairs or a breaker in the middle stay flat)
+    L.rooms.forEach((R, i) => { if (R._kind && R._kind !== 'brawl' && R._kind !== 'dark') noFeat.add(i); });
+    if (!L.peaceful && !L.noTraps) L.rooms.forEach((R, i) => { if ((R._kind === 'brawl' || R._kind === 'pillars') && i < L.rooms.length - 1 && seeded(id + '/traps' + nm(i))() < 0.36) { R._traps = true; noFeat.add(i); } });   // (a room with a puzzle or a layout of its own stays one flat floor)   // (rooms with stairs or a breaker in the middle stay flat)
     const paint = [['fill', L.wall || '#']], rooms = [], objs = [], plan = [], swimAny = L.rooms.some(r => r.swim);
     const task = t => plan.push(Object.assign({ map: id }, swimAny ? { swim: true } : {}, t));
     const pick = (a, b) => b <= a ? a : a + Math.floor(lay() * (b - a + 1));
@@ -259,6 +260,37 @@
       const reach = ([tx, ty]) => { for (let y = Math.floor(ty) - 1; y <= Math.floor(ty) + 1; y++) for (let x = Math.floor(tx) - 1; x <= Math.floor(tx) + 1; x++) if (x >= A.x0 && x <= A.x1 && y >= A.y0 && y <= A.y1 && seen[(y - A.y0) * W2 + (x - A.x0)]) return true; return false; };
       return doors.every(k => seen[k]) && things(i).concat(also || []).every(reach);
     };
+    // traps, in about one plain room in three, picked for the kind of place it is (TRAPS). Each warns first, a roll goes
+    // through any of them, and they hurt foes as well (game.js hazardStep): spikes in patches on a rhythm, a row of fire
+    // vents, a laser beam across the room, a tripwire with darts in the wall behind it, snares on the floor.
+    function trapRoom(i, R, A, mine) {
+      const r = seeded(id + '/traps' + nm(i) + '/lay'), foesAt = mine.map(f => [f.x, f.y]), held = things(i).concat(foesAt).concat(solidsIn(A).map(o => [o.x, o.y]));
+      const free = (tx, ty, m) => tx > A.x0 && tx < A.x1 && ty > A.y0 && ty < A.y1 && !nearDoor(i, tx + 0.5, ty + 0.5, m || 2.6) && !held.some(([hx, hy]) => Math.hypot(hx - tx - 0.5, hy - ty - 0.5) < 1.6);
+      const pool = TRAPS[NATURAL.has(L.theme) ? 'natural' : METAL.has(L.theme) ? 'metal' : 'other'], kind = pool[Math.floor(r() * pool.length)], tid = id + '_trap' + nm(i);
+      let n = 0; const add = o => objs.push(Object.assign({ k: 'trap', id: tid + '_' + (n++) }, o));
+      const spots = (want, gap, size) => { const got = []; for (let t = 0; t < 60 && got.length < want; t++) {
+        const tx = A.x0 + 1 + Math.floor(r() * Math.max(1, A.w - 2 - size)), ty = A.y0 + 1 + Math.floor(r() * Math.max(1, A.h - 2 - size));
+        if (!Array.from({ length: size * size }, (_, k) => [tx + (k % size), ty + Math.floor(k / size)]).every(([x, y]) => free(x, y))) continue;
+        if (got.some(([x, y]) => Math.abs(x - tx) < gap && Math.abs(y - ty) < gap)) continue; got.push([tx, ty]); } return got; };
+      if (kind === 'spikes') { const got = spots(3, 4, 2), every = 3.2; got.forEach(([x, y], k) => add({ kind: 'spikes', x, y, tw: 2, th: 2, every, up: 1.1, warn: 0.65, phase: k * every / Math.max(1, got.length) })); }
+      else if (kind === 'snares') { for (const [x, y] of spots(3, 3, 1)) add({ kind: 'snare', x, y }); }
+      else if (kind === 'flames') {
+        const y = A.y0 + Math.floor(A.h / 2), xs = []; for (let x = A.x0 + 2; x <= A.x1 - 2; x += 3) if (free(x, y)) xs.push(x);
+        xs.forEach((x, k) => add({ kind: 'flames', x, y, every: 3.4, up: 1.0, warn: 0.75, phase: (k % 3) * 1.1 }));
+      }
+      else if (kind === 'lasers') {
+        const rows = [A.y0 + Math.floor(A.h / 3), A.y0 + Math.floor(A.h * 2 / 3)].filter((y, k, a) => a.indexOf(y) === k && y > A.y0 && y < A.y1);
+        rows.forEach((y, k) => { const xs = []; for (let x = A.x0; x <= A.x1; x++) xs.push(x); if (xs.some(x => nearDoor(i, x + 0.5, y + 0.5, 1.4))) return;
+          add({ kind: 'laser', x: A.x0, y, x2: A.x1, y2: y, every: 2.8, up: 1.3, warn: 0.45, phase: k * 1.4 }); });
+      }
+      else if (kind === 'tripwire') {
+        for (const [y, west] of [[A.y0 + 1 + Math.floor(r() * Math.max(1, A.h - 2)), true], [A.y0 + 1 + Math.floor(r() * Math.max(1, A.h - 2)), false]]) {
+          const len = 3 + Math.floor(r() * 3), x0 = west ? A.x0 : A.x1 - len, x1 = west ? A.x0 + len : A.x1;
+          let ok = true; for (let x = x0; x <= x1; x++) if (!free(x, y, 2.2) && !(x === x0 || x === x1)) ok = false;
+          if (ok && !objs.some(o => o.k === 'trap' && o.kind === 'tripwire' && o.y === y && o.id.startsWith(tid))) add(west ? { kind: 'tripwire', x: x0, y, x2: x1, y2: y } : { kind: 'tripwire', x: x1, y, x2: x0, y2: y });
+        }
+      }
+    }
     function dressRoom(i, R, A, mine) {
       const k = R._kind, r = seeded(id + '/dress' + nm(i)), foesAt = mine.map(f => [f.x, f.y]), held = things(i).concat(foesAt);
       const clearOf = (x, y, m) => !held.some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m) && !solidsIn(A).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m);
@@ -386,6 +418,7 @@
         }
       }
       // what kind of room it is (giveKinds): pillars, aisles, cameras, a block for a plate, a keypad and its code, or the dark
+      if (R._traps && !boss) trapRoom(i, R, A, mine);
       const gateK = R._kind ? dressRoom(i, R, A, mine) : null, puzzle = R.gate === 'plate' || R.gate === 'code' || R.gate === 'twins' || R.gate === 'wires' || R.gate === 'hack';
       // in this room: fight, then clues and chests
       if (hasFoes && !boss && (R.gate === 'clear' || R.gate === 'key' || (puzzle && !gateK))) task({ room: rid(i), done: { flag: clearF(i) } });
@@ -746,6 +779,7 @@
     natural: [['brawl', 28], ['pillars', 18], ['plate', 16], ['twins', 8], ['levers', 12], ['dark', 14]],
     other: [['brawl', 24], ['pillars', 12], ['aisles', 8], ['plate', 10], ['twins', 6], ['code', 9], ['levers', 8], ['wires', 5], ['hack', 5], ['safe', 7], ['dark', 10]],
   };
+  const TRAPS = { natural: ['spikes', 'snares', 'tripwire', 'spikes'], metal: ['lasers', 'flames', 'lasers', 'tripwire'], other: ['snares', 'flames', 'tripwire', 'spikes'] };
   const SAFE_JUNK = ['a photograph of the safe.', 'a second, smaller safe. It is empty.', 'one glove.', 'a note: "IOU. YOU KNOW WHO."', 'somebody\'s teeth, in a bag, labelled.', 'a key to a different safe.', 'a staff handbook nobody has opened.', 'a sandwich from 1999. You leave the sandwich.'];
   // a lever room's plaque: the order, said straight or as a small riddle (levers 0, 1, 2 are LEFT, MIDDLE, RIGHT)
   const LEVER_NAMES = ['LEFT', 'MIDDLE', 'RIGHT'];

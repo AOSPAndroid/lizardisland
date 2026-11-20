@@ -536,6 +536,7 @@
     baker: civ({ body: [244, 244, 244], legs: [230, 230, 230], skin: SKIN2, hat: (x, y, hz) => hz > 0.4 && hz < 2.0 && Math.hypot(x, y) < 1.1 + (hz > 1.4 ? 0.25 : 0) ? [250, 250, 250] : null }),
     ranger: civ({ body: [80, 110, 70], legs: [100, 90, 60], hat: brimHat([150, 120, 70], 1.1), bodyFn: (x, y, z) => (y < -0.6 && x < -0.3 && x > -0.75 && Math.abs(z - 4.4) < 0.22) ? [255, 210, 70] : [80, 110, 70] }),
   });
+  const TRAPK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
   // which model a foe / npc uses
   const BOX = { hero: [2.6, 3.2, 10.4], suit: [2.6, 3.2, 9], intern: [2.6, 3.2, 8.6], internL: [2.6, 4.4, 9.2], dana: [2.6, 3.2, 8.8], danaL: [2.6, 4.4, 9.2],
     guard: [2.6, 3.2, 9], clerk: [2.6, 3.2, 9], cop: [2.6, 3.2, 9.4], granny: [2.6, 3, 8.4], tom: [2.6, 3.2, 10.5], mia: [2.4, 3, 8], gail: [2.6, 3.2, 8.8],
@@ -2778,6 +2779,7 @@
       else if (o.k === 'chest' && Gm().cond(g, o.d.appear)) list.push({ y: K(o, o.h / 2), f: () => drawChest(o) });
       else if (o.k === 'door' && !o.open) list.push({ y: K(o, o.h / 2), f: () => drawDoor(o) });
       else if (o.k === 'sensor') list.push({ y: K(o), f: () => drawSensor(o) });
+      else if (o.k === 'trap' && TRAPK[o.d.kind]) list.push({ y: K(o, o.d.kind === 'spikes' ? -((o.d.th || 1) * T) / 2 - 1 : o.d.kind === 'laser' ? 0 : -3), f: () => drawTrap(o) });
       else if (o.k === 'exit' && o.kind === 'ladderup') list.push({ y: K(o), f: () => { const s = propSpr('ladderup'); ctx.globalAlpha = 0.18; ellipse(X(o.x), Y(o.y), 5 * S, 2.4 * S, '#fff2c0'); ctx.globalAlpha = 1; ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); } });
     }
     for (const f of g.foes) if (f.alive || (f.ai === 'relay')) list.push({ y: K(f), f: () => drawFoe(g, f) });
@@ -3089,6 +3091,42 @@
   function drawChest(o) { if (o.d.card) { if (o.open) return; const s = cardSpr(); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); return; }
     shadow(o.x, o.y + 1, o.big ? 5 : 3.5); const s = chestSpr(o.big, o.open); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); if (!o.open) twinkle(X(o.x) - s.ox, Y(o.y) - s.oy, s.can.width, s.can.height, Math.round(o.x * 7 + o.y * 3)); }
   function drawDoor(o) { const s = doorSpr(o.d.look || o.kind, o.d.tw, o.d.th); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
+  // traps that cover ground (game.js hazardStep): what each looks like down, warning and up
+  function drawTrap(o) {
+    const d = o.d, ph = o.ph, w = T * S;
+    if (d.kind === 'spikes') {
+      for (let ty = d.y; ty < d.y + (d.th || 1); ty++) for (let tx = d.x; tx < d.x + (d.tw || 1); tx++) {
+        const x0 = X(tx * T), y0 = Y(ty * T); ctx.fillStyle = '#2e3038'; ctx.fillRect(x0 + 1, y0 + 1, w - 2, w - 2);
+        for (const [a, b] of [[0.28, 0.32], [0.72, 0.32], [0.28, 0.76], [0.72, 0.76]]) {
+          const cx = x0 + a * w, cy = y0 + b * w;
+          if (ph === 'up') { ctx.fillStyle = '#d8dce6'; ctx.beginPath(); ctx.moveTo(cx - 1.3 * S, cy); ctx.lineTo(cx + 1.3 * S, cy); ctx.lineTo(cx, cy - 4.6 * S * ZK); ctx.fill(); }
+          else if (ph === 'warn') { ctx.fillStyle = frame % 6 < 3 ? '#c8ccd6' : '#8a8e98'; ctx.fillRect(cx - S * 0.6, cy - S * 1.1, S * 1.2, S * 1.2); }
+          else { ctx.fillStyle = '#14161c'; ctx.fillRect(cx - S * 0.55, cy - S * 0.45, S * 1.1, S * 0.9); }
+        }
+      }
+    } else if (d.kind === 'flames') {
+      const x = X(o.x), y = Y(o.y), r = w * 0.42; ctx.fillStyle = '#24262c'; ctx.fillRect(x - r, y - r * 0.7, r * 2, r * 1.4); ctx.fillStyle = ph === 'down' ? '#4a4e58' : '#a05a30';
+      for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * r * 0.4 - S * 0.3, y - r * 0.6, S * 0.6, r * 1.2);
+      if (ph === 'warn' && fresh && frame % 5 === 0) puff(o.x + (Math.random() - 0.5) * 4, o.y, { kind: 'dust', r: 1, gr: 2.5, vy: -6, life: 0.8 });
+      if (ph === 'up') { for (let k = 0; k < 4; k++) { const h = (4 + k * 4) * S * ZK, rr = (3.2 - k * 0.6) * S; ellipse(x + Math.sin(frame * 0.7 + k) * S, y - h, rr, rr * 1.35, ['#ff5a1e', '#ff8a28', '#ffc040', '#fff0a0'][k]); }
+        if (fresh) puff(o.x + (Math.random() - 0.5) * 5, o.y, { kind: 'spark', z: 6, vz: 30, vx: (Math.random() - 0.5) * 10, life: 0.4, col: '#ffb040' }); }
+    } else if (d.kind === 'laser' || d.kind === 'tripwire') {
+      const lz = (d.kind === 'laser' ? 4.6 : 1.2) * S * ZK, ax = X((d.x + 0.5) * T), ay = Y((d.y + 0.5) * T) - lz, bx = X(((d.x2 != null ? d.x2 : d.x) + 0.5) * T), by = Y(((d.y2 != null ? d.y2 : d.y) + 0.5) * T) - lz;
+      if (d.kind === 'laser') {
+        for (const [px, py] of [[ax, ay], [bx, by]]) { ctx.fillStyle = '#2a2c34'; ctx.fillRect(px - 1.5 * S, py - S, 3 * S, lz + 2 * S); ctx.fillStyle = ph === 'down' ? '#601010' : '#ff3030'; ctx.fillRect(px - 0.7 * S, py - 0.3 * S, 1.4 * S, 1.4 * S); }
+        if (ph === 'up') { ctx.globalAlpha = 0.35; line(ax, ay, bx, by, '#ff5050', 0, 4 * S); ctx.globalAlpha = 1; line(ax, ay, bx, by, '#ffd0d0', 0, Math.max(1, S)); }
+        else if (ph === 'warn' && frame % 4 < 2) { ctx.globalAlpha = 0.55; line(ax, ay, bx, by, '#ff3030', 0, 1); ctx.globalAlpha = 1; }
+      } else {
+        if (o.cut) { line(ax, ay, ax + (bx - ax) * 0.18, ay + (by - ay) * 0.18, '#a0a4ac', 0, 1); line(bx, by, bx - (bx - ax) * 0.18, by - (by - ay) * 0.18, '#a0a4ac', 0, 1); }
+        else line(ax, ay, bx, by, frame % 50 < 4 ? '#ffffff' : '#b8bcc6', 0, 1);
+        for (const [px, py] of [[ax, ay], [bx, by]]) { ctx.fillStyle = '#6a5a40'; ctx.fillRect(px - S * 0.6, py - S * 0.6, S * 1.2, lz + S * 1.2); }
+      }
+    } else if (d.kind === 'snare') {
+      const x = X(o.x), y = Y(o.y), r = 3 * S; ellipse(x, y, r + 1, r * 0.6 + 1, '#1a1a1e');
+      if (o.shut > 0) { ellipse(x, y - 1.4 * S * ZK, r * 0.7, r * 0.5, '#6a6e78'); ctx.fillStyle = '#a8aeb8'; ctx.fillRect(x - r * 0.7, y - 2 * S * ZK, r * 1.4, S); }
+      else { ellipse(x, y, r, r * 0.6, '#5a5e68'); ellipse(x, y, r * 0.55, r * 0.33, '#2a2c32'); ctx.fillStyle = '#c8ccd6'; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ctx.fillRect(x + Math.cos(a) * r * 0.8 - S * 0.3, y + Math.sin(a) * r * 0.48 - S * 0.6, S * 0.6, S * 0.9); } }
+    }
+  }
   function drawSensor(o) { const s = propSpr('sensor'); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); const lit = o.lit > 0; disc(X(o.x), Y(o.y) - 6 * S * ZK + 1, Math.max(1, S * 0.6), lit ? '#9ff8ff' : (frame % 50 < 25 ? '#ff4040' : '#601010')); }
   function drawPickup(k) {
     const x = X(k.x), y = Y(k.y) - k.z * S * ZK - 2;
