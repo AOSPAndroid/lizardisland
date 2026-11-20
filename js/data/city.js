@@ -290,8 +290,8 @@
     lodgekeeper: [
       { if: { item: 'trowel', not: 'trowel_seen' }, who: 'DOORKEEPER', say: ['Is that... our trowel? The ceremonial one?', 'Keep it. Anyone who finds that trowel has been noticed. When the Lodge opens its doors, it will open them for you.'], do: { set: ['trowel_seen', 'lodge_noticed'] } },
       { who: 'DOORKEEPER', once: 'met_lodge', say: ['Members only.', '@YOU: How do I become a member?', '@DOORKEEPER: You don\'t apply. You are noticed.', 'The bake sale is on Thursday though. Everyone\'s welcome at the bake sale.'] },
-      { if: { obs: 67 }, who: 'DOORKEEPER', say: ['You are being noticed.'] },
-      { who: 'DOORKEEPER', say: ['Members only. Bake sale Thursday. The lemon bars are, and I cannot stress this, excellent.'] },
+      { if: { obs: 67 }, who: 'DOORKEEPER', say: ['You are being noticed.', 'Not enough. Bring back what the Lodge lost. The stones in the woods know where it is.'] },
+      { who: 'DOORKEEPER', say: ['Members only. Bake sale Thursday. The lemon bars are, and I cannot stress this, excellent.', 'Also, the Lodge has mislaid its ceremonial trowel. Last seen with the old standing stones in Avalon Woods, north of that NOT A BUNKER hatch. One bush down there is not as rooted as it looks.', 'Whoever brings it back has been noticed. That is how it works. Nobody applies.'] },
     ],
     jogger: stageLines('JOGGER', ['Been jogging since 1987. Haven\'t found the end of Old Town yet.'], ['You ever notice the streets loop? I passed the same lamppost 400 times today.'], ['If you see 1987 me, tell him to stop.']),
     birder: stageLines('BIRDWATCHER', ['Saw something with red eyes over the visitor center. Probably an owl. A tall one.'], ['Definitely an owl. Six feet. In a coat. Very good posture.'], ['It waved.']),

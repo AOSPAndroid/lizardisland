@@ -942,7 +942,8 @@
     if (QIX) return QIX;
     const ix = { flag: {}, clue: {}, item: {} }, add = (k, key, ref) => { (ix[k][key] = ix[k][key] || []).push(ref); };
     const scanDo = (d, ref) => { if (!d) return; for (const f of arr(d.set)) add('flag', f, ref); for (const c of arr(d.clue)) add('clue', c, ref); for (const it of arr(d.give).concat(arr(d.buy), arr(d.buy2))) add('item', it, ref); };
-    const scanScript = (name, ref) => { for (const n of D.scripts[name] || []) { if (n.once) add('flag', n.once, ref); scanDo(n.do, ref); if (n.pick) scanDo(n.pick.do, ref); for (const c of n.choices || []) scanDo(c.do, ref); } };
+    const scanScript = (name, ref0) => { for (const n of D.scripts[name] || []) { const ref = n.if ? Object.assign({}, ref0, { need: n.if }) : ref0;   // (a line that only plays once you bring something: the arrow fetches that first)
+      if (n.once) add('flag', n.once, ref); scanDo(n.do, ref); if (n.pick) scanDo(n.pick.do, ref); for (const c of n.choices || []) scanDo(c.do, ref); } };
     let computer = null, board = null;
     for (const id in D.maps) D.maps[id].objs.forEach(o => {
       const ref = { map: id, o };
@@ -975,8 +976,20 @@
     for (const f of arr(d.flag)) if (!s.flags[f]) { cands.push(...(ix.flag[f] || [])); if (!ix.flag[f] && ix.flagHyp[f] && (depth || 0) < 2) { const r = stepRef(g, { done: { hyp: ix.flagHyp[f] } }, (depth || 0) + 1); if (r) cands.push(r); } }
     for (const it of arr(d.item)) if (!s.items[it]) cands.push(...(ix.item[it] || []));
     if (d.has) for (const k in d.has) { if (k === 'node') { for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay && !s.flags[o.relay]) cands.push({ map: id, o }); } else cands.push(...(ix.item[k] || [])); }
-    const ok = cands.filter(usable);
-    return ok.find(r => r.map === g.mapId) || ok[0] || null;
+    const met = r => !r.need || cond(g, r.need), ok0 = cands.filter(usable), ok = ok0.filter(met).concat(ok0.filter(r => !met(r)));
+    const here = ok.find(r => r.map === g.mapId); if (here || ok.length < 2) return here || ok[0] || null;
+    const open = openMaps(g); let best = null;   // (of many: the nearest you can walk to now beats one behind a door you can't open yet)
+    for (const r of ok) if (open.has(r.map) && met(r) && (!best || open.get(r.map) < open.get(best.map))) best = r;
+    return best || ok[0];
+  }
+  // the maps you can walk to from here right now (every door on the way opens for you), each with how many doors away it is
+  function openMaps(g) {
+    const seen = new Map([[g.mapId, 0]]), q = [g.mapId];
+    while (q.length) { const m = q.shift(), n = seen.get(m) + 1; for (const o of D.maps[m].objs) {
+      if (o.k !== 'exit' || !D.maps[o.to] || seen.has(o.to) || (o.show && !cond(g, o.show)) || (o.needs && !cond(g, o.needs))) continue;
+      seen.set(o.to, n); q.push(o.to);
+    } }
+    return seen;
   }
   // which exit of this map leads toward another map (a met door first, then any door)
   // returns the doors along the way, first one (in this map) first
@@ -1002,23 +1015,29 @@
     const Q = D.quests.find(q => q.id === qid); if (!Q) return null;
     const j = journal(g).find(q => q.id === qid); if (!j || j.done) return null;
     const step = Q.steps[j.cur]; if (!step) return null;
-    return guideTo(g, stepRef(g, step), depth || 0);
+    const ref = stepRef(g, step), o = guideTo(g, ref, depth || 0);
+    if (o) o.goal = ref;   // (where the task really is: the phone says so, and why the arrow is somewhere else first)
+    return o;
   }
-  function guideTo(g, ref, depth) {
+  // why: the detours on the way, in order ({ door, flag } a door that waits on a task, { door, item } a door that wants a thing, { who, item } someone who wants to see a thing)
+  function guideTo(g, ref, depth, why) {
     if (!ref || depth > 3) return null;
+    why = why || [];
+    const via = (it, w) => { const r = stepRef(g, { done: it }); return r ? guideTo(g, r, depth + 1, why.concat([w])) : null; };
+    if (ref.need && !cond(g, ref.need)) for (const it of arr(ref.need.item)) if (!g.st.items[it]) { const o = via({ item: it }, { who: ref, item: it }); if (o) return o; }   // he only lets you in once you show him the trowel: go and get the trowel
     if (ref.map === g.mapId) {
       const o = g.objs.find(x => x.d === ref.o) || g.foes.find(x => x.d === ref.o && x.alive); if (!o) return null;
-      if (o.k === 'zone') return { x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, el: 0, here: true };
-      return { x: o.x, y: o.y, el: o.el || 0, here: true };
+      if (o.k === 'zone') return { x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, el: 0, here: true, why };
+      return { x: o.x, y: o.y, el: o.el || 0, here: true, why };
     }
     const path = routeExit(g, ref.map); if (!path || !path.length) return null;
     for (const ex of path) if (ex.needs && !cond(g, ex.needs)) {   // a door on the way you can't use yet: go and get what it needs first
-      for (const it of arr(ex.needs.item)) if (!g.st.items[it]) { const r = stepRef(g, { done: { item: it } }); if (r) return guideTo(g, r, depth + 1); }
-      for (const f of arr(ex.needs.flag)) if (!g.st.flags[f]) { const r = stepRef(g, { done: { flag: f } }); if (r) return guideTo(g, r, depth + 1); }
+      for (const it of arr(ex.needs.item)) if (!g.st.items[it]) { const o = via({ item: it }, { door: ex, item: it }); if (o) return o; }
+      for (const f of arr(ex.needs.flag)) if (!g.st.flags[f]) { const o = via({ flag: f }, { door: ex, flag: f }); if (o) return o; }
       break;
     }
     const o = g.objs.find(x => x.d === path[0]); if (!o) return null;
-    return { x: o.x, y: o.y, el: o.el || 0, here: false };
+    return { x: o.x, y: o.y, el: o.el || 0, here: false, why };
   }
   function hint(g) {
     for (const q of journal(g)) if (!q.done && !q.side) return q.steps[q.cur].hint;

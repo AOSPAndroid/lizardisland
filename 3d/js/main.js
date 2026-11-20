@@ -1715,6 +1715,7 @@
     for (const o of g.objs) if (o.k === 'exit' && o.d && o.d.needs && near(o) && !G.cond(g, o.d.needs) && !(o.d.show && !G.cond(g, o.d.show))) {
       const miss = [].concat(o.d.needs.item || []).filter(k => !s.items[k]);
       if (miss.length) add('&#128274;', 'A way through near you needs: ' + miss.map(k => esc((D.items[k] || {}).name || k.toUpperCase())).join(' + ') + '.');
+      for (const f of [].concat(o.d.needs.flag || [])) if (!s.flags[f]) { const st = stepFor(f); if (st) add('&#128274;', 'A door near you opens once you: ' + esc(st.text) + ' ' + esc(st.hint || '')); }   // (a door that waits on a task, like the Lodge's: say which task, and how)
     }
     if (room && room.needLight && !s.items.flashlight) add('&#128294;', 'Too dark in here to see. The FLASHLIGHT is in the kitchen drawer at home.');
     if (!s.items.hat) { const tx = Math.floor(g.p.x / TT), ty = Math.floor(g.p.y / TT); let hum = false;
@@ -1722,6 +1723,10 @@
       if (hum) add('&#12336;', 'The HUM is close. Walking through it without a tinfoil hat fills up your obsession: buy foil at the Kwik Stop, and Tin Tom in Elm Park will make you a hat.'); }
     return out.slice(0, 4);
   }
+  // the task step that sets a flag (the Lodge door's "lodge_noticed" is GET NOTICED BY THE LODGE), and who a script speaks as
+  function stepFor(f) { for (const q of D.quests) { const st = q.steps.find(x => x.done && [].concat(x.done.flag || []).includes(f)); if (st) return st; } return null; }
+  function whoOf(r) { const o = r && r.o; if (o && o.name) return o.name; for (const n of (o && D.scripts[o.dlg || o.act]) || []) if (n.who) return n.who; return 'Someone'; }
+  const itemName = k => (D.items[k] || {}).name || String(k).toUpperCase();
   function briefing() {
     const L = (D.levels || []).find(l => l.id === g.mapId), rows = []; let tip = null;
     const here = hereTips();
@@ -1743,8 +1748,14 @@
       const dn = step.done;
       for (const h of [].concat(dn.hyp || [])) { const H = D.hyps[h]; if (H) rows.push(['&#129513;', 'This theory needs two pieces of evidence: ' + [H.a, H.b].map(c => (g.st.clues[c] ? '&#10004; ' : '&#10008; ') + esc((D.clues[c] || {}).title || 'something you have not found')).join(' &middot; ') + (g.st.clues[H.a] && g.st.clues[H.b] ? '. You have both: pin them together on the board at home.' : '')]); }
       for (const c of [].concat(dn.clue || [])) if (D.clues[c]) rows.push(['&#129513;', g.st.clues[c] ? 'You have the evidence this step wants.' : 'There is a piece of evidence to find for this step.']);
-      const ref = G.stepRef(g, step);
-      if (ref && ref.map && ref.map !== g.mapId && D.maps[ref.map]) rows.push(['&#10148;', 'Head for: ' + esc(D.maps[ref.map].name) + '. The gold arrow knows the way.']);
+      const ob = G.objective(g, tr.id), ref = (ob && ob.goal) || G.stepRef(g, step), why = (ob && ob.why) || [], last = why[why.length - 1];
+      if (ref && ref.map && ref.map !== g.mapId && D.maps[ref.map]) rows.push(['&#10148;', 'Head for: ' + esc(D.maps[ref.map].name) + '.' + (why.length ? '' : ' The gold arrow knows the way.')]);
+      for (const w of why) {   // the arrow is going somewhere else first: say why (a shut door, someone who wants to see a thing)
+        if (w.door && w.flag) { const st = stepFor(w.flag); if (st && here.some(h => h[1].includes(esc(st.text)))) continue; rows.push(['&#128274;', st ? 'A door on the way opens once you: ' + esc(st.text) : 'A door on the way is shut for now.']); }
+        else if (w.door) rows.push(['&#128274;', 'A door on the way needs the ' + esc(itemName(w.item)) + '.']);
+        else rows.push(['&#128273;', esc(whoOf(w.who)) + ' wants to see the ' + esc(itemName(w.item)) + '.']);
+      }
+      if (last && last.item) rows.push(['&#10148;', 'So first: find the ' + esc(itemName(last.item)) + '. The gold arrow points at it.']);
     }
     if (!rows.length && !tip) return '';
     return '<div class="brief"><b>BRIEFING</b>' + rows.map(([i, t]) => '<div><i>' + i + '</i><span>' + t + '</span></div>').join('') + (tip ? '<div class="tip"><i>&#9733;</i><span><em>HOW IT FIGHTS:</em> ' + esc(tip) + '</span></div>' : '') + '</div>';

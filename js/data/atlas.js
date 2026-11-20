@@ -86,4 +86,7 @@
   }
   D.atlas = stitch();
   D.restitch = () => (D.atlas = stitch());
+  // the HUM task's relay count, counted once every place that hides a relay has loaded (hq.js counted before half of them existed)
+  const hum = (D.quests || []).find(q => q.id === 'hum'); let nRelays = 1; for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay) nRelays++;
+  if (hum && hum.steps[2] && hum.steps[2].hint) hum.steps[2].hint = hum.steps[2].hint.replace(/There are \d+ relays in all/, 'There are ' + nRelays + ' relays in all');
 })(typeof window !== 'undefined' ? window : globalThis);

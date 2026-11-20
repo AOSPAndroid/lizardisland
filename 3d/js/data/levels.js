@@ -193,7 +193,7 @@
   // ------------------------------------------------------------------ people, levers, switches
   Object.assign(D.scripts, {
     hallsensor: [{ say: ['The door to the basement stairs has a sensor over it, blinking red.', 'A label: "ARCHIVE ACCESS. FLASH TO WAKE." It would take a very bright flash.'] }],
-    lodgeclosed: [{ say: ['MEMBERS ONLY. The door has no handle on this side.', 'The doorkeeper watches you the way a spirit level watches its bubble.'] }],
+    lodgeclosed: [{ say: ['MEMBERS ONLY. The door has no handle on this side.', 'The doorkeeper watches you the way a spirit level watches its bubble. Members are not voted in. They get noticed. Ask him.'] }],
     bunkerlocked: [{ say: ['A steel hatch, stenciled "NOT A BUNKER".', 'It is rusted shut. A crowbar might change its mind.'] }],
     switchlog: [
       { if: { noClue: 'switch_log' }, say: ['A reel is still threaded in the reader: the City Hall switchboard log, October 9, 1999.', '21:38 TEST AUTHORIZED. 21:41 FULL POWER. 21:41 CITY DARK.', 'In the margin, in pencil: "Tell them it was a squirrel."'], do: { clue: 'switch_log' } },
@@ -257,7 +257,7 @@
       { text: 'Connect it on your evidence board.', done: { hyp: 'h_mall' }, hint: 'The relay core and the "COMING SOON" flyer.' },
     ] },
     { id: 'lodge', side: true, title: 'THE LODGE OF THE LEVEL', req: { any: [{ flag: 'met_lodge' }, { flag: 'trowel_seen' }, { item: 'trowel' }] }, steps: [
-      { text: 'Get noticed by the Lodge.', done: { flag: 'lodge_noticed' }, hint: 'The Lodge lost a ceremonial trowel. It is in a chest in the hidden grove in Avalon Woods. Show it to the doorkeeper.' },
+      { text: 'Get noticed by the Lodge.', done: { flag: 'lodge_noticed' }, hint: 'The Lodge lost a ceremonial trowel. It is in a chest in the hidden grove in Avalon Woods, north of the NOT A BUNKER hatch: push the loose bush. Show it to the doorkeeper.' },
       { text: 'Step inside the Lodge.', done: { flag: 'lodge_in' }, hint: 'The Lodge door is next to the doorkeeper, in Old Town.' },
       { text: 'Open the sanctum.', done: { flag: 'lodge_solved' }, hint: 'Read both plaques. Plumb first, then level, then square.' },
       { text: 'Take what the sanctum keeps.', done: { item: 'compass' }, hint: 'The big chest past the gate.' },
