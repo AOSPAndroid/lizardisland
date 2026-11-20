@@ -118,12 +118,15 @@ const STORY = { misspelt: { eg_spell_read: true }, backs: { eg_backs_read: true 
   spike: { hum_lead: true, bal_spike_read: true }, ward: { hum_lead: true, bal_case1: true }, eighteen: { hum_lead: true, bal_case1: true, bal_case2: true }, emergency: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_hearing: true },
   notai: { hum_lead: true, bal_case1: true, bal_case2: true, bal_case3: true, bal_case4: true }, floodfutures: { hum_lead: true, near_bal_ebb: true },
   sprayday: { hum_lead: true, spr_thread_read: true }, skysold: { hum_lead: true, spr_case1: true }, rain: { hum_lead: true, near_spr_dowling: true }, skywriting: { hum_lead: true, near_spr_pip: true }, lastmile: { hum_lead: true, spr_case1: true }, acidrain: { hum_lead: true, acd_thread_read: true },
-  flyover: { hum_lead: true, seen_remainder: true }, standup: { hum_lead: true, met_rem_standup: true }, hush: { hum_lead: true, rem_swept: true, met_rem_juno2: true }, letters: { hum_lead: true, rem_swept: true, hu_briefed: true, hu_letters: true } };
+  flyover: { hum_lead: true, seen_remainder: true }, standup: { hum_lead: true, met_rem_standup: true }, hush: { hum_lead: true, rem_swept: true, met_rem_juno2: true }, letters: { hum_lead: true, rem_swept: true, hu_briefed: true, hu_letters: true },
+  transferred: { hum_lead: true, rem_swept: true, hu_freed: true, met_rem_juno2: true, hu_briefed: true, hu_rennie: true, $items: { hushpass: true } },
+  wanted: { dana_aired: true }, rollcall: { dana_aired: true, bl_pruitt: true, $items: { pruittkey: true } }, glassstair: { dana_aired: true, bl_pruitt: true, bl_proxy: true, $items: { pruittkey: true } } };
+const EARLY = ['wanted', 'rollcall', 'glassstair'];   // (blueline.js: the chapters before the reveal start without it; everything else in STORY comes after it)
 function story(only, verbose) {
   const out = [];
   for (const [id, fl] of Object.entries(STORY)) {
     if (only && id !== only) continue;
-    const flags = Object.assign({ day: true, rescued: true }, fl), items = Object.assign({ bat: true, flashlight: true, hat: true, camera: true, lockpicks: true }, fl.$items || {}); delete flags.$items;
+    const flags = Object.assign({ day: true, rescued: true }, EARLY.includes(id) ? {} : { rept_revealed: true }, fl), items = Object.assign({ bat: true, flashlight: true, hat: true, camera: true, lockpicks: true }, fl.$items || {}); delete flags.$items;
     const g = G.newGame(21, { map: 'avalon', at: 'home', st: { items, flags, coins: 60, maxHp: 14 } });
     g.st.track = id; const r = walker(g, id, 140, verbose);
     out.push({ id, ran: true, done: r.done, it: r.it, walls: r.walls, why: r.why });

@@ -47,6 +47,10 @@
     ufo_prank: { kind: 'statement', title: "MIA'S CONFESSION", text: '"The UFO is my LED drone. Please don\'t tell my mom."', img: 'drone' },
     mall_flyer: { kind: 'doc', title: 'AVALON GALLERIA FLYER', text: '"COMING SOON: EVERYTHING." Closed since 1999, but the power meter spins like crazy.', img: 'flyer' },
     relay_map: { kind: 'coords', title: 'RELAY COORDINATES', text: "Dana's trace: the 3:33 signal was relayed to WAVE 9 from somewhere under Elm Block.", img: 'map' },
+    dana_wall: { kind: 'doc', title: "DANA'S WALL", text: 'Thirty-three windows on Elm Block. Every sleeper wakes at 3:33 and has stopped dreaming. WAVE 9\'s schedule: "3:33. CARRIER (CLASSIFIED). NOT FOR BROADCAST LOGS." The weatherman who said so on air is gone. In red: "IT TELLS US TO FORGET. I HAVE IT ON TAPE."', img: 'notes' },
+    dana_memo: { kind: 'tape', title: "DANA'S LAST MEMO", text: '3:31 a.m.: three suits in the hallway, and the officer downstairs holding the street door open for them. "The tape is where I do my laundry. Dryer nine." Then, at 3:33, a calm voice: "You are calm. Nothing is happening. Go back to sleep."', img: 'tape' },
+    dana_tape: { kind: 'tape', title: 'THE 3:33 TAPE', text: 'Eleven nights of WAVE 9\'s dead air, slowed 800%. Under the static, a voice, the same every night: "You are calm. Nothing is happening. Forget what you saw today. Go back to sleep." It is Rex Varnish\'s voice. It is not quite Rex Varnish.', img: 'wave' },
+    pruitt_book: { kind: 'doc', title: "OFFICER PRUITT'S NOTEBOOK", text: '"ORDERS (VERBAL, WAVE 9 SECURITY, ON BEHALF OF THE CITY): HOLD THE STREET DOOR FOR THE VAN CREW, 3:30 TO 3:40. TAPE THE FLAT AFTER. NO REPORT." Underlined twice: NO REPORT.', img: 'notes' },
   };
 
   // Connect two clues on the board. false: only a PARANOID mind (obsession >= high) accepts it.
@@ -58,6 +62,8 @@
     h_numbers: { a: 'numbers', b: 'wave9_logo', title: 'THE STATIC SPELLS W-A-V-E 9', text: '23·1·22·5 = W·A·V·E. Every night the station signs its own name... to someone.', do: { obs: 4, set: 'know_numbers' } },
     h_suits: { a: 'halloway', b: 'dead_air', title: 'THE SUITS MOVE AT 3:33', text: 'The men in suits climb out of the van during the dead air. Nobody is watching TV then. Nobody but you.', do: { obs: 3 } },
     h_ufo: { a: 'ufo_lights', b: 'ufo_prank', title: 'DEBUNKED: THE PARK UFO', text: "The green lights are Mia's drone. Not everything is a conspiracy. You feel a little calmer.", do: { obs: -15, set: 'debunk_ufo' }, debunk: true },
+    h_dana: { a: 'dana_wall', b: 'dana_tape', title: 'AT 3:33, WAVE 9 TELLS THE CITY TO FORGET', text: 'This is what Dana was about to air. Every night, for thirty-three seconds, while the city sleeps, the station broadcasts a voice that tells it to forget the day. Elm Block wakes at 3:33 and does not dream. She had it on tape, so they took her.', do: { set: 'know_signal', obs: 2 } },
+    h_door: { a: 'pruitt_book', b: 'dana_memo', title: 'THE POLICE HELD THE DOOR', text: 'Nobody broke into Maple Court. The officer on the door held it open for the van crew at 3:31 and taped the flat afterwards. His orders came from the TV station, on behalf of the city, and there is no report because he was told not to write one.', do: { obs: 1 } },
     h_relay: { a: 'relay_map', b: 'mall_flyer', title: 'THE SIGNAL COMES FROM THE MALL', text: 'The relay points under the Avalon Galleria. A dead mall that still pays its power bill.', do: { set: 'branch_mall', obs: 4 } },
     // only a paranoid mind sees these
     f_vanufo: { a: 'van_photo', b: 'ufo_lights', false: true, title: 'THE VAN IS A UFO', text: 'It hovers. It must. Why else would it have no plates?' },
@@ -92,7 +98,8 @@
     fridge: [{ say: ['Cold pizza. Breakfast of investigators. (Hearts restored.)'], do: { heal: 99 } }],
     sink: [{ say: ['A tower of dishes. It has its own weather system now.'] }],
     tv: [
-      { if: { flag: 'day' }, say: ['Morning news. Dana Vox is back on air, looking tired. Rex Varnish has "retired".', 'The new anchor blinks normally. Too normally?'] },
+      { if: { flag: 'day', not: 'dana_aired' }, say: ['Morning news. Dana Vox, back on air, looking like she has not slept in nine days. "Last night I promised you a tape. Here it is."', 'Static. Then, slowed down, under it, a calm voice: "You are calm. Nothing is happening. Forget what you—"', '"AND NOW: THE WEATHER." Four seconds. They cut it after four seconds.', 'Four seconds was enough. The Burrow is already on fire. And Rex Varnish has "retired".'], do: { set: 'dana_aired' } },
+      { if: { flag: 'day' }, say: ['Morning news. A new anchor. He blinks normally. Too normally?', 'Dana is on at eleven. They have given her the slot nobody watches. Everybody is watching.'] },
       { if: { noClue: 'wave9_logo' }, say: ['A late-night rerun of the WAVE 9 news. The logo spins: a wave, and a 9. "AVALON\'S EYE ON THE SKY."', 'Anchor REX VARNISH smiles. He has smiled exactly like that since 1986.'], do: { clue: 'wave9_logo' } },
       { say: ['Static, then a mattress commercial. The mattress is also watching you.'] },
     ],
@@ -162,6 +169,9 @@
     pruitt: [
       { if: { flag: 'day' }, who: 'OFFICER PRUITT', say: ['Heard the reporter turned up. Nobody filed a report. Funny. Move along.'] },
       { once: 'met_pruitt', who: 'OFFICER PRUITT', say: ['Crime scene, son. Move along.', '@YOU: Is this about Dana Vox?', "@OFFICER PRUITT: It's about you moving along. Nobody goes in that building. Front door's taped.", '(He keeps glancing at the dark alley next to the building. Way up the back of it, something metal: a fire escape, up to a window. Too dark to climb without a light.)'] },
+      { if: { clue: 'dana_memo', noClue: 'pruitt_book' }, say: ['Officer Pruitt, at the taped door, looking up the street for something that is not you. His notebook sticks out of his back pocket.', 'Dana said he held the door for them.'], ui: 'pocket', pick: { hard: 1, title: 'LIFT THE NOTEBOOK',
+        say: ['The notebook comes out like a card out of a pack. One page is not crossed out: "ORDERS (VERBAL, WAVE 9 SECURITY, ON BEHALF OF THE CITY): HOLD THE STREET DOOR FOR THE VAN CREW, 3:30 TO 3:40. TAPE THE FLAT AFTER. NO REPORT."', 'You slide it back. He pats the pocket and goes back to watching the street for the van.'], do: { clue: 'pruitt_book' },
+        fail: { say: ['He turns round. "Move. Along." He moves the notebook to his front pocket, then, after a while, back again.'] } } },
       { if: { obs: 34 }, who: 'OFFICER PRUITT', say: ["You've got the look. Like the guy who keeps calling about the pigeons. Move along."] },
       { who: 'OFFICER PRUITT', say: ['Move. Along.'] },
     ],
@@ -189,7 +199,10 @@
     ],
     dana: [
       { if: { flag: 'rescued' }, who: 'DANA VOX', say: ['Go home. Sleep. Then follow the signal.'] },
-      { who: 'DANA VOX', say: ['You... you actually came. Who ARE you? Never mind.', 'Listen. Rex was never the source. He was a relay. The 3:33 signal comes from somewhere under the city.', 'I traced it before they grabbed me. Coordinates. Take them.', 'Now get us out of here before the commercial break ends.'], do: { set: 'rescued', clue: 'relay_map', ending: true } },
+      { if: { clue: 'dana_tape' }, who: 'DANA VOX', say: ['You... you actually came. Who ARE you? Never mind.', 'They did not want me dead. They wanted me quiet. Nine nights in that chair with headphones on, and at 3:33 every night, the voice. YOU ARE CALM. NOTHING IS HAPPENING. I said my own name over it, out loud, so I would not lose it.',
+        'You have the tape? Dryer nine? Then they did not win. Tomorrow morning I play it on air. Cold. No music.', 'And listen: Rex is not the voice. He is a relay. The 3:33 signal comes from somewhere under the city, and it is bigger than one station. I traced it before they grabbed me. Coordinates. Take them.', 'Now get us out of here before the commercial break ends.'], do: { set: 'rescued', clue: 'relay_map', ending: true } },
+      { who: 'DANA VOX', say: ['You... you actually came. Who ARE you? Never mind.', 'They did not want me dead. They wanted me quiet. Nine nights in that chair with headphones on, and at 3:33 every night, the voice. I said my own name over it so I would not lose it.',
+        'My tape. Did you find my tape? Dryer nine, at the SUDZ on Main Street. If the crew gets it first, nobody will ever believe a word of this.', 'And listen: Rex is not the voice. He is a relay. The 3:33 signal comes from somewhere under the city. I traced it before they grabbed me. Coordinates. Take them.', 'Now get us out of here before the commercial break ends.'], do: { set: 'rescued', clue: 'relay_map', ending: true } },
     ],
   };
 
@@ -199,8 +212,12 @@
       { text: 'Check the Burrow on your computer.', done: { flag: 'read_dana' }, hint: 'Your computer is on the desk in your bedroom. Walk up to it and press the action button.' },
       { text: 'Grab your bat and go to Maple Court.', done: { flag: 'met_pruitt' }, hint: 'Your bat is in the bedroom closet. Maple Court is east along Main St: talk to the cop at the door.' },
       { text: "Get into Dana's apartment.", done: { flag: 'in_dana' }, hint: 'The dark alley between Kwik Stop and Maple Court has a fire escape ladder. Bring the flashlight from your kitchen drawer.' },
-      { text: "Search Dana's apartment.", done: { clue: ['dana_notes', 'answering'] }, hint: 'Play the answering machine. The desk drawer is locked: buy a hobby lockpick kit at Kwik Stop ($10).' },
-      { text: 'Connect the evidence on your board at home.', done: { hyp: ['h_station', 'h_code'] }, hint: 'Connect the van photo (Burrow, /lc/) with the parking stub (van dashboard). Connect the 3:33 dead air (Burrow, /cn/) with Dana\'s notebook.' },
+      { text: 'Find out what Dana was working on.', done: { clue: 'dana_wall' }, hint: 'Her investigation wall, on the back wall of the flat, left of the desk.' },
+      { text: 'Find out what happened to her.', done: { clue: 'dana_memo' }, hint: 'Her dictaphone is on the floor by the bed. It was still recording.' },
+      { text: "Search the rest of Dana's apartment.", done: { clue: ['dana_notes', 'answering'] }, hint: 'Play the answering machine. The desk drawer is locked: buy a hobby lockpick kit at Kwik Stop ($10).' },
+      { text: 'Find out who let them in.', done: { clue: 'pruitt_book' }, hint: 'Officer Pruitt, on the door of Maple Court. His notebook is in his back pocket.' },
+      { text: "Get Dana's tape before the van crew does.", done: { clue: 'dana_tape' }, hint: 'SUDZ 24H, the laundromat on Main St, west of the Kwik Stop. Pick the lock (Kwik Stop sells hobby kits). Dryer nine, at the back. The crew is inside.' },
+      { text: 'Connect the evidence on your board at home.', done: { hyp: ['h_station', 'h_code', 'h_dana'] }, hint: 'The van photo (Burrow, /lc/) with the parking stub (van dashboard). The 3:33 dead air (Burrow, /cn/) with Dana\'s notebook. Dana\'s wall with her tape.' },
       { text: 'Get into the WAVE 9 station.', done: { flag: 'station_in' }, hint: 'Cross the canal bridge. Talk your way past the gate intercom, then type the code into the service door keypad.' },
       { text: 'Find Dana.', done: { flag: 'rescued' }, hint: 'She is below the station. The tunnel HUMS: bring foil (Kwik Stop) to Tin Tom in Elm Park for a hat.',
         // the station, one room at a time (the tip moves on as you do)
@@ -216,6 +233,8 @@
         ] },
     ] },
     { id: 'signal', title: 'THE SIGNAL', req: { flag: 'rescued' }, steps: [
+      { text: "Watch Dana's broadcast.", done: { flag: 'dana_aired' }, hint: 'The TV at home, in the morning.' },
+      { text: 'Follow the van crew.', done: { flag: 'crew_followed' }, hint: 'Mrs. Halloway on Main St has spotted one of them. Follow him, not too close: when he looks round, get behind something or stand still out of his sight.' },
       { text: 'Find where the signal comes from.', done: { hyp: 'h_relay' }, hint: "Connect Dana's relay coordinates with the flyer on the boarded-up Avalon Galleria (east end of Main St)." },
     ] },
     { id: 'hat', title: 'A HAT FOR THE HUM', req: { flag: 'know_hat' }, side: true, steps: [
@@ -268,9 +287,11 @@
     ],
     threads: [
       { id: 'dana', board: 'lc', no: 4417202, title: 'DANA VOX IS MISSING', onRead: { set: 'read_dana' },
-        op: { text: 'Dana Vox. Investigative reporter, WAVE 9. Lives on Elm Block. Hasn\'t posted in 9 days.\nHer last segment got cut mid-sentence and they replaced it with a weather report.\nNobody is talking about this. Am I crazy?', img: 'dana' },
+        op: { text: 'Dana Vox. Investigative reporter, WAVE 9. Lives on Elm Block. Hasn\'t posted in 9 days.\nHer last segment, live at 11: "Tomorrow night I will play you what this station broadcasts at 3:33 in the morning, while you sleep. It is not static. It is a voice. And it is talking to you."\nTomorrow night she wasn\'t there. They ran a weather report instead.\nNobody is talking about this. Am I crazy?', img: 'dana' },
         posts: [
           { text: "you're crazy. she's on vacation" },
+          { text: 'she was working on it for months. she put up a call on here for people on Elm Block who wake at 3:33. I answered. so did 32 other people' },
+          { text: 'her source was BARRY GALE. the old weatherman. walked off set in march in the middle of the forecast saying "there is something in the 3:33 that is not weather". nobody has seen him since either' },
           { text: 'she lives in Maple Court on Elm Block. a cop has been standing at the front door for a week. nobody goes in or out' },
           { text: '>nobody is talking about this\nwe are literally talking about this' },
           { text: 'this van has been parked outside Maple Court for a week. no plates. engine runs all night. tell me that\'s normal', img: 'van', clue: 'van_photo' },
@@ -280,6 +301,7 @@
           { req: { clue: 'dana_notes' }, text: 'OP here. did anyone find anything? I keep hearing a hum at 3:33. not a sound. a FEELING' },
           { req: { hyp: 'h_station' }, text: 'WAVE 9 has an intercom at the lot gate. the night guard folds if you sound official. mention the van' },
           { req: { flag: 'rescued' }, text: "SHE'S BACK. Dana Vox is on air RIGHT NOW. anon, whoever you are... thank you" },
+          { req: { flag: 'dana_aired' }, text: 'she PLAYED IT. four seconds before they cut to weather. "you are calm. nothing is happening." I have heard that voice. I have heard it in my SLEEP' },
         ] },
       { id: 'deadair', board: 'cn', no: 4417311, title: 'the 3:33 dead air on WAVE 9',
         op: { text: 'Every night at 3:33 a.m., WAVE 9 cuts to dead air. Exactly 33 seconds. No logo, no "technical difficulties" card. Just grey static.\nI have recorded it eleven nights in a row.', img: 'static', clue: 'dead_air' },

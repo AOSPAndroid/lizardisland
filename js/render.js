@@ -725,7 +725,7 @@
     if (f.F.shape) return f.F.shape;                                   // (a newer foe can wear an older one's model)
     if (f.type === 'shifter') return f.disguised ? 'shifter' : 'shifterL';
     if (f.type === 'intern') return f.disguised ? (f.look === 'dana' ? 'dana' : 'intern') : (f.look === 'dana' ? 'danaL' : 'internL');
-    if (f.type === 'rex') return f.phase >= 2 && f.st !== 'transform' ? 'rexL' : (f.phase >= 2 && frame % 6 < 3 ? 'rexL' : 'rex');
+    if (f.type === 'rex') return 'rex';   // (blueline.js: Rex stays a man on camera in every phase; what he is comes out in the middle of the story)
     return f.type;
   }
 
@@ -2536,6 +2536,8 @@
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
     look('underwriter', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 52, v * 0.5 + 34, v * 0.34 + 18]; }, ['#5a4628', '#ffd890']);   // (endgame.js: the one at the bottom of the line, in old ledger brown)
     look('fancier', ['detective', 'farmer', 'suit'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.55 + 40, v * 0.6 + 44, v * 0.5 + 34]; }, ['#5a6450', '#c8d8b0']);   // (spray.js: the pigeon fancier, in loft green)
+    look('receiver', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 70, v * 0.5 + 72, v * 0.5 + 78]; }, ['#7a7c86', '#d84a3a']);   // (transfer.js: the Receiver, all grey, a red stamp-pad hand)
+    look('dutysgt', ['manager', 'forecaster'], c => [c[0] * 0.4 + 30, c[1] * 0.42 + 40, c[2] * 0.5 + 80], ['#24305a', '#e8d070']);   // (blueline.js: the Duty Sergeant, police navy, a brass badge)
     look('panopticon', ['lullaby', 'versionone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.45 + 120, v * 0.45 + 126, v * 0.45 + 134]; }, ['#e8eef8', '#ff3a3a']);   // (hush.js: the Panopticon, white plastic and one red eye)
     look('rainmaker', ['cloudmaker', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 60, v * 0.7 + 70, v * 0.25 + 20]; }, ['#a8c83c', '#e8ffb0']);   // (acid.js: the Rainmaker, sulphur yellow-green)
     // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)
@@ -3437,7 +3439,7 @@
     if (f.F.fly) { z = 1.5 + Math.sin(frame / 12 + f.x) * 0.8; }
     if (['wind', 'aim', 'windC', 'windT', 'lunge', 'charge', 'dash'].includes(f.st)) fr = (f.type === 'rat' || f.type === 'tvhead') ? fr : 3;
     if (f.stun > 0 || f.st === 'dazed' || f.st === 'stunned') a += Math.sin(frame * 0.6) * 0.15;
-    if (f.type === 'rex' && f.st === 'core') { const s2 = charSpr('rexL', Math.PI / 2, 3), hz = (11 + Math.sin(frame / 10) * 1.5) * S * ZK; ctx.globalAlpha = 0.85; ctx.drawImage(s2.can, Math.round(X(f.x) - s2.ox), Math.round(Y(f.y) - s2.oy - hz)); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.25 * Math.sin(frame / 5); ctx.drawImage(tintSpr(s2, '#ff3a7a'), Math.round(X(f.x) - s2.ox), Math.round(Y(f.y) - s2.oy - hz)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
+    if (f.type === 'rex' && f.st === 'core') { const s2 = charSpr('rex', Math.PI / 2, 3), hz = (11 + Math.sin(frame / 10) * 1.5) * S * ZK; ctx.globalAlpha = 0.85; ctx.drawImage(s2.can, Math.round(X(f.x) - s2.ox), Math.round(Y(f.y) - s2.oy - hz)); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.25 * Math.sin(frame / 5); ctx.drawImage(tintSpr(s2, '#ff3a7a'), Math.round(X(f.x) - s2.ox), Math.round(Y(f.y) - s2.oy - hz)); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
     shadow(f.x, f.y, f.r * 1.15);
     const s = charSpr(shape, a, (f.type === 'tvhead' || f.type === 'relay') ? 0 : fr);
     const x = X(f.x), y = Y(f.y) - z * S * ZK;

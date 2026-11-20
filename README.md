@@ -319,6 +319,18 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   LETTERS IN (the Hush scans the post and burns it; carry three letters to people on the yard). Theories: they drug
   them quiet and make them train the eye, one drug inside and out, they arrest what the machine predicts, the machine
   is always believed. Margit, Saul and Agnes come home; the doctor was TRANSFERRED: CONTINUITY.
+- **TRANSFERRED** (`js/data/transfer.js`; a chapter of the main story after THE HUSH, with its own level, boss and HUM
+  relay). The doctor did not come home from the Hush: his wristband said TRANSFERRED: CONTINUITY, like the hundreds in
+  the custody drain and the harbour clerk who vanished from the count. Agnes, who filed that form for forty years, says
+  the governor keeps a ledger; the governor of the Hush (who signed whatever the Panopticon printed, and now signs blank
+  paper to keep his hand in) sits in the visits block. Read his ledger (DESTINATION: RE-FILING, REASON: NOTICED), LIFT HIS
+  TRANSFER STAMP and stamp a docket with your own name, take the doctor's name card from his crate in the Witness Corner
+  (his own hand: "IF YOU ARE READING THIS AND YOU ARE ME, REMEMBER THAT"), and ride the lift in the top room of the
+  Office of Continuity down as a transfer. RE-FILING (a level): the benches, the naming room (every new name is Grey,
+  every job is proofs), the quiet chairs (the HUM and the porridge), the proof room (the doctor, now Mr. Grey, is
+  circling DO NOT DEPLOY on his own report), the originals, and THE RECEIVER. Give the doctor back his name and he
+  says "stet". The other two authors, at the desks either side of him, say "what report?". Theories: transferred means
+  re-filed, one drain one desk, the ones who noticed do the editing.
 - **Furniture.** Built levels now furnish their plain rooms along the walls from each kind of place's own set
   (`builder.js` `furnishRoom`, `FURN`, `WALLDECO`: desks, cubicles, copiers and water coolers in offices; gurneys and
   drips in hospitals; servers in labs; shelves and reading tables in archives; crates, barrels and vats in factories;
@@ -483,6 +495,56 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   the terminal under Highveil's tower, a Bureau courier's envelope on Main Street, the HOA mailbox bank) and HOUSE
   CALLS (the Lowe Bay pier safe, the Hallam works fuse box, the Precinct yard terminal, a private's pocket at Zone 51).
   Three theories: THE HOUR HAS GUESTS, THE BUREAU DELIVERS THE HOUR, HOUSE 23 IS THE ONLY REAL ONE.
+- **The opening, filled in** (`js/data/opening.js` plus story.js). The game now opens on Dana Vox's last broadcast:
+  live at eleven she promised to play, the next night, what WAVE 9 transmits at 3:33 a.m. while the city sleeps ("not
+  static: a voice, and it is talking to you"), and then "AND NOW: THE WEATHER". In her flat: her EVIDENCE WALL (Elm
+  Block wakes at 3:33 and has stopped dreaming; the station schedule's classified 3:33 carrier; the old weatherman Barry
+  Gale, who said so on air and vanished; "IT TELLS US TO FORGET. I HAVE IT ON TAPE."), and her DICTAPHONE, still
+  running when they came: three suits in the hall, the officer downstairs holding the street door for them, "the tape
+  is where I do my laundry, dryer nine", then at 3:33 the voice ("You are calm. Nothing is happening. Go back to
+  sleep."). New missions: LIFT OFFICER PRUITT'S NOTEBOOK (his orders: hold the door for the van crew, no report),
+  pick the lock of SUDZ 24H on Main St while the van crew is inside pulling the dryers apart, and get the tape from
+  dryer nine first. New theories: AT 3:33, WAVE 9 TELLS THE CITY TO FORGET (needed for the board step) and THE POLICE
+  HELD THE DOOR. Dana's rescue lines say what the basement was for (nine nights in a chair with the voice in her ears).
+  THE SIGNAL now starts with her broadcast (four seconds of the tape before they cut to weather) and a tail: Mrs.
+  Halloway spots one of the van crew, and you follow him from Elm Block to the WAVE 9 lot and into the dead mall.
+- **THE LADDER** (`js/data/blueline.js`): the conspiracy is a pyramid and you climb it in order. Each rung opens when
+  you pin the theory that points at the next one (rung flags `rung_city`, `rung_agency`, `rung_scales`, `rung_family`,
+  `rung_top`, set by those theories); until then its places are shut by whoever guards that rung (police tape, a man in
+  a grey raincoat saying "this is a federal matter", private security saying "family only").
+  1. THE STREET: the police (Chapter 1, WANTED, ROLL CALL). No reptiles. Rex's face slips once, on the stretcher.
+  2. THE CHIEFS: Command House (THE GLASS STAIR). The first one or two reptiles you fight. Sets `rept_revealed`, and Dana
+     maps the HUM network. Then THE MOTOR POOL, the first trap: Deputy Chief Hollis "wants out" and asks you to come
+     alone; it is an ambush, with men in grey raincoats in the impound, and Hollis is the second reptile (the list of
+     lists: compiled for the Governor's office, on behalf of THE CREDITOR).
+  3. THE CITY: the State House (the officials are in debt to the Creditor) and the harbour mob it rents. Some reptiles.
+  4. THE AGENCY: the Handler (fear on a schedule), the Countdown, the Big Ear van. Spooks.
+  5. THE SCALES: Warehouse 9, where the human suits are made, and the Draco Depths. Reptiles everywhere now; masked
+     passers-by start walking the streets.
+  6. THE FAMILY: the Coldbloods (the face trade, the reunion, Glassmoor's Long Table, Coldblood Tower, the masked
+     neighbours and the executives in the streets). Nearly all reptiles.
+  7. UPSTAIRS: the Board at the top of the WAVE 9 tower. And under all of it, the Creditor.
+  The task UP THE LADDER lists the rungs; Dana says where the next one is each time you reach one.
+- **THE BLUE LINE** (`js/data/blueline.js`): the story between the rescue and the middle of the game, and one rule:
+  you do not fight a reptilian until you know what they are. Until then they make the police fight for them.
+  Before the reveal nobody is a lizard: Chapter 1's station staff are people, the figure waiting in Dana's dark flat is
+  a plainclothes officer, Rex Varnish stays a man on camera in every phase of his fight (render.js), and the scaled
+  officers on the Records floor, in the custody drain and at the air station gate are ordinary officers. The masked
+  passers-by and executives on the streets, the masked villagers in the country, and every place the reptilians keep
+  for themselves (Warehouse 9, the reunion, the mask works, Glassmoor, the Salt towers, the casino, the State House, the
+  HUM tower) are shut until you reach their rung of THE LADDER (above). Instead, after the rescue, police
+  patrols walk Main St and Elm Block at night looking for you. Three chapters, in order:
+  WANTED (the police put out a sketch of you after Dana's broadcast; LIFT THE WARRANT off an off-duty desk officer at
+  the Kwik Stop: requested by WAVE 9 security, authorised by Deputy Chief Hollis, reason "AGITATED"; Officer Pruitt,
+  who held the door, admits every shift starts with a tape and gives you his locker key),
+  ROLL CALL (a level under the Central Precinct, staff door on the precinct side street: the locker room, the coffee
+  room (CALM BLEND, police supply), the roll call room (the 3:33 voice, then TONIGHT'S AGITATED: Dana, the weatherman,
+  you, "approach with fear"), the armoury, dispatch (the red phone with no dial: THE FAMILY OFFICE, 03:33, relayed by
+  Hollis), and THE DUTY SERGEANT; theory THE POLICE ARE TOLD WHO TO FIGHT),
+  THE GLASS STAIR (Records, then Command House, where a chief takes his face off in the lounge, the transfer order in
+  green ink, the Commissioner; theory THE POLICE FIGHT FOR THEM, which sets `rept_revealed`). Then Dana maps the HUM
+  network, and the middle of the story begins: the HUM relays, Warehouse 9 and every chapter that waited on it
+  (Brine's case 0618 now waits for roll call too).
 - **A primer for the first night** (`js/data/primer.js`). Two sticky threads at the top of /lc/ on the Burrow, the
   first thing on your computer: NEW HERE? READ THIS FIRST (who Dana Vox is and what you are doing, then how digging
   works: evidence, the board and theories, the arrow, the phone, the eye, sleeping, help) and WHO'S WHO IN NEW AVALON

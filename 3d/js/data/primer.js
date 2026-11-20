@@ -11,7 +11,7 @@
     { id: 'howto', board: 'lc', no: 4400001, calm: true, title: '[STICKY] NEW HERE? READ THIS FIRST', onRead: { set: 'read_howto' },
       op: { img: 'static', text: 'Welcome to the Burrow, anon. You can\'t sleep, it\'s 2 a.m., and you\'ve noticed something. Good.\nNew anons keep asking the same questions, so here are the answers. (Pinned by nobody. There are no mods. There is barely a server.)' },
       posts: [
-        { text: 'WHAT\'S GOING ON: a reporter called DANA VOX (WAVE 9, the TV station) went missing nine days ago, right after her report about a HUM under the city was cut off mid-sentence and replaced with a weather report.\nRead the DANA VOX IS MISSING thread under this one. That\'s where it starts. Then go and look for yourself.' },
+        { text: 'WHAT\'S GOING ON: a reporter called DANA VOX (WAVE 9, the TV station) went missing nine days ago. Live at eleven she promised to play, the next night, what the station broadcasts at 3:33 a.m. while the city sleeps: not static, a voice. The next night she was gone and they ran a weather report.\nRead the DANA VOX IS MISSING thread under this one. That\'s where it starts. Then go and look for yourself.' },
         { text: 'EVIDENCE: anything that matters goes in your file. A note in a drawer, a photo, something somebody lets slip, a post in here with a [Pin to board] or [Save image] link on it. You\'ll see EVIDENCE: pop up when you get one.\nYou can flick through it any time on your phone (EVIDENCE).' },
         { text: 'THEORIES: the corkboard by your bed. Pin two pieces of evidence that belong together and they become a THEORY. A theory is how you move forward: it tells you who to lean on or where to go next.\nPin two things that DON\'T belong together and you just look crazier. Happens to all of us.' },
         { text: 'THE ARROW: the gold arrow on the street points at whatever your current task needs. Your tasks are on your phone (TASKS), each with a hint. Every place you find has its own list of jobs.' },
@@ -26,9 +26,9 @@
     { id: 'whoswho', board: 'lc', no: 4400002, calm: true, title: '[STICKY] WHO\'S WHO IN NEW AVALON (UPDATED)', onRead: { set: 'read_whoswho' },
       op: { text: 'Who\'s who, for the new anons. I add people as they turn up.\n(I am not a cop. Why do you ask?)', img: 'dana' },
       posts: [
-        { text: 'DANA VOX: investigative reporter at WAVE 9. Lives in Maple Court on Elm Block. Was doing a story about a hum under the city when she vanished. Smart, stubborn, hasn\'t posted in nine days. If anybody finds her, she\'s the one to show what you\'ve got.' },
+        { text: 'DANA VOX: investigative reporter at WAVE 9. Lives in Maple Court on Elm Block. Was doing a story about the 3:33 dead air on her own station: thirty-three neighbours who wake at 3:33 and stopped dreaming, and the old weatherman who said so on air and vanished. Said she had it on tape. Smart, stubborn, hasn\'t posted in nine days. If anybody finds her, she\'s the one to show what you\'ve got.' },
         { text: 'REX VARNISH: WAVE 9\'s night anchor. Has had the same face since 1986. Exactly the same face. Watch him blink.' },
-        { text: 'OFFICER PRUITT: the cop standing on Dana\'s front door at Maple Court. Says there\'s nothing to see. Says it loudly.' },
+        { text: 'OFFICER PRUITT: the cop standing on Dana\'s front door at Maple Court. Says there\'s nothing to see. Says it loudly. Somebody on Elm Block swears he was holding the street door the night she went, not guarding it.' },
         { text: 'BENNY: runs the Kwik Stop on Main St. Foil, snacks, "hobby" lockpick kits behind the counter. Doesn\'t ask questions. Doesn\'t answer them either.' },
         { text: 'TIN TOM: the old man on the bench by the pond in Elm Park. Makes tinfoil hats. Bring him foil. They actually work (on the hum, anyway).' },
         { text: 'OLD WREN: feeds the pigeons. The pigeons report back. If she likes you, four hundred eyes are watching your back.' },

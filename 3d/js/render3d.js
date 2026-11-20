@@ -1537,7 +1537,7 @@
       const act = ['wind', 'aim', 'windC', 'windT'].includes(f.st) ? 'up' : ['lunge', 'charge', 'dash'].includes(f.st) ? 'reach' : null;
       if (act) fr = (f.type === 'rat' || f.type === 'tvhead') ? fr : 3;
       if (daze && !rigOf(shape)) a += Math.sin(f60 * 0.6) * 0.15;
-      if (f.type === 'rex' && f.st === 'core') { putChar('rexL', f.x, f.y, z + 11 + Math.sin(f60 / 10) * 1.5, Math.PI / 2, { act: 'up', fr: 3 }, { alpha: 0.85, tint: [1, 0.23, 0.48, 0.35 + 0.25 * Math.sin(f60 / 5)] }); continue; }
+      if (f.type === 'rex' && f.st === 'core') { putChar('rex', f.x, f.y, z + 11 + Math.sin(f60 / 10) * 1.5, Math.PI / 2, { act: 'up', fr: 3 }, { alpha: 0.85, tint: [1, 0.23, 0.48, 0.35 + 0.25 * Math.sin(f60 / 5)] }); continue; }
       shadowAt(f.x, f.y, z, f.r * 1.15);
       if (hostile(g, f)) ringAt(f.x, f.y, z, Math.max(2.6, f.r * 1.2), act ? 1.12 + 0.08 * Math.sin(f60 * 0.7) : 1);
       const tele = ['wind', 'aim', 'windC', 'windT'].includes(f.st);

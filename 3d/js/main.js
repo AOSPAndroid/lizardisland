@@ -2052,7 +2052,7 @@
     $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); $('phoneBtn').classList.remove('hidden'); document.body.classList.remove('ontitle');
     Render.reset(g);
     Sfx.mood(D.maps[g.mapId].music || 'night');
-    if (!fromSave || !g.st.flags.read_dana) { area(D.maps[g.mapId].name, AREA_SUB[g.mapId]); if (!fromSave) openDlg([{ who: null, text: '2:07 A.M. New Avalon. You should be asleep.' }, { who: null, text: 'Your computer hums. The Burrow is open in a tab. It always is.' }], null); }
+    if (!fromSave || !g.st.flags.read_dana) { area(D.maps[g.mapId].name, AREA_SUB[g.mapId]); if (!fromSave) openDlg([{ who: 'DANA VOX (WAVE 9, NINE DAYS AGO)', text: '"...and tomorrow night I will play you what this station broadcasts at 3:33 in the morning, while you sleep. It is not static. It is a voice. And it is talking to—"' }, { who: null, text: '"AND NOW: THE WEATHER."' }, { who: null, text: 'Tomorrow night, she was not there. Nine days now. Nobody at WAVE 9 will say her name.' }, { who: null, text: '2:07 A.M. New Avalon. You should be asleep. Your computer hums. The Burrow is open in a tab. It always is.' }], null); }
     else area(D.maps[g.mapId].name, AREA_SUB[g.mapId]);
   }
   $('newBtn').addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); if (readSave() && !confirm('Start over? Your saved game will be replaced when you next save.')) return; startGame(false); });
