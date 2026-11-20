@@ -89,6 +89,7 @@
     uniform vec3 uFog; uniform vec3 uHF; uniform vec3 uFogCol;
     uniform sampler2D uShadowMap; uniform mat4 uShadowM; uniform float uShadowK; uniform float uShadowTexel;
     uniform float uWet; uniform float uTime; uniform float uReflK;
+    uniform vec3 uLift; uniform vec3 uGain; uniform float uCon;
     varying vec3 vW; varying float vDist;
     float shadowAt(vec3 n) {
       if (uShadowK <= 0.0) return 0.0;
@@ -147,7 +148,11 @@
       if (uRoomK > 0.0 && (vW.x < uRoom.x || vW.z < uRoom.y || vW.x > uRoom.z || vW.z > uRoom.w)) c *= 1.0 - uRoomK;
       float fd = clamp((vDist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0) * uFog.z;
       float fh = clamp((vW.y - uHF.x) / (uHF.y - uHF.x), 0.0, 1.0) * uHF.z * (1.0 - emis * 0.45);
-      return mix(c, uFogCol, max(fd, fh));
+      vec3 o = mix(c, uFogCol, max(fd, fh));
+      float Lo = dot(o, vec3(0.299, 0.587, 0.114));
+      o *= mix(uLift, uGain, smoothstep(0.04, 0.7, Lo));                       // the grade: shadows one colour, light another
+      o = mix(o, smoothstep(0.0, 1.0, o), uCon);                                // a soft S: deeper darks, cleaner lights
+      return o;
     }
     float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
     float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
@@ -295,6 +300,7 @@
       uNL: { value: 0 }, uL: { value: Array.from({ length: MAXL }, v4) }, uLC: { value: Array.from({ length: MAXL }, v4) }, uLG: { value: Array.from({ length: MAXL }, v4) },
       uFl: { value: v4() }, uFl2: { value: v4() }, uFlashT: { value: 0 },
       uSat: { value: 0.32 }, uMul: { value: new THREE.Vector3(0.86, 0.88, 0.95) },
+      uLift: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) }, uCon: { value: 0 },
       uRoom: { value: new THREE.Vector4(-1e9, -1e9, 1e9, 1e9) }, uRoomK: { value: 0 }, uRoomHide: { value: 0 },
       uFog: { value: new THREE.Vector3(300, 600, 0) }, uHF: { value: new THREE.Vector3(60, 240, 0) }, uFogCol: { value: new THREE.Color(0x0a0b14) },
       uShadowMap: { value: null }, uShadowM: { value: new THREE.Matrix4() }, uShadowK: { value: 0 }, uShadowTexel: { value: 1 / SM },
@@ -1342,16 +1348,29 @@
     let dk = Gm().darkness(g);
     const fl = tower ? floorNo(g) : 0;
     if (under) dk = Math.min(0.88, dk * 1.02 + 0.02);
-    else if (out) dk = Math.min(0.84, dk * 1.4);
-    else { dk = Math.max(dk, 0.42) + (tower ? fl / 60 * 0.12 : 0) + (bossRoom ? 0.1 : 0); dk = Math.min(0.85, dk); }
+    else if (out) dk = Math.min(0.78, dk * 1.3);   // (night outdoors: dark, but you can still read the street)
+    else { dk = Math.max(dk, 0.3) + (tower ? fl / 60 * 0.12 : 0) + (bossRoom ? 0.1 : 0); dk = Math.min(0.85, dk); }
     U.uDark.value = dk;
     // the sun: low and cold, long shadows, outdoors by day only
     const sun = out ? clamp(1 - nk * 1.4, 0, 1) * (dk < 0.5 ? 1 : 0) : 0;
-    U.uShadowK.value = sun * 0.8; U.uAmb.value = out ? 0.7 : 0.85; U.uMul.value.set(0.86 + sun * 0.06, 0.88 + sun * 0.05, 0.95 + sun * 0.03);
+    // the light. By day outdoors: a warm low sun and a cool sky in the shadows, and more of the sun than the sky (so things
+    // have a lit side and a dark side). Indoors: lamplight, warm in offices and homes, cold in labs, hospitals and bunkers.
+    const COLD = { lab: 1, timelab: 1, hospital: 1, military: 1, bunker: 1, station: 1, sky: 1, cloud: 1, saucer: 1, calm: 1, ice: 1, server: 1 }[M.theme];
+    const warmIn = !out && !under && !COLD;
+    if (out) { U.uSunCol.value.set(1.12 + 0.78 * sun, 1.1 + 0.56 * sun, 1.16 + 0.16 * sun); U.uAmbCol.value.set(0.66 + 0.22 * sun, 0.74 + 0.2 * sun, 0.96 + 0.14 * sun); }
+    else if (warmIn) { U.uSunCol.value.set(1.38, 1.26, 1.08); U.uAmbCol.value.set(0.98, 0.9, 0.8); }
+    else { U.uSunCol.value.set(1.18, 1.3, 1.42); U.uAmbCol.value.set(0.78, 0.88, 1.0); }
+    U.uShadowK.value = sun * 0.85; U.uAmb.value = out ? 0.7 - 0.12 * sun : 0.8; U.uMul.value.set(0.9 + sun * 0.1, 0.9 + sun * 0.09, 0.95 + sun * 0.03);
     const ob = clamp((g.st.obs || 0) / 100, 0, 1), stg = K.LV ? K.LV.stage : 0;
-    U.uSat.value = clamp(0.2 + ob * 0.3 + stg * 0.04, 0, 0.7);
+    U.uSat.value = clamp(0.04 + ob * 0.26 + stg * 0.02, 0, 0.45);   // (colour drains as you get paranoid, but the world starts in colour)
+    // the grade: cool shadows and warm light by day, teal shadows and sodium light by night, a soft S everywhere
+    if (out && sun > 0.5) { U.uLift.value.set(0.93, 0.98, 1.08); U.uGain.value.set(1.1, 1.04, 0.95); U.uCon.value = 0.26; }
+    else if (out || (!under && nk > 0.5 && !tower)) { U.uLift.value.set(0.9, 0.98, 1.1); U.uGain.value.set(1.08, 1.0, 0.9); U.uCon.value = 0.18; }
+    else if (under) { U.uLift.value.set(0.92, 1.0, 1.08); U.uGain.value.set(1.04, 1.0, 0.94); U.uCon.value = 0.16; }
+    else if (warmIn) { U.uLift.value.set(0.95, 0.97, 1.05); U.uGain.value.set(1.06, 1.01, 0.93); U.uCon.value = 0.18; }
+    else { U.uLift.value.set(0.94, 1.0, 1.06); U.uGain.value.set(1.0, 1.01, 1.03); U.uCon.value = 0.16; }
     // haze: thicker with distance and with height; black underground
-    const fc = under ? [0, 0, 0.004] : tower ? [0.03, 0.035, 0.05] : !M.outdoor ? [0.012, 0.012, 0.024] : [0.11 - nk * 0.06, 0.125 - nk * 0.07, 0.16 - nk * 0.085];   // by night the haze keeps the faintest glow of the city
+    const fc = under ? [0, 0, 0.004] : tower ? [0.03, 0.035, 0.05] : !M.outdoor ? [0.012, 0.012, 0.024] : [0.3 - nk * 0.25, 0.36 - nk * 0.305, 0.46 - nk * 0.385];   // (by day a pale blue air; by night the faintest glow of the city)   // by night the haze keeps the faintest glow of the city
     U.uFogCol.value.setRGB(fc[0], fc[1], fc[2]); renderer.setClearColor(U.uFogCol.value, 1);
     if (under) U.uFog.value.set(d * 0.72, d * 1.45, 0.94);
     else if (out) U.uFog.value.set(d * (0.9 - nk * 0.15), d * (2.1 - nk * 0.4), 0.82 + nk * 0.1);
@@ -1730,6 +1749,7 @@
     const q0 = P3(p.x, p.y, p.el || 0), q1 = P3(p.x + 1, p.y, p.el || 0), SC = Math.max(0.5, q1[0] - q0[0]);
     const ground = (wx, wy, wz, r, col, frac, a0, dash) => { const a = P3(wx, wy, wz), b = P3(wx, wy + 1, wz), c = P3(wx + 1, wy, wz), sx = c[0] - a[0], sy = b[1] - a[1]; K.ring(a[0], a[1], r * sx, col, sy / Math.max(0.01, sx), frac, a0, dash); };
     const inRoom = (o) => !look.tower || !g.room || Gm().roomAt(g, o.x, o.y) === g.room;
+    { const vg = x.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.42, W / 2, H * 0.48, Math.max(W, H) * 0.78); vg.addColorStop(0, 'rgba(6,8,16,0)'); vg.addColorStop(1, 'rgba(6,8,16,0.38)'); x.fillStyle = vg; x.fillRect(0, 0, W, H); }   // (a lens: the edges fall away)
     if ((g.st.dose || 0) > 0.02) { x.globalAlpha = 0.28 * g.st.dose * (0.85 + 0.15 * Math.sin(f60 / 40)); x.fillStyle = '#dcefe4'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }   // (the spray: everything goes soft)
     for (const f of g.foes) {
       if (!f.alive || !inRoom(f)) continue; const F = f.F, z = f.el || 0;

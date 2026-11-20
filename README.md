@@ -302,6 +302,9 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   corkboards, windows, portraits), and a little clutter by the walls (papers, bottles, candles in the lodges and
   temples, and now and then an office cat). Hand-made rooms (shops, bars, the bakery, the bookshop, the homes, the
   odd jobs' rooms) get the same. None of it ever lies over a plate, a trap, a sensor, a key or a doorway.
+- **Colour.** The old "faded print in a damp drawer" filter (`render.js` `viv`) drained and darkened every colour before
+  it reached the screen; it is now moody rather than drained (the colour comes through), and the grass is a living
+  green.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels

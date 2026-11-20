@@ -105,8 +105,8 @@
   // Colours lose some saturation and light, darks sink toward blue; outlines are a dark shade of the
   // colour they wrap (never flat black), and shadows are cold
   const viv = c => {
-    const L = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, k = 0.74, cool = (1 - L / 255) * 12;
-    return [clamp((L + (c[0] - L) * k) * 0.9 + 2, 0, 255), clamp((L + (c[1] - L) * k) * 0.91 + 4, 0, 255), clamp((L + (c[2] - L) * k) * 0.93 + 4 + cool, 0, 255)];
+    const L = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, k = 0.9, cool = (1 - L / 255) * 6;   // (moody, not drained: the colour comes through)
+    return [clamp((L + (c[0] - L) * k) * 0.97 + 2, 0, 255), clamp((L + (c[1] - L) * k) * 0.97 + 3, 0, 255), clamp((L + (c[2] - L) * k) * 0.97 + 3 + cool, 0, 255)];
   };
   const OUT = c => [c[0] * 0.17 + 8, c[1] * 0.17 + 8, c[2] * 0.2 + 18];
   const SHADE = c => [c[0] * 0.6 + 2, c[1] * 0.62 + 4, c[2] * 0.66 + 18];
@@ -1684,7 +1684,7 @@
   function grassCol(g, n, bx, by, wx, wy) {
     const dz = BAYER[(bx & 3) + ((by & 3) << 2)] / 16 - 0.5;
     const v = rnoise(wx / 10, wy / 10, 3) * 0.5 + rnoise(wx / 3.5, wy / 3.5, 4) * 0.34 + rnoise(wx / 26, wy / 26, 36) * 0.16 + dz * 0.3;     // dithered, so patches blend
-    let c = v < 0.34 ? [44, 74, 44] : v < 0.5 ? [52, 84, 48] : v < 0.66 ? [60, 94, 52] : [72, 106, 58];
+    let c = v < 0.34 ? [56, 92, 50] : v < 0.5 ? [66, 104, 56] : v < 0.66 ? [78, 116, 62] : [92, 128, 68];   // (a living green)
     const dry = rnoise(wx / 15, wy / 15, 33) + dz * 0.12; if (dry > 0.64) c = mixc(c, [96, 92, 62], Math.min(0.75, (dry - 0.64) * 3.2));
     else if (rnoise(wx / 12 + 40, wy / 12 + 7, 37) + dz * 0.1 > 0.7) { c = mixc(c, [40, 78, 58], 0.6); if (hash2(bx >> 1, by >> 1, 38) > 0.84) c = tint(c, 1.24); }   // clover: darker, bluer, with tiny round leaves
     const t = blade(bx, by);

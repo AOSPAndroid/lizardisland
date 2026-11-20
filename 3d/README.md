@@ -344,6 +344,16 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   corkboards, windows, portraits), and a little clutter by the walls (papers, bottles, candles in the lodges and
   temples, and now and then an office cat). Hand-made rooms (shops, bars, the bakery, the bookshop, the homes, the
   odd jobs' rooms) get the same. None of it ever lies over a plate, a trap, a sensor, a key or a doorway.
+- **The light and the grade** (`render3d.js` `setLook`, and the end of the shader's `lightUp`). By day outdoors a warm low
+  sun and a cool sky in the shadows, with more sun than sky, so things have a lit side and a dark side; indoors,
+  lamplight that is warm in offices, homes and hotels and cold in labs, hospitals and bunkers (rooms are no longer held
+  at 42% dark, only 30%). Every frame is graded after the haze: shadows lifted toward a cool tone and light pushed
+  toward a warm one (teal and sodium by night), with a soft S-curve for contrast, and the edges of the screen fall
+  away a little, like a lens. The daytime haze is a pale blue air instead of a dark blue mud, colour drains with your
+  paranoia but no longer starts drained, and the night outdoors is dark but readable.
+- **Colour.** The old "faded print in a damp drawer" filter (`render.js` `viv`) drained and darkened every colour before
+  it reached the screen; it is now moody rather than drained (the colour comes through), and the grass is a living
+  green.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels
