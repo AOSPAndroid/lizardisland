@@ -508,6 +508,29 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   HELD THE DOOR. Dana's rescue lines say what the basement was for (nine nights in a chair with the voice in her ears).
   THE SIGNAL now starts with her broadcast (four seconds of the tape before they cut to weather) and a tail: Mrs.
   Halloway spots one of the van crew, and you follow him from Elm Block to the WAVE 9 lot and into the dead mall.
+- **ANON SAYS** (`js/data/anons.js`): the conspiracies an imageboard is made of, threaded through the whole story on
+  the Burrow in the board's own voice (greentext, "take your meds", the first three replies inside a minute), on a new
+  board, /gl/ (glitches, shadows and 3:33), and on /cn/ and /lc/. Every one is true, each has a side mission that
+  proves it and a theory that ties it to the main story, and most threads grow replies as you climb THE LADDER.
+  From the first night: DO NOT REMOVE THIS TAG (fourteen mattress shops and no customers; remove the tag on your own
+  mattress: a pillow relay, HUM-1983; THE 3:33 COMES UP THROUGH THE MATTRESS), HAT MAN GENERAL (the man in the hat on
+  Main St's south pavement has a lanyard: OFFICE OF CONTINUITY, NIGHT COUNT; THE HAT MAN COUNTS WHO WAKES), and a
+  greentext, "be me, night cleaner at wave 9". After the rescue: GANGSTALKING GENERAL, NEXT THURSDAY (a time traveller
+  one week ahead has left a note under the bus stop seat in your own handwriting: "DO NOT TRUST THE HELPFUL ONE"),
+  HE BOUGHT? (the twins outside the Exchange: "he bought?" "dump it"), /hap/ HAPPENING GENERAL, DEAD BURROW THEORY (ask
+  Fen what else MERIT writes: MOST OF THE BURROW WAS NEVER PEOPLE), "there are only two years in this city". In the
+  Grid: NPC THEORY (ask a commuter what day it is three times: NOBODY IS DRIVING, AND THAT IS THE JOB). At the city
+  rung: HOW TO SPOT A GLOWIE (photograph the florist's van with the flash: THE GLOWIES GLOW; the Agency doses its field
+  men with GLOW). After the reveal: THE FLOOR WITH NO NUMBER (climb into dryer five at SUDZ: twelve endless yellow rooms
+  (`an_between`) where the Office of Continuity keeps what it edits out of the city: the Galleria's food court, the
+  thirty-nine houses of Maple Street, the statue's other hand, the brass C, the minute 11:58, Ward 6, and Officer
+  Dwight, Galleria security, on his rounds since 1999; WHAT THEY EDIT OUT, THEY KEEP).
+  ANONS IN THE WILD: the posters themselves stand about the city and talk the way they type: FIRST (Main St), TAKE YOUR
+  MEDS (hands out mints and apologises), TWO MORE WEEKS, the one waiting for the bus (speaks in greentext), the Kwik Stop
+  hot dog study, the one filming an NPC in the Grid, SOURCE? (under the flyover), STILL COUNTING (on the floor with no
+  number, stuck on thirty-two) and BANNED (in the Hush yard). Gags: a cardboard box marked DEFINITELY NOT A GLOWIE, and a
+  newspaper box with a pigeon captcha.
+  Nothing here is about a real people, faith or nation, and nobody on the Burrow is a real person.
 - **DOUBLES** (`js/data/doubles.js`): the conspiracy is not one thing, and not everybody on your side is on your side.
   Four chapters laid over THE LADDER, each of which changes what an earlier part of the story meant.
   THE HELPFUL ANON (city rung): a clerk on the Burrow "has the Creditor's name" and wants to meet in the back room of
