@@ -1557,12 +1557,19 @@
     if (f.inv || (f.ai === 'relay' && !f.armed)) { ev(g, 'clank', { x: f.x, y: f.y }); return false; }
     if (f.ai === 'galleria' && f.frozen && !(f.stun > 0)) { ev(g, 'clank', { x: f.x, y: f.y }); if (g.rand() < 0.3) ev(g, 'say', { id: f.id, x: f.x, y: f.y, text: 'HARD PLASTIC, FRIEND.' }); return false; }
     if (f.disguised) { reveal(g, f, false); const a = Math.atan2(f.y - fy, f.x - fx); f.kvx = Math.cos(a) * 40; f.kvy = Math.sin(a) * 40; f.stun = Math.max(f.stun, 0.4); return true; }   // the first hit knocks the face off
+    if (f.F.shield && !(f.stun > 0) && f.st !== 'rest' && f.st !== 'lunge' && f.st !== 'dazed' && f.st !== 'idle' && Math.abs(angDiff(f.face, Math.atan2(fy - f.y, fx - f.x))) < f.F.shield) {
+      ev(g, 'clank', { x: f.x, y: f.y, shield: true }); bark(g, f, D.text.eg_shield || ['...'], 0.2);   // (a riot shield: go round it, or wait for the swing)
+      const a = Math.atan2(p.y - f.y, p.x - f.x); p.kvx = Math.cos(a) * 55; p.kvy = Math.sin(a) * 55; p.swingT = 0;
+      if (f.st === 'move') f.cd = Math.min(f.cd, 0.2);
+      return false;
+    }
     if (f.ai === 'dale' && f.st !== 'dazed' && Math.abs(angDiff(f.face, Math.atan2(fy - f.y, fx - f.x))) < f.F.guard) {
       ev(g, 'clank', { x: f.x, y: f.y, shield: true }); bark(g, f, D.text.dale, 0.25);
       const a = Math.atan2(p.y - f.y, p.x - f.x); p.kvx = Math.cos(a) * 75; p.kvy = Math.sin(a) * 75; p.stun = 0.14; p.swingT = 0;
       return false;
     }
     f.hp -= dmg;
+    if (f.callT != null && !f.radioDone) { f.radioDone = true; bark(g, f, D.text.eg_radiocut || ['...']); }   // (hit them while they call it in, and nobody comes)
     const a = Math.atan2(f.y - fy, f.x - fx), k = Math.min(C.knock.maxSlide, kb / f.F.weight);
     f.kvx = Math.cos(a) * k; f.kvy = Math.sin(a) * k; f.hurtT = 0.22;
     if (!f.boss) f.stun = Math.max(f.stun, stun);
@@ -1673,7 +1680,33 @@
         }
       }
     }
+    if (F.radio && !f.radioDone && !f.boss && f.st !== 'idle') {
+      if (f.callT == null) { f.callT = F.radio.t; bark(g, f, D.text.eg_radio || ['...']); }
+      f.callT -= DT; f.mvx = f.mvy = 0; f.face = Math.atan2(g.p.y - f.y, g.p.x - f.x);
+      if (f.callT <= 0) {
+        f.radioDone = true; ev(g, 'summon', { x: f.x, y: f.y }); bark(g, f, D.text.eg_radiook || ['...']);
+        for (let i = 0; i < F.radio.n; i++) {
+          const a = i / F.radio.n * TAU + g.rand(), x = f.x + Math.cos(a) * 14, y = f.y + Math.sin(a) * 14, t = tileOf(g, x, y);
+          if (t < 0 || g.block[t] || (f.room != null && roomAt(g, x, y) !== f.room)) continue;
+          const nf = mkFoe(g, { type: F.radio.type }, 'sum' + (++g.nid), g.mapId + '/sum' + g.nid, x, y); nf.st = 'move'; nf.alert = true; g.foes.push(nf);
+        }
+      }
+      return;
+    }
+    if (F.layer && f.st !== 'idle') {
+      f.layT = (f.layT == null ? F.layer.every * 0.5 : f.layT) - DT;
+      if (f.layT <= 0) {
+        f.layT = F.layer.every; const t = tileOf(g, f.x, f.y);
+        if (t >= 0 && !g.block[t] && g.foes.filter(o => o.alive && o.layer === f.id).length < F.layer.max) {
+          const nf = mkFoe(g, { type: F.layer.type }, 'sum' + (++g.nid), g.mapId + '/sum' + g.nid, f.x, f.y); nf.layer = f.id; g.foes.push(nf); ev(g, 'push', { x: f.x, y: f.y });
+        }
+      }
+    }
     switch (f.ai) {
+      case 'charger': aiCharger(g, f, F); break;
+      case 'bomber': aiBomber(g, f, F); break;
+      case 'support': aiSupport(g, f, F); break;
+      case 'blinker': aiBlinker(g, f, F); break;
       case 'statue': aiStatue(g, f, F); break;
       case 'galleria': aiGalleria(g, f, F); break;
       case 'brawler': case 'phantom': aiBrawler(g, f, F); break;
@@ -1779,6 +1812,101 @@
       case 'rest': f.t -= DT; f.mvx = f.mvy = 0; if (f.t <= 0) { f.st = 'move'; f.cd = rr(g, F.cd); } break;
     }
   }
+  // a charger (police dogs, debt collectors, reptilian brutes): close in, plant, then a straight run at where you were.
+  // Step aside and it runs on; let it hit a wall and it stands there dazed. Up close it swings like anybody.
+  function aiCharger(g, f, F) {
+    const p = g.p, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), CH = F.charge;
+    switch (f.st) {
+      case 'idle': if (sees(g, f, F)) { f.st = 'move'; f.cd = rr(g, F.cd) * 0.6; ev(g, 'alert', { id: f.id, x: f.x, y: f.y }); } else idle(g, f); break;
+      case 'move': {
+        f.cd -= DT;
+        if (d < F.reach + f.r + 2 && f.cd <= 0) { f.st = 'wind'; f.t = F.windup; f.face = a; ev(g, 'tele', { id: f.id, x: f.x, y: f.y }); break; }
+        if (f.cd <= 0 && d > 22 && d < CH.range && sameLevel(g, f, p) && los(g, f.x, f.y, p.x, p.y)) { f.st = 'windC'; f.t = CH.windup; f.face = a; ev(g, 'tele', { id: f.id, x: f.x, y: f.y, big: true }); break; }
+        walkTo(g, f, ...seekDir(g, f, p.x, p.y, F.fly), F.speed); f.face = turnTo(f.face, a, 10 * DT);
+        break;
+      }
+      case 'windC': f.t -= DT; f.mvx = f.mvy = 0; if (f.t > CH.windup * 0.35) f.face = turnTo(f.face, a, 5 * DT);
+        if (f.t <= 0) { f.st = 'charge'; f.t = CH.time; f.lx = Math.cos(f.face); f.ly = Math.sin(f.face); f.hitDone = false; ev(g, 'charge', { id: f.id, x: f.x, y: f.y }); }
+        break;
+      case 'charge': {
+        const want = CH.speed * DT, m = move(g, f, f.lx * want, f.ly * want, F.fly); f.mvx = f.lx * CH.speed; f.mvy = f.ly * CH.speed; f.walk += want;
+        if (!f.hitDone && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r + 1.5) { f.hitDone = true; hurtPlayer(g, F.dmg, f.x, f.y, CH.kb || 1.3); f.st = 'rest'; f.t = F.recover; break; }
+        if (m.d < want * 0.4) { f.st = 'dazed'; f.t = CH.daze; ev(g, 'thud', { id: f.id, x: f.x, y: f.y }); break; }
+        f.t -= DT; if (f.t <= 0) { f.st = 'rest'; f.t = F.recover; }
+        break;
+      }
+      case 'dazed': f.t -= DT; f.mvx = f.mvy = 0; if (f.t <= 0) { f.st = 'move'; f.cd = rr(g, F.cd); } break;
+      default: aiBrawler(g, f, F);
+    }
+  }
+  // a bomber (kamikaze drones, alien probes, mines: F.speed 0): it comes for you, beeps, and goes off. Back away while it
+  // beeps (or knock it down first). The blast hurts whoever else is standing too close as well.
+  function aiBomber(g, f, F) {
+    const p = g.p, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, B = F.bomb;
+    switch (f.st) {
+      case 'idle':
+        if (d < F.sight && sameLevel(g, f, p) && (!F.speed || sees(g, f, F))) { f.st = 'move'; if (F.speed) ev(g, 'alert', { id: f.id, x: f.x, y: f.y }); }
+        else if (F.speed) idle(g, f); else f.mvx = f.mvy = 0;
+        break;
+      case 'move':
+        if (d < B.trigger && sameLevel(g, f, p)) { f.st = 'wind'; f.t = B.fuse; ev(g, 'tele', { id: f.id, x: f.x, y: f.y, big: true }); bark(g, f, D.text.eg_beep || ['BEEP.']); break; }
+        if (F.speed) { walkTo(g, f, ...seekDir(g, f, p.x, p.y, F.fly), F.speed); f.face = Math.atan2(dy, dx); }
+        else { f.mvx = f.mvy = 0; if (d > F.sight * 1.5) f.st = 'idle'; }
+        break;
+      case 'wind': f.t -= DT; f.mvx = f.mvy = 0; if (f.t <= 0) blast(g, f, B); break;
+      default: f.st = 'move';
+    }
+  }
+  function blast(g, f, B) {
+    const p = g.p;
+    ev(g, 'slam', { id: f.id, x: f.x, y: f.y, r: B.r });
+    if (Math.hypot(p.x - f.x, p.y - f.y) < B.r + p.r && sameLevel(g, f, p)) hurtPlayer(g, B.dmg || 1, f.x, f.y, 1.4);
+    f.alive = false;   // (so it does not catch itself in its own blast)
+    for (const o of g.foes) if (o !== f && o.alive && !o.boss && o.ai !== 'relay' && Math.hypot(o.x - f.x, o.y - f.y) < B.r + o.r) hurtFoe(g, o, B.foeDmg || 2, f.x, f.y, 80, 0.3);
+    f.alive = true; killFoe(g, f);
+  }
+  // support (medic drones, tall greys): stays out of your reach, behind whoever is hurt, and patches them up every few
+  // seconds. It does not fight. Put it down first.
+  function aiSupport(g, f, F) {
+    const p = g.p, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, Hh = F.heal;
+    f.bob = (f.bob || 0) + DT;
+    if (f.st === 'idle') { if (sees(g, f, F)) { f.st = 'move'; f.cd = Hh.every * 0.6; ev(g, 'alert', { id: f.id, x: f.x, y: f.y }); } else { idle(g, f); return; } }
+    if (f.st !== 'move') f.st = 'move';
+    f.cd -= DT;
+    const mates = g.foes.filter(o => o !== f && o.alive && !o.boss && o.ai !== 'relay' && o.ai !== 'support' && o.ai !== 'bomber' && o.room === f.room && Math.hypot(o.x - f.x, o.y - f.y) < 90);
+    const hurt = mates.filter(o => o.hp < o.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || mates[0];
+    let tx = f.x, ty = f.y;
+    if (d < F.near) { tx = f.x - dx / d * 20; ty = f.y - dy / d * 20; }                                 // (too close to you: back off)
+    else if (hurt) { const a2 = Math.atan2(hurt.y - p.y, hurt.x - p.x); tx = hurt.x + Math.cos(a2) * 9; ty = hurt.y + Math.sin(a2) * 9; }   // (behind the one it is patching)
+    const ex = tx - f.x, ey = ty - f.y, el = Math.hypot(ex, ey);
+    if (el > 2) walkTo(g, f, ex / el, ey / el, F.speed * Math.min(1, el / 8)); else f.mvx = f.mvy = 0;
+    f.face = Math.atan2(dy, dx);
+    if (f.cd <= 0) {
+      f.cd = Hh.every; let n = 0;
+      for (const o of mates) if (o.hp < o.maxHp && Math.hypot(o.x - f.x, o.y - f.y) < Hh.r) { o.hp = Math.min(o.maxHp, o.hp + Hh.n); n++; ev(g, 'summon', { x: o.x, y: o.y }); }
+      if (n) bark(g, f, D.text[F.talkHeal || 'eg_heal'] || ['+']);
+    }
+  }
+  // a blinker (flickering greys, chameleons): every few seconds it is gone, and then it is behind you, already winding up.
+  // Watch for the shimmer and turn round.
+  function aiBlinker(g, f, F) {
+    const p = g.p, d = Math.hypot(p.x - f.x, p.y - f.y), B = F.blink;
+    if (f.st === 'move') {
+      f.blT = (f.blT == null ? B.every * 0.6 : f.blT) - DT;
+      if (f.blT <= 0 && d < B.range && d > 18 && sameLevel(g, f, p)) {
+        f.blT = B.every;
+        for (const off of [Math.PI, Math.PI * 0.6, -Math.PI * 0.6, Math.PI * 0.35, -Math.PI * 0.35]) {
+          const a = p.face + off, x = p.x + Math.cos(a) * B.dist, y = p.y + Math.sin(a) * B.dist, t = tileOf(g, x, y);
+          if (t < 0 || g.block[t] || (f.room != null && roomAt(g, x, y) !== f.room) || !los(g, p.x, p.y, x, y)) continue;
+          const el = zPlace(g, x, y); if (Math.abs(el - (p.el || 0)) > 4) continue;
+          ev(g, 'vanish', { x: f.x, y: f.y }); f.x = x; f.y = y; f.el = el; f.kvx = f.kvy = 0; ev(g, 'summon', { x, y });
+          f.st = 'wind'; f.t = F.windup + 0.15; f.face = Math.atan2(p.y - y, p.x - x); ev(g, 'tele', { id: f.id, x, y });
+          return;
+        }
+      }
+    }
+    aiBrawler(g, f, F);
+  }
   function aiDisguised(g, f, F) {
     const p = g.p, dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
     if (d < F.sight || (g.mc.rooms.length && f.room === g.room)) {
@@ -1806,7 +1934,8 @@
         break;
       }
       case 'aim': f.t -= DT; f.mvx = f.mvy = 0; if (f.t > F.windup * 0.3) f.aimA = turnTo(f.aimA, a, 3.5 * DT); f.face = f.aimA;
-        if (f.t <= 0) { shoot(g, f, f.aimA, 'dart', F.dart, F.dartR, F.dmg, F.range / F.dart); ev(g, 'shot', { x: f.x, y: f.y, a: f.aimA, kind: 'dart' }); f.st = 'move'; f.cd = rr(g, F.cd); }
+        if (f.t <= 0) { if (F.spread) for (let i = 1; i < F.spread[0]; i++) shoot(g, f, f.aimA + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * F.spread[1], 'dart', F.dart, F.dartR, F.dmg, F.range / F.dart);   // (a fan: the middle one goes where it aimed)
+          shoot(g, f, f.aimA, 'dart', F.dart, F.dartR, F.dmg, F.range / F.dart); ev(g, 'shot', { x: f.x, y: f.y, a: f.aimA, kind: 'dart' }); f.st = 'move'; f.cd = rr(g, F.cd); }
         break;
       case 'wind': f.t -= DT; f.mvx = f.mvy = 0; if (f.t <= 0) { f.st = 'lunge'; f.t = 0.15; f.lx = Math.cos(f.face); f.ly = Math.sin(f.face); f.hitDone = false; ev(g, 'atk', { id: f.id, x: f.x, y: f.y }); } break;
       case 'lunge': move(g, f, f.lx * 60 * DT, f.ly * 60 * DT); if (!f.hitDone && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r + 2.4) { f.hitDone = true; hurtPlayer(g, 1, f.x, f.y); }
@@ -2081,7 +2210,7 @@
   function roomClear(g) {
     if (!g.room) return;
     const r = roomById(g, g.room); if (!r || !r.clear || g.st.flags[r.clear]) return;
-    if (g.foes.some(f => f.alive && f.room === r.id && f.ai !== 'phantom' && f.ai !== 'relay')) return;
+    if (g.foes.some(f => f.alive && f.room === r.id && f.ai !== 'phantom' && f.ai !== 'relay' && !f.F.noClear)) return;
     setFlag(g, r.clear); ev(g, 'clear', { room: r.id });
   }
   function hallucinate(g) {
@@ -2152,6 +2281,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon, hurtFoe, mkFoe,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

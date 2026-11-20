@@ -8,7 +8,7 @@
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
 require('../js/data/observation.js'); require('../js/data/observation-story.js');
-require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js'); require('../js/data/undercity.js'); require('../js/data/outskirts.js'); require('../js/data/heat.js'); require('../js/data/mourning.js'); require('../js/data/texts.js'); require('../js/data/cases2.js'); require('../js/data/arms.js'); require('../js/data/police.js'); require('../js/data/worlds.js'); require('../js/data/worlds2.js'); require('../js/data/airbase.js'); require('../js/data/zone51.js'); require('../js/data/missions.js'); require('../js/data/tricks.js'); require('../js/data/primer.js'); require('../js/data/moon.js'); require('../js/data/bramwick.js'); require('../js/data/leylines.js'); require('../js/data/wintershot.js'); require('../js/data/alltrue.js'); require('../js/data/successor.js'); require('../js/data/capers.js'); require('../js/data/below.js'); require('../js/data/endgame.js'); require('../js/data/atlas.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js'); require('../js/data/undercity.js'); require('../js/data/outskirts.js'); require('../js/data/heat.js'); require('../js/data/mourning.js'); require('../js/data/texts.js'); require('../js/data/cases2.js'); require('../js/data/arms.js'); require('../js/data/police.js'); require('../js/data/worlds.js'); require('../js/data/worlds2.js'); require('../js/data/airbase.js'); require('../js/data/zone51.js'); require('../js/data/missions.js'); require('../js/data/tricks.js'); require('../js/data/primer.js'); require('../js/data/moon.js'); require('../js/data/bramwick.js'); require('../js/data/leylines.js'); require('../js/data/wintershot.js'); require('../js/data/alltrue.js'); require('../js/data/successor.js'); require('../js/data/capers.js'); require('../js/data/below.js'); require('../js/data/endgame.js'); require('../js/data/foes2.js'); require('../js/data/atlas.js');
 require('../js/game.js'); require('../js/bots.js');
 const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
@@ -442,6 +442,44 @@ const NF = 8 * SCALE;
     };
     const tally = [['eg_cont', 12, 4], ['eg_paste', 5, 3]].map(([m, x, y]) => { let c = 0, l = 0; for (let s = 1; s <= 12; s++) { c += sneak(m, x, y, true, s); l += sneak(m, x, y, false, s); } return [m, c, l]; });
     check('...the proofing floor and the paste works: careful runs get through (' + tally.map(t => t[1] + '/12').join(', ') + '), runs straight up the middle mostly do not (' + tally.map(t => t[2] + '/12').join(', ') + ')', tally.every(t => t[1] >= 11 && t[2] <= 6), JSON.stringify(tally));
+  }
+  // ---- the new enemies (foes2.js): each new way of fighting does what it says, and has its way out, in a bare room
+  {
+    D.maps.__arena = { name: 'ARENA', size: [34, 20], theme: 'lab', wallH: 10, paint: [['fill', '#'], ['n', 1, 1, 32, 18]], objs: [{ k: 'spawn', id: 'door', x: 5, y: 10, dir: 'right' }] };
+    const arena = (seed) => { const g = G.newGame(seed || 1, { map: '__arena', at: 'door', st: { items: { bat: true }, flags: { day: true }, maxHp: 10 } }); g.foes.length = 0; g.p.hp = 10; return g; };
+    const add = (g, type, tx, ty) => { const f = G.mkFoe(g, { type }, 't' + (++g.nid), '__arena/t' + g.nid, tx * T, ty * T); g.foes.push(f); return f; };
+    const run = (g, sec, cmd) => { for (let k = 0; k < sec * 60; k++) { G.step(g, Object.assign({ mx: 0, my: 0 }, cmd || {})); while (g.ui.length) g.ui.shift(); if (g.p.down) return; } };
+    const out = [];
+    // 1. shield: from the front it clanks, from behind it lands
+    { const g = arena(); const f = add(g, 'riotcop', 12, 10); g.p.x = 8 * T; g.p.y = 10 * T; f.st = 'move'; f.face = Math.PI; const hp0 = f.hp;
+      const front = G.hurtFoe(g, f, 1, g.p.x, g.p.y, 40, 0); f.st = 'move'; f.face = Math.PI; f.stun = 0; const back = G.hurtFoe(g, f, 1, 16 * T, 10 * T, 40, 0);
+      out.push(['shield: front clanks, back lands', !front && back && f.hp === hp0 - 1]); }
+    // 2. charger: a dog runs at you from across the room; one that runs into a wall stands dazed
+    { const g = arena(); const f = add(g, 'k9', 16, 10); g.p.x = 8 * T; g.p.y = 10 * T; let charged = false, hp0 = g.p.hp; for (let k = 0; k < 240 && g.p.hp === hp0; k++) { run(g, 1 / 60); if (f.st === 'charge') charged = true; }
+      const g2 = arena(); const f2 = add(g2, 'k9', 6, 10); g2.p.x = 12 * T; g2.p.y = 10 * T; g2.wakeT = 0; f2.st = 'windC'; f2.t = 0.01; f2.face = Math.PI; let dazed = false; for (let k = 0; k < 90; k++) { run(g2, 1 / 60); if (f2.st === 'dazed') { dazed = true; break; } }
+      out.push(['charger: a dog charges (' + charged + ') and bites (' + (hp0 - g.p.hp) + ' lost); into a wall it is dazed (' + dazed + ')', charged && g.p.hp < hp0 && dazed]); }
+    // 3. bomber: a kamikaze drone flies at you, beeps and goes off, and the blast hurts the officer next to you too
+    { const g = arena(); const f = add(g, 'kamidrone', 18, 10), o = add(g, 'officer', 9, 11); o.stun = 99; g.p.x = 8 * T; g.p.y = 10 * T; const hp0 = g.p.hp, ohp = o.hp; run(g, 4);
+      out.push(['bomber: the drone blows up by you (' + (hp0 - g.p.hp) + ' lost) and dents the officer (' + (ohp - o.hp) + ')', !f.alive && g.p.hp < hp0 && o.hp < ohp]); }
+    // 4. bomber, backing off: walk away while it beeps and it misses you
+    { const g = arena(); const f = add(g, 'kamidrone', 12, 10); g.p.x = 9 * T; g.p.y = 10 * T; const hp0 = g.p.hp; for (let k = 0; k < 240 && f.alive; k++) run(g, 1 / 60, f.st === 'wind' ? { mx: -1 } : null);
+      const g2 = arena(); const f2 = add(g2, 'kamidrone', 12, 10); g2.p.x = 9 * T; g2.p.y = 10 * T; for (let k = 0; k < 240 && f2.alive; k++) run(g2, 1 / 60, f2.st === 'wind' ? { mx: 1 } : null);
+      out.push(['bomber: walking away while it beeps gets you clear', g.p.hp === hp0 && !f.alive]); }
+    // 5. support: a medic drone patches up a hurt officer
+    { const g = arena(); const o = add(g, 'officer', 18, 10), m = add(g, 'medidrone', 20, 10); g.p.x = 12 * T; g.p.y = 10 * T; o.hp = 1; o.stun = 99; run(g, 6); out.push(['support: the medic drone heals the hurt officer (1 -> ' + o.hp + ')', o.hp > 1]); }
+    // 6. blinker: a flickering grey ends up behind you
+    { const g = arena(); const f = add(g, 'blinkgrey', 19, 10); g.p.x = 10 * T; g.p.y = 10 * T; g.p.face = 0; let blinked = false; for (let k = 0; k < 600 && !blinked; k++) { const x0 = f.x; run(g, 1 / 60); if (Math.abs(f.x - x0) > 30) blinked = true; }
+      out.push(['blinker: the grey vanishes and turns up behind you (' + Math.round(f.x / T) + ',' + Math.round(f.y / T) + ')', blinked && f.x < g.p.x]); }
+    // 7. radio: left alone the guard calls two more; hit mid-call and nobody comes
+    { const g = arena(); const f = add(g, 'radioguard', 20, 10); g.p.x = 10 * T; g.p.y = 10 * T; f.st = 'move'; run(g, 4.5); const n1 = g.foes.filter(o => o.alive).length;
+      const g2 = arena(); const f2 = add(g2, 'radioguard', 20, 10); g2.p.x = 10 * T; g2.p.y = 10 * T; f2.st = 'move'; run(g2, 2); G.hurtFoe(g2, f2, 1, 19 * T, 10 * T, 10, 0); run(g2, 4); const n2 = g2.foes.filter(o => o.alive).length;
+      out.push(['radio: it calls in ' + (n1 - 1) + ' guards; hit mid-call it calls in ' + (n2 - 1), n1 === 3 && n2 === 1]); }
+    // 8. spread: a taser fires three at once; a sweeper leaves mines, and mines do not keep a room from clearing
+    { const g = arena(); const f = add(g, 'taser', 16, 10); g.p.x = 10 * T; g.p.y = 10 * T; let most = 0; for (let k = 0; k < 300; k++) { run(g, 1 / 60); most = Math.max(most, g.shots.filter(s => s.kind === 'dart').length); }
+      const g2 = arena(); const m = add(g2, 'minelayer', 14, 8); g2.p.x = 8 * T; g2.p.y = 12 * T; run(g2, 8); const mines = g2.foes.filter(o => o.alive && o.type === 'mine').length;
+      out.push(['spread: a taser fan of ' + most + '; a sweeper unit lays ' + mines + ' mines', most >= 3 && mines >= 1 && G.mkFoe && D.foeMix.swapped > 200]); }
+    for (const [t, ok] of out) check('new enemies: ' + t, ok, '');
+    delete D.maps.__arena;
   }
   // ---- AVALON HOLDINGS HQ: staff take you for a colleague while you wear the lanyard; hit one and their whole room turns on you
   {

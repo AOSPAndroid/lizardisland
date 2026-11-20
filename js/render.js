@@ -2533,6 +2533,51 @@
     look('director12', ['forecaster', 'manager'], c => [c[0] * 0.55 + 40, c[1] * 0.6 + 60, c[2] * 0.6 + 96], ['#5a8ac8', '#e8f4ff']);
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
     look('underwriter', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 52, v * 0.5 + 34, v * 0.34 + 18]; }, ['#5a4628', '#ffd890']);   // (endgame.js: the one at the bottom of the line, in old ledger brown)
+    // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)
+    const shieldX = (col, z0, z1, w) => (x, y, z, up) => (!up && y < -1.12 && y > -1.5 && Math.abs(x + 0.15) < w && z > z0 && z < z1) ? (Math.abs(z - (z1 - 0.9)) < 0.22 ? [236, 236, 240] : Math.abs(x + 0.15) > w - 0.2 || z < z0 + 0.25 || z > z1 - 0.25 ? [40, 44, 56] : col) : null;
+    const visor = (shell, glass) => (x, y, hz) => { const r = Math.hypot(x, y, hz * 0.95); if (r < 1.42 && r > 1.08 && hz > -0.2) return y < -0.7 && hz < 0.55 && hz > 0.0 ? glass : shell; return null; };
+    Object.assign(SHAPE, {
+      riotcop: civ({ body: [30, 36, 56], legs: [24, 28, 40], arm: [30, 36, 56], shoe: [14, 14, 16], hair: [30, 26, 22], hat: visor([28, 32, 46], [120, 170, 210, 200]), bw: 1.25, extra: shieldX([140, 180, 210, 170], 1.0, 5.8, 1.35) }),
+      taser: civ({ bodyFn: (x, y, z) => (Math.abs(z - 4.2) < 0.22 || Math.abs(z - 5.2) < 0.22) ? [220, 220, 230] : [196, 214, 40], legs: [28, 32, 48], arm: [44, 52, 80], hair: [60, 40, 30], hat: capHat([28, 34, 56]),
+        extra: (x, y, z, up) => (!up && x > 1.2 && x < 1.65 && y < -0.2 && y > -1.3 && Math.abs(z - 3.4) < 0.24) ? (y < -1.05 ? E([120, 220, 255]) : [230, 200, 30]) : null }),
+      radioguard: civ({ bodyFn: (x, y, z) => (y < -0.6 && Math.abs(z - 4.8) < 0.3) ? [230, 190, 40] : [26, 26, 30], legs: [26, 26, 30], arm: [26, 26, 30], hair: [40, 30, 24], style: 'slick',
+        extra: (x, y, z, up) => (x < -1.05 && x > -1.45 && Math.abs(y + 0.2) < 0.25 && z > 4.6 && z < 6.6) ? (z > 6.3 ? E([255, 70, 60]) : [20, 20, 22]) : null }),
+      marksman: civ({ body: [70, 74, 70], legs: [50, 54, 50], arm: [70, 74, 70], hair: [40, 34, 30], hat: capHat([40, 44, 40]), glasses: [10, 10, 14],
+        extra: (x, y, z, up) => (!up && x > 1.15 && x < 1.55 && y < 0.6 && y > -3.2 && Math.abs(z - 3.9) < 0.2) ? (y < -2.9 ? [10, 10, 12] : y > 0.1 ? [80, 60, 40] : [30, 30, 34]) : null }),
+      collector: civ({ bodyFn: (x, y, z) => (y < -0.6 && Math.abs(x) < 0.3 && z > 3.6) ? [200, 40, 50] : [44, 40, 36], legs: [44, 40, 36], arm: [44, 40, 36], skin: SKIN2, hair: [30, 26, 22], hat: brimHat([30, 28, 26], 1.0), bw: 1.45, scale: 1.24,
+        extra: (x, y, z, up) => (!up && x < -1.3 && x > -1.6 && y < -0.1 && y > -1.3 && z > 2.6 && z < 4.2) ? (Math.abs(z - 3.9) < 0.1 ? [200, 40, 50] : [236, 230, 210]) : null }),
+      k9: fr => (x, y, z) => {                                      // a police dog: black and tan, a vest that says K9
+        const sw = fr === 1 ? 0.45 : fr === 2 ? -0.45 : 0, ax = Math.abs(x);
+        const by = (y - 0.2) / 1.9, bz = (z - 2.6) / 0.75;
+        if (ax / 0.95 * (ax / 0.95) + by * by + bz * bz < 1) return (Math.abs(y - 0.1) < 0.8 && z > 2.5) ? (Math.abs(y - 0.1) < 0.55 && z > 3.05 && ax < 0.45 ? [240, 240, 240] : [40, 50, 90]) : z > 3.0 ? [26, 22, 20] : [170, 120, 60];
+        if (Math.hypot(x, y + 2.05, z - 3.5) < 0.78) { if (y < -2.5 && ax > 0.25 && ax < 0.55 && Math.abs(z - 3.75) < 0.14) return [10, 8, 8]; return z > 3.6 ? [26, 22, 20] : [170, 120, 60]; }
+        if (ax < 0.36 && y < -2.4 && y > -3.15 && z > 3.0 && z < 3.5) return y < -2.95 ? [10, 8, 8] : [170, 120, 60];
+        if (ax > 0.25 && ax < 0.6 && Math.abs(y + 1.85) < 0.2 && z > 4.0 && z < 4.7) return [26, 22, 20];
+        for (const [lx, ly] of [[-0.5, -1.15 + sw], [0.5, -1.15 - sw], [-0.5, 1.35 - sw], [0.5, 1.35 + sw]]) if (Math.hypot(x - lx, y - ly) < 0.3 && z < 2.2) return z < 0.4 ? [30, 24, 20] : [150, 104, 52];
+        if (ax < 0.22 && y > 1.9 && y < 2.9 && z > 2.8 + (y - 1.9) * 0.5 && z < 3.3 + (y - 1.9) * 0.5) return [26, 22, 20];
+        return null;
+      },
+      riotbot: fr => { const f = SHAPE.pacifier(fr); return (x, y, z) => (y < -1.3 && y > -1.75 && Math.abs(x + 0.3) < 1.9 && z > 1.2 && z < 7.4) ? (Math.abs(z - 6.2) < 0.25 ? [240, 240, 240] : Math.abs(x + 0.3) > 1.65 || z < 1.45 || z > 7.15 ? [40, 44, 56] : [120, 170, 210, 190]) : f(x, y, z); },
+      mine: fr => (x, y, z) => { const r = Math.hypot(x, y); if (z < 0.55 && r < 1.35) return r < 0.32 && z > 0.3 ? E(fr % 2 ? [255, 40, 30] : [120, 20, 16]) : (r > 1.1 ? [50, 52, 58] : [80, 84, 92]); if (z < 0.75 && r < 0.4) return E(fr % 2 ? [255, 40, 30] : [120, 20, 16]); return null; },
+      scout: fr => (x, y, z) => {                                   // a scout probe: a small saucer with a green ring that turns
+        const r = Math.hypot(x, y), zc = z - 3.2;
+        if (Math.abs(zc) < 0.32 && r < 1.7) { const a = Math.atan2(y, x) + fr * 0.8; return r > 1.35 ? (Math.floor((a + 7) * 1.6) % 2 ? E([120, 255, 150]) : [150, 156, 168]) : [178, 184, 196]; }
+        if (zc >= 0.32 && Math.hypot(x, y, zc - 0.32) < 0.85) return [200, 240, 230, 200];
+        if (zc < -0.32 && zc > -0.6 && r < 0.6) return E([160, 255, 180]);
+        return null;
+      },
+    });
+    Object.assign(BOX, { riotcop: [3.0, 3.4, 11], taser: [3.0, 3.4, 11], radioguard: [3.0, 3.4, 11], marksman: [3.0, 4.6, 11], collector: [3.8, 4.4, 13.6], k9: [1.3, 3.4, 4.8], riotbot: BOX.pacifier, mine: [1.6, 1.6, 1.2], scout: [1.9, 1.9, 4.6] });
+    Object.assign(FOE_COLS, { riotcop: ['#1e2438', '#8cb4d2', '#c6926a'], taser: ['#c4d628', '#2c3450'], radioguard: ['#1a1a1e', '#e6be28'], marksman: ['#464a46', '#1e1e22'], collector: ['#2c2824', '#c82832'],
+      k9: ['#1a1614', '#aa783c', '#28325a'], riotbot: ['#4e5a72', '#78aad2'], mine: ['#50545a', '#ff281e'], scout: ['#b2b8c4', '#78ff96'] });
+    look('kamidrone', ['huntdrone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.7 + 150, v * 0.6 + 116, v * 0.2 + 10]; }, ['#e6c41e', '#1a1a1a']);
+    look('medidrone', ['huntdrone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.3 + 196, v * 0.3 + 204, v * 0.3 + 198]; }, ['#eef0ee', '#3cc864']);
+    look('minelayer', ['rover'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.45 + 140, v * 0.3 + 70, v * 0.15 + 10]; }, ['#e07818', '#2a2a2e']);
+    look('spitter', ['lizard'], c => [c[0] * 0.8 + 70, c[1] * 0.85 + 40, c[2] * 0.4], ['#b4c83c', '#ffe050']);
+    look('chameleon', ['lizard'], c => [c[0] * 0.4 + 20, c[1] * 0.7 + 50, c[2] * 0.9 + 70], ['#3c8ca0', '#a050c8']);
+    look('blinkgrey', ['grey'], c => [c[0] * 0.6 + 70, c[1] * 0.7 + 80, Math.min(255, c[2] * 0.7 + 110)], ['#a8d8f0', '#e8ffff']);
+    { const b = SHAPE.draco ? 'draco' : 'lizard'; SHAPE.brute = fr => scaled(recol(SHAPE[b](fr), c => c.length > 3 ? c : [c[0] * 0.5 + 20, c[1] * 0.7 + 30, c[2] * 0.45 + 10]), 1.3); const B0 = BOX[b] || BOX.lizard; BOX.brute = [B0[0] * 1.3, B0[1] * 1.3, B0[2] * 1.3]; FOE_COLS.brute = ['#2c5028', '#6e4628']; }
+    SHAPE.tallgrey = fr => scaled(recol(SHAPE.grey(fr), c => c.length > 3 ? c : [c[0] * 0.8 + 40, c[1] * 0.65 + 20, Math.min(255, c[2] * 0.8 + 70)]), 1.45); BOX.tallgrey = BOX.grey.map(v => v * 1.45); FOE_COLS.tallgrey = ['#a08cd2', '#e8dcff'];
     // the dead line: passengers and staff of the 11:58 (you can see through all of them), and the man who feeds the fire
     const pale = c => [c[0] * 0.45 + 92, c[1] * 0.5 + 118, Math.min(255, c[2] * 0.45 + 150), 156];
     look('ghostgranny', ['granny'], pale, ['#b8e4f4', '#e8fbff']); look('ghostgent', ['suit'], pale, ['#b8e4f4', '#e8fbff']); look('ghostguard', ['mailman', 'guard'], pale, ['#b8e4f4', '#e8fbff']);

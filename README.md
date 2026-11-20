@@ -220,6 +220,22 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   ending, and the hole goes on. Six more theories tie them to older threads (the 11:58 clock, the paid crowd, the
   forty-one cards, the trunk's load, the motel book, LULLABY's "what it borrowed from"). Three ID lifts, two watched
   floors, a crate puzzle, a creep, a decode, two tunes, a shred, a safe, a lockpick, a hack and a tail between them.
+- **More of them: seventeen new enemies with their own ways of fighting** (`js/data/foes2.js`; the behaviours are in
+  `game.js`: `aiCharger`, `aiBomber`, `aiSupport`, `aiBlinker`, and the `shield`, `radio`, `layer` and `spread` traits).
+  Police and security: RIOT POLICE (a shield in front: go round it, or hit them while they recover from a swing), TASER
+  OFFICERS (a fan of three darts), POLICE DOGS (a straight run at you: step aside, or let it hit a wall and it stands
+  dazed), SECURITY WITH A RADIO (they stop and call two guards: hit them mid-call and nobody comes), MARKSMEN (a long,
+  slow aim, then a fast shot from far off). Other humans: DEBT COLLECTORS (big, and they charge). Drones and robots:
+  KAMIKAZE DRONES (they beep, then blow up: back off; the blast hurts their own side too), MEDIC DRONES (they patch up
+  whoever is hurt: put them down first), RIOT UNITS (a shielded robot), SWEEPER UNITS (they leave proximity mines
+  behind them). Lizards and reptilians: SPITTING LIZARDS (a fan of spit), REPTILIAN BRUTES (a charge that dents walls),
+  CHAMELEONS (gone, then behind you). Aliens: FLICKERING GREYS (gone, then behind you), TALL GREYS (they heal the others),
+  SCOUT PROBES (they dive at you and go off). Nobody is replaced by name: in built levels and in the places you reach in
+  the middle of the game, about one ordinary enemy in three (281 of them) is one of its relatives instead, the same
+  every time (a guard becomes a radio guard or a marksman, an officer riot police, a taser or a dog, a drone a kamikaze
+  or a medic, a lizard a spitter, a brute or a chameleon, a grey a flickering grey, a tall grey or a probe). Each has
+  its own voxel model (`render.js`, both builds). The sim checks each behaviour in a bare room, and the autopilot sidesteps
+  charges and backs away from anything beeping.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels

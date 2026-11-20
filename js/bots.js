@@ -271,6 +271,8 @@
       if (f.st === 'wind' && f.ai !== 'rex' && d < (F.reach || 8) + f.r + 10 && aimed) hot = f.t < 0.22;
       if (f.st === 'aim' && aimed && d < F.range) hot = f.t < 0.2;
       if (f.ai === 'dale') { if (f.st === 'windC' && aimed) hot = f.t < 0.25; if (f.st === 'charge' && aimed && d < 40) hot = true; if (f.st === 'windT' && aimed) hot = f.t < 0.18; }
+      if (F.charge && f.ai !== 'dale') { if (f.st === 'windC' && aimed) hot = f.t < 0.25; if (f.st === 'charge' && aimed && d < 40) hot = true; }   // (foes2.js: a dog, a collector, a brute: step aside)
+      if (F.bomb && f.st === 'wind' && d < F.bomb.r + 9) { hot = f.t < 0.5; mode = 'away'; }                                       // (a beeping drone or mine: get clear)
       if (f.ai === 'rex') {
         if (f.st === 'wind' && f.atk === 'tail' && d < F.tail.r + 6) { hot = f.t < 0.25; mode = 'away'; }
         else if (f.st === 'wind' && (f.atk === 'slide' || f.atk === 'lunge') && aimed && d < 45) hot = f.t < 0.2;
