@@ -26,14 +26,14 @@
   // one bar: a long room, a counter, stools, tables, a jukebox, and the regulars
   function bar(id, name, outMap, outAt, regulars) {
     const objs = [
-      S('door', 1.8, 6, 'right'), X('out', 0, 5, outMap, outAt, { th: 2 }), Z(id + 'z', 0, 0, 23, 12, { area: name }),
+      S('door', 13.5, 10.3, 'up'), X('out', 13, 12, outMap, outAt, { tw: 2 }), Z(id + 'z', 0, 0, 23, 12, { area: name }),   // (in through the bottom wall, facing the bar)
       P('bookshelf', 13, 1.2), P('cooler', 19.5, 1.4), N(id + '_barman', 'barman', 13, 2.75), P('pubbar', 13, 3.5), P('radio', 21.5, 9.5, { read: 'bar_jukebox' }),
       P('barstool', 11.4, 4.45), P('barstool', 12.4, 4.45), P('barstool', 13.9, 4.45), P('barstool', 14.9, 4.45),
       P('pubtable', 6, 4.2), P('pubtable', 6, 9), P('pubtable', 11, 9), P('pubtable', 17, 8), P('plant', 2.6, 1.6), P('plant', 2.6, 10.4),
       L(7, 6, 40, '#ffb060', { flicker: 1 }), L(15, 5, 44, '#ffcf80'), L(19, 10, 30, '#ff7050', { flicker: 1 }),
     ];
     regulars.forEach(([x, y]) => objs.push(E('drunk', x, y)));
-    D.maps[id] = { name, size: [24, 13], theme: 'cabin', wallH: 10, dark: 0.35, music: 'night', paint: [['fill', '#'], ['w', 1, 1, 22, 11], ['w', 0, 5, 0, 6]], objs };
+    D.maps[id] = { name, size: [24, 13], theme: 'cabin', wallH: 10, dark: 0.35, music: 'night', paint: [['fill', '#'], ['w', 1, 1, 22, 11], ['w', 13, 12, 14, 12]], objs };
     D.portraits['THE BARMAN'] = 'barman';
     D.scripts[id + '_barman'] = [{ who: 'THE BARMAN', say: ['What\'ll it be?'], choices: [
       { t: 'A PINT ($5)', say: ['@THE BARMAN: There you go. Don\'t look at the floor. It moves.'], do: { coinsNeed: 5, coins: -5, heal: 4, drunk: 40 } },

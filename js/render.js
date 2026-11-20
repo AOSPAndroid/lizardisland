@@ -2408,6 +2408,9 @@
 
   // ---------------------------------------------------------------- particles, floats, effects
   let parts = [], floats = [], fx = [], shake = 0, flash = 0, flashCol = '#ffffff', flashT = 0, camX = 0, camY = 0, G = null, camInit = false, vign = 0;
+  // the follow: a critically damped spring (starts and stops smoothly) after a lean that is eased in from how you move
+  let camVX = 0, camVY = 0, leanX = 0, leanY = 0, lastPX = null, lastPY = null;
+  function damp(cur, to, vel, t, dt) { const w = 2 / t, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = cur - to, tmp = (vel + w * ch) * dt; return [to + (ch + tmp) * e, (vel - w * tmp) * e]; }
   function puff(x, y, o) { parts.push(Object.assign({ x, y, z: 0, vx: 0, vy: 0, vz: 0, r: 1, gr: 0, t: 0, life: 0.6, kind: 'dust', drag: 0.9 }, o)); }
   function sparks(x, y, n, col, v, z) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (v || 60) * (0.4 + Math.random() * 0.6); puff(x, y, { kind: 'spark', z: z == null ? 4 : z, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 10 + Math.random() * 30, life: 0.25 + Math.random() * 0.3, drag: 0.88, col }); } }
   function dust(x, y, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (sp || 14) * (0.3 + Math.random()); puff(x, y, { kind: 'dust', r: 1 + Math.random(), gr: 3, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.6, life: 0.4 + Math.random() * 0.4 }); } }
@@ -2529,6 +2532,7 @@
     look('gardener', ['mixer', 'giant'], c => [c[0] * 0.5 + 30, c[1] * 0.7 + 60, c[2] * 0.5 + 20], ['#4a9a50', '#d8ffc8']);
     look('director12', ['forecaster', 'manager'], c => [c[0] * 0.55 + 40, c[1] * 0.6 + 60, c[2] * 0.6 + 96], ['#5a8ac8', '#e8f4ff']);
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
+    look('underwriter', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 52, v * 0.5 + 34, v * 0.34 + 18]; }, ['#5a4628', '#ffd890']);   // (endgame.js: the one at the bottom of the line, in old ledger brown)
     // the dead line: passengers and staff of the 11:58 (you can see through all of them), and the man who feeds the fire
     const pale = c => [c[0] * 0.45 + 92, c[1] * 0.5 + 118, Math.min(255, c[2] * 0.45 + 150), 156];
     look('ghostgranny', ['granny'], pale, ['#b8e4f4', '#e8fbff']); look('ghostgent', ['suit'], pale, ['#b8e4f4', '#e8fbff']); look('ghostguard', ['mailman', 'guard'], pale, ['#b8e4f4', '#e8fbff']);
@@ -2638,7 +2642,7 @@
     ctx.globalAlpha = 1;
   }
 
-  R.reset = function (g) { AMB = null; parts = []; floats = []; fx = []; shake = 0; G = g; LV = null; R.hitstop = 0; camInit = false; };
+  R.reset = function (g) { AMB = null; parts = []; floats = []; fx = []; shake = 0; G = g; LV = null; R.hitstop = 0; camInit = false; lastPX = lastPY = null; };
 
   // ---------------------------------------------------------------- the frame
   // ui: { cam: {x, y} (title screen pan), hide (hide the hero) }
@@ -2659,13 +2663,16 @@
     const p = g.p, mc = g.mc, mapW = mc.w * T, mapH = mc.h * T, vw = W / S, vh = H / S;
     // camera: follow the hero, lean ahead, clamp to the map (a level is one place: the camera walks through its doorways with you)
     const E0 = mc.elev && mc.elev.any ? mc.elev : null;
-    let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4 - (E0 ? (p.el || 0) * ZK : 0);
+    const pdx = lastPX == null ? 0 : p.x - lastPX, pdy = lastPY == null ? 0 : p.y - lastPY, jump = Math.hypot(pdx, pdy) > 40; lastPX = p.x; lastPY = p.y;
+    const vx = dt > 0 && !jump ? pdx / dt : 0, vy = dt > 0 && !jump ? pdy / dt : 0, spd = Math.hypot(vx, vy);
+    { const k = Math.min(1, spd / 36), fx0 = Math.cos(p.face) * 3, fy0 = Math.sin(p.face) * 2, aimX = spd > 4 ? vx / spd * 14 * k + fx0 * (1 - k) : fx0, aimY = spd > 4 ? vy / spd * 9 * k + fy0 * (1 - k) : fy0;
+      const e = Math.min(1, dt * (spd > 4 ? 1.6 : 0.9)); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = fx0; leanY = fy0; } }
+    let tx = ui.cam ? ui.cam.x : p.x + leanX, ty = ui.cam ? ui.cam.y : p.y + leanY - (E0 ? (p.el || 0) * ZK : 0);
     let bx0 = 0, by0 = -LV.hmax / S, bx1 = mapW, by1 = mapH;
     tx = (bx1 - bx0) <= vw ? (bx0 + bx1) / 2 : clamp(tx, bx0 + vw / 2, bx1 - vw / 2);
     ty = (by1 - by0) <= vh ? (by0 + by1) / 2 : clamp(ty, by0 + vh / 2, by1 - vh / 2);
-    if (!camInit) { camX = tx; camY = ty; camInit = true; }
-    const kk = 1 - Math.pow(0.004, dt);
-    camX += (tx - camX) * kk; camY += (ty - camY) * kk;
+    if (!camInit || jump) { camX = tx; camY = ty; camVX = camVY = 0; camInit = true; }   // (a new map, a teleport: no slide-in)
+    else { const st = ui.cam ? 0.35 : 0.2; [camX, camVX] = damp(camX, tx, camVX, st, dt); [camY, camVY] = damp(camY, ty, camVY, st, dt); }
     shake = Math.max(0, shake - dt * 14); flash = Math.max(0, flash - dt * 2.4); flashT = Math.max(0, flashT - dt);
     const sk = root.RH_SETTINGS && root.RH_SETTINGS.shake === false ? 0 : shake;
     ax0 = Math.round(camX * S - W / 2 + (sk ? (Math.random() - 0.5) * sk : 0)); ay0 = Math.round(camY * S - H / 2 + (sk ? (Math.random() - 0.5) * sk : 0));
@@ -2864,7 +2871,8 @@
   }
   // a camera's cone on the ground: red while it looks, brighter when it has you, nothing while it is blind or switched off
   function drawCamCone(g, o) {
-    const G0 = Gm(); if (!G0.camOn(g, o)) { if (frame % 24 < 12) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(X(o.x)) - 1, Math.round(Y(o.y) - 15 * S * ZK), 2, 2); } return; }
+    const G0 = Gm(); if (o.d.cam.if && !G0.cond(g, o.d.cam.if)) return;
+    if (!G0.camOn(g, o)) { if (frame % 24 < 12) { ctx.fillStyle = '#7dffa0'; ctx.fillRect(Math.round(X(o.x)) - 1, Math.round(Y(o.y) - 15 * S * ZK), 2, 2); } return; }
     const cm = o.d.cam, a = G0.camAngle(g, o), L = cm.len || 36, hf = cm.half || 0.3, hot = (o.seenT || 0) > 0;
     ctx.globalAlpha = hot ? 0.34 : 0.15; ctx.fillStyle = hot ? '#ff3028' : '#ff5a50';
     ctx.beginPath(); ctx.moveTo(X(o.x), Y(o.y));
@@ -3296,6 +3304,7 @@
     ellipse(x - rx * 0.3, y - ry * 0.35, Math.max(1, rx * 0.3), Math.max(1, ry * 0.2), '#7a9ae8'); disc(x, y, 1, '#e8e0d0');
   }
   function drawNpc(g, o) {
+    if (o.d && o.d.cam) drawCamCone(g, o);   // (somebody keeping an eye on the room)
     shadow(o.x, o.y, 2.4);
     const s = charSpr(o.ch, o.face, 0);
     const bob = Math.sin(frame / 30 + o.x) > 0.95 ? 1 : 0;

@@ -68,7 +68,8 @@
     const n = L.rooms.length, cols = Math.min(L.cols || 3, n), rows = Math.ceil(n / cols), id = L.id, rnd = seeded(id), lay = seeded(id + '/plan');
     const nm = i => L.rooms[i]._nm != null ? L.rooms[i]._nm : String(i), OUT = L.back || L.entry;
     const rid = i => id + '_r' + nm(i), clearF = i => id + '_c' + nm(i), bossF = id + '_boss';
-    const PW = L.power ? L.rooms.findIndex(R => R._power) : -1, noFeat = new Set([PW, L.rooms.findIndex(R => R._breaker)]);   // (rooms with stairs or a breaker in the middle stay flat)
+    const PW = L.power ? L.rooms.findIndex(R => R._power) : -1, noFeat = new Set([PW, L.rooms.findIndex(R => R._breaker)]);
+    L.rooms.forEach((R, i) => { if (R._kind && R._kind !== 'brawl' && R._kind !== 'dark') noFeat.add(i); });   // (a room with a puzzle or a layout of its own stays one flat floor)   // (rooms with stairs or a breaker in the middle stay flat)
     const paint = [['fill', L.wall || '#']], rooms = [], objs = [], plan = [], swimAny = L.rooms.some(r => r.swim);
     const task = t => plan.push(Object.assign({ map: id }, swimAny ? { swim: true } : {}, t));
     const pick = (a, b) => b <= a ? a : a + Math.floor(lay() * (b - a + 1));
@@ -94,6 +95,7 @@
       const R = L.rooms[i], A = RM[i], out = [];
       for (const [, rx, ry] of R.props || []) out.push([A.fx + rx, A.fy + ry]);
       if (R.chest) out.push([A.fx + R.chest[1], A.fy + R.chest[2]]);
+      if (R.use) out.push([A.fx + R.use[1], A.fy + R.use[2]]);
       if (R.clue) out.push([A.fx + R.clue[1], A.fy + R.clue[2]]);
       for (const nn of (R.npc ? [R.npc] : []).concat(R.npcs || [])) out.push([A.fx + nn[2], A.fy + nn[3]]);
       if (R.gate === 'levers') for (const lx of LX) out.push([A.fx + lx, A.fy + (big ? 2 : 1.6)]);
@@ -130,8 +132,20 @@
     const OPEN = new Set(), key2 = (x, y) => y * 4096 + x, mark = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) OPEN.add(key2(x, y)); };
     RM.forEach(A => mark(A.x0, A.y0, A.x1, A.y1));
     const halls = RM.map(() => []), doorsOf = RM.map(() => []), links = [];
-    const ye = sideRow(0, false), A0 = RM[0];
-    halls[0].push([0, ye, A0.x0 - 1, ye + 1]); mark(0, ye, A0.x0 - 1, ye + 1); doorsOf[0].push([A0.x0 - 1, ye, 1, 2]);
+    // The way in is from the SOUTH: you walk up into a building's door from the street, so you walk up into its first room,
+    // out of a short entrance hall below it with the way out at its foot. (It used to be a hall in from the west edge: you
+    // went in through a door facing you and popped out at the left of the screen.)
+    sideRow(0, false);                                 // (one draw of the plan's dice, as before: the rest of the plan stays as it was)
+    const A0 = RM[0], VEST = 4, er = seeded(id + '/entry');
+    const xe = (() => {
+      if (fixed(L.rooms[0])) return A0.fx + 1;         // (water or gas down the middle: the dry west side)
+      const th = things(0), mid2 = (A0.x0 + A0.x1) / 2 - 0.5, ok = [];
+      for (let x = A0.x0 + 2; x <= A0.x1 - 3; x++) if (!th.some(([tx, ty]) => tx > x - 2.5 && tx < x + 3.5 && ty > A0.y1 - 3.5) && !(XD[0] != null && Math.abs(x - XD[0]) < 6)) ok.push(x);
+      ok.sort((a, b) => Math.abs(a - mid2) - Math.abs(b - mid2));
+      return ok.length ? ok[Math.floor(er() * Math.min(3, ok.length))] : Math.floor(mid2);
+    })();
+    const ENT = [xe, A0.y1 + 1, xe + 1, A0.y1 + VEST];
+    halls[0].push(ENT); mark(...ENT); doorsOf[0].push([xe, A0.y1 + 1, 2, 1]);
     for (let i = 0; i + 1 < n; i++) {
       const A = RM[i], B = RM[i + 1], segs = [];
       let lk;
@@ -222,14 +236,110 @@
     const northDoors = i => doorsOf[i].filter(([, dy]) => dy === RM[i].y0 - 1);
     // where you come into a room (for the checkpoint before the boss)
     const arrive = i => {
-      if (i === 0) return [A0.x0 + 1.4, ye + 0.5, 'right'];   // (from the hall in)
+      if (i === 0) return [xe + 0.5, A0.y1 - 0.6, 'up'];   // (from the hall in)
       if (fixed(L.rooms[i])) return [RM[i].fx + 1.4, RM[i].fy + mid + 0.5, 'right'];        // (water or gas down the middle: the dry west side)
       const k = links[i - 1], [x, y] = k.into, B = RM[i];
       return k.down ? [x + 0.5, B.y0 + 1.4, 'down'] : k.side === 'e' ? [B.x0 + 1.4, y + 0.5, 'right'] : [B.x1 - 1.4, y + 0.5, 'left'];
     };
 
+    // ---- a grown room's kind (giveKinds, below). Everything new is checked first: from every doorway you can still walk to
+    // every other and up to everything in the room, or that piece is left out (and a puzzle that doesn't fit is a plain room).
+    const TT = (root.CONFIG && root.CONFIG.T) || 8;
+    const solidsIn = A => objs.filter(o => ((o.k === 'prop' && !o.wall) || o.k === 'chest' || o.k === 'npc' || o.k === 'push' || o.k === 'sensor') && o.x >= A.x0 - 1 && o.x <= A.x1 + 1 && o.y >= A.y0 - 1 && o.y <= A.y1 + 1)
+      .map(o => o.k === 'push' ? [o.x + 0.5, o.y + 0.5] : [o.x, o.y]);
+    const walkable = (i, extra, also) => {
+      const A = RM[i], W2 = A.w, H2 = A.h, bl = new Uint8Array(W2 * H2), seen = new Uint8Array(W2 * H2);
+      for (const [px, py] of solidsIn(A).concat(extra || [])) for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (Math.abs(A.x0 + x + 0.5 - px) < 1.15 && Math.abs(A.y0 + y + 0.5 - py) < 1.15) bl[y * W2 + x] = 1;
+      const at = (x, y) => (Math.min(A.y1, Math.max(A.y0, y)) - A.y0) * W2 + (Math.min(A.x1, Math.max(A.x0, x)) - A.x0);
+      const doors = []; for (const [dx, dy, tw, th] of doorsOf[i]) for (let y = dy; y < dy + th; y++) for (let x = dx; x < dx + tw; x++) doors.push(at(x, y));
+      if (i === 0) doors.push(at(xe, A.y1));
+      if (!doors.length || doors.some(k => bl[k])) return false;
+      const q = [doors[0]]; seen[doors[0]] = 1;
+      while (q.length) { const k = q.pop(), x = k % W2, y = (k - x) / W2; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + ax, Y = y + ay; if (X < 0 || Y < 0 || X >= W2 || Y >= H2) continue; const m = Y * W2 + X; if (!seen[m] && !bl[m]) { seen[m] = 1; q.push(m); } } }
+      const reach = ([tx, ty]) => { for (let y = Math.floor(ty) - 1; y <= Math.floor(ty) + 1; y++) for (let x = Math.floor(tx) - 1; x <= Math.floor(tx) + 1; x++) if (x >= A.x0 && x <= A.x1 && y >= A.y0 && y <= A.y1 && seen[(y - A.y0) * W2 + (x - A.x0)]) return true; return false; };
+      return doors.every(k => seen[k]) && things(i).concat(also || []).every(reach);
+    };
+    function dressRoom(i, R, A, mine) {
+      const k = R._kind, r = seeded(id + '/dress' + nm(i)), foesAt = mine.map(f => [f.x, f.y]), held = things(i).concat(foesAt);
+      const clearOf = (x, y, m) => !held.some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m) && !solidsIn(A).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m);
+      if (k === 'pillars') {                            // a hall of pillars: cover from what shoots, corners to lose them round
+        const cand = [], step = A.w >= 19 ? 4 : 3.5, ys = A.h >= 11 ? [A.y0 + 3, A.y1 - 2.5, (A.y0 + A.y1) / 2 + 0.5] : [A.y0 + 3, A.y1 - 2];
+        for (let x = A.x0 + 3; x <= A.x1 - 2.5; x += step) for (const y of ys) cand.push([Math.floor(x) + 0.5, Math.floor(y) + 0.5]);
+        const keep = cand.filter(([x, y]) => !nearDoor(i, x, y, 3.2) && clearOf(x, y, 2.4));
+        if (keep.length >= 3 && walkable(i, keep, foesAt)) for (const [x, y] of keep) objs.push(P('pillar', x, y));
+        return null;
+      }
+      if (k === 'aisles') {                             // shelves in rows, a gap somewhere different in each: you zigzag through
+        const shelf = (SIDE_KIT[L.theme] || []).find(x => x === 'rack' || x === 'bookshelf') || 'rack', put = [];
+        for (const y of [A.y0 + 3, A.y1 - (A.h >= 11 ? 3 : 2)]) {
+          const xs = []; for (let x = A.x0 + 2.5; x <= A.x1 - 2; x += 2) xs.push(x);
+          const gap = Math.floor(r() * Math.max(1, xs.length - 2)), row = xs.filter((x, j) => j !== gap && j !== gap + 1);
+          for (const x of row) if (!nearDoor(i, x, y + 0.5, 3) && clearOf(x, y + 0.5, 2.2)) put.push([x, y + 0.5]);
+        }
+        if (put.length >= 4 && walkable(i, put, foesAt)) for (const [x, y] of put) objs.push(P(shelf, x, y));
+        return null;
+      }
+      if (k === 'cams' && !L.peaceful) {                // two cameras sweep it from opposite corners: get seen and they call drones
+        const corners = [[[A.x0 + 1.2, A.y0 + 1.6], [A.x1 - 0.8, A.y1 - 0.9]], [[A.x1 - 0.8, A.y0 + 1.6], [A.x0 + 1.2, A.y1 - 0.9]]];
+        for (const [c1, c2] of corners) {
+          if (![c1, c2].every(([x, y]) => !nearDoor(i, x, y, 2.6) && clearOf(x, y, 1.8)) || !walkable(i, [c1, c2], foesAt)) continue;
+          const a = Math.atan2(c2[1] - c1[1], c2[0] - c1[0]), len = Math.min(76, Math.hypot(A.w, A.h) * TT * 0.8), cam = o => Object.assign({ sweep: 0.55, half: 0.34, len, rate: 0.65 + r() * 0.2, hold: 0.65, max: 1, n: 2 }, o);
+          objs.push(P('campole', c1[0], c1[1], { id: id + '_cam' + nm(i) + 'a', cam: cam({ a }) }), P('campole', c2[0], c2[1], { id: id + '_cam' + nm(i) + 'b', cam: cam({ a: a + Math.PI }) }));
+          break;
+        }
+        return null;
+      }
+      if (k === 'plate' || k === 'twins') {             // a block to push three tiles onto a plate (twins: two of each): the far door opens while they sit there
+        const cx = A.x0 + Math.floor(A.w / 2), cy = A.y0 + Math.floor(A.h / 2), BLOCK = NATURAL.has(L.theme) ? 'statue' : 'crate', want = k === 'twins' ? 2 : 1, got = [];
+        for (const dy of [0, 1, -1, 2, -2, 3, -3]) { for (const off of [0, -2, 2, -3, 3]) { let hit = false; for (const dir of r() < 0.5 ? [1, -1] : [-1, 1]) {
+          const ty = cy + dy, sx = cx + off - dir * 2, line = [0, 1, 2, 3, 4].map(s2 => sx + dir * s2);
+          if (got.some(q => Math.abs(q.ty - ty) < 2)) continue;
+          if (ty < A.y0 + 2 || ty > A.y1 - 1 || line.some(x => x < A.x0 + 1 || x > A.x1 - 1)) continue;
+          if (line.some(x => nearDoor(i, x + 0.5, ty + 0.5, 2.6) || !clearOf(x + 0.5, ty + 0.5, 1.7))) continue;
+          const bx = sx + dir, px = sx + dir * 4, others = got.map(q => [q.bx + 0.5, q.ty + 0.5]);
+          if (!walkable(i, others.concat([[bx + 0.5, ty + 0.5]]), foesAt.concat([[sx + 0.5, ty + 0.5]])) || !walkable(i, got.map(q => [q.px + 0.5, q.ty + 0.5]).concat([[px + 0.5, ty + 0.5]]), foesAt)) continue;
+          got.push({ bx, px, ty, dir }); hit = true; break;
+        } if (hit) break; } if (got.length >= want) break; }
+        if (got.length < want) return null;
+        const flags = got.map((q, j) => { const sfx = nm(i) + (j ? 'b' : ''), plF = id + '_pl' + sfx, bid = id + '_block' + sfx;
+          objs.push({ k: 'push', id: bid, kind: BLOCK, x: q.bx, y: q.ty, puzzle: true }, { k: 'plate', id: id + '_plate' + sfx, x: q.px, y: q.ty, set: plF });
+          task({ push: bid, dir: [q.dir, 0], done: { flag: plF } }); return plF; });
+        return { flag: flags.length > 1 ? flags : flags[0] };
+      }
+      if (k === 'wires' || k === 'hack' || k === 'safe') {   // something to work on with your hands: a door motor to hotwire, a terminal to crack, a safe with something in it
+        const kind = k === 'wires' ? 'generator' : k === 'hack' ? 'terminal' : 'safe', pw = ((D.props[kind] || {}).w || 8) / TT / 2 + 0.6;
+        const spots = [[A.x0 + pw + 0.3, A.y0 + 1.6], [A.x1 + 1 - pw - 0.3, A.y0 + 1.6], [A.x0 + pw + 0.3, A.y1 - 0.8], [A.x1 + 1 - pw - 0.3, A.y1 - 0.8], [A.x0 + A.w / 2, A.y0 + 1.6]]
+          .filter(([x, y]) => !nearDoor(i, x, y, 3.2) && clearOf(x, y, 2.6) && walkable(i, [[x, y]], foesAt));
+        if (!spots.length) return null;
+        const [px, py] = spots[Math.floor(r() * spots.length)], F = id + '_mg' + nm(i), pid = id + '_' + k + nm(i), hard = 1 + Math.floor(r() * 2), coins = 20 + 5 * Math.floor(r() * 5);
+        D.scripts[pid] = k === 'wires' ? [{ if: { flag: F }, say: ['The door motor is turning over. It sounds grateful.'] }, { say: ['The motor that drives the far door. Somebody pulled its wires out and left them hanging.'], ui: 'wires', pick: { hard, say: ['It coughs, catches, and runs. Across the room the door drags itself open.'], do: { set: F } } }]
+          : k === 'hack' ? [{ if: { flag: F }, say: ['ACCESS GRANTED. It still says so. It sounds a little hurt about it.'] }, { say: ['A terminal by the wall: "DOOR CONTROL. AUTHORISED STAFF." The cursor blinks like it is waiting for somebody else.'], ui: 'hack', pick: { hard, say: ['ACCESS GRANTED. The far door unlocks with a clunk you feel in your teeth.'], do: { set: F } } }]
+          : [{ if: { flag: F }, say: ['The safe hangs open. Empty, now.'] }, { say: ['A safe, bolted to the floor. Somebody trusted it.'], ui: 'safe', pick: { hard, say: ['Click. Inside: $' + coins + ', and ' + SAFE_JUNK[Math.floor(r() * SAFE_JUNK.length)]], do: { set: F, coins } } }];
+        objs.push(P(kind, px, py, { id: pid, act: pid, glint: { not: F } }));
+        if (k === 'safe') return null;
+        task({ obj: pid, done: { flag: F } });
+        return { flag: F };
+      }
+      if (k === 'code') {                               // a keypad on the back wall, the code on a desk somewhere in here
+        const nd = northDoors(i), wt = wallThings(i), onWall = objs.filter(o => o.wall && o.y === A.y0 - 1).map(o => o.x);
+        const kx = [A.x1 - 2, A.x0 + 2, A.x1 - 4, A.x0 + 4, A.x0 + Math.floor(A.w / 2)].find(x => !nd.some(([dx]) => x > dx - 3 && x < dx + 4) && !wt.some(v => Math.abs(v - x) < 2.5) && !onWall.some(v => Math.abs(v - x) < 2.5) && clearOf(x, A.y0 + 0.5, 1.6));
+        if (kx == null) return null;
+        const spots = [[A.x0 + 1.5, A.y1 - 1.2], [A.x1 - 1.5, A.y1 - 1.2], [A.x0 + 1.5, A.y0 + 2.5], [A.x1 - 1.5, A.y0 + 2.5], [A.x0 + A.w / 2, A.y1 - 1.2]]
+          .filter(([x, y]) => !nearDoor(i, x, y, 3) && clearOf(x, y, 2.2) && walkable(i, [[x, y]], foesAt)).sort((a, b) => Math.hypot(b[0] - kx, b[1] - A.y0) - Math.hypot(a[0] - kx, a[1] - A.y0));
+        if (!spots.length) return null;
+        const cr = seeded(id + '/code' + nm(i)); let code = ''; do { code = String(1000 + Math.floor(cr() * 9000)); } while (code === '0333');
+        const cF = id + '_code' + nm(i), kp = id + '_keypad' + nm(i), nk = id + '_codenote' + nm(i), [nx, ny] = spots[0];
+        D.reads[nk] = { style: 'note', title: 'A STICKY NOTE', pages: ['"DOOR CODE: ' + code + '"', CODE_JOKES[Math.floor(cr() * CODE_JOKES.length)]] };
+        D.scripts[kp] = [{ if: { flag: cF }, say: ['The keypad blinks green. The door is open.'] }, { ui: 'keypad', code, ok: { set: cF }, okSay: 'CLICK. The door unlocks.', note: nk }];
+        objs.push(W('keypad', kx, A.y0 - 1, { id: kp, act: kp }), P('desk2', nx, ny, { id: nk, read: nk }));
+        task({ obj: nk, done: { flag: 'read_' + nk } }); task({ obj: kp, done: { flag: cF } });
+        return { flag: cF };
+      }
+      return null;
+    }
+
     // ---- the way in and out
-    objs.push(S('door', 1.3, ye + 0.5, 'right'), X('out', 0, ye, OUT.map, OUT.at, { th: 2 }), Z(id + 'z', A0.x0, A0.y0, A0.x1, A0.y1, { set: id + '_in' }));
+    objs.push(S('door', xe + 0.5, A0.y1 + VEST - 1.4, 'up'), X('out', xe, A0.y1 + VEST, OUT.map, OUT.at, { tw: 2 }), Z(id + 'z', A0.x0, A0.y0, A0.x1, A0.y1, { set: id + '_in' }));
     // the shortcuts: stairs, a door at the top that opens once you have stood in the room at the bottom
     for (const c of CUTS) {
       const A = RM[c.i], B = RM[c.j], f = id + '_cut' + c.k;
@@ -237,8 +347,8 @@
       objs.push(Dr(id + '_cutdoor' + c.k, 'shutter', c.xd, A.y1 + 1, { tw: 2, th: 1, when: { flag: f }, look: 'cardlock' }), Z(id + '_cutz' + c.k, B.x0, B.y0, B.x1, B.y1, { set: f }), Lt(c.xd + 0.5, (A.y1 + B.y0) / 2, 26, L.lightCol || '#ffe0a0'));
     }
     plan.push(Object.assign({ map: id, room: rid(0), done: { flag: id + '_in' } }));
-    paint.push([L.hall || L.rooms[0].floor || 'n', 0, ye, A0.x0 - 1, ye + 1]);
-    objs.push(Lt(Math.max(1, (A0.x0 - 1) / 2), ye + 0.5, 26, L.lightCol || '#ffe0a0'));
+    paint.push([L.hall || L.rooms[0].floor || 'n', ...ENT]);
+    objs.push(Lt(xe + 0.5, A0.y1 + VEST / 2 + 0.5, 26, L.lightCol || '#ffe0a0'));
     L.rooms.forEach((R, i) => {
       const A = RM[i], { x0, y0, x1, y1, w, h } = A, fx = A.fx, fy = A.fy, fl = R.floor || 'n', boss = isBoss(i);
       paint.push([fl, x0, y0, x1, y1]);
@@ -275,9 +385,12 @@
           }
         }
       }
+      // what kind of room it is (giveKinds): pillars, aisles, cameras, a block for a plate, a keypad and its code, or the dark
+      const gateK = R._kind ? dressRoom(i, R, A, mine) : null, puzzle = R.gate === 'plate' || R.gate === 'code' || R.gate === 'twins' || R.gate === 'wires' || R.gate === 'hack';
       // in this room: fight, then clues and chests
-      if (hasFoes && !boss && (R.gate === 'clear' || R.gate === 'key')) task({ room: rid(i), done: { flag: clearF(i) } });
+      if (hasFoes && !boss && (R.gate === 'clear' || R.gate === 'key' || (puzzle && !gateK))) task({ room: rid(i), done: { flag: clearF(i) } });
       if (R.clue) { const [kind, rx, ry, clue, lines] = R.clue, sid = id + '_clue' + nm(i); objs.push(P(kind, fx + rx, fy + ry, { id: sid, act: sid })); D.scripts[sid] = [{ if: { noClue: clue }, say: lines, do: { clue } }, { say: [lines[lines.length - 1]] }]; if (!boss) task({ obj: sid, done: { clue } }); }
+      if (R.use) { const [kind, rx, ry, sid, flag] = R.use; objs.push(P(kind, fx + rx, fy + ry, { id: sid, act: sid, glint: { not: flag } })); task({ obj: sid, done: { flag } }); }   // one thing to work on (its script is the level's own)
       if (R.chest) { const [give, rx, ry, bg] = R.chest, cid = id + '_chest' + nm(i); objs.push(Ch(cid, fx + rx, fy + ry, give, bg ? { big: true } : {})); task({ obj: cid, done: opened(id + '/' + cid) }); }
       if (boss) {
         const [type, rx, ry] = L.boss; objs.push({ k: 'foe', type, id: id + 'boss', x: fx + rx, y: fy + ry, dead: bossF });
@@ -309,13 +422,17 @@
       const lk = links[i], [ox, oy, otw, oth] = lk.out, size = { tw: otw, th: oth }, did = id + '_door' + nm(i), hf = L.hall || fl;
       for (const s of lk.segs) paint.push([hf, ...s]);
       { const s = lk.segs.reduce((a, b) => ((b[2] - b[0]) + (b[3] - b[1]) > (a[2] - a[0]) + (a[3] - a[1]) ? b : a)); objs.push(Lt((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 30, lc)); }
-      const gate = i === PW ? 'power' : (R.gate === 'clear' && !hasFoes) ? 'open' : (R.gate || 'open');
+      const gate = i === PW ? 'power' : (puzzle && !gateK) ? (hasFoes ? 'clear' : 'open') : (R.gate === 'clear' && !hasFoes) ? 'open' : (R.gate || 'open');   // (a puzzle whose pieces didn't fit: a plain room)
       if (gate === 'power') {
         // dead: the doors on this floor run on a breaker downstairs (a notice says so, by the door)
         const Q = L.power; objs.push(Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: Q.flag }, look: Q.look }, size)));
         D.reads[Q.note] = D.reads[Q.note] || { style: 'notice', title: Q.noteTitle, pages: [Q.noteText] };
         const nx = [x0 + 2, x1 - 2, x0 + 4, x1 - 4].find(x => !doorsOf[i].some(([dx, dy]) => dy === y0 - 1 && x > dx - 3 && x < dx + 4) && !wallThings(i).some(v => Math.abs(v - x) < 2.5));
         if (nx != null) objs.push(W('notice', nx, y0 - 1, { read: Q.note }));
+      } else if (gate === 'plate' || gate === 'twins' || gate === 'wires' || gate === 'hack') {   // a block (or two) for a plate, a door motor to hotwire, a terminal to crack (dressRoom put them down)
+        objs.push(Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: gateK.flag }, look: 'secure' }, size)));
+      } else if (gate === 'code') {                     // a keypad on the back wall; its code is written down somewhere in the room
+        objs.push(Dr(did, 'shutter', ox, oy, Object.assign({ when: { flag: gateK.flag }, look: 'cardlock' }, size)));
       } else if (gate === 'clear') {
         // a security door: open until they spot you, then the place locks itself down. Put them all down, or smash the
         // alarm box beside the door (three good hits), and it opens again.
@@ -413,7 +530,7 @@
     // so a level is the same every time; anything standing where steps would go keeps that room flat instead.
     // (L.floors: false for none; tower levels keep one floor all the way.)
     if (L.floors !== false) {
-      const hr = seeded(id + '/heights'), DROP = 16, UP = 8, ZB = new Float32Array(Wd * Ht), ops = [], stairs = [];
+      let hr = seeded(id + '/heights'); const DROP = 16, UP = 8, ZB = new Float32Array(Wd * Ht), ops = [], stairs = [];
       const lv = (z, a0, b0, a1, b1) => { ops.push(['lv', z, a0, b0, a1, b1]); for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) ZB[y * Wd + x] = z; };
       const ramp = (z0, z1, r, dir, kind) => { ops.push(['ramp', z0, z1, r[0], r[1], r[2], r[3], dir, kind || 'stairs']); stairs.push(r); };
       const busy = o => o.x != null && o.k !== 'foe' && o.k !== 'light' && o.k !== 'zone' && o.k !== 'spawn' && o.k !== 'door' && !(o.k === 'prop' && o.wall);
@@ -440,7 +557,7 @@
       }
       // mezzanines and catwalks: a deck a storey up (walk over it, and under it), a ladder to it, the walls beside it taller,
       // and up top something worth the climb. Foes can't climb ladders, so it is also somewhere to catch your breath.
-      const MEZ = 16, mr = seeded(id + '/mez'), deckCh = METAL.has(L.theme) ? 'm' : 'b', wallH = L.wallH || 10, mezz = {};
+      let mr = seeded(id + '/mez'); const MEZ = 16, deckCh = METAL.has(L.theme) ? 'm' : 'b', wallH = L.wallH || 10, mezz = {};
       const hasDoor = (i, side) => doorsOf[i].some(([dx, dy]) => side === 'w' ? dx === RM[i].x0 - 1 : side === 'e' ? dx === RM[i].x1 + 1 : side === 'n' ? dy === RM[i].y0 - 1 : dy === RM[i].y1 + 1);
       const doorRows = (i, x) => doorsOf[i].filter(([dx]) => dx === x).map(([, dy, , th]) => [dy, dy + th - 1]);
       const tall = (a0, b0, a1, b1) => ops.push(['ht', MEZ + wallH, a0, b0, a1, b1]);
@@ -453,6 +570,7 @@
         objs.push(Lt(a, b, 26, L.lightCol || '#ffe0a0', { room: rid(i), z: z + MEZ }));
       };
       L.rooms.forEach((R, i) => {
+        mr = seeded(id + '/mez' + nm(i));   // (each room rolls for itself: changing one room never reshuffles the others)
         if (fixed(R) || isBoss(i) || holes[i] || noFeat.has(i) || mr() > 0.5) return;
         const A = RM[i], { x0, y0, x1, y1, w, h } = A, z = rowZ[A.r], free = (r, m) => !hits(r, m).length;
         const under = (r, m) => !hits(r, m).some(o => !(o.k === 'prop' && UNDER.has(o.kind) && !o.act && !o.read && !o.relay && !o.hack));   // crates and pots can sit under a deck
@@ -492,6 +610,7 @@
       });
       // rooms: a gallery along the back wall (not where a doorway comes in from the north), a raised corner, or a dais in the middle
       L.rooms.forEach((R, i) => {
+        hr = seeded(id + '/heights' + nm(i));
         if (fixed(R) || mezz[i] || holes[i] || noFeat.has(i) || R.npc || (R.npcs && R.npcs.length)) return;   // (people standing about: keep the floor flat round them)
         const A = RM[i], { x0, y0, w, h } = A, z = rowZ[A.r], nd = northDoors(i).map(([dx, dy]) => [dx, dy, dx + 1, dy]), roll = hr(), big2 = A.big2, cx = Math.floor(w / 2), md = Math.floor((h - 1) / 2);
         const clearOf = (...rs) => rs.every(q => !doorsOf[i].some(([dx, dy, tw, th]) => overlap(q, [dx, dy, dx + tw - 1, dy + th - 1], 2)));
@@ -620,9 +739,42 @@
     D.scripts[nid] = [{ who: W[0], say: [W[1][Math.floor(r() * W[1].length)]].concat(t) }];
   }
   const NATURAL = new Set(['nest', 'buried', 'pyramid', 'atlantis', 'cabin', 'barn', 'ritual', 'temple33', 'lodge', 'cloud']);
+  // what a grown room is for, beyond a fight: weighted by the kind of place (cameras where there is wiring, statues to push
+  // where there is rock), never the same twice in a row, never an empty room with nothing in it
+  const KINDS = {
+    metal: [['brawl', 20], ['pillars', 9], ['aisles', 9], ['cams', 11], ['plate', 8], ['twins', 5], ['code', 9], ['levers', 6], ['wires', 8], ['hack', 8], ['safe', 5], ['sensors', 4], ['dark', 6]],
+    natural: [['brawl', 28], ['pillars', 18], ['plate', 16], ['twins', 8], ['levers', 12], ['dark', 14]],
+    other: [['brawl', 24], ['pillars', 12], ['aisles', 8], ['plate', 10], ['twins', 6], ['code', 9], ['levers', 8], ['wires', 5], ['hack', 5], ['safe', 7], ['dark', 10]],
+  };
+  const SAFE_JUNK = ['a photograph of the safe.', 'a second, smaller safe. It is empty.', 'one glove.', 'a note: "IOU. YOU KNOW WHO."', 'somebody\'s teeth, in a bag, labelled.', 'a key to a different safe.', 'a staff handbook nobody has opened.', 'a sandwich from 1999. You leave the sandwich.'];
+  // a lever room's plaque: the order, said straight or as a small riddle (levers 0, 1, 2 are LEFT, MIDDLE, RIGHT)
+  const LEVER_NAMES = ['LEFT', 'MIDDLE', 'RIGHT'];
+  function leverPlaque(o, r) {
+    const [a, b, c] = o.map(k => LEVER_NAMES[k]), v = Math.floor(r() * 4);
+    const first = v === 0 ? '"' + a + ' FIRST. THEN ' + b + '. ' + c + ' LAST."' : v === 1 ? '"THE ' + c + ' LEVER IS ALWAYS LAST. THE ' + a + ' ONE IS NEVER SECOND."' : v === 2 ? '"BEGIN WITH THE ' + a + '. END WITH THE ' + c + '. THE OTHER ONE KNOWS ITS PLACE."' : '"NEVER START WITH THE ' + b + ' OR THE ' + c + '. NEVER FINISH ON THE ' + b + '."';
+    return { style: 'plaque', title: 'A PLAQUE BY THE LEVERS', pages: [first, ['A wrong pull puts them all back. Somebody has scratched a tally of wrong pulls underneath. It is a long tally.', 'Underneath, in pen: "it is not a trick. it is just the order."', 'The brass is worn where a thumb has rested on it, thinking.'][Math.floor(r() * 3)]] };
+  }
+  const CODE_JOKES = ['"Do NOT write the door code down." Underlined three times, on the note with the door code on it.', '"Changed it again. Nobody tell Gary."', '"Same as the old code, backwards. The old code was the same backwards."',
+    '"They can read lips. They cannot read my handwriting."', '"If you are reading this you are not supposed to be in here. Hello."', '"Code is my birthday. You do not know my birthday. Good."'];
+  function giveKinds(L, rooms, seed) {
+    const mapId = seed.replace(/\/kind$/, ''), r = seeded(seed), table = (NATURAL.has(L.theme) ? KINDS.natural : METAL.has(L.theme) ? KINDS.metal : KINDS.other).filter(([k]) => !(L.peaceful && k === 'cams'));
+    const total = table.reduce((a, [, w]) => a + w, 0), roll = () => { let v = r() * total; for (const [k, w] of table) { v -= w; if (v < 0) return k; } return table[0][0]; };
+    let last = null;
+    for (const R of rooms) {
+      if ((!R._gen && !R.kind) || R._quiet || R._power || R._breaker) continue;
+      R.foes = R.foes || [];
+      let k = R.kind || roll(); if (!R.kind) for (let t = 0; t < 4 && ((k === last && k !== 'brawl') || (k === 'brawl' && !R.foes.length)); t++) k = roll();   // (a written room can say what it is: kind: 'hack')
+      if (k === 'brawl' && !R.foes.length) k = 'pillars';
+      R._kind = k; last = k;
+      if (k === 'cams') { R.foes = []; R.gate = 'open'; }
+      else if (k === 'plate' || k === 'code' || k === 'twins' || k === 'wires' || k === 'hack' || k === 'sensors') { R.foes = R.foes.slice(0, 2); R.gate = k; }
+      else if (k === 'levers') { const o = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]][Math.floor(r() * 6)], pq = mapId + '_lvp' + R._nm; R.foes = R.foes.slice(0, 2); R.gate = 'levers'; R.levers = { order: o, plaque: pq }; D.reads[pq] = leverPlaque(o, r); }
+      else if (k === 'dark') { R.needLight = true; R.dark = 0.95; }
+    }
+  }
   // one room grown for a level: furnished for the kind of place it is, sometimes with a few of the level's own people in it
   function grownRoom(L, r, k, pool, used, peaceful) {
-    const [RW, RH] = L.room || [14, 9], big = RW !== 14 || RH !== 9, names = (NAMES[L.theme] || []).concat(NAMES._).filter(x => !used.has(x));
+    const [RW, RH] = L.room || [14, 9], big = RW !== 14 || RH !== 9, names = (L.names || NAMES[L.theme] || []).concat(NAMES._).filter(x => !used.has(x));   // (L.names: a level's own names for its grown rooms)
     const name = names.length ? names[Math.floor(r() * Math.min(names.length, 8))] : 'A ROOM'; used.add(name);
     const nf = peaceful || !pool.length || r() < 0.22 ? 0 : 1 + Math.floor(r() * (big ? 4 : 3)), foes = [];
     for (let j = 0; j < nf; j++) foes.push(pool[Math.floor(r() * pool.length)]);
@@ -637,7 +789,7 @@
     // who lives here: the level's own people (no bosses, nobody who only works here: the autopilot can't clear a room of colleagues)
     const pool = []; for (const R of L.rooms) for (const t of R.foes || []) { const ty = Array.isArray(t) ? t[0] : t, F = CF[ty]; if (F && !F.boss && !F.calm && F.ai !== 'relay' && F.ai !== 'phantom' && !F.water) pool.push(ty); }
     // the walk: the written rooms, with grown ones between them (not between the last room and the boss: that stays as written)
-    const n0 = L.rooms.length, gaps = Math.max(1, n0 - (L.boss ? 2 : 1)), want = Math.max(4, Math.min(9, 13 - n0)), path = [];
+    const n0 = L.rooms.length, gaps = Math.max(1, n0 - (L.boss ? 2 : 1)), want = L.grow != null ? L.grow : Math.max(4, Math.min(9, 13 - n0)), path = [];   // (L.grow: how many rooms to add between the written ones)
     let k = 0;
     L.rooms.forEach((R, i) => {
       if (i === 0 && n0 - (L.boss ? 2 : 1) <= 0) for (let j = 0; j < want; j++) path.push(grownRoom(L, r, k++, pool, used, L.peaceful));
@@ -654,12 +806,13 @@
         path[pw]._power = true;
         power = { floor: fid, flag: id + '_power', stairs: id + '_down', back: 'from_b1', look: natural ? 'gate' : 'secure', label: tower ? 'GO UP' : 'GO DOWN', note: id + '_powernote',
           noteTitle: natural ? 'SCRATCHED BY THE GATE' : 'POWER FAILURE', noteText: natural ? '"THE WINCH IS BELOW. THE GATE WILL NOT LIFT ITSELF."' : 'THE DOORS PAST THIS POINT ARE ON THE BACKUP CIRCUIT. RESET THE BREAKERS ' + (tower ? 'UPSTAIRS' : 'DOWNSTAIRS') + ' (' + label + ').' };
-        const fr = seeded(fid + '/grow'), fused = new Set(used), frooms = [], nf = 7 + Math.floor(fr() * 4);
+        const fr = seeded(fid + '/grow'), fused = new Set(used), frooms = [], nf = 5 + Math.floor(fr() * 3);   // (a floor below is an errand, not a second level)
         for (let j = 0; j < nf; j++) frooms.push(grownRoom(L, fr, j, pool, fused, L.peaceful));
         { const j = Math.floor(nf / 2); ftalkers.push({ R: quietRoom(L, frooms[j], fid + '_npc0', fr) }); }
         frooms[nf - 1] = Object.assign(frooms[nf - 1], { name: natural ? 'THE WINCH' : 'BREAKER ROOM', gate: 'open', _breaker: { id: fid + '_breaker', flag: power.flag, kind: natural ? 'lever' : 'panel',
           say: natural ? ['An old winch, its chain running up through the rock.', 'You lean on it until something far above gives way. A gate lifts.'] : ['A breaker panel. Every switch has been pushed to OFF, by hand, recently.', 'You push them all back up. Somewhere above you, a door shudders and opens.'],
           after: natural ? 'The winch is wound tight. The gate above stays up.' : 'The breakers are on. Upstairs is humming again.' } });
+        giveKinds(L, frooms, fid + '/kind');
         fplan = layFloor(Object.assign({}, L, { id: fid, name: L.name + ': ' + label, rooms: frooms, cols: Math.min(4, Math.max(3, Math.round(Math.sqrt(nf * 1.3)))), boss: null, reward: null, relay: false, hyp: null,
           back: { map: id, at: power.back }, tower, floorOf: id, floorLabel: label, power: null, entry: null }));
       }
@@ -667,6 +820,7 @@
     // somebody hiding up here (one early, one late), not in the room with the stairs
     const tr = seeded(id + '/talk'), talkers = [];
     for (const frac of [0.15, 0.6]) { const j = path.findIndex((R, i) => R._gen && !R._power && !R._quiet && i >= Math.floor(path.length * frac)); if (j >= 0) { path[j]._quiet = true; talkers.push({ R: quietRoom(L, path[j], id + '_npc' + talkers.length, tr), at: 'main', late: frac > 0.5 }); } }
+    giveKinds(L, path, id + '/kind');
     const plan = layFloor(Object.assign({}, L, { rooms: path, cols, tower, power }));
     // what they know: how this place locks, who carries the keycard, where the power is, how to get out of trouble, who is at the end
     {
@@ -698,7 +852,7 @@
       : X(E.at, E.x, E.y, id, 'door', Object.assign({ tw: E.tw || 1, th: E.th || 1 }, E.needs ? { needs: E.needs, deny: E.deny } : {})),
       S(E.at, E.sx, E.sy, E.sdir || 'down'), ...(E.objs || []));
     D.places.push({ id, name: L.place || L.name, map: E.map, at: E.at, req: { flag: id + '_in' } });
-    D.levels.push({ id, name: L.name, plan, kit: L.kit, done: L.hyp ? (g => !!g.st.hyps[L.hyp]) : (g => !!g.st.flags[id + '_boss']), secs: Math.max(L.secs || 600, 60 * (path.length + (deep ? 10 : 0)) + 240), peaceful: !!L.peaceful });
+    D.levels.push({ id, name: L.name, plan, kit: L.kit, done: L.done || (L.hyp ? (g => !!g.st.hyps[L.hyp]) : (g => !!g.st.flags[id + '_boss'])), secs: Math.max(L.secs || 600, 60 * (path.length + (deep ? 10 : 0)) + 240), peaceful: !!L.peaceful });
     return D.maps[id];
   };
   // ---- a whole floor below a place that was drawn by hand: stairs in one of its rooms, rooms grown for its kind of place,

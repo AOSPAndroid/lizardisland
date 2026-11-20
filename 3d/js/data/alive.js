@@ -211,7 +211,7 @@
       W('sign2', 16, 10, { read: 'ex_midtown' }), P('bench', 9, 13.4), P('bench', 18, 13.4), P('turnstile', 12.6, 11.6), W('poster', 21, 10, { read: 'ex_poster1' }), P('vending', 26.6, 12.2, { read: 'al_vend3' }),
       Ch('exchest1', 7, 15.2, 'coins:30'), E('mole', 20, 15.4), L(16, 13, 34, '#cfe8ff'),
       // EXCHANGE
-      W('sign2', 50, 10, { read: 'ex_exchange' }), N('al_cond', 'mailman', 60.5, 13.6), P('booth', 46, 12.6, { read: 'ex_booth' }), P('bench', 62, 15.2), P('bench', 66, 15.2), P('turnstile', 59, 11.6),
+      W('sign2', 50, 10, { read: 'exs_exchange' }), N('al_cond', 'mailman', 60.5, 13.6), P('booth', 46, 12.6, { read: 'ex_booth' }), P('bench', 62, 15.2), P('bench', 66, 15.2), P('turnstile', 59, 11.6),
       W('poster', 64, 10, { read: 'ex_poster2' }), W('notice', 44, 10, { read: 'ex_timetable' }), E('rat', 52, 15.6), L(56, 13, 40, '#cfe8ff'), L(55.5, 6, 18, '#ffe0a0'),
       // WATERFRONT
       W('sign2', 94, 10, { read: 'ex_waterfront' }), P('bench', 88, 13.4), P('bench', 98, 13.4), P('crate', 102.6, 12), P('barrel', 102.4, 15), Ch('exchest2', 86, 15.2, 'heartp'), E('mole', 96, 15.4), E('mole', 90, 12.4),
@@ -261,7 +261,7 @@
     sd_outlet: { style: 'note', title: 'THE OUTLET', pages: ['A grate, and past it the harbor, and the smell of salt. A crate of fish heads has been left here, neatly, on a clean cloth. Somebody is feeding something, and being polite about it.'] },
     ex_street: { style: 'plaque', title: 'A STAIRWELL', pages: ['Stairs down, behind a hoarding that says "COMING AUTUMN 1999". The padlock has rusted off. A draught comes up that smells of new paint.'] },
     ex_midtown: { style: 'plaque', title: 'A STATION SIGN', pages: ['"MIDTOWN." Spotless. The bins have never been used. The tiles are the exact green of 1999.'] },
-    ex_exchange: { style: 'plaque', title: 'A STATION SIGN', pages: ['"EXCHANGE." A ribbon is still tied across the top of the stairs, with a pair of big scissors on a cushion beside it, under a dust sheet.'] },
+    exs_exchange: { style: 'plaque', title: 'A STATION SIGN', pages: ['"EXCHANGE." A ribbon is still tied across the top of the stairs, with a pair of big scissors on a cushion beside it, under a dust sheet.'] },
     ex_waterfront: { style: 'plaque', title: 'A STATION SIGN', pages: ['"WATERFRONT. ALL CHANGE." The track runs on past the buffers into the dark for about ten metres, and stops at a wall with a door in it. The door has no handle on this side.'] },
     ex_thirteen: { style: 'plaque', title: 'A STATION SIGN', pages: ['Blank. A white rectangle where the name should be. On the map by the bench, the line passes straight through here without a dot.'] },
     ex_booth: { style: 'note', title: 'THE TICKET OFFICE', pages: ['Rolls of unsold tickets. A float of coins, counted. A note from the manager, dated October 9, 1999: "See you all at the opening tomorrow!"'] },

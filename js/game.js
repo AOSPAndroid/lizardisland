@@ -163,7 +163,7 @@
   function rebuildBlock(g) {
     for (let i = 0; i < g.grid.length; i++) g.block[i] = SOLID[g.grid[i]] ? 1 : 0;
     for (const o of g.objs) if ((o.k === 'door' && !o.open) || (o.k === 'weak' && o.live)) for (const i of o.tiles) g.block[i] = 1;
-    g.flowTile = -2;
+    g.flowTile = -2; g.blockV = (g.blockV || 0) + 1;
   }
   function rebuildPBlock(g) {
     g.pblock.fill(0);
@@ -177,7 +177,7 @@
         if (Math.abs(cx - o.x) < o.w / 2 + m && Math.abs(cy - o.y) < o.h / 2 + m) g.pblock[ty * g.w + tx] = 1;
       }
     }
-    g.flowTile = -2;
+    g.flowTile = -2; g.blockV = (g.blockV || 0) + 1;
   }
 
   // ------------------------------------------------------------------ conditions, effects, scripts
@@ -261,6 +261,12 @@
     if (d.ending) g.ui.push({ type: 'ending', id: d.ending === true ? null : d.ending });
     if (d.fate) bossFate(g, d.fate[0], d.fate[1]);
     if (d.drunk) { g.p.drunkT = Math.max(g.p.drunkT || 0, d.drunk); ev(g, 'drunk', {}); }
+    if (d.tail && !g.suspect) {                       // somebody to follow, for a task: they walk d.tail.path (tiles), looking back now and then
+      const Q = d.tail, pts = Q.path.map(([x, y]) => [(x + 0.5) * T, (y + 0.5) * T]);
+      g.suspect = { type: Q.type, name: Q.name, map: g.mapId, x: pts[0][0], y: pts[0][1], el: zPlace(g, pts[0][0], pts[0][1]), path: pts.slice(1), i: 0, st: 'walk', look: 4, t: 0, face: 0, quest: Q };
+      ev(g, 'sighting', { type: Q.type, name: Q.name, x: pts[0][0], y: pts[0][1], quest: true });
+    }
+    if (d.to) enter(g, d.to[0], d.to[1]);              // thrown out, shown the door, driven somewhere
   }
   function lines(who, say) {
     const out = []; let w = who || null;
@@ -751,7 +757,7 @@
       else if (f.ai === 'rex') { if (!f.inv) { f.stun = F.flashStun; ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); } else ev(g, 'clank', { x: f.x, y: f.y }); }
       else { if (f.disguised) reveal(g, f, false); if (f.masked) unmask(g, f, p.x, p.y); f.stun = Math.max(f.stun, CM.stun); if (f.st !== 'idle') f.st = 'move'; ev(g, 'stunned', { id: f.id, x: f.x, y: f.y }); }
     }
-    for (const o of g.objs) if (o.k === 'prop' && o.d.cam && o.live && inCone(o.x, o.y, 2)) { o.blindT = g.t + 8; o.seenT = 0; ev(g, 'stunned', { id: o.id, x: o.x, y: o.y }); }   // a camera hates a flash
+    for (const o of g.objs) if ((o.k === 'prop' || o.k === 'npc') && o.d.cam && o.live && inCone(o.x, o.y, 2)) { o.blindT = g.t + (o.k === 'npc' ? 4 : 8); o.seenT = 0; ev(g, 'stunned', { id: o.id, x: o.x, y: o.y }); }   // a camera hates a flash (so does a night watchman)
     // a sensor right beside you trips whichever way you face (players stood next to the ON AIR one, facing away, and it never opened)
     for (const o of g.objs) if (o.k === 'sensor' && ((Math.hypot(o.x - p.x, o.y - p.y) < 24 && los(g, p.x, p.y, o.x, o.y)) || inCone(o.x, o.y, 1.5))) { if (o.lit < 1e8) { o.lit = (C.sensors[o.group] || C.sensors.film).hold; ev(g, 'sensor', { x: o.x, y: o.y, group: o.group }); } }
   }
@@ -798,6 +804,7 @@
     if (o.k === 'chest') return !o.open && cond(g, o.d.appear);
     if (o.k === 'door') return !o.open && (o.kind === 'lock' || o.kind === 'biglock');
     if (o.k === 'exit') return !o.d.walk;
+    if (o.k === 'push') return !!o.d.puzzle && !o.mv && (o.tx !== o.d.x || o.ty !== o.d.y) && !g.objs.some(q => q.k === 'plate' && q.on && q.tx === o.tx && q.ty === o.ty);
     return false;
   }
   function target(g) {
@@ -817,6 +824,7 @@
     if (!o) return null;
     if (o.d && o.d.label) return o.d.label;
     if (o.k === 'weak') return g && g.st.items.crowbar ? 'PRY' : 'CHECK';
+    if (o.k === 'push') return 'PUT BACK';
     if (o.k === 'dig') return g && g.st.items.trowel ? 'DIG' : 'LOOK';
     if (o.k === 'prop' && !o.d.act && g) { const r = readOf(g, o); if (r) return READ_STYLES[r.R.style] ? 'READ' : 'LOOK'; }
     return o.k === 'npc' ? 'TALK' : o.k === 'chest' ? (o.d.card ? 'TAKE' : 'OPEN') : o.k === 'door' ? 'UNLOCK' : o.k === 'exit' ? 'CLIMB' : 'CHECK';
@@ -856,6 +864,10 @@
       case 'exit':
         if (!o.d.needs || cond(g, o.d.needs)) { if (o.d.set) setFlag(g, o.d.set); enter(g, o.d.to, o.d.at); }
         else runScript(g, o.d.deny, o);
+        break;
+      case 'push':                                       // a puzzle block, stuck somewhere: drag it back to where it began
+        o.tx = o.d.x; o.ty = o.d.y; o.x = (o.tx + 0.5) * T; o.y = (o.ty + 0.5) * T; o.mv = null; s.persist[o.key] = [o.tx, o.ty]; rebuildPBlock(g);
+        ev(g, 'push', { x: o.x, y: o.y, kind: o.kind }); g.ui.push({ type: 'talk', lines: [{ who: null, text: 'You drag it back to where it started. Try again.' }] });
         break;
     }
   }
@@ -941,9 +953,9 @@
   function questIndex() {
     if (QIX) return QIX;
     const ix = { flag: {}, clue: {}, item: {} }, add = (k, key, ref) => { (ix[k][key] = ix[k][key] || []).push(ref); };
-    const scanDo = (d, ref) => { if (!d) return; for (const f of arr(d.set)) add('flag', f, ref); for (const c of arr(d.clue)) add('clue', c, ref); for (const it of arr(d.give).concat(arr(d.buy), arr(d.buy2))) add('item', it, ref); };
-    const scanScript = (name, ref0) => { for (const n of D.scripts[name] || []) { const ref = n.if ? Object.assign({}, ref0, { need: n.if }) : ref0;   // (a line that only plays once you bring something: the arrow fetches that first)
-      if (n.once) add('flag', n.once, ref); scanDo(n.do, ref); if (n.pick) scanDo(n.pick.do, ref); for (const c of n.choices || []) scanDo(c.do, ref); } };
+    const scanDo = (d, ref) => { if (!d) return; if (d.tail && d.tail.do) scanDo(d.tail.do, ref); for (const f of arr(d.set)) add('flag', f, ref); for (const c of arr(d.clue)) add('clue', c, ref); for (const it of arr(d.give).concat(arr(d.buy), arr(d.buy2))) add('item', it, ref); };
+    const scanScript = (name, ref0) => { (D.scripts[name] || []).forEach((n, si) => { const ref = Object.assign({}, ref0, { sn: name, si }, n.if ? { need: n.if } : {});   // (a line that only plays once you bring something: the arrow fetches that first)
+      if (n.once) add('flag', n.once, ref); scanDo(n.do, ref); if (n.pick) scanDo(n.pick.do, ref); if (n.ui === 'keypad') scanDo(n.ok || { set: 'service_open' }, ref); for (const c of n.choices || []) scanDo(c.do, ref); }); };
     let computer = null, board = null;
     for (const id in D.maps) D.maps[id].objs.forEach(o => {
       const ref = { map: id, o };
@@ -958,6 +970,7 @@
       if (o.relay) add('flag', o.relay, ref);
       if (o.marks) add('flag', o.marks, ref);                                          // a place where something happens to you (the engine sets the flag)
       if (o.act) scanScript(o.act, ref);
+      if (o.k === 'exit' && o.deny) scanScript(o.deny, ref);                           // a door you pick, or talk your way through
       if (o.k === 'npc' && o.dlg) scanScript(o.dlg, ref);
       if (o.read && D.reads[o.read]) scanDo(D.reads[o.read].do, ref);
     });
@@ -967,26 +980,39 @@
     for (const [id, H] of Object.entries(D.hyps)) if (H.do) for (const f of arr(H.do.set)) ix.flagHyp[f] = id;      // flags you earn by connecting a theory
     return QIX = ix;
   }
+  // a script line you can't reach any more: an earlier line always plays instead, and it does nothing (the chalk outline you already took the tag from)
+  function deadEnd(g, r) {
+    const list = D.scripts[r.sn] || [], me = list[r.si] || {}, mine = arr(me.do && me.do.set).concat(arr(me.once), arr(me.pick && me.pick.do && me.pick.do.set), arr(me.ok && me.ok.set));
+    for (let i = 0; i < r.si; i++) {
+      const n = list[i]; if (n.once && g.st.flags[n.once]) continue; if (n.if && !cond(g, n.if)) continue;
+      const fl = arr(n.if && n.if.flag);   // (the line that plays instead is the "already done" one: it waits on a flag this line sets)
+      return !n.do && !n.once && !n.choices && !n.pick && !n.ui && fl.length > 0 && fl.every(f => mine.includes(f));
+    }
+    return false;
+  }
   // the thing to go to for one step: a ref { map, o } (o = the map data object), or null
-  function stepRef(g, step, depth) {
+  function stepRef(g, step, depth, skip) {
     const ix = questIndex(), d = step.done || {}, s = g.st, cands = [];
-    const usable = r => { if (!r || !r.o) return false; if (r.o.if && !cond(g, r.o.if)) return false; if (r.o.k === 'chest' && s.persist[r.map + '/' + (r.o.id || '')] === 'open') return false; if (r.o.relay && s.flags[r.o.relay]) return false; return true; };
-    for (const h of arr(d.hyp)) if (!s.hyps[h]) { const H = D.hyps[h]; if (H && !s.clues[H.a]) cands.push(...(ix.clue[H.a] || [])); else if (H && !s.clues[H.b]) cands.push(...(ix.clue[H.b] || [])); else cands.push(ix.board); }
+    const usable = r => { if (!r || !r.o) return false; if (r.sn && deadEnd(g, r)) return false; if (r.o.if && !cond(g, r.o.if)) return false; if (r.o.k === 'chest' && s.persist[r.map + '/' + (r.o.id || '')] === 'open') return false; if (r.o.relay && s.flags[r.o.relay]) return false; return true; };
+    for (const h of arr(d.hyp)) if (!s.hyps[h]) { const H = D.hyps[h]; if (!H) { cands.push(ix.board); continue; } if (!s.clues[H.a]) cands.push(...(ix.clue[H.a] || [])); if (!s.clues[H.b]) cands.push(...(ix.clue[H.b] || [])); if (s.clues[H.a] && s.clues[H.b]) cands.push(ix.board); }   // (either piece of evidence will do first: the one you can get now)
     for (const c of arr(d.clue)) if (!s.clues[c]) cands.push(...(ix.clue[c] || []));
     for (const f of arr(d.flag)) if (!s.flags[f]) { cands.push(...(ix.flag[f] || [])); if (!ix.flag[f] && ix.flagHyp[f] && (depth || 0) < 2) { const r = stepRef(g, { done: { hyp: ix.flagHyp[f] } }, (depth || 0) + 1); if (r) cands.push(r); } }
     for (const it of arr(d.item)) if (!s.items[it]) cands.push(...(ix.item[it] || []));
     if (d.has) for (const k in d.has) { if (k === 'node') { for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay && !s.flags[o.relay]) cands.push({ map: id, o }); } else cands.push(...(ix.item[k] || [])); }
-    const met = r => !r.need || cond(g, r.need), ok0 = cands.filter(usable), ok = ok0.filter(met).concat(ok0.filter(r => !met(r)));
+    const met = r => !r.need || cond(g, r.need), ok0 = cands.filter(r => usable(r) && !(skip && skip(r))), ok = ok0.filter(met).concat(ok0.filter(r => !met(r)));
     const here = ok.find(r => r.map === g.mapId); if (here || ok.length < 2) return here || ok[0] || null;
     const open = openMaps(g); let best = null;   // (of many: the nearest you can walk to now beats one behind a door you can't open yet)
     for (const r of ok) if (open.has(r.map) && met(r) && (!best || open.get(r.map) < open.get(best.map))) best = r;
+    if (best) return best;
+    const any = openMaps(g, true);               // none you can walk to yet: the fewest doors away, locked or not
+    for (const r of ok) if (any.has(r.map) && (!best || any.get(r.map) < any.get(best.map))) best = r;
     return best || ok[0];
   }
   // the maps you can walk to from here right now (every door on the way opens for you), each with how many doors away it is
-  function openMaps(g) {
+  function openMaps(g, locked) {
     const seen = new Map([[g.mapId, 0]]), q = [g.mapId];
     while (q.length) { const m = q.shift(), n = seen.get(m) + 1; for (const o of D.maps[m].objs) {
-      if (o.k !== 'exit' || !D.maps[o.to] || seen.has(o.to) || (o.show && !cond(g, o.show)) || (o.needs && !cond(g, o.needs))) continue;
+      if (o.k !== 'exit' || !D.maps[o.to] || seen.has(o.to) || (o.show && !cond(g, o.show)) || (!locked && o.needs && !cond(g, o.needs))) continue;
       seen.set(o.to, n); q.push(o.to);
     } }
     return seen;
@@ -1015,29 +1041,258 @@
     const Q = D.quests.find(q => q.id === qid); if (!Q) return null;
     const j = journal(g).find(q => q.id === qid); if (!j || j.done) return null;
     const step = Q.steps[j.cur]; if (!step) return null;
-    const ref = stepRef(g, step), o = guideTo(g, ref, depth || 0);
+    const ref = stepRef(g, step), key = qid + '#' + j.cur, m = g.guideMemo;
+    // a detour to another floor (the breakers downstairs) is kept until it is done: down there, the arrow still knows why it came
+    if (m && (m.key !== key || cond(g, m.done))) g.guideMemo = null;
+    else if (m) { MEMO_KEY = key; MEMO_SET = false; const r2 = stepRef(g, { done: m.done }, 0, m.skipDoors ? x => x.o.k === 'door' : null) || m.ref, o = guideTo(g, r2, 1, m.why.slice()); MEMO_KEY = null; if (o) { o.goal = ref; return o; } }
+    MEMO_KEY = key; MEMO_SET = false; const o = guideTo(g, ref, depth || 0); MEMO_KEY = null;
     if (o) o.goal = ref;   // (where the task really is: the phone says so, and why the arrow is somewhere else first)
     return o;
   }
-  // why: the detours on the way, in order ({ door, flag } a door that waits on a task, { door, item } a door that wants a thing, { who, item } someone who wants to see a thing)
+  let MEMO_KEY = null, MEMO_SET = false;
+  // follow a detour; the deepest one that goes to another map is remembered (see objective), so the arrow does not flip-flop at the door
+  function detour(g, r, done, depth, why) {
+    const o = guideTo(g, r, depth, why);
+    if (o && done && r.map !== g.mapId && MEMO_KEY && !MEMO_SET) { g.guideMemo = { key: MEMO_KEY, ref: r, done, why, skipDoors: !!done.flag }; MEMO_SET = true; }
+    return o;
+  }
+  // where the arrow goes: { x, y, el } the thing to go to, { wx, wy, wel } the next bend on the walk there (when there is one),
+  // here (on this map), why: the detours on the way, in order:
+  //   { exitFlag, door } a way out that waits on a task   { exitItem, door } a way out that wants a thing
+  //   { who, item } someone who wants to see a thing      { gate, kind } a shut thing on this floor (a door, boards, a block, the HUM, gas, the dark)
   function guideTo(g, ref, depth, why) {
-    if (!ref || depth > 3) return null;
+    if (!ref || depth > 6) return null;
     why = why || [];
-    const via = (it, w) => { const r = stepRef(g, { done: it }); return r ? guideTo(g, r, depth + 1, why.concat([w])) : null; };
-    if (ref.need && !cond(g, ref.need)) for (const it of arr(ref.need.item)) if (!g.st.items[it]) { const o = via({ item: it }, { who: ref, item: it }); if (o) return o; }   // he only lets you in once you show him the trowel: go and get the trowel
+    const via = (it, w) => { const r = stepRef(g, { done: it }, 0, x => x.o === ref.o || (it.flag && x.o.k === 'door')); return r ? detour(g, r, it, depth + 1, why.concat([w])) : null; };   // (a door never sets the flag it waits for)
+    const ap = ref.o && ref.o.k === 'chest' && ref.o.appear;
+    if (ap && !cond(g, ap)) {   // a chest that is not there yet (the prize turns up when the boss goes down; a keycard when its guard does)
+      const live = ref.map === g.mapId && g.foes.find(x => x.alive && x.d && x.d.carry === ref.o.id); if (live) return pointAt(g, live, true, why.concat([{ carrier: true }]), depth + 1);
+      for (const f of arr(ap.flag)) if (!g.st.flags[f]) { const b = ref.map === g.mapId && bossFor(g, f); if (b) return pointAt(g, b, true, why.concat([{ fight: true }]), depth + 1); const o = via({ flag: f }, { appear: f }); if (o) return o; }
+    }
+    if (ref.need && !cond(g, ref.need)) {   // he only lets you in once you show him the trowel: go and get the trowel (or the theory, the note, the five toe tags...)
+      const wants = c => {
+        if (!c || cond(g, c)) return null;
+        for (const it of arr(c.item)) if (!g.st.items[it]) { const o = via({ item: it }, { who: ref, item: it }); if (o) return o; }
+        if (c.has) for (const k in c.has) if (k !== 'node' && (+g.st.items[k] || 0) < c.has[k]) { const o = via({ has: { [k]: c.has[k] } }, { who: ref, item: k, n: c.has[k] }); if (o) return o; }
+        for (const h of arr(c.hyp)) if (!g.st.hyps[h]) { const o = via({ hyp: h }, { who: ref, hyp: h }); if (o) return o; }
+        for (const k of arr(c.clue)) if (!g.st.clues[k]) { const o = via({ clue: k }, { who: ref, clue: k }); if (o) return o; }
+        for (const f of arr(c.flag)) if (!g.st.flags[f] && f !== 'day') { const o = via({ flag: f }, { who: ref, flag: f }); if (o) return o; }
+        for (const a of arr(c.any)) { const o = wants(a); if (o) return o; }   // (any one of them will do: the first that leads somewhere)
+        return null;
+      };
+      const o = wants(ref.need); if (o) return o;
+    }
     if (ref.map === g.mapId) {
       const o = g.objs.find(x => x.d === ref.o) || g.foes.find(x => x.d === ref.o && x.alive); if (!o) return null;
-      if (o.k === 'zone') return { x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, el: 0, here: true, why };
-      return { x: o.x, y: o.y, el: o.el || 0, here: true, why };
+      return pointAt(g, o, true, why, depth);
     }
     const path = routeExit(g, ref.map); if (!path || !path.length) return null;
     for (const ex of path) if (ex.needs && !cond(g, ex.needs)) {   // a door on the way you can't use yet: go and get what it needs first
-      for (const it of arr(ex.needs.item)) if (!g.st.items[it]) { const o = via({ item: it }, { door: ex, item: it }); if (o) return o; }
-      for (const f of arr(ex.needs.flag)) if (!g.st.flags[f]) { const o = via({ flag: f }, { door: ex, flag: f }); if (o) return o; }
+      for (const it of arr(ex.needs.item)) if (!g.st.items[it]) { const o = via({ item: it }, { door: ex, exitItem: it, item: it }); if (o) return o; }
+      for (const f of arr(ex.needs.flag)) if (!g.st.flags[f]) { const o = via({ flag: f }, { door: ex, exitFlag: f }); if (o) return o; }
+      if (ex.needs.has) for (const k in ex.needs.has) if ((k === 'node' ? +g.st.items.node || 0 : +g.st.items[k] || 0) < ex.needs.has[k]) { const o = via({ has: { [k]: ex.needs.has[k] } }, { door: ex, exitItem: k, n: ex.needs.has[k] }); if (o) return o; }
       break;
     }
-    const o = g.objs.find(x => x.d === path[0]); if (!o) return null;
-    return { x: o.x, y: o.y, el: o.el || 0, here: false, why };
+    // of the ways out toward there (the ladder by you, or the front door three rooms back), the one you can walk to soonest
+    let best = null, bs = 1e9;
+    for (const o of g.objs) {
+      if (o.k !== 'exit' || !o.live || (o.d !== path[0] && o.d.to !== path[0].to && o.d.to !== ref.map)) continue;
+      if ((o.d.show && !cond(g, o.d.show)) || (o.d.needs && !cond(g, o.d.needs) && o.d !== path[0])) continue;
+      const wl = walkLeg(g, o), sc = (!wl ? 1e6 : wl.block ? 1e5 + (wl.steps || 0) : (wl.steps || 0)) + (o.d !== path[0] && roofLanding(o.d) ? 1e4 : 0);   // (the hatch onto the roof is not the way to the street)
+      if (sc < bs || (sc === bs && o.d === path[0])) { bs = sc; best = o; }
+    }
+    if (!best) best = g.objs.find(x => x.d === path[0]); if (!best) return null;
+    return pointAt(g, best, false, why, depth);
+  }
+  // point at a thing on this floor: walk the field to it, and if something shut is in the way, go and open that first
+  function pointAt(g, o, here, why, depth) {
+    const out = o.k === 'zone' ? { x: (o.x0 + o.x1) / 2, y: (o.y0 + o.y1) / 2, el: 0, here, why, obj: o } : { x: o.x, y: o.y, el: o.el || 0, here, why, obj: o };
+    const leg = walkLeg(g, o);
+    if (!leg) { const ex = depth < 6 && wayRound(g, o); return ex ? pointAt(g, ex, here, why.concat([{ round: true }]), depth + 1) : out; }   // (up on a roof, and it is down in the street: back the way you came)
+    if (leg.block && leg.block.o !== o) {
+      const op = opener(g, leg.block), w = Object.assign({ gate: leg.block.o ? leg.block.o.d : null, kind: leg.block.kind }, leg.block.item ? { item: leg.block.item } : {}, op ? op.why : {});
+      if (op && op.ref && op.ref.o !== o.d && depth < 6) { const r = detour(g, op.ref, op.done, depth + 1, why.concat([w])); if (r) return r; }
+      if (leg.block.o && depth < 6) return pointAt(g, leg.block.o, true, why.concat([w]), depth + 1);   // (nothing known opens it: walk up to it, it says what it wants)
+      return Object.assign(out, { why: why.concat([w]) });
+    }
+    if (leg.wx != null) Object.assign(out, { wx: leg.wx, wy: leg.wy, wel: leg.wel });
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the arrow's legs: the walk to a thing on this floor
+  // A field of walking distance out from the thing (stairs, roofs and decks count, the way feet do; walls don't). Shut
+  // doors, boards, pushable blocks, the HUM, gas and dark rooms can be crossed, but each costs a round: the field goes
+  // through as few of them as it can and remembers the last one crossed on the way out, which is the one nearest you.
+  const LEGS = [], DX4 = [1, -1, 0, 0], DY4 = [0, 0, 1, -1];
+  const shortcut = o => arr(o.d && o.d.when && o.d.when.flag).some(f => /_cut\d+$/.test(f));   // (locked from this side: the long way round always exists)
+  function legBlocks(g) {
+    const N = g.w * g.h, tk = new Int16Array(N), list = [], s = g.st, add = (o, kind, item) => list.push({ o, kind, item }) - 1, haz = {};
+    for (let i = 0; i < N; i++) tk[i] = (g.block[i] || g.pblock[i]) ? -3 : -1;
+    for (const o of g.objs) if (o.k === 'exit' && o.d.walk && o.tiles) for (const i of o.tiles) tk[i] = -3;   // (no walking off the map by the way)
+    for (const o of g.objs) {
+      if (o.k === 'door' && !o.open && !shortcut(o)) { const k = add(o, 'door'); for (const i of o.tiles) tk[i] = k; }
+      else if (o.k === 'weak' && o.live) { const k = add(o, 'weak'); for (const i of o.tiles) tk[i] = k; }
+      else if (o.k === 'push' && o.live !== false) {
+        const k = add(o, 'push'), x0 = Math.floor((o.x - o.w / 2) / T), x1 = Math.floor((o.x + o.w / 2) / T), y0 = Math.floor((o.y - o.h / 2) / T), y1 = Math.floor((o.y + o.h / 2) / T);
+        for (let y = Math.max(0, y0); y <= Math.min(g.h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(g.w - 1, x1); x++) { const i = y * g.w + x; if (tk[i] === -3 && !g.block[i]) tk[i] = k; }
+      }
+    }
+    const hz = it => haz[it] != null ? haz[it] : (haz[it] = add(null, 'item', it));
+    if (!s.items.hat || !s.items.gasmask) for (let i = 0; i < N; i++) if (tk[i] === -1) { const c = g.grid[i]; if (c === '%' && !s.items.hat) tk[i] = hz('hat'); else if (c === 'G' && !s.items.gasmask) tk[i] = hz('gasmask'); }
+    if (!s.items.flashlight) for (const r of g.mc.rooms) if (r.needLight) for (let y = Math.max(0, r.y0); y <= Math.min(g.h - 1, r.y1); y++) for (let x = Math.max(0, r.x0); x <= Math.min(g.w - 1, r.x1); x++) if (tk[y * g.w + x] === -1) tk[y * g.w + x] = hz('flashlight');
+    for (const b of list) { const op = opener(g, b); b.hard = !op || !op.ref || (b.o && op.ref.o === b.o.d); }   // (nothing known opens it: the field goes round it if it can)   // (nothing known opens it: the field goes round it if it can)
+    return { tk, list };
+  }
+  function legZ(g, tk, i, L, dx, dy) {   // the height you stand at on tile i (layer L: 0 ground or stairs, 1 a roof or deck), at its edge toward (dx,dy)
+    const E = g.mc.elev;
+    if (L) { const zh = E.zhi[i]; return zh === zh ? zh : null; }
+    if (E.ramp[i] >= 0 && !g.pblock[i]) { const x = i % g.w, y = (i - x) / g.w; return rampZ(E.ramps[E.ramp[i]], (x + 0.5 + dx * 0.5) * T, (y + 0.5 + dy * 0.5) * T); }   // (stairs and ladders, even where they run up a wall)
+    if (tk[i] === -3) return null;
+    return E.zb[i];
+  }
+  function legEdges(g, F, n, fn) {
+    const N = F.N, w = g.w, L = n >= N ? 1 : 0, i = n - L * N, x = i % w, y = (i - x) / w, tk = F.tk;
+    for (let k = 0; k < 4; k++) {
+      const dx = DX4[k], dy = DY4[k], xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= g.h) continue;
+      const za = legZ(g, tk, i, L, dx, dy); if (za === null) continue;
+      const j = yy * w + xx;
+      for (let L2 = 0; L2 < (F.Z ? 2 : 1); L2++) { const zb = legZ(g, tk, j, L2, -dx, -dy); if (zb !== null && Math.abs(zb - za) <= STEP) fn(j + L2 * N); }
+    }
+  }
+  // the tiles (and layers) you can USE a thing from
+  function legSeeds(g, o, tk) {
+    const N = g.w * g.h, E = g.mc.elev, Z = E.any, out = [];
+    if (o.k === 'exit' && o.d.walk && o.tiles) { for (const i of o.tiles) { tk[i] = -1; out.push(i); } return out; }
+    if (o.k === 'zone') {
+      const x0 = Math.max(0, Math.floor(o.x0 / T)), x1 = Math.min(g.w - 1, Math.ceil(o.x1 / T) - 1), y0 = Math.max(0, Math.floor(o.y0 / T)), y1 = Math.min(g.h - 1, Math.ceil(o.y1 / T) - 1);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * g.w + x; if (tk[i] !== -3) out.push(i); }
+      return out;
+    }
+    const hw = (o.w || (o.r || 3) * 2) / 2, hh = (o.h || (o.r || 3) * 2) / 2, R = P.actR - 2, el = o.el || 0;
+    const x0 = Math.floor((o.x - hw - R) / T), x1 = Math.floor((o.x + hw + R) / T), y0 = Math.floor((o.y - hh - R) / T), y1 = Math.floor((o.y + hh + R) / T);
+    for (let ty = Math.max(0, y0); ty <= Math.min(g.h - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(g.w - 1, x1); tx++) {
+      const i = ty * g.w + tx, cx = (tx + 0.5) * T, cy = (ty + 0.5) * T, bx = clamp(cx, o.x - hw, o.x + hw), by = clamp(cy, o.y - hh, o.y + hh);
+      if (Math.hypot(bx - cx, by - cy) > R) continue;
+      if (tk[i] !== -3) { const z = E.ramp[i] >= 0 ? rampZ(E.ramps[E.ramp[i]], cx, cy) : E.zb[i]; if (!Z || Math.abs(z - el) < 10) out.push(i); }
+      if (Z && E.zhi[i] === E.zhi[i] && Math.abs(E.zhi[i] - el) < 10) out.push(i + N);
+    }
+    return out;
+  }
+  function legField(g, o, key) {
+    const I = g.st.items, ver = (g.blockV || 0) + ':' + (g.st.keys || 0) + ':' + ['hat', 'gasmask', 'flashlight', 'crowbar', 'camera', 'masterkey'].map(k => I[k] ? 1 : 0).join('') + ':' + Object.keys(g.locked || {}).length;
+    for (const F of LEGS) if (F.key === key && F.g === g && F.mapId === g.mapId && F.ver === ver && g.t - F.t < 30 && g.t >= F.t) return F;   // (until a door opens, a block moves or you pick something up)
+    const N = g.w * g.h, B = legBlocks(g), tk = B.tk, seeds = legSeeds(g, o, tk); if (!seeds.length) return null;
+    const F = { key, ver, g, mapId: g.mapId, t: g.t, N, Z: !!g.mc.elev.any, tk, list: B.list, d: new Int32Array(2 * N).fill(-1), via: new Int16Array(2 * N).fill(-1) };
+    const d = F.d, via = F.via, q = new Int32Array(2 * N), rounds = []; let qh = 0, qt = 0, n = 0, R = 0;
+    for (const s of seeds) if (d[s] < 0) { d[s] = 0; q[qt++] = s; }
+    const visit = m => {
+      if (d[m] >= 0) return;
+      const k = m < N ? tk[m] : -1;
+      d[m] = d[n] + 1;
+      if (k >= 0 && k !== via[n]) { via[m] = k; const r = R + (F.list[k].hard ? 3 : 1); (rounds[r] = rounds[r] || []).push(m); }   // (into a shut thing: that waits for a later round)
+      else { via[m] = via[n]; q[qt++] = m; }
+    };
+    for (;;) {
+      while (qh < qt) { n = q[qh++]; legEdges(g, F, n, visit); }
+      do R++; while (R < rounds.length && !rounds[R]);
+      if (R >= rounds.length) break;
+      for (const m of rounds[R]) q[qt++] = m;
+    }
+    LEGS.unshift(F); if (LEGS.length > 6) LEGS.length = 6;
+    return F;
+  }
+  // no walk from here to a thing on this map (you came up through a hatch): a way out you can walk to that brings you back
+  // somewhere you can walk to it from (into the flat through the hatch, out of its front door)
+  function wayRound(g, o) {
+    const F = legField(g, o, legKey(o)); if (!F) return null;
+    const N = F.N, sp = compiled(g.mapId).spawns; let best = null, bs = 1e9;
+    for (const ex of g.objs) {
+      if (ex.k !== 'exit' || !ex.live || !D.maps[ex.d.to] || ex.d.to === g.mapId || (ex.d.show && !cond(g, ex.d.show)) || (ex.d.needs && !cond(g, ex.d.needs))) continue;
+      const back = D.maps[ex.d.to].objs.some(b => { if (b.k !== 'exit' || b.to !== g.mapId || (b.needs && !cond(g, b.needs)) || (b.show && !cond(g, b.show))) return false; const s = sp[b.at]; if (!s) return false; const i = Math.floor(s.y) * g.w + Math.floor(s.x); return i >= 0 && i < N && (F.d[i] >= 0 || F.d[i + N] >= 0); });
+      if (!back) continue;
+      const wl = walkLeg(g, ex); if (!wl || wl.block) continue;
+      if ((wl.steps || 0) < bs) { bs = wl.steps || 0; best = ex; }
+    }
+    return best;
+  }
+  // does a way out put you on top of a building at the other end (a roof hatch, a fire escape)?
+  function roofLanding(ex) {
+    const M = D.maps[ex.to]; if (!M) return false; const mc = compiled(ex.to), s = mc.spawns[ex.at]; if (!s) return false;
+    const i = Math.floor(s.y) * mc.w + Math.floor(s.x); return !!SOLID[mc.grid[i]];
+  }
+  const legKey = o => (o.id || o.key || o.k) + '@' + Math.round((o.x != null ? o.x : o.x0) / T) + ',' + Math.round((o.y != null ? o.y : o.y0) / T);
+  // the walk from you to a thing: { wx, wy, wel } the next bend, {} straight there, { block } a shut thing in the way, or null (no way known: a ladder, a lift)
+  function walkLeg(g, o) {
+    const p = g.p, pi = tileOf(g, p.x, p.y); if (pi < 0) return null;
+    const F = legField(g, o, legKey(o)); if (!F) return null;
+    const N = F.N, pL = F.Z ? layerOf(g, pi, p.el || 0) : 0; let pn = pi + pL * N;
+    if (F.d[pn] < 0 && F.Z) pn = pi + (1 - pL) * N;
+    if (F.d[pn] < 0) return null;
+    if (F.via[pn] >= 0) return { block: F.list[F.via[pn]], steps: F.d[pn] };
+    // down the field from you: the bend is the furthest point along it you can still see from where you stand
+    const E = g.mc.elev, cen = m => { const i = m % N, x = i % g.w, y = (i - x) / g.w; return [(x + 0.5) * T, (y + 0.5) * T, m >= N ? E.zhi[i] : (E.ramp[i] >= 0 ? rampZ(E.ramps[E.ramp[i]], (x + 0.5) * T, (y + 0.5) * T) : E.zb[i])]; };
+    let n = pn, bend = null, lost = 0;
+    for (let s = 0; s < 60 && F.d[n] > 0; s++) {
+      let nx = -1; legEdges(g, F, n, m => { if (nx < 0 && F.d[m] === F.d[n] - 1 && F.via[m] < 0) nx = m; });
+      if (nx < 0) break; n = nx;
+      const c = cen(n);
+      if ((n >= N) === (pn >= N) && Math.abs(c[2] - (p.el || 0)) <= STEP && los(g, p.x, p.y, c[0], c[1])) { bend = c; lost = 0; }
+      else if (++lost > 4 && bend) break;
+      else if (!bend && s >= 4) { bend = c; break; }   // (round a corner or up a stair right away: the next few steps)
+    }
+    const steps = F.d[pn];
+    if (F.d[n] === 0 && bend && (n >= N) === (pn >= N) && los(g, p.x, p.y, o.x != null ? o.x : bend[0], o.y != null ? o.y : bend[1])) return { steps };   // (it's in sight along the way: point at it)
+    if (!bend) { const c = cen(n); return { wx: c[0], wy: c[1], wel: c[2], steps }; }
+    return { wx: bend[0], wy: bend[1], wel: bend[2], steps };
+  }
+  const bossFor = (g, f) => g.foes.find(x => x.alive && ((x.d && x.d.dead === f) || f === x.type + '_dead'));   // (Big Dale and Rex set dale_dead and rex_dead themselves)
+  // what opens a shut thing in the arrow's way: { ref, why } (ref: what to go to next), or null (walk up to it: it says what it wants)
+  function opener(g, ob) {
+    const s = g.st, o = ob.o, mine = x => ({ map: g.mapId, o: x.d });
+    const near = list => { let b = null, bd = 1e9; for (const x of list) { const dd = Math.hypot(x.x - g.p.x, x.y - g.p.y); if (dd < bd) { bd = dd; b = x; } } return b; };
+    const item = (it, w) => { const r = stepRef(g, { done: { item: it } }); return r ? { ref: r, why: Object.assign({ item: it }, w), done: { item: it } } : null; };
+    const fight = (rid, w) => { const f = near(g.foes.filter(x => x.alive && x.room === rid && x.ai !== 'phantom')); return f ? { ref: mine(f), why: Object.assign({ fight: true }, w) } : null; };
+    if (ob.kind === 'item') return item(ob.item, {});
+    if (ob.kind === 'push') return { ref: mine(o), why: { push: true } };
+    if (ob.kind === 'weak') return s.items.crowbar ? { ref: mine(o), why: { pry: true } } : item('crowbar', {});
+    const d = o.d || {}, wf = arr(d.when && d.when.flag), f = wf.find(x => !s.flags[x]) || wf[0], self = { ref: mine(o), why: { use: true } };   // (two plates: the one still up)
+    if (o.kind === 'biglock') return s.items.masterkey ? self : item('masterkey', {});
+    if (o.kind === 'lock') {
+      if (s.keys) return self;
+      const card = g.objs.find(c => c.k === 'chest' && !c.open && c.d.give === 'key'); if (!card) return null;
+      const carrier = g.foes.find(x => x.alive && x.d && x.d.carry === card.id);
+      if (carrier) return { ref: mine(carrier), why: { carrier: true } };
+      if (card.d.appear && !cond(g, card.d.appear)) { const fl = arr(card.d.appear.flag), R = g.mc.rooms.find(r => fl.includes(r.clear)); return (R && fight(R.id, { clear: R.name })) || null; }
+      return { ref: mine(card), why: { key: true } };
+    }
+    if (d.trap && g.room === d.trap) { const b = g.foes.find(x => x.alive && x.boss && x.room === d.trap); if (b) return { ref: mine(b), why: { fight: true } }; }
+    if (d.lock && g.locked && g.locked[d.lock]) return fight(d.lock, { lockdown: true });
+    const wi = d.when && arr(d.when.item).find(k => !s.items[k]); if (wi) return item(wi, {});
+    if (!f) return null;
+    const sens = g.objs.filter(x => x.k === 'sensor' && x.group + '_open' === f);
+    if (sens.length) return s.items.camera ? { ref: mine(near(sens.filter(x => !(x.lit > 0))) || sens[0]), why: { sensor: true } } : item('camera', {});
+    const R = g.mc.rooms.find(r => r.clear === f); if (R) return fight(R.id, { clear: R.name });
+    const pl = g.objs.find(x => x.k === 'plate' && x.d.set === f);
+    if (pl) { let b = null, bd = 1e9; for (const x of g.pushes) if (x.live !== false && !g.objs.some(q => q.k === 'plate' && q.on && q.tx === x.tx && q.ty === x.ty)) { const dd = Math.hypot(x.x - pl.x, x.y - pl.y); if (dd < bd) { bd = dd; b = x; } } return { ref: mine(b || pl), why: { plate: true } }; }   // (the block, until it is on the plate)
+    const sets = (name, fl) => (D.scripts[name] || []).some(n => arr(n.do && n.do.set).includes(fl));
+    const isLever = x => x.d && x.d.act && (x.kind || x.d.kind) === 'lever';
+    const LV = g.objs.find(x => isLever(x) && sets(x.d.act, f));
+    if (LV) {   // a row of levers: the plaque first if you have not read it, then the next right one
+      const rid = roomAt(g, LV.x, LV.y), same = x => rid ? roomAt(g, x.x, x.y) === rid : Math.hypot(x.x - LV.x, x.y - LV.y) < 12 * T, row = g.objs.filter(x => isLever(x) && same(x));
+      const pq = g.objs.find(x => x.d && x.d.read && /plaque/.test(x.kind || x.d.kind || '') && same(x) && !(s.seen || {})[x.d.read]);
+      if (pq) return { ref: mine(pq), why: { plaque: true } };
+      const fires = L => { for (const n of D.scripts[L.d.act] || []) { if (n.once && s.flags[n.once]) continue; if (n.if && !cond(g, n.if)) continue; return n; } return null; };
+      const good = row.find(L => { const n = fires(L); return n && n.do && arr(n.do.set).some(x => !s.flags[x]); });
+      return { ref: mine(good || LV), why: { lever: true } };
+    }
+    const boss = bossFor(g, f); if (boss) return { ref: mine(boss), why: { fight: true } };
+    const r = stepRef(g, { done: { flag: f } }, 0, x => x.o.k === 'door');
+    if (r && r.o !== o.d) {
+      const kp = r.sn && (D.scripts[r.sn] || [])[r.si];   // (a keypad: the code is on a note somewhere in the room; read it first)
+      if (kp && kp.ui === 'keypad' && kp.note && !(s.seen || {})[kp.note]) { const nt = g.objs.find(x => x.d && x.d.read === kp.note); if (nt) return { ref: mine(nt), why: { code: true } }; }
+      return { ref: r, why: kp && kp.ui === 'keypad' ? { keypad: true } : { power: /_power$/.test(f) }, done: { flag: f } };
+    }   // (a breaker downstairs, a panel, somebody to talk to)
+    return null;
   }
   function hint(g) {
     for (const q of journal(g)) if (!q.done && !q.side) return q.steps[q.cur].hint;
@@ -1122,12 +1377,12 @@
     if (S) {
       if (S.map !== g.mapId) { g.suspect = null; return; }
       const dx = p.x - S.x, dy = p.y - S.y, d = Math.hypot(dx, dy); S.t += DT;
-      if (S.st === 'run') { S.x += Math.cos(S.face) * 70 * DT; S.y += Math.sin(S.face) * 70 * DT; if (S.t > 1.6) { g.suspect = null; g.sightNext = g.t + 150; } return; }
-      if (d > 150) { ev(g, 'tail', { res: 'lost', name: S.name }); g.suspect = null; g.sightNext = g.t + 120; return; }
+      if (S.st === 'run') { S.x += Math.cos(S.face) * 70 * DT; S.y += Math.sin(S.face) * 70 * DT; if (S.t > 1.6) { g.suspect = null; if (!S.quest) g.sightNext = g.t + 150; } return; }
+      if (d > 150) { ev(g, 'tail', { res: 'lost', name: S.name, quest: !!S.quest }); g.suspect = null; if (!S.quest) g.sightNext = g.t + 120; return; }
       if (S.st === 'look') {
         S.lt -= DT;
         if (d < 50 && !p.down && sameLevel(g, S, p) && Math.abs(angDiff(S.face, Math.atan2(dy, dx))) < 0.75 && los(g, S.x, S.y, p.x, p.y)) {
-          S.st = 'run'; S.t = 0; S.face = Math.atan2(-dy, -dx); ev(g, 'tail', { res: 'made', name: S.name }); ev(g, 'say', { id: 'suspect', x: S.x, y: S.y, text: 'YOU.' }); return;
+          S.st = 'run'; S.t = 0; S.face = Math.atan2(-dy, -dx); ev(g, 'tail', { res: 'made', name: S.name, quest: !!S.quest }); ev(g, 'say', { id: 'suspect', x: S.x, y: S.y, text: (S.quest && S.quest.made) || 'YOU.' }); return;
         }
         if (S.lt <= 0) { S.st = 'walk'; S.look = 2.6 + g.rand() * 3; }
         return;
@@ -1136,6 +1391,7 @@
       if (S.look <= 0) { S.st = 'look'; S.lt = 1.4; S.face = Math.atan2(dy, dx) + (g.rand() - 0.5) * 0.9; return; }
       const tgt = S.path[S.i]; if (!tgt) return;
       const tx = tgt[0] - S.x, ty = tgt[1] - S.y, td = Math.hypot(tx, ty);
+      if (td < 2 && S.quest && S.i + 1 >= S.path.length) { apply(g, S.quest.do); ev(g, 'tail', { res: 'home', name: S.name, text: S.quest.end }); g.suspect = null; return; }   // a task's tail: where they were going
       if (td < 2) { S.i++; if (S.i >= S.path.length) {                      // somewhere quiet: they turn round
         const f = mkFoe(g, { type: S.type }, 'again_' + S.type, null, S.x, S.y); f.again = true; f.hp = f.maxHp = Math.max(8, Math.ceil(f.hp * 0.55)); f.introd = true; f.st = 'move'; f.alert = true; f.alarmed = true; f.room = null; g.foes.push(f);   // a street rematch: shorter than the first fight
         ev(g, 'tail', { res: 'cornered', name: S.name }); ev(g, 'say', { id: f.id, x: S.x, y: S.y, text: (D.bossFate && D.bossFate.turn) || 'You followed me.', big: true }); g.suspect = null; } return; }
@@ -1251,13 +1507,13 @@
   // a camera (prop with `cam: { a, sweep, len, half, call, n, max }`) sweeps a cone. Stand in it and it calls drones.
   // The flash blinds one for a while; a hacked terminal switches off every camera in the room.
   const camAngle = (g, o) => (o.d.cam.a == null ? Math.PI / 2 : o.d.cam.a) + Math.sin(g.t * (o.d.cam.rate || 0.8) + o.x * 0.013 + o.y * 0.007) * (o.d.cam.sweep == null ? 0.85 : o.d.cam.sweep);
-  const camOn = (g, o) => !(g.t < (o.blindT || 0)) && !(g.camOff && g.t < (g.camOff[o.room || 'map'] || 0));
+  const camOn = (g, o) => !(g.t < (o.blindT || 0)) && !(g.camOff && g.t < (g.camOff[o.room || 'map'] || 0)) && !(o.d.cam.if && !cond(g, o.d.cam.if));
   // Recent detections stay visible long enough for the player to react when a sweep moves on.
   function mirrorState(g) {
     if (g.camOff && g.t < (g.camOff[g.room || 'map'] || 0)) return 'offline';
     let tracking = false;
     for (const o of g.objs) {
-      if (o.k !== 'prop' || !o.d.cam || !o.live) continue;
+      if ((o.k !== 'prop' && o.k !== 'npc') || !o.d.cam || !o.live) continue;
       if (o.room ? o.room !== g.room : Math.hypot(o.x - g.p.x, o.y - g.p.y) > 120) continue;
       if (o.alertUntil > g.t) return 'alert';
       if (o.seenT > 0 && camOn(g, o)) tracking = true;
@@ -1267,7 +1523,8 @@
   function camsStep(g) {
     const p = g.p; if (p.down) return;
     for (const o of g.objs) {
-      if (o.k !== 'prop' || !o.d.cam || !o.live) continue;
+      if ((o.k !== 'prop' && o.k !== 'npc') || !o.d.cam || !o.live) continue;
+      if (o.d.cam.if && !cond(g, o.d.cam.if)) { o.seenT = 0; continue; }                          // (asleep, gone home, looking the other way for good)
       if (o.room === undefined) o.room = roomAt(g, o.x, o.y);
       if (o.room ? o.room !== g.room : Math.hypot(o.x - p.x, o.y - p.y) > 120) continue;
       if (!camOn(g, o)) { o.seenT = 0; continue; }
@@ -1279,6 +1536,7 @@
       o.cdT = g.t + 14; o.alertUntil = g.t + 3; o.seenT = 0;
       const key = o.room || 'map'; g.camCalls = g.camCalls || {};
       ev(g, 'spotted', { x: o.x, y: o.y });
+      if (cm.caught) { runScript(g, cm.caught, o); return; }                                     // somebody saw you: what happens is theirs to say (thrown out, mostly)
       if ((g.camCalls[key] || 0) >= (cm.max == null ? 2 : cm.max)) continue;
       g.camCalls[key] = (g.camCalls[key] || 0) + 1;
       ev(g, 'msg', { text: 'YOU HAVE BEEN SEEN. UNITS ARE ON THEIR WAY.', big: true });
@@ -1894,6 +2152,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
+    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

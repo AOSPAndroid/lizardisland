@@ -396,6 +396,7 @@
     if (b.jig > 0) { b.jig -= C.dt; return Object.assign(cmd, { mx: b.jx, my: b.jy }); }
     // rolling boulders: get out of the lane (or roll through)
     if (p.rollCd <= 0 && !p.swim && g.shots.some(s => s.kind === 'boulder')) { const r = danger(g, b); if (r != null) { b.held = false; return Object.assign(cmd, { mx: Math.cos(r), my: Math.sin(r), roll: true }); } }
+    { const dk = offDeck(g, b); if (dk) return Object.assign(cmd, dk); }   // up on a balcony with nothing to do there: back to the ladder
     const foes = engaged(g).filter(f => f.alive && !(f.ai === 'relay' && !f.armed) && !(f.ai === 'rex' && f.st === 'idle' && g.room !== f.room));
     let out;
     const live = foes.filter(f => f.ai !== 'relay' || f.armed);
@@ -406,6 +407,19 @@
     if (want && mv < 0.05 && p.stun <= 0 && p.swingT <= 0) { b.stuckT += C.dt; if (b.stuckT > 0.6) { b.stuckT = 0; const a = b.rand() * TAU; b.jx = Math.cos(a); b.jy = Math.sin(a); b.jig = 0.25; b.distT = 0; } }
     else b.stuckT = 0;
     return cmd;
+  }
+  // the autopilot's map has one floor per tile, so on a deck (a balcony, a catwalk) it thinks it is standing underneath it.
+  // Unless what it is after is up there too, it walks back to the nearest ladder or stair that reaches this height.
+  function offDeck(g, b) {
+    const E = g.mc.elev, p = g.p; if (!E || !E.any || !g.mc.rooms.length) return null;
+    const i = G.tileOf(g, p.x, p.y); if (i < 0 || E.ramp[i] >= 0) return null;
+    const zh = E.zhi[i]; if (!(zh === zh) || Math.abs((p.el || 0) - zh) > 3 || Math.abs(zh - E.zb[i]) < 6) return null;
+    const t = b.task || currentTask(g, b), o = t && t.obj ? g.objs.find(x => x.id === t.obj) : null; if (o && Math.abs((o.el || 0) - zh) < 6) return null;
+    let best = null, bd = 1e9;
+    for (const R of E.ramps) { if (Math.abs(R.z1 - zh) > 3 && Math.abs(R.z0 - zh) > 3) continue; const cx = (R.x0 + R.x1 + 1) / 2 * T, cy = (R.y0 + R.y1 + 1) / 2 * T, d = Math.hypot(cx - p.x, cy - p.y); if (d < bd) { bd = d; best = [cx, cy]; } }
+    if (!best || bd > 40 * T) return null;
+    const dx = best[0] - p.x, dy = best[1] - p.y, l = Math.hypot(dx, dy) || 1;
+    return Math.abs(dx) > 3 ? { mx: Math.sign(dx), my: dy / l * 0.6 } : { mx: dx / l, my: dy / l };   // (along the deck first, then onto the ladder)
   }
   function errand(g, b) {
     const p = g.p, t = b.task = currentTask(g, b);
@@ -423,6 +437,12 @@
       const here = G.tileOf(g, p.x, p.y);
       if (spots.includes(here)) { const fa = Math.abs(o.x - p.x) > Math.abs(o.y - p.y) ? (o.x > p.x ? [1, 0] : [-1, 0]) : (o.y > p.y ? [0, 1] : [0, -1]); return { mx: fa[0] * 0.3, my: fa[1] * 0.3 }; }
       const v = goTo(g, b, spots, 'fl' + o.id); return v ? { mx: v[0], my: v[1] } : { mx: Math.cos(a), my: Math.sin(a) };
+    }
+    if (t.push) {                                     // a block onto a plate: stand behind it, lean in, again until it is there
+      const o = g.pushes.find(x => x.id === t.push); if (!o || o.mv) return { mx: 0, my: 0 };
+      const [dx, dy] = t.dir, sx = o.tx - dx, sy = o.ty - dy, stand = sy * g.w + sx, here = G.tileOf(g, p.x, p.y), cx = (sx + 0.5) * T, cy = (sy + 0.5) * T;
+      if (here !== stand || Math.hypot(cx - p.x, cy - p.y) > 2.5) { const v = goTo(g, b, [stand], 'pu' + t.push + '@' + o.tx + ',' + o.ty); return v && here !== stand ? { mx: v[0], my: v[1] } : { mx: (cx - p.x) / 6, my: (cy - p.y) / 6 }; }
+      return { mx: dx || (cx - p.x) * 0.3, my: dy || (cy - p.y) * 0.3 };
     }
     if (t.sensors) {
       const ss = g.objs.filter(o => o.k === 'sensor' && o.group === t.sensors), cx = (t.at[0] + 0.5) * T, cy = (t.at[1] + 0.5) * T;
@@ -482,8 +502,8 @@
           const have = Object.keys(st.clues);
           if (b.skill === 'sloppy') for (let k = 0; k < 2; k++) G.connect(g, have[(b.rand() * have.length) | 0], have[(b.rand() * have.length) | 0]);
           for (const id in D.hyps) { const H = D.hyps[id]; if (!H.false && st.clues[H.a] && st.clues[H.b]) G.connect(g, H.a, H.b); }
-        } else if (u.ui === 'keypad') G.keypad(g, u.node, '0333');
-        else if (u.ui === 'lockpick' || u.ui === 'safe' || u.ui === 'wires' || u.ui === 'hack' || u.ui === 'pocket') G.picked(g, u.node);   // (main.js: the mini-games)
+        } else if (u.ui === 'keypad') G.keypad(g, u.node, u.node.code || '0333');   // (it read the note)
+        else if (u.node && u.node.pick) G.picked(g, u.node);   // (main.js: the lockpick and every other mini-game; the bots win them all)
         return;
       case 'ending': G.morning(g); return;
     }

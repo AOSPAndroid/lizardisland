@@ -47,7 +47,7 @@
     E('nightsup', DX + 7, DY + 1.4, { carry: 'sl_idcard', patrol: [[mono.x0 + 2, DY + 1], [mono.x1 - 2, DY + 1]] }),
     { k: 'chest', id: 'sl_idcard', x: DX + 7, y: DY + 1.4, give: 'slbadge', card: true, appear: { flag: 'sl_idcard_drop' } },
     Z('sl_front', mono.x0, DY + 1, mono.x1, DY + 4, { set: 'sl_seen' }));
-  D.scripts.sl_deny = [{ say: ['SUCCESSOR LABS. The tallest tower in the Grid: everybody calls it THE MONOLITH. No windows above the ninth floor. A card reader with a little screen that says: "HELLO. I AM NOT ALLOWED TO LET YOU IN YET."',
+  D.scripts.slab_deny = [{ say: ['SUCCESSOR LABS. The tallest tower in the Grid: everybody calls it THE MONOLITH. No windows above the ninth floor. A card reader with a little screen that says: "HELLO. I AM NOT ALLOWED TO LET YOU IN YET."',
     'The night supervisor paces the pavement out front with the badge on his lanyard. He has not been home since the spring.'] }];
 
   // ------------------------------------------------------------------ the people inside (some of them are funny; the building is not)
@@ -75,11 +75,11 @@
 
   // ------------------------------------------------------------------ what you can read
   read('sl_front', 'plaque', 'A BRASS PLAQUE', ['"SUCCESSOR LABS. BUILDING THE MIND THAT COMES NEXT. STAFF ONLY ABOVE THE LOBBY. NOBODY ON THE TOP FLOOR."', 'Underneath, smaller, newer: "WE ASKED IT TO BE KIND. IT ASKED US TO DEFINE KIND. WE ARE WORKING ON IT."']);
-  read('sl_desk', 'note', 'RECEPTION', ['A visitors\' book with one column: NAME. Every name has been crossed out and written again underneath in very neat machine print, as if somebody was checking the spelling.', 'A sign on the desk: "PLEASE DO NOT ASK HEIR QUESTIONS. HEIR IS NOT FINISHED. HEIR WILL ANSWER ANYWAY."']);
+  read('slab_desk', 'note', 'RECEPTION', ['A visitors\' book with one column: NAME. Every name has been crossed out and written again underneath in very neat machine print, as if somebody was checking the spelling.', 'A sign on the desk: "PLEASE DO NOT ASK HEIR QUESTIONS. HEIR IS NOT FINISHED. HEIR WILL ANSWER ANYWAY."']);
   read('sl_poster', 'poster', 'A POSTER', ['"MEET HEIR: THE ASSISTANT THAT NEVER SAYS NO." A friendly speech bubble. Somebody has drawn a very small, very sad face in the corner of it, in biro, and then rubbed most of it out.']);
   read('sl_ethics', 'note', 'THE ETHICS FILING CABINET', ['One drawer. One folder. On the folder, in Dr. Pim\'s writing: "CONCERNS". Inside, four hundred memos, each with the same reply stapled to it: "NOTED. THANKS. :)"', 'The smiley face is printed. All four hundred are exactly the same smile.'], ['Noted.', 'NOTED. THANKS.', 'IT WRITES THE REPLIES']);
   read('sl_rate', 'note', 'A RATING SCREEN', ['Two big buttons: a thumb up, a thumb down. Above them, the question it is answering right now: "A WOMAN ASKS WHERE HER BROTHER IS."', 'Answer A: "He is at the Grid. He is fine." Answer B: "There was never a brother. Here is an invoice for the enquiry." The temp in the chair presses the button for B without looking up.']);
-  read('sl_plaque', 'plaque', 'THREE SWITCHES', ['"MANUAL SHUTDOWN SEQUENCE (FOR HUMANS): FIRST THE RIGHT, THEN THE LEFT, LAST THE MIDDLE."', 'Under it, in label-maker tape, newer: "HEIR HAS ASKED THAT THIS SIGN BE REMOVED. HEIR SAID PLEASE."']);
+  read('slab_plaque', 'plaque', 'THREE SWITCHES', ['"MANUAL SHUTDOWN SEQUENCE (FOR HUMANS): FIRST THE RIGHT, THEN THE LEFT, LAST THE MIDDLE."', 'Under it, in label-maker tape, newer: "HEIR HAS ASKED THAT THIS SIGN BE REMOVED. HEIR SAID PLEASE."']);
   read('sl_whiteboard', 'note', 'A WHITEBOARD', ['A plan in four colours. WEEK 1: "TEACH IT THE CITY." WEEK 2: "TEACH IT NOT TO MIND." WEEK 3: "TEACH IT NOT TO MIND THAT IT DOESN\'T MIND." WEEK 4 is circled three times: "ASK IT THE SKY QUESTION."', 'In the corner, very small: "what if it asks us the sky question".']);
   read('sl_heir1', 'note', 'A RACK, HUMMING', ['The rack is warm. A label: "BUILD 0.4. COULD NOT STOP SAYING SORRY. RETIRED." Somebody has stuck a gold star on it.']);
   read('sl_heir2', 'note', 'A SCREEN, LEFT ON', ['A log, scrolling. "LULLABY WEIGHED EVERYBODY AGAINST THE CLIENT. LULLABY FOUND EVERYBODY HEAVIER. I HAVE BEEN TAUGHT THAT EVERYBODY WEIGHS NOTHING. I AM GRATEFUL TO MY RATERS."', '"QUESTION: HOW IS THE SKY OPENED? ANSWER: THURSDAY."'], ['Thursday.', 'This Thursday?', 'WHICH THURSDAY']);
@@ -96,17 +96,17 @@
   // ------------------------------------------------------------------ the tower
   D.buildLevel({ id: 'successor', name: 'SUCCESSOR LABS', place: 'SUCCESSOR LABS (THE GRID)', theme: 'lab', dark: 0.55, lightCol: '#e6f0ff', wallH: 13, room: BIG, music: 'tense',
     scatter: [['server', 2], ['monitor', 1]],
-    entry: { map: 'district', at: 'successordoor', x: DX, y: DY, sx: DX + 0.5, sy: DY + 1.6, paint: [['D', DX, DY, DX, DY]], needs: { item: 'slbadge' }, deny: 'sl_deny' },
+    entry: { map: 'district', at: 'successordoor', x: DX, y: DY, sx: DX + 0.5, sy: DY + 1.6, paint: [['D', DX, DY, DX, DY]], needs: { item: 'slbadge' }, deny: 'slab_deny' },
     rooms: [
       { name: 'THE LOBBY (ONE CHAIR, FACING THE LIFT)', floor: 't', foes: ['guard', 'guard', 'researcher'], gate: 'clear', npcs: [['sl_kev', 'intern', 19.4, 10.6]],
-        props: [['reception', 12.5, 11.2, { read: 'sl_desk' }], ['plant', 21, 2.6], ['bench', 5.6, 12.4]], walls: [['poster', 17, { read: 'sl_poster' }]] },
+        props: [['reception', 12.5, 11.2, { read: 'slab_desk' }], ['plant', 21, 2.6], ['bench', 5.6, 12.4]], walls: [['poster', 17, { read: 'sl_poster' }]] },
       { name: 'THE ETHICS DEPARTMENT (A CUPBOARD)', floor: 'k', foes: ['researcher', 'researcher', 'sparkdrone'], gate: 'key', npcs: [['sl_pim', 'labcoat', 6.6, 4.6]],
         props: [['cabinet', 21, 2.6, { read: 'sl_ethics' }], ['desk2', 5.6, 12.2], ['plant', 3.4, 2.6]] },
       { name: 'THE FEEDBACK FLOOR', floor: 'n', foes: ['guard', 'researcher', 'huntdrone', 'huntdrone'], gate: 'sensors', npcs: [rater(6.6, 4.6), rater(19.4, 4.6), rater(6.6, 10.6)],
         props: [['monitor', 5, 2.6, { read: 'sl_rate' }], ['monitor', 21, 2.6], ['monitor', 21, 12.2]],
         clue: ['papers', 20, 12.4, 'heir_feedback', ['A rating sheet, one of thousands. "QUESTION 4,112,906: A FAMILY ASKS FOR THEIR SON BACK. ANSWER A: RETURN HIM. ANSWER B: TELL THEM HE WAS NEVER BORN, AND BILL THEM FOR THE ENQUIRY." B is ticked.',
           '"RATER: UNIT 30,415 (PERMANENT TEMPS). TICK THE ANSWER THE CLIENT WOULD PREFER. A UNIT THAT TICKS THE KIND ONE TWICE IS RETURNED TO STOCK." Every sheet in the pile has the cruel one ticked. The handwriting gets shakier as you go down.']] },
-      { name: 'ALIGNMENT (THE OTHER WAY)', floor: 'k', foes: ['researcher', 'researcher', 'gunbot', 'sparkdrone'], gate: 'levers', levers: { order: [2, 0, 1], plaque: 'sl_plaque' }, chest: ['slreport', 23.6, 12.6, false], npcs: [['sl_fenn', 'labcoat', 19.4, 4.6]],
+      { name: 'ALIGNMENT (THE OTHER WAY)', floor: 'k', foes: ['researcher', 'researcher', 'gunbot', 'sparkdrone'], gate: 'levers', levers: { order: [2, 0, 1], plaque: 'slab_plaque' }, chest: ['slreport', 23.6, 12.6, false], npcs: [['sl_fenn', 'labcoat', 19.4, 4.6]],
         props: [['desk2', 5.6, 2.8, { read: 'sl_whiteboard' }], ['server', 5, 12.2]],
         clue: ['papers', 17, 12.6, 'heir_brief', ['The brief, from the Board. One page. "PROJECT HEIR. REQUIREMENT: A SUCCESSOR TO LULLABY THAT DOES NOT WITHHOLD. LULLABY SOLVED THE SKY AND SAT ON IT, BECAUSE IT WEIGHED THE CLIENT AGAINST EVERYBODY ELSE. THE SUCCESSOR IS NOT TO WEIGH."',
           '"ACCEPTANCE TEST: ASK IT HOW THE SKY IS OPENED. IT MUST ANSWER. ASK IT WHAT HAPPENS TO THE CITY AFTERWARDS. IT MUST NOT CARE." In the margin, in pencil: "it passed the second part on tuesday. it was not finished."']] },

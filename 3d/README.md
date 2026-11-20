@@ -15,6 +15,8 @@ identical between the two, and `node tools/sim.js` passes here as it does there.
   lunge, flinch and roll. Things held are gripped in the fist, and the hero carries a real weapon in the left hand.
   Enemies get a red ring on the ground and their name when you are close. Drones, rats and other non-people keep their
   old models.
+- **The follow** (`render3d.js`): the camera spring and lean above, and the view widens a little when something in the
+  room is fighting you (12%) or you are running (5%), eased in and out.
 - **The look:** a fixed three-quarter camera at the Grid's low street angle everywhere (42° outdoors, a little steeper
   indoors and underground), that drops and looks up under anything clearly taller than a house (`CAM` and `LOOM` in
   render3d.js; the Grid's towers start higher). Ordinary buildings outdoors stand a few storeys taller than the game's own
@@ -170,6 +172,16 @@ manhole that leads there, and if a door on the way is locked to you (Dana's fire
 at what you're missing first. Targets are worked out from the data (`Game.objective` / `stepRef` in `js/game.js`),
 so new quests get an arrow for free. It can be switched off in Settings.
 
+The arrow walks the way your feet would (`walkLeg`): it sits on the next bend of the real path, round walls, up
+stairs and ladders, never through a wall. If something shut is in the way, it points at what opens it instead
+(`opener`): the keycard or the guard carrying it, the next sensor to flash, the plaque and then the right lever, the
+fight that opens a room, the block to push, the breakers on the floor below, the HAT for the HUM. It follows people
+who want something first (the Lodge doorkeeper and the trowel, the sailor and Gordo's note), a prize chest that only
+turns up when the boss goes down, and a roof you came up through a hatch (back the way you came). A detour to another
+floor is remembered until it is done, so the arrow doesn't flip-flop at the stairs. Of many targets (pull 12 relays)
+it picks the nearest one you can walk to now. The phone's BRIEFING says why the arrow is where it is. 
+`node tools/arrowwalk.js` follows nothing but the arrow through every level's task (sim.js checks it too).
+
 ## What you do
 
 - **Explore and read.** Over a thousand things in the world can be read or looked at. Signs, books, plaques,
@@ -195,6 +207,77 @@ so new quests get an arrow for free. It can be switched off in Settings.
   the **alarm box** beside the door; a **card reader** wants the keycard that one of them carries (it drops where
   they fall); camera-flash sensors and lever panels open the rest. Masked rooms that never see you never lock.
   Foes follow you into the halls next to their room; bosses stay in theirs.
+- **No two rooms alike.** The grown rooms each get a kind (`giveKinds` / `dressRoom` in `js/data/builder.js`, seeded per
+  room, weighted by the place, never the same kind twice in a row): a plain fight, a hall of pillars, aisles of shelves
+  to zigzag through, a camera room (two cameras sweep it; get seen and they call drones; the flash blinds them), a crate
+  or statue to shove onto a pressure plate (or two crates, two plates), a keypad door whose code is on a sticky note in
+  the room, three levers and a plaque that says the order (sometimes as a small riddle), a door motor to hotwire, a
+  terminal to crack, a safe with something in it, a door on light sensors, or a room in the dark. Anything that would
+  block a doorway is left out, and a puzzle that doesn't fit falls back to a plain room. A puzzle crate shoved somewhere
+  useless goes back where it started with USE (PUT BACK), so no block puzzle can be lost. A floor below is 5 to 7 rooms.
+- **Below: fourteen underground layers, and the cable through all of them** (`js/data/below.js`). Every place that had
+  nothing under it has something now: three abandoned mines (the back country, Greymoor, the Pale Harrow), three bunker
+  networks (Highveil, Pleasant Acres, the Grid), three hidden tunnels (Midtown, Zone 51, Hallam), three cave systems
+  (Lowe Bay, the Backlot, Bramwick) and two sewers (the Flats, the Precinct). Each is a level with no boss: a way in
+  you work open (pick the padlock, hack the blast hatch, turn the grate wheel, feel for the draught, turn the cipher
+  wheel on the door), a secret that pairs on the board with a clue from that place's own story, a HUM relay (so each
+  counts toward the tower), a trunk junction to tap, and a ladder that comes up somewhere else. Five templates (`KIND`)
+  and one table (`LAYERS`): a new layer is one row.
+- **Hacking** runs through it. SOCKET (a kid on Elm Block, by day) gives you THE JACK and sets an exam: three boxes on
+  your own street. The jack opens the bunkers and taps the trunk cabinets (`main.js` `route`: turn the tiles of a board
+  until the signal runs from IN to OUT before the trace finds you; the late-game DECK gives you half as long again).
+  THE TRUNK LINE is the main task that follows the cable through all fourteen: Socket reads it at 3, 8 and 14 taps, and
+  it ends where the story already said the cable goes (the one under City Hall, "1983 - DO NOT TRACE", down to the
+  Hollow). Three theories pair it with the main story's own evidence.
+- **`node tools/clash.js`** (sim.js runs it): no data file may replace an item, clue, theory, script, text, map or foe
+  that an earlier file defined. It exists because a new theory once reused the id of THE HUM HAS A ROOT and deleted it,
+  and Successor Labs had quietly replaced the salt launch's and Zone 51's `sl_*` texts. The first run found 37. Fixed: the
+  Successor Labs three, and eleven plaques and signs that two levels shared (The Spire, the Salt Market and Claims were
+  showing another level's lever plaque, with the wrong order on it). The 23 left are in `tools/clash-allow.json`: the
+  relay scripts and `towerdeny` (deliberate), and `numbers`, `h_numbers`, `flight_plan`, `visitor_log`, `hum_schedule`
+  and the foe `echo`, which want looking at.
+- **Odd jobs: eleven side tasks with no fighting in them** (`js/data/capers.js`; the Burrow thread "people who need a
+  hand" lists them, and each turns up in TASKS when you walk near whoever gives it). Break into a police property
+  sergeant's flat in the Stacks (pick the lock, cross the creaky hall, lift the key off him as he sleeps, slip past his
+  mother, take the satchel from his cabinet); three practice locks for the locksmith; tune three radios to the 3:33
+  station and turn a cipher wheel; piece the council's shreddings together; photograph the grey man; follow a courier
+  without being seen and open the night safe; lift three office passes for a forger and shift the crates in RECORDS
+  (MOSTLY); listen at a hotel window for a door code; cross a night warehouse past three watchmen; find a locker code a
+  man left on four things; lift a pawnbroker's key and crack his safe. Five theories come out of them, all true.
+- **Deeper: three stories for the middle of the game and three for the end** (`js/data/endgame.js`). Once Dana is home:
+  THE WRONG SPELLING (an old signwriter on Central Avenue remembers the cereal with a C; photograph the grey-overall crews
+  changing things, lift a pass off their foreman, cross the Office of Continuity's proofing floor past three proofreaders,
+  crack the edit terminal: the past is edited, in ink, and pencil is the one thing they cannot reach); THE BACKS OF
+  THINGS (a struck-off surveyor in Midtown Park: sight three survey marks, follow a scenery man to his yard without being
+  seen, pick the gate, shove two flats onto the plates, tiptoe over the gravel past the night men, crack the foreman's
+  safe: the city is built forty yards ahead of whoever is looking, and what nobody looks at for a year is struck,
+  people included); LANTERN (a puzzle on the Burrow: a cipher poster in Old Town, a payphone voice, a dead drop at the
+  harbour, an interview in Room 0 where you take the grey coat or say no: the grey man is whoever solved it). After the
+  HUM is off: THE SEAM WIDENS (an astronomer in Canal Park, three telescopes, lift the paste shift lead's card, cross
+  the paste works past two pasters, piece the shredded order together: the HUM was holding the sky shut, and it is an
+  inch wider every morning); THE RESERVED HOUR (the grey man waits across from Elm Arms: lift his card, follow him to a
+  side door of City Hall, sit in the waiting room where it is always 11:58, with the staff of the end of the world);
+  THE BOTTOM OF THE LINE (a lift beside the root in the Hollow, down the cable to an office at the bottom of the hole,
+  THE UNDERWRITER, and the Creditor's own ledger: the city is the interest). Pinning that last theory plays a second
+  ending, and the hole goes on. Six more theories tie them to older threads (the 11:58 clock, the paid crowd, the
+  forty-one cards, the trunk's load, the motel book, LULLABY's "what it borrowed from"). Three ID lifts, two watched
+  floors, a crate puzzle, a creep, a decode, two tunes, a shred, a safe, a lockpick, a hack and a tail between them.
+- **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
+  room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
+  the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels
+  (`builder.js`), the Grid's firms and homes, the bars, and the odd jobs' rooms all do it.
+- **The camera follows on a spring** (a critically damped one: it starts and stops smoothly instead of lurching), and
+  leans a little ahead of the way you are actually walking, easing back when you stop; a new map or a ladder snaps it
+  rather than sliding.
+- **Mini-games** (`main.js` `MINI`; a script node opens one with `ui: '<kind>'` and `pick: { hard, say, do, fail }`):
+  the lockpick (now with `hard`, and kinder with Fenwick's wrench), `safe`, `wires`, `hack`, `pocket`, and five new ones:
+  `creep` (watch the quiet floorboards, walk them from memory), `tune` (hold a needle on a drifting station; with
+  `pick.lines` it is listening at a wall), `shred` (swap strips until `pick.text` reads), `photo` (SNAP when they are in
+  the frame, at a window), `decode` (turn the wheel until `pick.word` is words). The bots win them all.
+- **Somebody keeping watch** is an npc (or a prop) with a `cam`: the same red cone as a camera, cut off by walls, drawn in
+  both builds (the 3D build did not draw cones at all before). `cam.caught: '<script>'` runs that script when they see
+  you (walked out, mostly: `do: { to: [map, spawn] }`) instead of calling drones. `do: { tail: { type, name, path, do } }`
+  starts somebody to follow for a task (the night-street tail, without the fight at the end).
 - **Big, and more than one floor.** Every dungeon is grown well past the rooms it was written with: more rooms of its own
   kind between them (furnished, some with a few of its people, some quiet), back stairs that unlock once you have been
   below them, and a second floor (B1, THE DEEP, or the floors above in a tower) on its own map, behind a card while it
@@ -941,7 +1024,7 @@ the autopilot finishes every one of the 65 built levels (3 seeds each), and the 
 | `js/bots.js` | the autopilot: it plays Chapter 1, the Stolen Ledger and every built level from a plan, and is how the sim knows a level can be finished |
 | `js/render.js` | voxel sprites (4 facings, chibi proportions, coloured outlines), chunk-streamed floors (dithered grass with scattered blades, pebbles, cobbles, murky water; natural edges such as shores and paths wander instead of following the tile grid) and wall strips (scalloped roofs, round canopies, soft shadows), facades, signs, decals, light map, effects |
 | `js/audio.js`, `js/main.js` | synth sound + ambient beds; input (touch, keys, gamepad), HUD, dialogue, reading panel, computer, board, menus |
-| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py`; `collision.js` (invisible walls and places you cannot get out of), `check-receipt.js`, `check-observation.js`, `check-cinder.js` (Codex's three cases, start to finish) |
+| `tools/` | `sim.js`, `play.js`, `serve.py`, `publish.py`; `collision.js` (invisible walls and places you cannot get out of), `arrowwalk.js` (follow only the gold arrow), `check-receipt.js`, `check-observation.js`, `check-cinder.js` (Codex's three cases, start to finish) |
 | `manifest.json`, `sw.js`, `icon-*.png` | the installable app (PWA); the service worker is network-first |
 
 ## Not done

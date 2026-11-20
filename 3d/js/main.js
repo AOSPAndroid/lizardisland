@@ -241,7 +241,7 @@
   function draw(dt) {
     if (screen === 'title' && titleG) { Render.draw(titleG, dt, { cam: { x: 250 + Math.sin(titleT / 11) * 170, y: 100 + Math.sin(titleT / 7) * 50 }, hide: true }); return; }
     if (!g) return;
-    if (settings.guide !== false && (guideT -= dt) <= 0) { guideT = 0.25; const tr = trackedTask(activeTasks()); guide = tr ? G.objective(g, tr.id) : null; }
+    if (settings.guide !== false && (guideT -= dt) <= 0) { guideT = 0.25; const tr = trackedTask(activeTasks()); guide = tr ? G.objective(g, tr.id) : null; if (guide && guide.wx != null) guide = { x: guide.wx, y: guide.wy, el: guide.wel, here: guide.here }; if (g.suspect && g.suspect.quest && g.suspect.map === g.mapId) guide = { x: g.suspect.x, y: g.suspect.y, el: g.suspect.el || 0, here: true }; }   // (the next bend on the walk there, not through the wall)
     let moved = null;
     if (settings.smooth !== false && screen === 'play' && !modal && !RH.paused) {
       const a = Math.min(1, acc / C.dt); moved = [];
@@ -296,7 +296,7 @@
       }
       case 'room': if (g.mc.rooms.length && e.first) area(e.name); break;                   // (only the first time: walking back through a place is not news)
       case 'area': area(e.name, null); break;
-      case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ registrar: 'WHICH ONE ARE YOU, PLEASE', gardener: 'PLEASE DO NOT NAME THE STOCK', issue8: 'I THOUGHT SITTING DOWN WAS MY IDEA', director12: 'TWELVE ON ORDER. FIVE DELIVERED.', versionone: 'CALM. CALM. CALM.', recruiter: '45,000 BY CHRISTMAS', spokesperson: 'THERE IS NO SUCH PERSON', formulary: 'NEVER SEAL IT NEAT', teller: 'THE PRINCIPAL NEVER GOES DOWN', adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
+      case 'boss': Sfx.play('boss'); Sfx.mood('boss'); area(e.name, ({ registrar: 'WHICH ONE ARE YOU, PLEASE', gardener: 'PLEASE DO NOT NAME THE STOCK', issue8: 'I THOUGHT SITTING DOWN WAS MY IDEA', director12: 'TWELVE ON ORDER. FIVE DELIVERED.', versionone: 'CALM. CALM. CALM.', underwriter: 'PLEASE BRING THE CITY', recruiter: '45,000 BY CHRISTMAS', spokesperson: 'THERE IS NO SUCH PERSON', formulary: 'NEVER SEAL IT NEAT', teller: 'THE PRINCIPAL NEVER GOES DOWN', adjuster: 'PAID IN FULL, MONTHLY', archivist: 'NO MOVEMENT. NO MOVEMENT.', loadmaster: 'WHEELS UP AT 3:33', starpriest: 'LET IT NOT REMEMBER THE WAY BACK', lastcitizen: 'IT ONLY KEPT THE ACCOUNT', surgeon: 'THIS WILL NOT HURT. YOU WILL NOT WAKE.', peacekeeper: 'TO SERVE AND SUBDUE', lullaby: 'IT ALREADY KNOWS HOW THIS ENDS', rex: 'THE EVENING NEWS', dale: 'HEAD OF SECURITY', nightshift: 'ON DUTY SINCE 1999', founder: 'IMMORTAL SINCE 1931 (ALMOST)', lizardking: 'LORD OF THE LOADING DOCK', owl: 'WISE, PLYWOOD, FURIOUS', qc: '100% COMPLIANT', mibboss: 'YOU NEVER SAW HIM', cloudmaker: 'PHASE 1 OF 2', director: 'AND... ACTION', keeper: 'ATLANTIS WORLD SECURITY', empress: 'OWNER OF WEEKS 1 TO 52', architect: 'HE NEVER BLINKS', chairman: 'HAS NOT DECIDED ANYTHING', chrono: 'IT IS 9:41. AGAIN.', captain: 'STILL LOOKING FOR HIS SHIP', giant: 'ATTRACTION No. 14', projectionist: 'NOW SHOWING: THE SKY', board: 'AVALON HOLDINGS', manager: 'PERFORMANCE REVIEW', oldsalt: 'HE GETS AN ENVELOPE TOO', lucky: 'LUCK HAS NOTHING TO DO WITH IT', announcer: 'TALENT SUPPLIED BY LUNAR PICTURES', handler: 'ONE DESK, TWO LEASHES', ceo: 'MID-RITUAL', chief: 'THE GOVERNOR IS IN A MEETING', governor: 'ELECTED. UNFORTUNATELY.', treasurer: 'THE OFFERING IS DUE', speaker: 'THE HOUSE WILL COME TO ORDER', vp: 'THE HUMANS ARE THE RESOURCE', garth: 'REPTILE RELATIONS', prue: 'NEVER SEATED', vern: 'EVERYTHING IS FOR SALE', comptroller: 'THE BOOKS (UPSTAIRS)', cfo: 'FLOOR 24', eldest: 'HAS NOT SHED SINCE 1583', facetailor: 'ALTERATIONS WHILE YOU WAIT', matriarch: 'HEAD OF THE FAMILY', host: 'YOUR TABLE IS READY', keystone: 'KEEPER OF THE SECRET',
       bigear: 'ALWAYS LISTENING', farseer: 'SAW YOU COMING', nightporter: 'THE LAST SHIFT', drhush: 'SHHHHHH', stormcoil: 'HOLDS THE SKY SHUT', mixer: 'SKY PASTE, BLENDED', forecaster: 'TOMORROW: YOU LOSE',
       herdsman: 'JUST BORROWING', snowmachine: 'ONE WINTER, PORTABLE', maelstrom: 'EVERYTHING LOST', returnsender: 'ADDRESSEE UNKNOWN', latefee: 'FOURTEEN YEARS OVERDUE', sandman: 'LIGHTS OUT, 1983', luggage: 'UNCLAIMED SINCE 1983', galleria: 'YOUR FRIEND AT THE MALL' })[e.kind || e.id] || '', true); break;
       case 'bossdead': Sfx.mood('dungeon'); Sfx.play('bossdead'); Render.hitstop = Math.max(Render.hitstop || 0, 0.9); if (settings.haptics && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (err) { /* no haptics */ } break;
@@ -305,7 +305,8 @@
       case 'equip': toast('In hand: ' + D.items[e.item].name); break;
       case 'obs': toast(e.level === 2 ? 'PARANOID. You see things. Some of them are real.' : e.level === 1 ? (e.up ? 'OBSESSED. You notice things other people don\'t.' : 'You feel calmer.') : 'Your head clears.', 'big'); break;
       case 'down': downT = 1.2; dropDown(); break;
-      case 'sighting': toast('SOMEONE YOU KNOW IS ON THIS STREET: ' + e.name + '. FOLLOW. NOT TOO CLOSE.', 'big'); Sfx.play('hey'); if (D.friends && g.st.drop && g.st.drop.joined.wren) dropSend('wren', fillL(pickL(D.friends.wren.sight), { BOSS: e.name })); break;
+      case 'sighting': if (e.quest) { toast('THERE: ' + e.name + '. FOLLOW. NOT TOO CLOSE, AND NOT WHEN THEY LOOK BACK.', 'big'); Sfx.play('hey'); break; }
+        toast('SOMEONE YOU KNOW IS ON THIS STREET: ' + e.name + '. FOLLOW. NOT TOO CLOSE.', 'big'); Sfx.play('hey'); if (D.friends && g.st.drop && g.st.drop.joined.wren) dropSend('wren', fillL(pickL(D.friends.wren.sight), { BOSS: e.name })); break;
       case 'death': toast(e.name + ' IS DEAD.', 'big'); Sfx.play('falsehyp');
         if (e.drop && D.deathDrop && g.st.drop && g.st.drop.joined[e.drop]) dropSend(e.drop, D.deathDrop);
         break;
@@ -316,7 +317,8 @@
       case 'hitdone': toast(e.n === 1 ? 'The car pulls away without them. Something fell out of the door: a brass tag on a ring.' : 'The car pulls away without them. It will be back.', 'big');
         if (e.n === 1 && g.st.drop && g.st.drop.joined.dana) dropSend('dana', 'that was the salt family. the harbour mob. somebody at the top is paying for you now. check what fell out of the car');
         break;
-      case 'tail': toast(e.res === 'made' ? 'THEY MADE YOU. GONE.' : e.res === 'lost' ? 'YOU LOST THEM.' : 'CORNERED. THEY TURN AROUND.', e.res === 'cornered' ? 'big' : null); if (e.res === 'cornered') { Sfx.play('boss'); Sfx.mood('boss'); } break;
+      case 'tail': if (e.res === 'home') { toast(e.text || 'THAT IS WHERE THEY WERE GOING.', 'big'); Sfx.play('unlock'); break; }
+        toast(e.res === 'made' ? (e.quest ? 'THEY SAW YOU. GONE. (TRY AGAIN.)' : 'THEY MADE YOU. GONE.') : e.res === 'lost' ? (e.quest ? 'YOU LOST THEM. (TRY AGAIN.)' : 'YOU LOST THEM.') : 'CORNERED. THEY TURN AROUND.', e.res === 'cornered' ? 'big' : null); if (e.res === 'cornered') { Sfx.play('boss'); Sfx.mood('boss'); } break;
       case 'drunk': toast('*hic*'); break;
       case 'clear': toast(g.objs.some(o => o.k === 'door' && o.d.lock === e.room && g.locked && g.locked[e.room]) ? 'Quiet again. The lockdown lifts.' : 'The room goes quiet.'); break;
       case 'lockdown':
@@ -1155,9 +1157,9 @@
   let pick = null;
   function openPick(node) {
     setModal('pick'); $('pick').classList.remove('hidden');
-    pick = { node, pins: 0, t: 0, z0: 0.4, zw: 0.2, spd: 2.2 }; newZone(); pickLoop();
+    const hard = Math.max(1, Math.min(3, (node.pick && node.pick.hard) || 1)); pick = { node, pins: 0, t: 0, z0: 0.4, zw: 0.2, spd: 2.2 + 0.55 * (hard - 1), hard }; newZone(); pickLoop();
   }
-  function newZone() { pick.zw = 0.24 - pick.pins * 0.04; pick.z0 = 0.1 + Math.random() * (0.8 - pick.zw); const z = $('pick').querySelector('.zone'); z.style.left = (pick.z0 * 100) + '%'; z.style.width = (pick.zw * 100) + '%'; $('pick').querySelectorAll('.pins i').forEach((el, i) => el.classList.toggle('on', i < pick.pins)); }
+  function newZone() { pick.zw = (0.24 - pick.pins * 0.04) * (1 - 0.13 * (pick.hard - 1)) * (g.st.items.wrench ? 1.4 : 1); pick.z0 = 0.1 + Math.random() * (0.8 - pick.zw); const z = $('pick').querySelector('.zone'); z.style.left = (pick.z0 * 100) + '%'; z.style.width = (pick.zw * 100) + '%'; $('pick').querySelectorAll('.pins i').forEach((el, i) => el.classList.toggle('on', i < pick.pins)); }
   function pickLoop() { if (!pick) return; pick.t += 1 / 60 * pick.spd; pick.u = (Math.sin(pick.t) + 1) / 2; $('pick').querySelector('.cur').style.left = (pick.u * 100) + '%'; requestAnimationFrame(pickLoop); }
   $('pickGo').addEventListener('click', () => {
     if (!pick) return;
@@ -1173,7 +1175,11 @@
   //   pocket  lift it: hold LIFT while the mark looks away; let go when he twitches, or he catches you
   // A script node opens one with ui: '<kind>' and pick: { say, do, hard (1 to 3), title, fail: { say } }. Winning runs the
   // pick (G.picked), giving up does nothing, getting caught says pick.fail. The bots win every one (bots.js).
-  const MINIS = { safe: 'CRACK THE SAFE', wires: 'HOTWIRE IT', hack: 'CRACK THE TERMINAL', pocket: 'LIFT IT' };
+  //   creep   a creaky floor: watch the quiet boards, walk them from memory      tune    hold the dial on a drifting station
+  //   shred   swap the strips of a shredded page until it reads                 photo   SNAP when they are in the frame, at a window
+  //   decode  turn the cipher wheel until the nonsense is words
+  //   route   hacking with the jack: turn the tiles of a circuit board until the signal runs from IN to OUT
+  const MINIS = { safe: 'CRACK THE SAFE', wires: 'HOTWIRE IT', hack: 'CRACK THE TERMINAL', pocket: 'LIFT IT', creep: 'CROSS THE FLOOR', tune: 'FIND THE SIGNAL', shred: 'PIECE IT TOGETHER', photo: 'TAKE THE PICTURE', decode: 'TURN THE WHEEL', route: 'JACK IN' };
   let mini = null, miniBox = null;
   function miniDom() {
     if (miniBox) return miniBox;
@@ -1330,6 +1336,190 @@
         x.fillStyle = m.hold ? '#e8c8a8' : '#c8a888'; x.beginPath(); x.ellipse(150 - m.prog * 8, 108 - (m.hold ? 10 : 0), 12, 8, -0.5, 0, 7); x.fill();
       };
     },
+    // creep: a creaky floor. The quiet boards light up, bottom to top; then you walk them from memory. Three creaks and you are heard.
+    creep(m, body, go, tip) {
+      const rows = 3 + m.hard, CW = 46, RHt = 30, Wd = CW * 3 + 12, H = rows * RHt + 12, [cv, x] = mkCanvas(Wd, H); body.appendChild(cv); const bar = mkBar(body);
+      const deal = () => { m.path = []; for (let r = 0; r < rows; r++) { let c; do c = (Math.random() * 3) | 0; while (r && c === m.path[r - 1] && Math.random() < 0.6); m.path.push(c); } };
+      const show = () => { m.phase = 'show'; m.k = 0; m.timer = 0.5; m.row = 0; tip.textContent = 'WATCH. The quiet boards.'; };
+      Object.assign(m, { noise: 0, max: 3, lit: -1, bad: null }); deal(); show(); go.style.display = 'none'; bar.style.background = '#e04040';
+      const step = c => {
+        if (!mini || m.phase !== 'input') return;
+        if (c === m.path[m.row]) { m.row++; Sfx.play('tap'); if (m.row >= rows) { m.phase = 'done'; tip.textContent = 'Across. Not a sound.'; setTimeout(() => endMini(true), 300); } return; }
+        m.noise++; m.bad = { r: m.row, c, t: 0.5 }; Sfx.play('nope');
+        if (m.noise >= m.max) { m.phase = 'done'; tip.textContent = 'CREEEAK.'; setTimeout(() => endMini(false, true), 350); return; }
+        show(); m.timer = 0.9; tip.textContent = 'CREAK. (' + m.noise + ' of ' + m.max + ') Watch again.';
+      };
+      cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * Wd; step(Math.max(0, Math.min(2, Math.floor((px - 6) / CW)))); });
+      m.key = e => { if (e.type !== 'keydown') return; const c = { ArrowLeft: 0, KeyA: 0, Digit1: 0, ArrowUp: 1, ArrowDown: 1, KeyW: 1, KeyS: 1, Digit2: 1, ArrowRight: 2, KeyD: 2, Digit3: 2 }[e.code]; if (c != null) { e.preventDefault(); step(c); } };
+      m.tick = dt => {
+        if (m.bad) { m.bad.t -= dt; if (m.bad.t <= 0) m.bad = null; }
+        if (m.phase === 'show') {
+          m.timer -= dt;
+          if (m.timer <= 0) { if (m.k >= rows) { m.phase = 'input'; m.row = 0; m.lit = -1; tip.textContent = 'Now walk it. Bottom to top.'; } else { if (!m.k && !m.noise) tip.textContent = 'WATCH. The quiet boards.'; m.lit = m.k; m.k++; m.timer = 0.5 - 0.05 * m.hard; Sfx.play('beep'); } }
+        }
+        bar.style.width = (m.noise / m.max * 100) + '%';
+        x.clearRect(0, 0, Wd, H); x.fillStyle = '#14110c'; x.fillRect(0, 0, Wd, H);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < 3; c++) {
+          const bx = 6 + c * CW, by = H - 6 - (r + 1) * RHt, quiet = m.phase === 'show' && m.lit === r && m.path[r] === c, walked = m.phase !== 'show' && r < m.row && m.path[r] === c, bad = m.bad && m.bad.r === r && m.bad.c === c;
+          x.fillStyle = bad ? '#c83232' : quiet ? '#ffd23f' : walked ? '#5a7a4a' : (r + c) % 2 ? '#4a3622' : '#54402a'; x.fillRect(bx + 1, by + 1, CW - 2, RHt - 2);
+          x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(bx + 1, by + RHt - 4, CW - 2, 3);
+          if (m.phase === 'input' && r === m.row) { x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.strokeRect(bx + 2, by + 2, CW - 4, RHt - 4); }
+          if (walked) { x.fillStyle = '#e8e0c8'; x.beginPath(); x.ellipse(bx + CW / 2, by + RHt / 2, 5, 8, 0, 0, 7); x.fill(); }
+        }
+      };
+    },
+    // tune: hold to push the needle up the dial, let go and it slides back. Keep it on the station (it drifts) until you have heard it all.
+    tune(m, body, go, tip) {
+      const [cv, x] = mkCanvas(240, 84); body.appendChild(cv); const bar = mkBar(body), P = m.node.pick || {}, lines = P.lines || [];
+      const log = document.createElement('div'); log.style.cssText = 'font-size:12px;line-height:1.35;min-height:' + (lines.length ? 54 : 0) + 'px;max-width:260px;margin:6px auto 0;text-align:left;opacity:.95'; body.appendChild(log);
+      Object.assign(m, { u: 0.1, v: 0, hold: false, prog: 0, t: Math.random() * 6, zw: 0.21 - 0.025 * m.hard, need: 3.4 + 0.9 * m.hard + lines.length * 0.5, shown: 0, c: 0.5 });
+      go.textContent = 'HOLD'; const on = () => { m.hold = true; }, off = () => { m.hold = false; };
+      go.addEventListener('pointerdown', on); go.addEventListener('pointerup', off); go.addEventListener('pointerleave', off); go.addEventListener('pointercancel', off);
+      cv.addEventListener('pointerdown', on); cv.addEventListener('pointerup', off); cv.addEventListener('pointerleave', off); cv.addEventListener('pointercancel', off);
+      m.key = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); m.hold = e.type === 'keydown'; } };
+      const idle = P.hint || 'Hold to turn the dial up. Let go and it slips back. Stay on the signal.';
+      m.tick = dt => {
+        m.t += dt; m.c = 0.5 + 0.27 * Math.sin(m.t * (0.42 + 0.08 * m.hard)) + 0.06 * Math.sin(m.t * 1.7);
+        m.v += (m.hold ? 2.3 : -1.9) * dt; m.v *= Math.exp(-3.2 * dt); m.u += m.v * dt;
+        if (m.u < 0) { m.u = 0; m.v = 0; } if (m.u > 1) { m.u = 1; m.v = 0; }
+        const off2 = Math.abs(m.u - m.c), inb = off2 < m.zw / 2, near = Math.max(0, 1 - off2 / 0.3);
+        m.prog = Math.max(0, Math.min(1, m.prog + (inb ? dt / m.need : -dt * 0.12)));
+        const want = Math.min(lines.length, Math.floor(m.prog * (lines.length + 0.999)));
+        while (m.shown < want) { const d = document.createElement('div'); d.textContent = lines[m.shown++]; log.appendChild(d); Sfx.play('beep'); }
+        if (m.prog >= 1) { endMini(true); return; }
+        tip.textContent = inb ? (P.on || 'There. Hold it there.') : idle; bar.style.width = (m.prog * 100) + '%';
+        x.clearRect(0, 0, 240, 84); x.fillStyle = '#12141c'; x.fillRect(0, 0, 240, 84);
+        x.strokeStyle = inb ? '#7ef0ff' : '#5a6078'; x.lineWidth = 1.5; x.beginPath();        // what you hear: hiss, or a voice
+        for (let i = 0; i <= 60; i++) { const px = 10 + i * 220 / 60, n = (Math.sin(i * 12.9898 + m.t * 40) * 43758.5453) % 1, amp = inb ? 12 * Math.sin(i * 0.5 + m.t * 9) * Math.sin(i * 0.11 + m.t * 2) : (4 + 14 * (1 - near)) * n; i ? x.lineTo(px, 26 + amp) : x.moveTo(px, 26 + amp); }
+        x.stroke();
+        x.fillStyle = '#2a2e3e'; x.fillRect(10, 58, 220, 12); for (let i = 0; i <= 20; i++) { x.fillStyle = '#6a708a'; x.fillRect(10 + i * 11, 58, 1, i % 5 ? 4 : 8); }
+        x.fillStyle = 'rgba(126,240,255,' + (0.1 + 0.35 * near) + ')'; x.fillRect(10 + (m.c - m.zw / 2) * 220, 58, m.zw * 220, 12);
+        x.fillStyle = '#ffd23f'; x.fillRect(10 + m.u * 220 - 1, 52, 3, 24);
+      };
+    },
+    // shred: a page out of the shredder. Tap two strips to swap them, until it reads.
+    shred(m, body, go, tip) {
+      const n = 4 + m.hard, SW = Math.floor(216 / n), Wd = SW * n, H = 76, [cv, x] = mkCanvas(Wd + 16, H + 16); body.appendChild(cv);
+      const src = document.createElement('canvas'), k = 2; src.width = Wd * k; src.height = H * k; const sx = src.getContext('2d'); sx.scale(k, k);
+      const text = String((m.node.pick && m.node.pick.text) || 'THURSDAY').toUpperCase(), words = text.split(' '), rows = []; let cur = '';
+      for (const w of words) { if ((cur + ' ' + w).trim().length > 13 && cur) { rows.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) rows.push(cur);
+      sx.fillStyle = '#efe8d6'; sx.fillRect(0, 0, Wd, H); sx.fillStyle = '#b8b09a'; for (let y = 10; y < H; y += 9) sx.fillRect(6, y, Wd - 12, 1);
+      sx.fillStyle = '#8a1c1c'; sx.fillRect(Wd - 58, 4, 52, 12); sx.fillStyle = '#efe8d6'; sx.font = 'bold 8px system-ui, sans-serif'; sx.textAlign = 'center'; sx.fillText('NOT FOR FILING', Wd - 32, 13);
+      const fs = Math.min(26, Math.floor((H - 24) / rows.length)); sx.fillStyle = '#1a1a22'; sx.font = '900 ' + fs + 'px system-ui, sans-serif'; sx.textAlign = 'left'; sx.textBaseline = 'middle';
+      rows.forEach((r, i) => { const wdt = sx.measureText(r).width, sc = Math.min(1, (Wd - 14) / wdt); sx.save(); sx.translate(7, 26 + (i + 0.5) * (H - 30) / rows.length); sx.scale(sc, 1); sx.fillText(r, 0, 0); sx.restore(); });
+      do { m.order = [...Array(n).keys()].sort(() => Math.random() - 0.5); } while (m.order.some((v, i) => v === i) || m.order.filter((v, i) => i && v === m.order[i - 1] + 1).length > 1);   // (none where it belongs, and no long runs)
+      Object.assign(m, { sel: -1, doneT: -1 }); go.style.display = 'none'; tip.textContent = 'Tap two strips to swap them. Make it read.';
+      cv.addEventListener('pointerdown', e => {
+        if (!mini || m.doneT >= 0) return;
+        const r = cv.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width * (Wd + 16) - 8) / SW)));
+        if (m.sel < 0) { m.sel = i; Sfx.play('tap'); return; }
+        if (m.sel !== i) { const t = m.order[i]; m.order[i] = m.order[m.sel]; m.order[m.sel] = t; Sfx.play('beep'); }
+        m.sel = -1;
+        if (m.order.every((v, j) => v === j)) { m.doneT = 0.7; tip.textContent = 'It reads.'; Sfx.play('unlock'); }
+      });
+      m.tick = dt => {
+        if (m.doneT >= 0) { m.doneT -= dt; if (m.doneT <= 0) { endMini(true); return; } }
+        x.clearRect(0, 0, Wd + 16, H + 16); x.fillStyle = '#16181f'; x.fillRect(0, 0, Wd + 16, H + 16);
+        for (let i = 0; i < n; i++) { const gap = m.doneT >= 0 ? 0 : 1, lift = m.sel === i ? -5 : (m.doneT >= 0 ? 0 : (i % 2 ? 2 : -1)); x.drawImage(src, m.order[i] * SW * k, 0, SW * k, H * k, 8 + i * SW + gap, 8 + lift, SW - gap * 2, H);
+          if (m.sel === i) { x.strokeStyle = '#ffd23f'; x.lineWidth = 2; x.strokeRect(8 + i * SW + 1, 8 + lift, SW - 2, H); } }
+      };
+    },
+    // photo: somebody walks behind a row of windows, and your hands are not steady. SNAP when they are in the frame, in the open.
+    photo(m, body, go, tip) {
+      const Wd = 240, H = 120, [cv, x] = mkCanvas(Wd, H); body.appendChild(cv); const bar = mkBar(body), P = m.node.pick || {};
+      Object.assign(m, { need: P.need || 3, got: 0, t: Math.random() * 9, fx: 0.2, dir: 1, flash: 0, msg: 0, spd: 0.2 + 0.05 * m.hard, vf: [0, 0] });
+      const WINS = [[22, 62], [92, 148], [178, 218]];                                         // where he can be seen: the windows
+      go.textContent = 'SNAP'; const base = P.hint || 'Wait until they are in your frame, at a window. Then SNAP.'; tip.textContent = base;
+      const snap = () => {
+        if (!mini || m.flash > 0.15) return; m.flash = 0.3; Sfx.play('tap');
+        const px = 14 + m.fx * (Wd - 28), seen = WINS.some(([a, b]) => px > a + 4 && px < b - 4), inF = Math.abs(px - m.vf[0]) < 20 && Math.abs(58 - m.vf[1]) < 22;
+        if (seen && inF) { m.got++; Sfx.play('beep'); tip.textContent = m.got >= m.need ? 'Got it.' : 'Got one. (' + m.got + ' of ' + m.need + ')'; m.msg = 1.2; if (m.got >= m.need) setTimeout(() => endMini(true), 450); }
+        else { tip.textContent = seen ? 'Half a shoulder. Hold steadier.' : 'A very good photograph of a wall.'; m.msg = 1.2; Sfx.play('nope'); }
+      };
+      go.addEventListener('pointerdown', snap); cv.addEventListener('pointerdown', snap);
+      m.key = e => { if (e.type === 'keydown' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); snap(); } };
+      m.tick = dt => {
+        m.t += dt; if (m.flash > 0) m.flash -= dt; if (m.msg > 0) { m.msg -= dt; if (m.msg <= 0 && m.got < m.need) tip.textContent = base; }
+        m.fx += m.dir * m.spd * dt * (0.7 + 0.5 * Math.sin(m.t * 1.3)); if (m.fx > 1) { m.fx = 1; m.dir = -1; } if (m.fx < 0) { m.fx = 0; m.dir = 1; }
+        m.vf = [Wd / 2 + Math.sin(m.t * 0.9) * (52 + 8 * m.hard) + Math.sin(m.t * 3.1) * 5, 58 + Math.sin(m.t * 1.7) * 10];
+        bar.style.width = (m.got / m.need * 100) + '%';
+        x.clearRect(0, 0, Wd, H); x.fillStyle = '#0c0e16'; x.fillRect(0, 0, Wd, H);
+        for (const [a, b] of WINS) { x.fillStyle = '#3a3420'; x.fillRect(a, 24, b - a, 66); x.fillStyle = '#c8a850'; x.fillRect(a + 2, 26, b - a - 4, 62); }
+        const px = 14 + m.fx * (Wd - 28);                                                    // the one you are here for
+        x.save(); x.beginPath(); for (const [a, b] of WINS) x.rect(a + 2, 26, b - a - 4, 62); x.clip();
+        x.fillStyle = '#1a1c26'; x.beginPath(); x.arc(px, 48, 9, 0, 7); x.fill(); x.fillRect(px - 10, 57, 20, 31); x.restore();
+        for (const [a, b] of WINS) { x.fillStyle = '#3a3420'; x.fillRect((a + b) / 2 - 1, 26, 2, 62); x.fillRect(a + 2, 56, b - a - 4, 2); }
+        x.fillStyle = '#1c1e2a'; x.fillRect(0, 90, Wd, 30);
+        const [vx, vy] = m.vf; x.strokeStyle = '#ffffff'; x.lineWidth = 2;                   // the viewfinder
+        for (const [sx2, sy2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { x.beginPath(); x.moveTo(vx + sx2 * 24, vy + sy2 * 14); x.lineTo(vx + sx2 * 24, vy + sy2 * 26); x.lineTo(vx + sx2 * 12, vy + sy2 * 26); x.stroke(); }
+        x.fillStyle = '#ff4040'; x.fillRect(vx - 1, vy - 1, 2, 2);
+        if (m.flash > 0) { x.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, m.flash * 3) + ')'; x.fillRect(0, 0, Wd, H); }
+      };
+    },
+    // decode: a message with every letter slid along the alphabet. Turn the wheel until it is words.
+    decode(m, body, go, tip) {
+      const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', plain = String((m.node.pick && m.node.pick.word) || 'THURSDAY').toUpperCase(), key = 3 + ((Math.random() * 20) | 0);
+      const shift = (s, k2) => s.replace(/[A-Z]/g, c => A[(A.indexOf(c) + k2 + 260) % 26]), cipher = shift(plain, key);
+      const top = document.createElement('div'), out = document.createElement('div'), row = document.createElement('div');
+      top.style.cssText = 'font:700 13px ui-monospace,monospace;letter-spacing:2px;opacity:.6;margin:4px 0;word-break:break-word;max-width:270px'; top.textContent = cipher;
+      out.style.cssText = 'font:900 17px ui-monospace,monospace;letter-spacing:2px;color:#ffd23f;margin:8px auto;min-height:44px;word-break:break-word;max-width:270px';
+      row.className = 'mrow'; row.style.marginTop = '2px';
+      const mk = (t, d) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.addEventListener('pointerdown', () => turn(d)); row.appendChild(b); return b; };
+      body.appendChild(top); body.appendChild(out); m.s = 0;
+      const draw = () => { out.textContent = shift(cipher, -m.s); };
+      const turn = d => { if (!mini) return; m.s = (m.s + d + 26) % 26; Sfx.play('tap'); draw(); tip.textContent = 'Turn the wheel until it is words.'; };
+      mk('◀ TURN', -1); mk('TURN ▶', 1); body.appendChild(row); draw();
+      go.textContent = 'THAT READS'; tip.textContent = 'Every letter has been slid along the alphabet. Turn the wheel until it is words.';
+      const ok = () => { if (!mini) return; if (m.s === key) { Sfx.play('unlock'); endMini(true); } else { Sfx.play('nope'); tip.textContent = 'Still nonsense. Keep turning.'; } };
+      go.addEventListener('click', ok);
+      m.key = e => { if (e.type !== 'keydown') return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); turn(-1); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); turn(1); } else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); ok(); } };
+      m.tick = () => {};
+    },
+    // route: the jack. A board of traces, every one turned the wrong way: tap a tile to turn it until the signal runs from IN to OUT.
+    // A trace is counting down; when it finds you the line drops and the board is dealt again. (The DECK buys you half as long again.)
+    route(m, body, go, tip) {
+      const GW = 3 + m.hard, GH = m.hard >= 2 ? 4 : 3, CS = Math.min(46, Math.floor(232 / GW)), Wd = GW * CS + 28, H = GH * CS + 8, [cv, x] = mkCanvas(Wd, H); body.appendChild(cv); const bar = mkBar(body);
+      const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], rot = b => ((b << 1) | (b >> 3)) & 15, has = (b, d) => (b >> d) & 1;   // bits: N E S W
+      const deal = () => {
+        const rs = (Math.random() * GH) | 0; let cx = 0, cy = rs, path = [[0, rs]]; const seen = new Set(['0,' + rs]);
+        while (cx < GW - 1) {                                                 // a wandering line, left to right
+          const opts = [[1, 0], [1, 0], [0, -1], [0, 1]].filter(([ax, ay]) => { const X = cx + ax, Y = cy + ay; return X < GW && Y >= 0 && Y < GH && !seen.has(X + ',' + Y); });
+          const [ax, ay] = opts[(Math.random() * opts.length) | 0] || [1, 0]; cx += ax; cy += ay; seen.add(cx + ',' + cy); path.push([cx, cy]);
+        }
+        m.rs = rs; m.rt = cy; m.t = []; const need = {};
+        path.forEach(([px, py], i) => { let b = 0; const pv = i ? path[i - 1] : [px - 1, py], nx = i < path.length - 1 ? path[i + 1] : [px + 1, py]; for (const q of [pv, nx]) for (let d = 0; d < 4; d++) if (px + DX[d] === q[0] && py + DY[d] === q[1]) b |= 1 << d; need[px + ',' + py] = b; });
+        for (let y = 0; y < GH; y++) for (let k = 0; k < GW; k++) { let b = need[k + ',' + y] || [5, 10, 3, 6, 12, 9, 7, 14][(Math.random() * 8) | 0]; for (let r = (Math.random() * 4) | 0; r > 0; r--) b = rot(b); m.t.push(b); }
+        m.time = m.limit; for (let k = 0; k < 4 && flood(); k++) m.t[m.rs * GW] = rot(m.t[m.rs * GW]);   // (never dealt already solved)
+        flood();
+      };
+      const flood = () => {                                                   // which tiles the signal has reached, and whether it gets out
+        m.lit = new Uint8Array(GW * GH); const q = []; if (has(m.t[m.rs * GW], 3)) { m.lit[m.rs * GW] = 1; q.push(m.rs * GW); }
+        while (q.length) { const i = q.pop(), k = i % GW, y = (i - k) / GW; for (let d = 0; d < 4; d++) { if (!has(m.t[i], d)) continue; const X = k + DX[d], Y = y + DY[d]; if (X < 0 || Y < 0 || X >= GW || Y >= GH) continue; const j = Y * GW + X; if (!m.lit[j] && has(m.t[j], (d + 2) % 4)) { m.lit[j] = 1; q.push(j); } } }
+        const end = m.rt * GW + GW - 1; return !!(m.lit[end] && has(m.t[end], 1));
+      };
+      Object.assign(m, { limit: (38 - 5 * m.hard) * (g.st.items.deck ? 1.5 : 1), cur: 0, doneT: -1, flash: 0 }); deal(); go.style.display = 'none';
+      const base = 'Tap a tile to turn it. Carry the signal from IN to OUT before the trace finds you.'; tip.textContent = base;
+      const turn = i => { if (!mini || m.doneT >= 0) return; m.t[i] = rot(m.t[i]); m.cur = i; Sfx.play('tap'); if (flood()) { m.doneT = 0.6; tip.textContent = 'CONNECTED.'; Sfx.play('unlock'); } };
+      cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * Wd - 14, py = (e.clientY - r.top) / r.height * H - 4, k = Math.floor(px / CS), y = Math.floor(py / CS); if (k >= 0 && y >= 0 && k < GW && y < GH) turn(y * GW + k); });
+      m.key = e => { if (e.type !== 'keydown') return; const k = m.cur % GW, y = (m.cur - k) / GW, mv = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
+        if (mv) { e.preventDefault(); m.cur = Math.max(0, Math.min(GH - 1, y + mv[1])) * GW + Math.max(0, Math.min(GW - 1, k + mv[0])); } else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); turn(m.cur); } };
+      m.tick = dt => {
+        if (m.doneT >= 0) { m.doneT -= dt; if (m.doneT <= 0) { endMini(true); return; } }
+        else { m.time -= dt; if (m.time <= 0) { Sfx.play('nope'); deal(); m.flash = 0.5; tip.textContent = 'TRACED. THE LINE DROPS. AGAIN.'; } }
+        if (m.flash > 0) { m.flash -= dt; if (m.flash <= 0) tip.textContent = base; }
+        bar.style.width = Math.max(0, m.time / m.limit * 100) + '%'; bar.style.background = m.time < 8 ? '#e04040' : '';
+        x.clearRect(0, 0, Wd, H); x.fillStyle = m.flash > 0 ? '#2a1014' : '#0c1016'; x.fillRect(0, 0, Wd, H);
+        x.fillStyle = '#7ef0ff'; x.font = 'bold 8px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText('IN', 7, 4 + (m.rs + 0.5) * CS + 3); x.fillStyle = m.doneT >= 0 ? '#7ef0ff' : '#5a6078'; x.fillText('OUT', Wd - 7, 4 + (m.rt + 0.5) * CS + 3);
+        for (let i = 0; i < GW * GH; i++) {
+          const k = i % GW, y = (i - k) / GW, ox = 14 + k * CS, oy = 4 + y * CS, cxp = ox + CS / 2, cyp = oy + CS / 2, on = m.lit[i];
+          x.fillStyle = '#161c26'; x.fillRect(ox + 1, oy + 1, CS - 2, CS - 2);
+          if (i === m.cur) { x.strokeStyle = '#ffd23f'; x.lineWidth = 1.5; x.strokeRect(ox + 1.5, oy + 1.5, CS - 3, CS - 3); }
+          x.strokeStyle = on ? '#7ef0ff' : '#465066'; x.lineWidth = Math.max(4, CS * 0.16); x.lineCap = 'round';
+          for (let d = 0; d < 4; d++) if (has(m.t[i], d)) { x.beginPath(); x.moveTo(cxp, cyp); x.lineTo(cxp + DX[d] * CS / 2, cyp + DY[d] * CS / 2); x.stroke(); }
+          x.fillStyle = on ? '#c8fbff' : '#5a6478'; x.beginPath(); x.arc(cxp, cyp, Math.max(3, CS * 0.1), 0, 7); x.fill();
+        }
+      };
+    },
   };
   let pad = null;
   function openPad(node) {
@@ -1342,7 +1532,7 @@
     Sfx.play('beep');
     if (key === 'CLR') pad.code = '';
     else if (key === 'OK') {
-      if (G.keypad(g, pad.node, pad.code)) { flush(); $('pad').classList.add('hidden'); pad = null; modal = null; say('CLICK. The service door unlocks.'); return; }
+      if (G.keypad(g, pad.node, pad.code)) { const ok = pad.node.okSay || 'CLICK. The service door unlocks.'; flush(); $('pad').classList.add('hidden'); pad = null; modal = null; say(ok); return; }
       flush(); const el = $('pad'); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad'); pad.code = '';
     } else if (pad.code.length < 4) pad.code += key;
     $('padDisp').textContent = pad.code.replace(/./g, (c, i) => i < pad.code.length ? c : '');
@@ -1666,8 +1856,10 @@
   // what opens a shut door: [icon, the phone's tip, the short line when you walk into it] (null: nothing useful to say).
   // One place for it, so the phone and the door never disagree
   function doorWhy(o) {
-    const s = g.st, M = D.maps[g.mapId], mc = g.mc, d = o.d || {}, f = d.when && d.when.flag, n = x => esc((C.foes[x] || {}).name || 'whoever guards it');
-    const sets = (name, fl) => (D.scripts[name] || []).some(x => [].concat((x.do && x.do.set) || []).includes(fl));
+    const s = g.st, M = D.maps[g.mapId], mc = g.mc, d = o.d || {}, wf = [].concat((d.when && d.when.flag) || []), f = wf.find(x => !s.flags[x]) || wf[0], n = x => esc((C.foes[x] || {}).name || 'whoever guards it');
+    const sets = (name, fl) => (D.scripts[name] || []).some(x => [].concat((x.do && x.do.set) || []).concat((x.pick && x.pick.do && x.pick.do.set) || []).includes(fl));
+    const mg = f && M.objs.find(x => x.act && (D.scripts[x.act] || []).some(nd => nd.ui && MINIS[nd.ui] && nd.pick && [].concat((nd.pick.do || {}).set || []).includes(f)));   // (a door on a mini-game: the motor to hotwire, the terminal to crack)
+    if (mg && o.kind !== 'biglock' && o.kind !== 'lock') { const nd = D.scripts[mg.act].find(x => x.ui && MINIS[x.ui]), what = nd.ui === 'wires' ? 'The door motor in this room has had its wires pulled: hotwire it' : nd.ui === 'hack' ? 'A terminal in this room controls this door: crack it' : 'Something in this room opens it'; return ['&#128295;', what + ' (walk up to it and press USE).', what.replace(' in this room', '') + '.']; }
     const MK = esc((D.items.masterkey || {}).name || 'MASTER KEYCARD');
     if (o.kind === 'biglock') return ['&#128273;', s.items.masterkey ? 'The big steel door: you have the ' + MK + '. Walk up to it and press USE.' : 'The big steel door takes the ' + MK + '. The toughest one in this place guards it.', s.items.masterkey ? 'Press USE: you have the ' + MK + '.' : 'It takes the ' + MK + '.'];
     if (o.kind === 'lock') {
@@ -1691,7 +1883,8 @@
     }
     const R = mc.rooms.find(r => r.clear === f);
     if (R) { const al = M.objs.some(x => x.drop === 'alarm' && x.flag === f) ? ', or when you smash its red alarm box' : ''; return ['&#9876;', 'This door opens when everyone in ' + esc(R.name) + ' is down' + al + '.', 'It opens when everyone in ' + esc(R.name) + ' is down' + al + '.']; }
-    if (M.objs.some(x => x.k === 'plate' && x.set === f)) return ['&#9635;', 'A pressure plate opens this: push a block onto it and leave it there.', 'A pressure plate opens it: push a block onto the plate.'];
+    if (M.objs.some(x => x.act && (D.scripts[x.act] || []).some(n => n.ui === 'keypad' && [].concat((n.ok || {}).set || []).includes(f)))) return ['&#128290;', 'A keypad on the back wall opens this door. The code is written down somewhere in this room: look for a note.', 'A keypad opens it. The code is on a note somewhere in here.'];
+    if (M.objs.some(x => x.k === 'plate' && x.set === f)) return wf.length > 1 ? ['&#9635;', 'Two pressure plates open this: push a block onto each (' + wf.filter(x => s.flags[x]).length + ' of ' + wf.length + ' down).', 'Two pressure plates open it: a block on each. (Stuck? USE a block to put it back.)'] : ['&#9635;', 'A pressure plate opens this: walk into the block to push it onto the plate. If it gets stuck, press USE on it to put it back.', 'A pressure plate opens it: push the block onto the plate. (Stuck? USE the block to put it back.)'];
     const LV = M.objs.find(x => x.kind === 'lever' && x.act && sets(x.act, f));
     if (LV) {   // (one lever, or a row of them in one room, whose order is often on a plaque on its wall)
       const LR = mc.rooms.find(r => LV.x >= r.x0 && LV.x <= r.x1 + 1 && LV.y >= r.y0 && LV.y <= r.y1 + 1), inR = (x, m) => LR ? x.x >= LR.x0 - m && x.x <= LR.x1 + 1 + m && x.y >= LR.y0 - m && x.y <= LR.y1 + 1 + m : Math.hypot(x.x - LV.x, x.y - LV.y) < 12;
@@ -1750,12 +1943,31 @@
       for (const c of [].concat(dn.clue || [])) if (D.clues[c]) rows.push(['&#129513;', g.st.clues[c] ? 'You have the evidence this step wants.' : 'There is a piece of evidence to find for this step.']);
       const ob = G.objective(g, tr.id), ref = (ob && ob.goal) || G.stepRef(g, step), why = (ob && ob.why) || [], last = why[why.length - 1];
       if (ref && ref.map && ref.map !== g.mapId && D.maps[ref.map]) rows.push(['&#10148;', 'Head for: ' + esc(D.maps[ref.map].name) + '.' + (why.length ? '' : ' The gold arrow knows the way.')]);
-      for (const w of why) {   // the arrow is going somewhere else first: say why (a shut door, someone who wants to see a thing)
-        if (w.door && w.flag) { const st = stepFor(w.flag); if (st && here.some(h => h[1].includes(esc(st.text)))) continue; rows.push(['&#128274;', st ? 'A door on the way opens once you: ' + esc(st.text) : 'A door on the way is shut for now.']); }
-        else if (w.door) rows.push(['&#128274;', 'A door on the way needs the ' + esc(itemName(w.item)) + '.']);
-        else rows.push(['&#128273;', esc(whoOf(w.who)) + ' wants to see the ' + esc(itemName(w.item)) + '.']);
+      for (const w of why) {   // the arrow is going somewhere else first: say why (a shut door, someone who wants to see a thing, the HUM in the way)
+        let t = null, ic = '&#128274;';
+        if (w.exitFlag) { const st = stepFor(w.exitFlag); if (st && here.some(h => h[1].includes(esc(st.text)))) continue; t = st ? 'A door on the way opens once you: ' + esc(st.text) : 'A door on the way is shut for now.'; }
+        else if (w.exitItem) t = 'A door on the way needs the ' + esc(itemName(w.exitItem)) + '.';
+        else if (w.who) {   // somebody (or something) waiting on you first
+          ic = '&#128273;'; const who = esc(whoOf(w.who)), st = w.flag && stepFor(w.flag);
+          t = w.item ? who + (w.n ? ' wants ' + w.n + ' of the ' + esc(itemName(w.item)) + 'S.' : ' wants to see the ' + esc(itemName(w.item)) + '.')
+            : w.hyp ? who + ' is waiting until you work out: ' + esc((D.hyps[w.hyp] || {}).title || 'a theory') + '.'
+            : w.clue ? who + ' is waiting until you find: ' + esc((D.clues[w.clue] || {}).title || 'a piece of evidence') + '.'
+            : st ? who + ' is waiting until you: ' + esc(st.text) : null;
+        }
+        else if (w.round) { ic = '&#8634;'; t = 'No way down from here. Go back the way you came.'; }
+        else if (w.appear) { ic = '&#128230;'; t = 'What you need has not turned up yet: it turns up when its guard goes down.'; }
+        else if (w.kind === 'item') t = ({ hat: 'The HUM is in the way. Walking through it takes the ', gasmask: 'Gas in the way. Breathing it takes the ', flashlight: 'Too dark ahead. You need the ' }[w.item] || 'In the way: you need the ') + esc(itemName(w.item)) + '.';
+        else if (w.kind === 'push') { ic = '&#9635;'; t = 'Something heavy is in the way: walk into it to shove it aside.'; }
+        else if (w.kind === 'weak') t = 'Boards in the way: ' + (g.st.items.crowbar ? 'pry them off with USE.' : 'they need the CROWBAR.');
+        else if (w.gate) { const lv = g.objs.find(x => x.d === w.gate), dw = lv && doorWhy(lv); if (dw && here.some(h => h[1].includes(dw[1]))) continue; if (dw) ic = dw[0]; t = 'Next door: ' + (dw ? dw[1] : 'shut. Walk up to it and it says what it wants.'); }
+        if (t && !rows.some(r => r[1] === t)) rows.push([ic, t]);
       }
-      if (last && last.item) rows.push(['&#10148;', 'So first: find the ' + esc(itemName(last.item)) + '. The gold arrow points at it.']);
+      if (last) {   // where the arrow is pointing now, and what to do there
+        const END = { item: null, code: 'the note with the door code on it', keypad: 'the keypad: type the code', fight: 'whoever has to go down first', sensor: 'the next sensor to flash with the CAMERA', lever: 'the lever to pull next', plaque: 'the plaque with the order on it: read it', key: 'the key', carrier: 'the guard carrying the keycard', plate: 'the block to push onto the plate', push: 'the thing to shove', pry: 'the boards to pry off', use: 'the door: walk up and press USE', power: 'the way to the power', round: 'the way back' };
+        const k = Object.keys(END).find(k => last[k]);
+        if (k === 'item' || (!k && last.item)) rows.push(['&#10148;', 'So first: find the ' + esc(itemName(last.item)) + '. The gold arrow points at it.']);
+        else if (k) rows.push(['&#10148;', 'The gold arrow points at ' + END[k] + '.']);
+      }
     }
     if (!rows.length && !tip) return '';
     return '<div class="brief"><b>BRIEFING</b>' + rows.map(([i, t]) => '<div><i>' + i + '</i><span>' + t + '</span></div>').join('') + (tip ? '<div class="tip"><i>&#9733;</i><span><em>HOW IT FIGHTS:</em> ' + esc(tip) + '</span></div>' : '') + '</div>';

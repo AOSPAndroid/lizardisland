@@ -1257,6 +1257,13 @@
 
   // ---------------------------------------------------------------- the camera
   let camX = 0, camY = 0, camZ = 0, camInit = false, frameN = 0, view = VIEW_OUT, indoor = false, pitch = CAM.out, loom = 0, bossRoom = false, fade = 0;
+  // the follow: a spring that starts and stops smoothly (no lurch, no drift), and a lean ahead of where you are going
+  // that is eased in from how you are actually moving (it used to jump with your facing, so every turn jolted the view)
+  let camVX = 0, camVY = 0, camVZ = 0, leanX = 0, leanY = 0, lastPX = null, lastPY = null, busy = 0, rush = 0;
+  function damp(cur, to, vel, t, dt) {                    // a critically damped spring: smoothTime t (seconds)
+    const w = 2 / t, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = cur - to, tmp = (vel + w * ch) * dt;
+    return [to + (ch + tmp) * e, (vel - w * tmp) * e];
+  }
   const camF = new THREE.Vector3();
   let VIEWK = 1; R.dbgZoom = k => { VIEWK = k || 1; camInit = false; };   // test pages only: look closer
   function viewDist(vw) { const asp = Math.max(1, camera.aspect); return (vw / 2) / (Math.tan(FOV * Math.PI / 360) * asp); }
@@ -1278,21 +1285,34 @@
     if (!(loom === loom) || !(pitch === pitch) || !(view === view) || !(camX === camX) || !(camY === camY) || !(camZ === camZ)) { loom = 0; pitch = CAM.out; view = VIEW_OUT; camInit = false; }   // never let a bad frame stick
     indoor = !M.outdoor || !!room;
     bossRoom = !!room && g.foes.some(f => f.alive && (f.boss || f.F.boss) && Gm().roomAt(g, f.x, f.y) === g.room);
-    const vwT = (indoor ? VIEW_IN : VIEW_OUT) * (bossRoom ? 1.35 : 1) * VIEWK; view += (vwT - view) * Math.min(1, dt * 2.5); if (!camInit) view = vwT;
+    // how you are moving: a fight in the room or a run widens the view a little, eased in and out
+    const pdx = lastPX == null ? 0 : p.x - lastPX, pdy = lastPY == null ? 0 : p.y - lastPY, jump = Math.hypot(pdx, pdy) > 40;
+    lastPX = p.x; lastPY = p.y;
+    const vx = dt > 0 && !jump ? pdx / dt : 0, vy = dt > 0 && !jump ? pdy / dt : 0, spd = Math.hypot(vx, vy);
+    const fight = !ui.cam && g.foes.some(f => f.alive && !f.boss && (f.alert || f.st === 'move' || f.st === 'wind') && Math.hypot(f.x - p.x, f.y - p.y) < 90 && (!room || f.room === g.room));
+    busy += ((fight ? 1 : 0) - busy) * Math.min(1, dt * (fight ? 1.4 : 0.6)); rush += ((spd > 50 ? 1 : 0) - rush) * Math.min(1, dt * 1.2);
+    if (jump || !camInit) { busy = fight ? 1 : 0; rush = 0; }
+    const vwT = (indoor ? VIEW_IN : VIEW_OUT) * (bossRoom ? 1.35 : 1 + 0.12 * busy) * (1 + 0.05 * rush) * VIEWK; view += (vwT - view) * Math.min(1, dt * 2.5); if (!camInit || jump) view = vwT;
     // under something huge the camera drops and looks up at it, then eases back
     const big = !ui.cam && M.outdoor && !under ? clamp((overhead(g) - LOOM[g.mapId === 'district' ? 'grid' : 'else'][0]) / LOOM[g.mapId === 'district' ? 'grid' : 'else'][1], 0, 1) : 0; loom += (big - loom) * Math.min(1, dt * 1.6); if (!camInit) loom = big;
     const pT = (under ? CAM.under : indoor ? CAM.in : CAM.out) - loom * CAM.loom; pitch += (pT - pitch) * Math.min(1, dt * 3); if (!camInit) pitch = pT;
     const d = viewDist(view) * (1 - loom * 0.12), [north, south] = reach(d), half = view / 2, mapW = g.w * T, mapH = g.h * T;
-    let tx = ui.cam ? ui.cam.x : p.x + Math.cos(p.face) * 6, ty = ui.cam ? ui.cam.y : p.y + Math.sin(p.face) * 4 + loom * 6;
+    // lean ahead: toward where you are walking (up to 14 across, 9 up and down), easing back to a little lean toward
+    // your facing when you stop
+    { const k = Math.min(1, spd / 36), fx = Math.cos(p.face) * 3, fy = Math.sin(p.face) * 2, aimX = spd > 4 ? vx / spd * 14 * k + fx * (1 - k) : fx, aimY = spd > 4 ? vy / spd * 9 * k + fy * (1 - k) : fy;
+      const e = Math.min(1, dt * (spd > 4 ? 1.6 : 0.9)); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = fx; leanY = fy; } }
+    let tx = ui.cam ? ui.cam.x : p.x + leanX, ty = ui.cam ? ui.cam.y : p.y + leanY + loom * 6;
     let bx0 = 0, by0 = 0, bx1 = mapW, by1 = mapH;
     const floor1 = room && towerLevels()[g.mapId] ? roomBox(room) : null;      // a tower: one floor at a time (the room and its halls)
     if (floor1) { bx0 = floor1[0] * T - T; by0 = floor1[1] * T - T; bx1 = (floor1[2] + 2) * T; by1 = (floor1[3] + 2) * T; }
     tx = (bx1 - bx0) <= view ? (bx0 + bx1) / 2 : clamp(tx, bx0 + half, bx1 - half);
     ty = (by1 - by0) <= north + south ? (by0 + by1) / 2 + (north - south) / 2 - (floor1 ? T * 0.5 : 0) : clamp(ty, by0 + north * (floor1 ? 0.75 : 0.45), by1 - south);
     const tz = ui.cam ? 0 : (p.el || 0);
-    if (!camInit) { camX = tx; camY = ty; camZ = tz; camInit = true; }
-    const kk = 1 - Math.pow(floor1 ? 0.0005 : 0.004, dt);
-    camX += (tx - camX) * kk; camY += (ty - camY) * kk; camZ += (tz - camZ) * Math.min(1, kk * 1.4);
+    if (!camInit || jump) { camX = tx; camY = ty; camZ = tz; camVX = camVY = camVZ = 0; camInit = true; }   // (a new map, a teleport, a ladder to the roof: no slide-in)
+    else {
+      const st = ui.cam ? 0.35 : floor1 ? 0.12 : 0.2;
+      [camX, camVX] = damp(camX, tx, camVX, st, dt); [camY, camVY] = damp(camY, ty, camVY, st, dt); [camZ, camVZ] = damp(camZ, tz, camVZ, 0.14, dt);
+    }
     K.shake = 0; K.flash = Math.max(0, K.flash - dt * 2.4); K.flashT = Math.max(0, K.flashT - dt);   // no shake: the camera stays put
     camera.position.set(camX, camZ + d * Math.sin(pitch), camY + d * Math.cos(pitch));
     camera.lookAt(camX, camZ + loom * 17, camY - loom * 4);
@@ -1741,6 +1761,7 @@
     }
     for (const f of g.foes) if (f.alive && inRoom(f)) foeTag(g, f, SC);
     if (g.suspect && g.suspect.st === 'look') { const q = P3(g.suspect.x, g.suspect.y, (g.suspect.el || 0) + 13); if (q[2] < 1) { x.globalAlpha = 1; x.fillStyle = '#ff6ebe'; x.font = 'bold ' + Math.round(7 * SC) + 'px sans-serif'; x.textAlign = 'center'; x.fillText('👁', q[0], q[1]); x.textAlign = 'left'; } }
+    cones(g);
     guide(g, ui.guide, SC);
     compass(g, SC);
     for (const f of K.floats) { const u = f.t / f.life; if (u > 0.85 && f60 % 2) continue; const a = P3(f.x, f.y, (g.p.el || 0) + f.z / K.ZK + u * 7.5); K.text(f.s, a[0], a[1], f.k, f.col, '#141626'); }
@@ -1809,6 +1830,27 @@
     if (!f.boss && f.hp < f.maxHp && f.ai !== 'relay' && f.ai !== 'phantom') { const w = Math.round(5 * SC), x0 = Math.round(xx - w / 2); octx.fillStyle = '#141626'; octx.fillRect(x0 - 1, Math.round(top) + 3, w + 2, 3); octx.fillStyle = '#ff5a5a'; octx.fillRect(x0, Math.round(top) + 4, Math.round(w * f.hp / f.maxHp), 1); }
     if ((f.disguised || f.masked) && Gm().seesTrue(g) && f60 % 50 < 30) { const e = P3(f.x, f.y, (f.el || 0) + charEye(shape)); octx.fillStyle = '#ffd23f'; octx.fillRect(Math.round(e[0] - 1.5), Math.round(e[1]), 1, 1); octx.fillRect(Math.round(e[0] + 1.5), Math.round(e[1]), 1, 1); }
   }
+  // what a camera (or a night watchman) can see: its cone on the floor, cut off where a wall stops it; red, brighter when it has you
+  function cones(g) {
+    const G0 = Gm(), p = g.p, x = octx;
+    for (const o of g.objs) {
+      if (!o.d || !o.d.cam || !o.live || (o.k !== 'prop' && o.k !== 'npc')) continue;
+      if (o.room ? o.room !== g.room : Math.hypot(o.x - p.x, o.y - p.y) > 150) continue;
+      if (!G0.camOn(g, o)) continue;
+      const cm = o.d.cam, a = G0.camAngle(g, o), L = cm.len || 36, hf = cm.half || 0.3, hot = (o.seenT || 0) > 0, z = (o.el || 0) + 0.4, N = 8, pts = [P3(o.x, o.y, z)];
+      if (pts[0][2] >= 1) continue;
+      let ok = true;
+      for (let k = -N; k <= N && ok; k++) {
+        const an = a + hf * k / N, dx = Math.cos(an), dy = Math.sin(an); let lo = 0, hi = L;
+        if (!G0.los(g, o.x, o.y, o.x + dx * L, o.y + dy * L)) { for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (G0.los(g, o.x, o.y, o.x + dx * m, o.y + dy * m)) lo = m; else hi = m; } } else lo = L;
+        const q = P3(o.x + dx * lo, o.y + dy * lo, z); if (q[2] >= 1) ok = false; pts.push(q);
+      }
+      if (!ok) continue;
+      x.globalAlpha = hot ? 0.36 : 0.17; x.fillStyle = hot ? '#ff3028' : '#ff5a50';
+      x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill();
+      x.globalAlpha = hot ? 0.7 : 0.32; x.lineWidth = 1; x.strokeStyle = '#ff6a60'; x.stroke(); x.globalAlpha = 1;
+    }
+  }
   // the guide arrow: a small gold arrowhead over where the task you follow wants you to go (at the screen's edge if off it)
   function guide(g, ob, SC) {
     if (!ob || g.p.down) return;
@@ -1840,7 +1882,7 @@
   };
   R.reset = function (g) {
     if (use2d) return R2.reset(g);
-    R2.reset(g); G = g; camInit = false; vign = 0; DRIPS.length = 0;
+    R2.reset(g); G = g; camInit = false; vign = 0; DRIPS.length = 0; lastPX = lastPY = null;
     if (chunkKey !== chunkSig(g)) clearChunks();
   };
   R.draw = function (g, dt, ui) {

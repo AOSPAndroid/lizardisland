@@ -8,7 +8,7 @@
 require('../js/config.js'); require('../js/data/world.js'); require('../js/data/story.js'); require('../js/data/city.js'); require('../js/data/levels.js'); require('../js/data/builder.js'); require('../js/data/branches.js'); require('../js/data/branches2.js'); require('../js/data/story2.js'); require('../js/data/story3.js'); require('../js/data/layers.js'); require('../js/data/stacks.js'); require('../js/data/midtown.js'); require('../js/data/ambient.js'); require('../js/data/hq.js'); require('../js/data/country.js'); require('../js/data/societies.js'); require('../js/data/govexp.js'); require('../js/data/chemtrails.js'); require('../js/data/cryptids.js'); require('../js/data/links.js'); require('../js/data/exchange.js'); require('../js/data/grim.js'); require('../js/data/maze.js'); require('../js/data/ufo.js'); require('../js/data/tech.js'); require('../js/data/deeper.js'); require('../js/data/alive.js'); require('../js/data/online.js'); require('../js/data/grid.js'); require('../js/data/clones.js'); require('../js/data/phone.js'); require('../js/data/rails.js');
 require('../js/data/lostproperty.js'); require('../js/data/receipt.js');
 require('../js/data/observation.js'); require('../js/data/observation-story.js');
-require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js'); require('../js/data/undercity.js'); require('../js/data/outskirts.js'); require('../js/data/heat.js'); require('../js/data/mourning.js'); require('../js/data/texts.js'); require('../js/data/cases2.js'); require('../js/data/arms.js'); require('../js/data/police.js'); require('../js/data/worlds.js'); require('../js/data/worlds2.js'); require('../js/data/airbase.js'); require('../js/data/zone51.js'); require('../js/data/missions.js'); require('../js/data/tricks.js'); require('../js/data/primer.js'); require('../js/data/moon.js'); require('../js/data/bramwick.js'); require('../js/data/leylines.js'); require('../js/data/wintershot.js'); require('../js/data/alltrue.js'); require('../js/data/successor.js'); require('../js/data/atlas.js');
+require('../js/data/cinder.js'); require('../js/data/cinder-story.js'); require('../js/data/casework.js'); require('../js/data/bosstalk.js'); require('../js/data/deaddrop.js'); require('../js/data/bars.js'); require('../js/data/undercity.js'); require('../js/data/outskirts.js'); require('../js/data/heat.js'); require('../js/data/mourning.js'); require('../js/data/texts.js'); require('../js/data/cases2.js'); require('../js/data/arms.js'); require('../js/data/police.js'); require('../js/data/worlds.js'); require('../js/data/worlds2.js'); require('../js/data/airbase.js'); require('../js/data/zone51.js'); require('../js/data/missions.js'); require('../js/data/tricks.js'); require('../js/data/primer.js'); require('../js/data/moon.js'); require('../js/data/bramwick.js'); require('../js/data/leylines.js'); require('../js/data/wintershot.js'); require('../js/data/alltrue.js'); require('../js/data/successor.js'); require('../js/data/capers.js'); require('../js/data/below.js'); require('../js/data/endgame.js'); require('../js/data/atlas.js');
 require('../js/game.js'); require('../js/bots.js');
 const C = globalThis.CONFIG, D = globalThis.DATA, G = globalThis.Game, B = globalThis.Bots, T = C.T;
 const SCALE = +(process.env.N || 1), STATS = !!process.env.STATS;
@@ -23,7 +23,7 @@ const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
   const errs = [];
   const scripts = new Set(Object.keys(D.scripts)), clueSrc = new Set(), itemSrc = new Set(['key', 'heartc']);
   const scanDo = (d, where) => { if (!d) return; for (const c of arr(d.clue)) { if (!D.clues[c]) errs.push(where + ': unknown clue ' + c); clueSrc.add(c); } for (const it of arr(d.give).concat(arr(d.buy))) { if (!D.items[it]) errs.push(where + ': unknown item ' + it); itemSrc.add(it); } };
-  for (const [name, nodes] of Object.entries(D.scripts)) for (const n of nodes) { scanDo(n.do, name); if (n.pick) scanDo(n.pick.do, name); for (const c of n.choices || []) { scanDo(c.do, name); if (c.do && c.do.buy2) itemSrc.add(c.do.buy2); } if (n.read && !D.reads[n.read]) errs.push(name + ': unknown read ' + n.read); }
+  for (const [name, nodes] of Object.entries(D.scripts)) for (const n of nodes) { scanDo(n.do, name); if (n.pick) scanDo(n.pick.do, name); if (n.ok) scanDo(n.ok, name);   /* (a keypad's prize) */ for (const c of n.choices || []) { scanDo(c.do, name); if (c.do && c.do.buy2) itemSrc.add(c.do.buy2); } if (n.read && !D.reads[n.read]) errs.push(name + ': unknown read ' + n.read); }
   for (const [k, r] of Object.entries(D.reads)) { scanDo(r.do, 'read ' + k); if (!r.pages || !r.pages.length) errs.push('read ' + k + ': no pages'); }
   for (const [k, K] of Object.entries(D.kindReads)) if (K && !D.pools[K.pool]) errs.push('kind read ' + k + ': unknown pool');
   for (const [id, I] of Object.entries(D.items)) if (I.onGet) scanDo(I.onGet, 'item ' + id);   // a found item can carry evidence
@@ -319,7 +319,7 @@ const NF = 8 * SCALE;
 {
   // the main story runs through every level: each one hides a HUM relay, and 12 open the tower
   const relays = []; for (const id in D.maps) for (const o of D.maps[id].objs) if (o.relay) relays.push(id);
-  const levels = ['station', 'archives', 'bunker', 'lodge', 'pyramid'].concat(D.levels.filter(L => L.id !== 'tower').map(L => L.id));
+  const levels = ['station', 'archives', 'bunker', 'lodge', 'pyramid'].concat(D.levels.filter(L => L.id !== 'tower' && !L.afterHum).map(L => L.id));   // (a level that opens after the HUM is off has no relay)
   const missing = levels.filter(id => !relays.includes(id));
   const scriptsGive = relays.every(id => { const sc = D.scripts[D.maps[id].objs.find(o => o.relay).act]; return sc && sc.some(n => n.do && n.do.give === 'node'); });
   check('the main story reaches every level: each hides a HUM relay (' + (relays.length + 1) + ' with the mall)', !missing.length && scriptsGive && relays.length + 1 >= D.storyNeed + 8, missing.length ? 'no relay: ' + missing.join(',') : relays.length + 1 + ' relays, ' + D.storyNeed + ' needed');
@@ -392,12 +392,56 @@ const NF = 8 * SCALE;
 
   // ---- the guide arrow: every task step points somewhere, and Chapter 1 walks you through doors in the right order
   {
-    const g = G.newGame(3); Object.assign(g.st.flags, { rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true, dead_benny: true, dead_nurse: true, dead_wren: true }); /* (the mourning quest only exists once they are dead) */ for (const J of D.jobs || []) g.st.flags['job_' + J.id] = true; let n = 0; const lost = [];   // a side job's task only shows once a friend has offered it
-    for (const q of D.quests) q.steps.forEach((st, i) => { n++; if (!G.stepRef(g, st)) lost.push(q.id + '#' + i); });
+    const g = G.newGame(3); Object.assign(g.st.flags, { day: true, rescued: true, hum_lead: true, lantern_quest: true, ledger_hook: true, dead_benny: true, dead_nurse: true, dead_wren: true });   /* (by day: Socket, who the hacking tasks point at, is only on Elm Block by day) */ /* (the mourning quest only exists once they are dead) */ for (const J of D.jobs || []) g.st.flags['job_' + J.id] = true; let n = 0; const lost = [];   // a side job's task only shows once a friend has offered it
+    const late = G.newGame(3); Object.assign(late.st.flags, g.st.flags, { hum_solved: true });   // (tasks that open after the HUM is off are checked with it off: their people only turn up then)
+    for (const q of D.quests) { const gq = /hum_solved/.test(JSON.stringify(q.req || {})) ? late : g; q.steps.forEach((st, i) => { n++; if (!G.stepRef(gq, st)) lost.push(q.id + '#' + i); }); }
     const c = G.newGame(4), at = () => { const o = G.objective(c, 'missing'); return o ? c.mapId + (o.here ? ':' : '>') + Math.round(o.x / T) + ',' + Math.round(o.y / T) : 'none'; }, route = [];
     route.push(at()); c.st.flags.read_dana = true; route.push(at()); c.st.flags.met_pruitt = true; route.push(at()); c.st.items.flashlight = true; route.push(at()); G.enter(c, 'avalon', 'home'); route.push(at());
     const want = ['home:7,1', 'home>10,12', 'home:14,1', 'home>10,12', 'avalon>36,2'];
     check('the guide arrow: ' + (n - lost.length) + '/' + n + ' task steps point somewhere; Chapter 1 goes computer, door, flashlight, door, fire escape', lost.length <= 3 && route.join() === want.join(), route.join(' ') + (lost.length ? ' | no target: ' + lost.join(',') : ''));
+  }
+  // ---- the gold arrow on its own (tools/arrowwalk.js): go where it points, USE it, fight it, push it, flash it, through every level's task
+  {
+    const rs = require('./arrowwalk.js').all(), ran = rs.filter(r => r.ran), done = ran.filter(r => r.done), clean = done.filter(r => !r.walls);
+    check('the gold arrow alone gets ' + done.length + '/' + ran.length + ' level tasks done, ' + clean.length + ' of them without once pointing where you cannot walk', done.length >= 75 && clean.length >= 62, ran.filter(r => !r.done).map(r => r.id + ': ' + r.why).slice(0, 6).join('; '));
+  }
+  // ---- no data file replaces what an earlier one defined (tools/clash.js, in a process of its own so it can watch the files load one by one)
+  {
+    const out = require('child_process').execFileSync(process.execPath, [require('path').join(__dirname, 'clash.js')]).toString().trim().split(String.fromCharCode(10)).map(l => l.trim()), n = require('./clash-allow.json').length;
+    check('no file swaps out an item, clue, theory, script, text, map or foe that an earlier file defined (' + n + ' old ones are on a list; a new one once deleted THE HUM HAS A ROOT)', /^no file replaces/.test(out[out.length - 1]), out.slice(0, 6).join('; '));
+  }
+  // ---- the odd jobs (capers.js): eleven side tasks with no fighting in them, each done by following the arrow from the street
+  {
+    const AW = require('./arrowwalk.js'), rs = AW.jobs(), done = rs.filter(r => r.done);
+    check('the odd jobs: all ' + rs.length + ' (lock picks, floorboards, watchers, lifted keys, radios, shreddings, photographs, a tail, a locker code) get done by following the arrow', rs.length >= 11 && done.length === rs.length, rs.filter(r => !r.done).map(r => r.id + ': ' + r.why).join('; '));
+    // somebody keeping watch walks you out, and nothing else: stand in the sergeant's mother's line of sight
+    const f = G.newGame(8, { map: 'flat9', at: 'door', st: { items: { bat: true }, flags: { day: true, flat9_open: true, flat9_floor: true }, maxHp: 6 } });
+    f.p.x = 17.5 * T; f.p.y = 10 * T; let out = -1; for (let k = 0; k < 60 * 14 && out < 0; k++) { G.step(f, null); if (f.mapId !== 'flat9') out = k / 60; } const hp = f.p.hp;
+    // a crate pushed into a corner can be put back with USE, so no block puzzle is ever lost
+    const r = G.newGame(9, { map: 'recordsroom', at: 'door', st: { items: { bat: true }, flags: { day: true }, maxHp: 6 } }), b = r.pushes.find(o => o.id === 'rec_block1');
+    r.p.x = b.x; r.p.y = b.y + b.h / 2 + r.p.r + 0.3; for (let k = 0; k < 150; k++) { G.step(r, { mx: 0, my: -1 }); while (r.ui.length) r.ui.shift(); }
+    const cornered = b.ty === 1 && b.tx === 9, can = G.actable(r, b); r.p.y = b.y + b.h / 2 + r.p.r + 0.5; G.faceTo(r.p, 0, -1); for (let k = 0; k < 3; k++) G.step(r, { mx: 0, my: 0 }); G.step(r, { mx: 0, my: 0, act: true }); while (r.ui.length) r.ui.shift();
+    check('...a watcher who sees you only walks you out (' + out.toFixed(1) + ' s in her line of sight, no hearts lost); a crate shoved into a corner goes back with USE', out > 0 && f.mapId === 'avalon' && hp === f.st.maxHp && cornered && can && b.tx === 9 && b.ty === 3, 'out ' + out + ' map ' + f.mapId + ' cornered ' + cornered + ' can ' + can + ' block ' + b.tx + ',' + b.ty);
+  }
+  // ---- the middle and late stories (endgame.js): six of them, each done by following the arrow; and the two watched floors in them are
+  // fair: somebody who waits at each corner for the cone to swing away gets through, somebody who just walks up the middle is walked out
+  {
+    const AW = require('./arrowwalk.js'), rs = AW.story(), done = rs.filter(r => r.done);
+    check('the middle and late stories: all ' + rs.length + ' (the wrong spelling, the backs of things, LANTERN, the seam, the reserved hour, the bottom of the line) get done by following the arrow', rs.length >= 6 && done.length === rs.length, rs.filter(r => !r.done).map(r => r.id + ': ' + r.why).join('; '));
+    const sneak = (map, x, goalY, careful, seed) => {
+      const g = G.newGame(seed, { map, at: 'door', st: { items: { bat: true }, flags: { day: true }, maxHp: 6 } }); g.t += seed * 1.7; g.p.x = x * T;
+      const W = g.objs.filter(o => o.k === 'npc' && o.d.cam), sees = (o, px, py, t) => { const cm = o.d.cam, dx = px - o.x, dy = py - o.y; let df = Math.atan2(dy, dx) - (cm.a + Math.sin(t * cm.rate + o.x * 0.013 + o.y * 0.007) * cm.sweep); while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; return Math.hypot(dx, dy) < cm.len && Math.abs(df) < cm.half + 0.08 && G.los(g, o.x, o.y, px, py); };
+      for (let k = 0; k < 60 * 90; k++) {
+        if (g.mapId !== map) return 0; if (g.p.y / T < goalY) return 1;
+        let go = true;
+        if (careful) { for (const o of W) for (let dt = 0; dt <= 1 && go; dt += 0.1) if (sees(o, g.p.x, g.p.y - Math.min(3.2, 0.5 + dt * 5) * T, g.t + dt)) go = false;
+          let safe = true; for (const o of W) for (let dt = 0; dt <= 1 && safe; dt += 0.1) if (sees(o, g.p.x, g.p.y, g.t + dt)) safe = false; if (!safe) go = true; }
+        G.step(g, { mx: 0, my: go ? -1 : 0 }); while (g.ui.length) g.ui.shift();
+      }
+      return 0;
+    };
+    const tally = [['eg_cont', 12, 4], ['eg_paste', 5, 3]].map(([m, x, y]) => { let c = 0, l = 0; for (let s = 1; s <= 12; s++) { c += sneak(m, x, y, true, s); l += sneak(m, x, y, false, s); } return [m, c, l]; });
+    check('...the proofing floor and the paste works: careful runs get through (' + tally.map(t => t[1] + '/12').join(', ') + '), runs straight up the middle mostly do not (' + tally.map(t => t[2] + '/12').join(', ') + ')', tally.every(t => t[1] >= 11 && t[2] <= 6), JSON.stringify(tally));
   }
   // ---- AVALON HOLDINGS HQ: staff take you for a colleague while you wear the lanyard; hit one and their whole room turns on you
   {

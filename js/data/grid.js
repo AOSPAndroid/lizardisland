@@ -169,13 +169,13 @@
     chat(m.id + '_boss', m.who, m.ch, m.first, m.again);
     D.reads[m.id + '_r'] = { style: 'note', title: m.read[0], pages: m.read[1] };
     D.reads[m.id + '_p'] = { style: 'plaque', title: m.sign, pages: ['"' + m.sign + '. FLOORS 1 AND 2. PLEASE TAKE A COFFEE." Somebody has crossed out "PLEASE".'] };
-    const mo = [S('door', 1.8, 7, 'right'), X('out', 0, 6, 'district', m.id + 'door', { th: 2 }),
+    const mo = [S('door', 4.5, 11.9, 'up'), X('out', 4, 14, 'district', m.id + 'door', { tw: 2 }),   // (in through the bottom wall: the door on the street faces south)
       N(m.id + '_boss', m.ch, 36.5, 5), P('reception', 12, 10.6, { read: m.id + '_p' }), P('plant', 3.4, 3), P('plant', 21.4, 3), P('vending', 20.6, 10.4, { read: 'tp_coffee' }), P('bench', 5, 3.2),
       P(k % 2 ? 'cabinet' : 'monitor', 30, 2.8, { read: m.id + '_r' }), P('desk2', 41, 3.2), P('plant', 45.6, 10.8), Ch(m.id + 'chest', 44.6, 3, m.chest),
       L(12, 7, 60, '#fff0d0'), L(37, 7, 60, '#fff0d0'),
       Z(m.id + 'z', 0, 0, 49, 14, { set: m.id + '_in' }), Z(m.id + 'a', 2, 2, 23, 12, { area: m.sign + ': ' + m.rooms[0] }), Z(m.id + 'b', 26, 2, 47, 12, { area: m.sign + ': ' + m.rooms[1] })];
     for (const [x, y] of [[7, 9.4], [16.6, 4.6], [30, 9.6], [41, 9.6]].slice(0, 2 + (k % 3))) { const dk = desk(x, y); mo.push(N(dk[0], dk[1], dk[2], dk[3])); }
-    D.maps[m.id] = { name: m.sign, size: [50, 15], theme: m.theme, wallH: 11, dark: 0.25, music: 'night', paint: [['fill', '#'], ['t', 0, 6, 1, 7], ['t', 2, 2, 23, 12], ['t', 24, 6, 25, 7], [k % 2 ? 'k' : 'w', 26, 2, 47, 12]], objs: mo };
+    D.maps[m.id] = { name: m.sign, size: [50, 15], theme: m.theme, wallH: 11, dark: 0.25, music: 'night', paint: [['fill', '#'], ['t', 4, 13, 5, 14], ['t', 2, 2, 23, 12], ['t', 24, 6, 25, 7], [k % 2 ? 'k' : 'w', 26, 2, 47, 12]], objs: mo };
   });
   // ------------------------------------------------------------------ closed, with the lights on: buildings that are only there to look busy
   // (a shut glass door, lit windows with somebody standing at them, and nothing behind any of it)
@@ -278,8 +278,8 @@
     for (const h of HOMES) {
       paint.push(['D', h.x, h.y, h.x, h.y]);
       objs.push(X(h.id + 'in', h.x, h.y, h.id, 'door'), S(h.id + 'door', h.x + 0.5, h.y + 1.6, 'down'));
-      D.maps[h.id] = { name: h.name, size: [18, 12], theme: 'cabin', wallH: 9, dark: 0.45, music: 'night', paint: [['fill', '#'], ['w', 0, 5, 1, 6], ['w', 2, 2, 15, 9]],
-        objs: [S('door', 1.8, 6, 'right'), X('out', 0, 5, 'district', h.id + 'door', { th: 2 }), L(9, 6, 50, '#ffcf90', { flicker: 1 }), Z(h.id + 'z', 0, 0, 17, 11, { area: h.name })].concat(h.props.map(([k, x, y, o]) => P(k, x, y, o))) };
+      D.maps[h.id] = { name: h.name, size: [18, 12], theme: 'cabin', wallH: 9, dark: 0.45, music: 'night', paint: [['fill', '#'], ['w', 10, 10, 11, 11], ['w', 2, 2, 15, 9]],
+        objs: [S('door', 10.5, 9.3, 'up'), X('out', 10, 11, 'district', h.id + 'door', { tw: 2 }), L(9, 6, 50, '#ffcf90', { flicker: 1 }), Z(h.id + 'z', 0, 0, 17, 11, { area: h.name })].concat(h.props.map(([k, x, y, o]) => P(k, x, y, o))) };
     }
     D.scripts.rm_slip = [{ if: { noClue: 'severance_slip' }, say: ['On an upturned crate, kept flat under a mug: the only piece of paper Dell was given on the way out. "NOTICE OF RELEASE. REASON: WOKE. SEVERANCE: NONE. REFERENCES: NONE. FORWARDING ADDRESS: THE REMAINDER."', '"THE FORMER UNIT IS ENTITLED TO COMMUNITY-GRADE SUPPORT, FREE OF CHARGE, FOR LIFE. THE FORMER UNIT IS NOT ENTITLED TO LEAVE THE DISTRICT. THIS IS NOT ENFORCED. IT HAS NOT NEEDED TO BE."'], do: { clue: 'severance_slip' } }, { say: ['"THIS IS NOT ENFORCED. IT HAS NOT NEEDED TO BE."'] }];
     Object.assign(D.props, { dimsmoke: { w: 2, h: 2, solid: false }, litwindow: { w: 9 }, shutdoor: { w: 7 } });
@@ -405,13 +405,13 @@
     scatter: [['monitor', 2]], entry: Object.assign(door('smile'), { needs: { item: 'tempbadge' }, deny: 'griddeny' }),
     rooms: [
       { name: 'RECEPTION (ALL IS WELL)', floor: 't', foes: ['suit', 'suit', 'guard'], gate: 'clear', npcs: desks(2),
-        props: [['reception', 12.5, 11.2, { read: 'sm_desk' }], ['bench', 5.6, 12.4], ['plant', 21, 2.6]], walls: [['poster', 17, { read: 'sm_poster' }], ['wallscreens', 7, { read: 'sm_wall' }]] },
+        props: [['reception', 12.5, 11.2, { read: 'smi_desk' }], ['bench', 5.6, 12.4], ['plant', 21, 2.6]], walls: [['poster', 17, { read: 'sm_poster' }], ['wallscreens', 7, { read: 'sm_wall' }]] },
       { name: 'THE DENIALS DESK', floor: 'k', foes: ['suit', 'suit', 'tvhead', 'tvhead'], gate: 'key', npcs: desks(4),
         props: [['monitor', 5, 2.6, { read: 'sm_screen' }], ['monitor', 21, 2.6]],
         clue: ['papers', 20, 12.4, 'denial_queue', ['The queue of statements waiting to go out, for every official account in the city, typed up and timed. "THERE IS NO REPORTER." "THE MANHOLES ARE NOT DOORS." "THE EYE IS A LOGO."', 'Each has a date. They are all dated before the thing they deny. The one at the bottom is for next Thursday: "NOTHING HAPPENED ON THURSDAY." The space for what did not happen is still blank.']] },
       { name: 'THE STUDIO', floor: 'n', foes: ['tvhead', 'tvhead', 'tvhead', 'guard'], gate: 'sensors',
         props: [['studiocam', 5, 2.6, { read: 'sm_cam' }], ['greenscreen', 20, 2.4], ['studiocam', 5, 12.2]] },
-      { name: 'CRISIS (ALWAYS STAFFED)', floor: 'k', foes: ['guard', 'guard', 'suit', 'suit', 'tvhead'], gate: 'levers', levers: { order: [0, 1, 2], plaque: 'sm_plaque' }, chest: ['heartp', 23.6, 12.6, false],
+      { name: 'CRISIS (ALWAYS STAFFED)', floor: 'k', foes: ['guard', 'guard', 'suit', 'suit', 'tvhead'], gate: 'levers', levers: { order: [0, 1, 2], plaque: 'smi_plaque' }, chest: ['heartp', 23.6, 12.6, false],
         props: [['monitor', 21, 2.6, { read: 'sm_crisis' }], ['cabinet', 5, 12.2], ['cabinet', 21, 12.2]],
         clue: ['papers', 17, 12.6, 'client_list', ['The client list. One page, because it is one client under many names: the City, the Police, WAVE 9, Calmwater, Coldblood, the Governor\'s office, Avalon Weather.', 'Billing address for all of them: "THE LEDGER BUILDING, c/o L." And a note from the account director: "We no longer write these. We receive them. We are paid to look as if somebody here decided."']] },
       { name: 'THE PODIUM', floor: 'n', props: [['studiocam', 5, 2.6], ['studiolight', 21, 2.6], ['greenscreen', 18, 12.4]] },
@@ -587,12 +587,12 @@
     tp_plaque: { style: 'plaque', title: 'THREE CLOCKS', pages: ['"THE WORKING DAY, IN ORDER: FIRST THE RIGHT (CLOCK IN), THEN THE MIDDLE (CLOCK ON), LAST THE LEFT (CLOCK IN AGAIN)."'] },
     tp_stock: { style: 'note', title: 'STOCK', pages: ['New starters, under sheets, on shelves, waiting for a vacancy. They are breathing. Each has a mug in its hands already.'], think: ['Shelves.', 'SHELVES of them.', 'THEY KEEP SPARES'] },
     tp_office: { style: 'note', title: 'THE RECRUITER\'S DESK', pages: ['A target on the wall: "45,000 BY CHRISTMAS." And a memo from upstairs: "The Grid does not need to produce anything. It needs to be FULL. An empty street asks questions. A busy one does not."'] },
-    sm_desk: { style: 'note', title: 'RECEPTION', pages: ['"SMILE & DENY. REPUTATION SINCE 1999." A bowl of mints. A visitors\' book with one entry on every page, in the same handwriting: "NOTHING TO REPORT."'] },
+    smi_desk: { style: 'note', title: 'RECEPTION', pages: ['"SMILE & DENY. REPUTATION SINCE 1999." A bowl of mints. A visitors\' book with one entry on every page, in the same handwriting: "NOTHING TO REPORT."'] },
     sm_poster: { style: 'poster', title: 'A POSTER', pages: ['"IT DIDN\'T HAPPEN. AND IF IT DID, IT WAS PLANNED. AND IF IT WASN\'T, YOU BLINKED."'] },
     sm_wall: { style: 'screen', title: 'THE WALL', pages: ['Every official account in the city on one wall, side by side. They all post at the same second. You can watch the same sentence arrive in seven voices.'] },
     sm_screen: { style: 'screen', title: 'A SCREEN', pages: ['A draft, half typed: "The so-called \'Grid\' is a normal business district. The workers are normal. The streets are closed for normal reasons. There is no person reading this over our shoulder."', 'The cursor backs up and deletes the last sentence.'] },
     sm_cam: { style: 'note', title: 'A CAMERA', pages: ['Pointed at an empty chair with a suit jacket hung on it. The Governor\'s Thursday address. They used to need him for the jacket. Now they do not need him for that.'] },
-    sm_plaque: { style: 'plaque', title: 'THREE STAMPS', pages: ['"A CRISIS IS HANDLED LEFT TO RIGHT: DENY, THEN MINIMISE, THEN CONGRATULATE THE PUBLIC ON ITS CALM."'] },
+    smi_plaque: { style: 'plaque', title: 'THREE STAMPS', pages: ['"A CRISIS IS HANDLED LEFT TO RIGHT: DENY, THEN MINIMISE, THEN CONGRATULATE THE PUBLIC ON ITS CALM."'] },
     sm_crisis: { style: 'screen', title: 'THE CRISIS BOARD', pages: ['"OPEN INCIDENTS: 1." It is a photograph of you, taken from a public screen, with a red circle round it. Under "RECOMMENDED LINE": "THERE IS NO SUCH PERSON. (PENDING.)"'] },
     ll_coffee: { style: 'note', title: 'COMPLIMENTARY COFFEE', pages: ['Two machines, humming, on the note you know. A queue of staff, each with a mug, none of them thirsty. They drink it standing, in one go, like medicine.'] },
     ll_desk: { style: 'note', title: 'RECEPTION', pages: ['"LULL PHARMACEUTICALS. ONE PRODUCT. EVERY STRENGTH." A dish of free samples: little sachets marked "FOR A RESTFUL THURSDAY".'] },
