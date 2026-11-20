@@ -1443,7 +1443,7 @@
   }
   // traps that cover ground (game.js hazardStep): spikes, vents (fire is a lit column), snares and the posts of beams and wires
   // (the beams and wires themselves are lines, drawn with the overlay)
-  const HZK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
+  const HZK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1, mist: 1, acid: 1 };
   function trap3(g, o, z) {
     const d = o.d, ph = o.ph, E2 = K.E;
     if (d.kind === 'spikes') {
@@ -1492,7 +1492,7 @@
       else if (o.k === 'push') { shadowAt(o.x, o.y, z, 3.4); put(propGeom(o.kind === 'statue' ? 'guardian' : o.kind), o.x, o.y, z, -Math.PI / 2); }
       else if (o.k === 'sensor') put(propGeom('sensor'), o.x, o.y, z, -Math.PI / 2);
       else if (o.k === 'exit' && o.kind === 'ladderup') put(propGeom('ladderup'), o.x, o.y, z, -Math.PI / 2);
-      else if (o.k === 'trap' && HZK[o.d.kind]) trap3(g, o, z);
+      else if (o.k === 'trap' && HZK[o.d.kind] && o.d.kind !== 'mist' && o.d.kind !== 'acid') trap3(g, o, z);
       else if (o.k === 'prop' && DYNPROP[o.kind]) {
         if (o.kind === 'drone') { shadowAt(o.x, o.y, z, 2); put(propGeom('drone'), o.x, o.y, z + 14 + Math.sin(f60 / 20) * 2, -Math.PI / 2); }
         else if (o.kind === 'pigeons' && !(K.AMB && K.AMB.hide.has(o))) put(propGeom('pigeons'), o.x, o.y, z, -Math.PI / 2);
@@ -1730,6 +1730,7 @@
     const q0 = P3(p.x, p.y, p.el || 0), q1 = P3(p.x + 1, p.y, p.el || 0), SC = Math.max(0.5, q1[0] - q0[0]);
     const ground = (wx, wy, wz, r, col, frac, a0, dash) => { const a = P3(wx, wy, wz), b = P3(wx, wy + 1, wz), c = P3(wx + 1, wy, wz), sx = c[0] - a[0], sy = b[1] - a[1]; K.ring(a[0], a[1], r * sx, col, sy / Math.max(0.01, sx), frac, a0, dash); };
     const inRoom = (o) => !look.tower || !g.room || Gm().roomAt(g, o.x, o.y) === g.room;
+    if ((g.st.dose || 0) > 0.02) { x.globalAlpha = 0.28 * g.st.dose * (0.85 + 0.15 * Math.sin(f60 / 40)); x.fillStyle = '#dcefe4'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }   // (the spray: everything goes soft)
     for (const f of g.foes) {
       if (!f.alive || !inRoom(f)) continue; const F = f.F, z = f.el || 0;
       if (f.st === 'aim') { const u = 1 - f.t / F.windup, a = P3(f.x, f.y, z + 3.6), b = P3(f.x + Math.cos(f.aimA) * 40, f.y + Math.sin(f.aimA) * 40, z + 3.6); K.line(a[0], a[1], b[0], b[1], f60 % (u > 0.6 ? 4 : 8) < 2 ? '#ff4030' : '#a01818', 2); }
@@ -1772,6 +1773,19 @@
     }
     for (const o of Gm().objsIn(g, camX - view, camY - view, camX + view, camY + view)) {
       if (!o.live || !inRoom(o)) continue; const z = o.el || 0;
+      if (o.k === 'trap' && o.d.kind === 'acid') {             // an acid shower: a sour green puddle, and rain falling into it
+        if (o.off) continue; const mx = o.mx == null ? o.x : o.mx, my = o.my == null ? o.y : o.my, R = (o.d.r || 3) * T, c = P3(mx, my, z + 0.5), e = P3(mx + R, my, z + 0.5), rr = Math.max(4, Math.abs(e[0] - c[0]));
+        x.save(); const gr = x.createRadialGradient(c[0], c[1], 1, c[0], c[1], rr * 0.85); gr.addColorStop(0, 'rgba(150,190,60,0.32)'); gr.addColorStop(1, 'rgba(120,160,50,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(c[0], c[1], rr * 0.85, rr * 0.5, 0, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = 'rgba(210,245,170,0.65)'; x.lineWidth = Math.max(1, SC * 0.35); x.beginPath();
+        for (let k = 0; k < 22; k++) { const a = k * 2.399, q = R * 0.8 * ((k * 0.37) % 1), fall = ((K.frame * 2.5 + k * 9) % 30) / 30, top = P3(mx + Math.cos(a) * q, my + Math.sin(a) * q, z + 26 - fall * 26), bot = P3(mx + Math.cos(a) * q - 0.6, my + Math.sin(a) * q, z + 22 - fall * 26); x.moveTo(top[0], top[1]); x.lineTo(bot[0], bot[1]); }
+        x.stroke(); x.restore(); continue;
+      }
+      if (o.k === 'trap' && o.d.kind === 'mist') {
+        if (o.off) continue; const mx = o.mx == null ? o.x : o.mx, my = o.my == null ? o.y : o.my, R = (o.d.r || 3) * T, c = P3(mx, my, z + 4), e = P3(mx + R, my, z + 4), rr = Math.max(4, Math.abs(e[0] - c[0]));
+        x.save(); for (let k = 0; k < 4; k++) { const a = k * 1.6 + K.frame * 0.012, ox = Math.cos(a) * rr * 0.3, oy = Math.sin(a) * rr * 0.16, gr = x.createRadialGradient(c[0] + ox, c[1] + oy, 1, c[0] + ox, c[1] + oy, rr * 0.8);
+          gr.addColorStop(0, k % 2 ? 'rgba(214,236,222,0.32)' : 'rgba(226,214,242,0.3)'); gr.addColorStop(1, 'rgba(220,230,226,0)'); x.fillStyle = gr; x.beginPath(); x.ellipse(c[0] + ox, c[1] + oy, rr * 0.8, rr * 0.45, 0, 0, Math.PI * 2); x.fill(); }
+        x.restore(); continue;
+      }
       if (o.k === 'trap' && (o.d.kind === 'laser' || o.d.kind === 'tripwire')) {
         const [a, b] = beam3(o, z), ph = o.ph; x.save(); x.lineCap = 'round';
         if (o.d.kind === 'laser') { if (ph === 'up') { x.globalAlpha = 0.35; x.strokeStyle = '#ff5050'; x.lineWidth = Math.max(3, SC * 2.6); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); x.globalAlpha = 1; x.strokeStyle = '#ffd8d8'; x.lineWidth = Math.max(1, SC * 0.7); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }

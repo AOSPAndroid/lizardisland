@@ -536,7 +536,7 @@
     baker: civ({ body: [244, 244, 244], legs: [230, 230, 230], skin: SKIN2, hat: (x, y, hz) => hz > 0.4 && hz < 2.0 && Math.hypot(x, y) < 1.1 + (hz > 1.4 ? 0.25 : 0) ? [250, 250, 250] : null }),
     ranger: civ({ body: [80, 110, 70], legs: [100, 90, 60], hat: brimHat([150, 120, 70], 1.1), bodyFn: (x, y, z) => (y < -0.6 && x < -0.3 && x > -0.75 && Math.abs(z - 4.4) < 0.22) ? [255, 210, 70] : [80, 110, 70] }),
   });
-  const TRAPK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
+  const TRAPK = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1, mist: 1, acid: 1 };
   // which model a foe / npc uses
   const BOX = { hero: [2.6, 3.2, 10.4], suit: [2.6, 3.2, 9], intern: [2.6, 3.2, 8.6], internL: [2.6, 4.4, 9.2], dana: [2.6, 3.2, 8.8], danaL: [2.6, 4.4, 9.2],
     guard: [2.6, 3.2, 9], clerk: [2.6, 3.2, 9], cop: [2.6, 3.2, 9.4], granny: [2.6, 3, 8.4], tom: [2.6, 3.2, 10.5], mia: [2.4, 3, 8], gail: [2.6, 3.2, 8.8],
@@ -2552,6 +2552,8 @@
     look('director12', ['forecaster', 'manager'], c => [c[0] * 0.55 + 40, c[1] * 0.6 + 60, c[2] * 0.6 + 96], ['#5a8ac8', '#e8f4ff']);
     look('versionone', ['lullaby'], c => [c[0] * 0.7 + 80, c[1] * 0.6 + 50, c[2] * 0.4 + 10], ['#ffb040', '#1a0e04']);
     look('underwriter', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.62 + 52, v * 0.5 + 34, v * 0.34 + 18]; }, ['#5a4628', '#ffd890']);   // (endgame.js: the one at the bottom of the line, in old ledger brown)
+    look('fancier', ['detective', 'farmer', 'suit'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.55 + 40, v * 0.6 + 44, v * 0.5 + 34]; }, ['#5a6450', '#c8d8b0']);   // (spray.js: the pigeon fancier, in loft green)
+    look('rainmaker', ['cloudmaker', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 60, v * 0.7 + 70, v * 0.25 + 20]; }, ['#a8c83c', '#e8ffb0']);   // (acid.js: the Rainmaker, sulphur yellow-green)
     // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)
     const shieldX = (col, z0, z1, w) => (x, y, z, up) => (!up && y < -1.12 && y > -1.5 && Math.abs(x + 0.15) < w && z > z0 && z < z1) ? (Math.abs(z - (z1 - 0.9)) < 0.22 ? [236, 236, 240] : Math.abs(x + 0.15) > w - 0.2 || z < z0 + 0.25 || z > z1 - 0.25 ? [40, 44, 56] : col) : null;
     const visor = (shell, glass) => (x, y, hz) => { const r = Math.hypot(x, y, hz * 0.95); if (r < 1.42 && r > 1.08 && hz > -0.2) return y < -0.7 && hz < 0.55 && hz > 0.0 ? glass : shell; return null; };
@@ -2779,7 +2781,7 @@
       else if (o.k === 'chest' && Gm().cond(g, o.d.appear)) list.push({ y: K(o, o.h / 2), f: () => drawChest(o) });
       else if (o.k === 'door' && !o.open) list.push({ y: K(o, o.h / 2), f: () => drawDoor(o) });
       else if (o.k === 'sensor') list.push({ y: K(o), f: () => drawSensor(o) });
-      else if (o.k === 'trap' && TRAPK[o.d.kind]) list.push({ y: K(o, o.d.kind === 'spikes' ? -((o.d.th || 1) * T) / 2 - 1 : o.d.kind === 'laser' ? 0 : -3), f: () => drawTrap(o) });
+      else if (o.k === 'trap' && TRAPK[o.d.kind]) list.push({ y: K(o, o.d.kind === 'spikes' ? -((o.d.th || 1) * T) / 2 - 1 : o.d.kind === 'mist' || o.d.kind === 'acid' ? 60 : o.d.kind === 'laser' ? 0 : -3), f: () => drawTrap(o) });
       else if (o.k === 'exit' && o.kind === 'ladderup') list.push({ y: K(o), f: () => { const s = propSpr('ladderup'); ctx.globalAlpha = 0.18; ellipse(X(o.x), Y(o.y), 5 * S, 2.4 * S, '#fff2c0'); ctx.globalAlpha = 1; ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); } });
     }
     for (const f of g.foes) if (f.alive || (f.ai === 'relay')) list.push({ y: K(f), f: () => drawFoe(g, f) });
@@ -2813,6 +2815,7 @@
       const nk = Gm().nightK(g), tw = 1 - Math.abs(nk - 0.5) * 2; if (tw > 0.02) { ctx.globalAlpha = tw * 0.22; ctx.fillStyle = Gm().clockOf(g) < 720 ? '#ffb4a0' : '#ff7a3a'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; } } }
     const dk = Gm().darkness(g); if (dk > 0.02) drawLights(g, dk);
     else if (flashT > 0) { ctx.globalAlpha = Math.min(0.8, flashT * 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    if ((g.st.dose || 0) > 0.02) { ctx.globalAlpha = 0.28 * g.st.dose * (0.85 + 0.15 * Math.sin(frame / 40)); ctx.fillStyle = '#dcefe4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }   // (the spray: everything goes soft)
     // labels above everything
     for (const f of g.foes) if (f.alive) foeTags(g, f);
     drawGuide(g, ui.guide);
@@ -3121,6 +3124,14 @@
         else line(ax, ay, bx, by, frame % 50 < 4 ? '#ffffff' : '#b8bcc6', 0, 1);
         for (const [px, py] of [[ax, ay], [bx, by]]) { ctx.fillStyle = '#6a5a40'; ctx.fillRect(px - S * 0.6, py - S * 0.6, S * 1.2, lz + S * 1.2); }
       }
+    } else if (d.kind === 'acid') {
+      if (o.off) return; const cx = X(o.mx == null ? o.x : o.mx), cy = Y(o.my == null ? o.y : o.my), r = (d.r || 3) * T * S;
+      ctx.save(); ctx.globalAlpha = 0.22; ellipse(cx, cy, r * 0.8, r * 0.42, '#7a9a2a'); ctx.globalAlpha = 0.14; ellipse(cx, cy - 14 * S * ZK, r * 0.85, r * 0.5, '#9aa890');
+      ctx.globalAlpha = 0.6; for (let k = 0; k < 16; k++) { const a = k * 2.399, rr = r * 0.75 * ((k * 0.37) % 1), px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * 0.5, fall = ((frame * 3 + k * 7) % 24) / 24; line(px, py - (18 - fall * 18) * S * ZK, px - S * 0.6, py - (14 - fall * 18) * S * ZK, '#c8f0a0', 0, 1); }
+      ctx.restore();
+    } else if (d.kind === 'mist') {
+      if (o.off) return; const cx = X(o.mx == null ? o.x : o.mx), cy = Y(o.my == null ? o.y : o.my), r = (d.r || 3) * T * S;
+      ctx.save(); for (let k = 0; k < 5; k++) { const a = k * 1.3 + frame * 0.01, rx = r * (0.55 + 0.12 * Math.sin(frame * 0.02 + k)); ctx.globalAlpha = 0.1; ellipse(cx + Math.cos(a) * r * 0.35, cy + Math.sin(a) * r * 0.2 - 4 * S * ZK, rx, rx * 0.55, k % 2 ? '#cfe8d8' : '#e0d4f0'); } ctx.restore();
     } else if (d.kind === 'snare') {
       const x = X(o.x), y = Y(o.y), r = 3 * S; ellipse(x, y, r + 1, r * 0.6 + 1, '#1a1a1e');
       if (o.shut > 0) { ellipse(x, y - 1.4 * S * ZK, r * 0.7, r * 0.5, '#6a6e78'); ctx.fillStyle = '#a8aeb8'; ctx.fillRect(x - r * 0.7, y - 2 * S * ZK, r * 1.4, S); }

@@ -122,7 +122,7 @@
         case 'trap': {
           if (!HAZ[d.kind]) { g.objs.push({ k: 'trap', id: oid, key, d, x: cx, y: cy, w: 6, h: 6, live: true, t: d.phase || 0, room: roomAt(g, cx, cy) }); break; }
           const mx = d.x2 != null ? (d.x + d.x2) / 2 : d.x + ((d.tw || 1) - 1) / 2, my = d.y2 != null ? (d.y + d.y2) / 2 : d.y + ((d.th || 1) - 1) / 2, hx = (mx + 0.5) * T, hy = (my + 0.5) * T;
-          g.objs.push({ k: 'trap', id: oid, key, d, x: hx, y: hy, w: d.x2 != null ? Math.max(8, Math.abs(d.x2 - d.x) * T + T) : (d.tw || 1) * T, h: d.y2 != null ? Math.max(8, Math.abs(d.y2 - d.y) * T + T) : (d.th || 1) * T,
+          g.objs.push({ k: 'trap', id: oid, key, d, x: hx, y: hy, w: d.kind === 'mist' || d.kind === 'acid' ? ((d.r || 3) + (d.drift || 1.5)) * 2 * T : d.x2 != null ? Math.max(8, Math.abs(d.x2 - d.x) * T + T) : (d.tw || 1) * T, h: d.kind === 'mist' || d.kind === 'acid' ? ((d.r || 3) + (d.drift || 1.5)) * 2 * T : d.y2 != null ? Math.max(8, Math.abs(d.y2 - d.y) * T + T) : (d.th || 1) * T,
             live: true, t: d.phase || 0, ph: 'down', shut: 0, rearm: 0, cut: st.persist[key] === 'cut', hit: {}, room: roomAt(g, hx, hy), el: 0 });
           break;
         }
@@ -585,7 +585,7 @@
     else if (busy) p.stun -= DT;
     else {
       const E = g.mc.elev, ti = E.any ? tileOf(g, p.x, p.y) : -1, rk = ti >= 0 && E.ramp[ti] >= 0 ? E.ramps[E.ramp[ti]].kind : null;
-      const k = (p.swingT > 0 ? 0.3 : p.spinT > 0 ? 0.55 : (p.charging && p.chargeT > 0.06) ? 0.6 : 1) * (p.swim ? P.swim.speed : 1) * (rk === 'ladder' ? 0.55 : rk ? 0.85 : 1);
+      const k = (p.swingT > 0 ? 0.3 : p.spinT > 0 ? 0.55 : (p.charging && p.chargeT > 0.06) ? 0.6 : 1) * (p.swim ? P.swim.speed : 1) * (rk === 'ladder' ? 0.55 : rk ? 0.85 : 1) * (1 - 0.35 * Math.min(1, s.dose || 0));
       vx = mx * P.speed * k; vy = my * P.speed * k;
       if (moving && p.swingT <= 0 && p.spinT <= 0 && !(p.charging && p.chargeT > 0.06)) faceTo(p, mx, my);
     }
@@ -1767,7 +1767,7 @@
   //   spikes   a patch of floor (tw x th) on a cycle: down, warn, up        flames  a vent on a cycle (a column of fire)
   //   laser    a beam between two tiles, blinking                           tripwire  a wire: cross it and darts come out of
   //   snare    a jaw on the floor: it snaps, holds you, and resets            the wall along it (USE to cut it)
-  const HAZ = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1 };
+  const HAZ = { spikes: 1, flames: 1, laser: 1, tripwire: 1, snare: 1, mist: 1, acid: 1 };
   const segD = (x, y, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, t = clamp(((x - ax) * vx + (y - ay) * vy) / l2, 0, 1); return Math.hypot(x - ax - vx * t, y - ay - vy * t); };
   const hazEnds = o => { const d = o.d; return [(d.x + 0.5) * T, (d.y + 0.5) * T, ((d.x2 != null ? d.x2 : d.x) + 0.5) * T, ((d.y2 != null ? d.y2 : d.y) + 0.5) * T]; };
   function inHaz(g, o, e) {                              // is e (anything with x, y, r) in it?
@@ -1776,10 +1776,41 @@
     if (d.kind === 'flames') return Math.hypot(e.x - o.x, e.y - o.y) < (d.reach || 7) + r * 0.5;
     if (d.kind === 'laser' || d.kind === 'tripwire') { const [ax, ay, bx, by] = hazEnds(o); return segD(e.x, e.y, ax, ay, bx, by) < r + 0.6; }
     if (d.kind === 'snare') return Math.hypot(e.x - o.x, e.y - o.y) < r + 2.2;
+    if (d.kind === 'mist' || d.kind === 'acid') return !o.off && Math.hypot(e.x - (o.mx == null ? o.x : o.mx), e.y - (o.my == null ? o.y : o.my)) < (d.r || 3) * T;
     return false;
+  }
+  // the spray (spray.js): drifting mist that settles out of the trails. Breathing it raises your dose: you slow down, the
+  // world goes soft, and the first time it gets to you, you notice a little less. A gas mask, or the umbrella in your
+  // hand, keeps it off. It wears off out of the mist.
+  const sprayProof = g => !!g.st.items.gasmask || (g.st.weapon === 'umbrella' && !!g.st.items.umbrella);
+  const acidProof = g => g.st.weapon === 'umbrella' && !!g.st.items.umbrella;
+  function doseStep(g) {
+    const s = g.st;
+    if (g.inMist && !sprayProof(g)) s.dose = Math.min(1, (s.dose || 0) + DT * 0.32);
+    else if (s.dose) s.dose = Math.max(0, s.dose - DT * 0.07);
+    if ((s.dose || 0) > 0.6 && !g.doseMsg) { g.doseMsg = true; setFlag(g, 'spr_dosed'); addObs(g, -1); ev(g, 'msg', { text: pick(g, (D.text && D.text.spr_fine) || ['EVERYTHING IS FINE.']), big: true }); }
+    if ((s.dose || 0) < 0.15) g.doseMsg = false;
+    g.inMist = false;
   }
   function hazardStep(g, o) {
     const d = o.d, p = g.p, K = d.kind, foesIn = () => g.foes.filter(f => f.alive && !f.boss && f.ai !== 'relay' && f.ai !== 'phantom' && (K === 'laser' || !f.F.fly) && inHaz(g, o, f));
+    if (K === 'acid') {
+      o.off = !!(d.when && !cond(g, d.when)); if (o.off) return;
+      const t = g.t * (d.speed || 0.18) + (d.phase || 0), R = (d.drift || 2) * T;
+      o.mx = o.x + Math.cos(t) * R; o.my = o.y + Math.sin(t * 1.2) * R * 0.7;
+      const under = !p.down && sameLevel(g, o, p) && inHaz(g, o, p);
+      if (under) { g.inAcid = true; if (!acidProof(g) && (o.burnT = (o.burnT || 0) + DT) >= (d.every || 1.6)) { o.burnT = 0; hurtPlayer(g, d.dmg || 1, o.mx, o.my, 0.15); ev(g, 'say', { id: o.id, x: p.x, y: p.y - 6, text: 'SSSS' }); } }
+      else o.burnT = 0;
+      for (const f of g.foes) if (f.alive && !f.boss && !f.F.fly && f.ai !== 'relay' && f.ai !== 'phantom' && inHaz(g, o, f) && (o.hit[f.id] || 0) <= g.t) { o.hit[f.id] = g.t + 2; hurtFoe(g, f, d.foeDmg || 1, o.mx, o.my, 0, 0.1); }
+      return;
+    }
+    if (K === 'mist') {
+      o.off = !!(d.when && !cond(g, d.when)); if (o.off) return;
+      const t = g.t * (d.speed || 0.22) + (d.phase || 0), R = (d.drift || 1.5) * T;
+      o.mx = o.x + Math.cos(t) * R; o.my = o.y + Math.sin(t * 1.3) * R * 0.7;
+      if (!p.down && sameLevel(g, o, p) && inHaz(g, o, p)) g.inMist = true;
+      return;
+    }
     if (K === 'spikes' || K === 'flames' || K === 'laser') {
       const every = d.every || 3, up = d.up || 1.1, warn = d.warn || 0.6;
       o.t = (o.t + DT) % every;
@@ -2303,6 +2334,7 @@
     const far = g.mc.M.outdoor ? 260 : 1e9;
     for (const f of g.foes) if (f.alive && (f.boss || Math.abs(f.x - p.x) + Math.abs(f.y - p.y) < far)) { foeStep(g, f); keepInRoom(g, f); }
     for (const o of g.objs) if (o.k === 'trap' && (o.room == null || o.room === g.room) && !p.down) trapStep(g, o);
+    doseStep(g);
     pushesStep(g);
     if (g.shows.length && g.tick % 15 === 0) for (const o of g.shows) o.live = cond(g, o.d.show);
     separate(g); shotsStep(g); pickupsStep(g); doorsStep(g); sensorsStep(g); camsStep(g); clockStep(g); roomClear(g); hallucinate(g); sightings(g); hits(g); deaths(g);
@@ -2346,6 +2378,6 @@
   root.Game = {
     NONE, rng32, newGame, step, enter, cond, target, label, choose, keypad, picked, connect, threads, posts, readThread, takeClue,
     journal, questions, hint, places, travel, morning, revive, save, load, darkness, hash, seesTrue, obsLevel, roomById, roomAt, tileOf, charAt,
-    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon, hurtFoe, mkFoe, inHaz, HAZ,
+    actable, hasWeapon, fistsOk, hold, compiled, SOLID, los, calmNow, maskTarget, camAngle, camOn, mirrorState, hack, clockOf, nightK, isNight, feed, postTheory, objective, stepRef, walkLeg, killFoe, surfAt, zPlace, rampZ, STEP, sameLevel, move, collide, apply, runScript, objsIn, readOf, openRead, stage, faceTo, weaponOf, equip, cycleWeapon, hurtFoe, mkFoe, inHaz, HAZ, sprayProof, acidProof,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

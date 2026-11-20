@@ -302,6 +302,31 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   it without her face. WEATHER FUTURES: an old man's three flood marks on three stairwells, a gauge moved upriver into
   a dip, and the land registry: a Coldblood company bought every house the new compensation line left out. New places:
   CITY HALL (EAST WING) with the count room, the council chamber and the land registry, Store 4, and the chief's office.
+- **SPRAY DAYS: more chemtrails, and they are true** (`js/data/spray.js`; the dose is `game.js` `doseStep`). Once Dana
+  is back, what comes out of the trails settles on the streets in drifting patches of mist: over three café terraces
+  and in three places out of the sky. Walk through it and your dose rises: you slow down, the screen goes soft and
+  pastel, a calm line comes up ("WHAT WERE YOU WORRIED ABOUT? YOU CANNOT REMEMBER."), and you notice a little less. A
+  gas mask, or the umbrella in your hand, keeps it off; it wears off out of the mist. Five missions: SPRAY DAY (Gertie
+  and the Umbrella People; breathe it once, get a mask, hotwire off the "cooling mist" units on three café terraces),
+  THE SKY IS SOLD BY THE HOUR (lift an Avalon Skies account manager's lanyard, cross the bookings floor, crack the
+  booking terminal: moods by the hour, by district, to sponsors; curiosity is the one thing they are paid to remove),
+  THE TASTE OF RAIN (a suspended chemistry teacher, three rain barrels, a spectrometer made from a projector and a
+  hairdryer), WRITTEN IN THE SKY (a nine-year-old skywatcher: photograph the trails from three places and read them:
+  DON'T LOOK UP. BUY MORE.) and THE LAST MILE (follow the pigeon fancier to his loft and beat him among the tanks:
+  the pigeons carry the dose the last mile down). Six theories, two of them tied to Highveil's silos and the
+  council's shredded minutes.
+- **ACID RAIN** (`js/data/acid.js`; a chapter of the main story, with its own level, boss and HUM relay). The rain over
+  New Avalon is not all rain: Coldblood's PRECIPITATION SERVICES seeds the clouds with sulphur, and the acid comes down
+  where it is booked. In the streets, ACID SHOWERS drift about (Canal Park, Old Town, the harbour, the Flats) and burn
+  you a little at a time; hold the umbrella in your hand and they cannot, and they burn enemies too. The case: fourteen
+  names eaten off the Canal Park war memorial (every one with a grandchild who asked the council a question), the mason
+  who kept pencil rubbings of every name (and lends you her umbrella), litmus in three puddles (pH 2 in three places,
+  dry everywhere else: the rain is aimed), Netta in the Flats, whose ceiling is on her kitchen table, and THE SULPHUR
+  WORKS across the road from her: the wet yard, the sulphur shed, the seeding room (the recipe), the bookings desk
+  (names for the Bureau, posters nightly, chalk before a vote, roofs for acquisition), the cloud tanks, and THE
+  RAINMAKER on the roof. Two theories (THE RAIN ERASES WHAT THEY WANT GONE, THE RAIN IS AIMED) and three ties: the
+  rain buys the Flats (Weather Futures), stone can be eaten but pencil can't (the wrong spelling), erosion is a booking
+  (the spray calendar).
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels
