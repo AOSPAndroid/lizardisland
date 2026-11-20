@@ -36,6 +36,7 @@
   // levels inside towers keep one height from room to room: the 3D build shows each of their rooms as its own floor
   const TOWER_LEVELS = new Set(['hq', 'weathertower', 'spire1', 'spire2', 'spire3', 'statehouse', 'watchfloor', 'lullaby', 'claims', 'annex', 'temps', 'smile', 'lull', 'bank', 'skyhook', 'nursery', 'successor', 'clinic']);
   // what stands in a side room (along its walls), by the kind of place
+  if (!D.props.rug) D.props.rug = { w: 24, h: 16, solid: false };   // (a rug: painted into the floor, walked over)
   const SIDE_KIT = { office: ['cabinet', 'bookshelf', 'plant', 'boxes'], exec: ['bookshelf', 'plant', 'cabinet'], state: ['bookshelf', 'cabinet', 'plant'], bureau: ['cabinet', 'boxes', 'bookshelf'],
     calm: ['cabinet', 'plant', 'boxes'], post: ['boxes', 'cabinet', 'rack'], hospital: ['cabinet', 'boxes', 'plant'], archive: ['bookshelf', 'cabinet', 'boxes'], library: ['bookshelf', 'bookshelf', 'cabinet'],
     lab: ['cabinet', 'rack', 'boxes'], timelab: ['cabinet', 'rack', 'boxes'], manor: ['bookshelf', 'plant', 'cabinet'], hotel: ['plant', 'cabinet', 'boxes'], lodge: ['bookshelf', 'boxes'],
@@ -70,6 +71,7 @@
     const rid = i => id + '_r' + nm(i), clearF = i => id + '_c' + nm(i), bossF = id + '_boss';
     const PW = L.power ? L.rooms.findIndex(R => R._power) : -1, noFeat = new Set([PW, L.rooms.findIndex(R => R._breaker)]);
     L.rooms.forEach((R, i) => { if (R._kind && R._kind !== 'brawl' && R._kind !== 'dark') noFeat.add(i); });
+    if (RUGS[L.theme] && !root.NO_FURNISH) L.rooms.forEach((R, i) => { if ((!R._kind || R._kind === 'brawl' || R._kind === 'dark') && !R._traps && i < L.rooms.length - 1 && seeded(id + '/rug' + nm(i))() < 0.55) { R._rug = true; noFeat.add(i); } });   // (a room with a rug keeps a flat floor)
     if (!L.peaceful && !L.noTraps) L.rooms.forEach((R, i) => { if ((R._kind === 'brawl' || R._kind === 'pillars') && i < L.rooms.length - 1 && seeded(id + '/traps' + nm(i))() < 0.36) { R._traps = true; noFeat.add(i); } });   // (a room with a puzzle or a layout of its own stays one flat floor)   // (rooms with stairs or a breaker in the middle stay flat)
     const paint = [['fill', L.wall || '#']], rooms = [], objs = [], plan = [], swimAny = L.rooms.some(r => r.swim);
     const task = t => plan.push(Object.assign({ map: id }, swimAny ? { swim: true } : {}, t));
@@ -291,6 +293,65 @@
         }
       }
     }
+    // furniture, so a room looks lived in: pieces along the walls from the place's own set (FURN), and a few things on the
+    // back wall (WALLDECO). Its own dice (nothing else moves); never in a puzzle room or a boss room; never near a door, a
+    // trap or anybody standing; and a layout is only kept if every door and everything in the room can still be reached.
+    // where a key gate's card lies: the middle of the room, or the nearest clear spot if something already stands there
+    function keySpot(i) {
+      const A = RM[i], c = [A.fx + RW / 2 - 0.5, A.fy + mid + 0.2], held = things(i).concat(solidsIn(A));
+      for (const [dx, dy] of [[0, 0], [0, 2], [-2.5, 0], [2.5, 0], [0, -2], [-2.5, 2], [2.5, 2]]) { const q = [c[0] + dx, c[1] + dy]; if (!held.some(([hx, hy]) => Math.hypot(hx - q[0], hy - q[1]) < 1.7)) return q; }
+      return c;
+    }
+    // decoration you walk over or that hangs on the wall, in every room (puzzle and boss rooms too): a rug in the middle
+    // of the places that would have one, a few things on the back wall where furnishRoom did not already put some, and
+    // a little clutter by the walls. Never over a plate, a trap, a sensor, a key or a doorway.
+    function decorateRoom(i, R, A, mine, boss) {
+      if (root.NO_FURNISH) return;
+      const r = seeded(id + '/decor' + nm(i)), big = A.w >= 19;
+      const keep = objs.filter(o => (o.k === 'plate' || o.k === 'trap' || o.k === 'sensor' || o.k === 'push' || o.k === 'chest' || (o.k === 'prop' && (o.act || o.relay))) && o.x >= A.x0 - 1 && o.x <= A.x1 + 1 && o.y >= A.y0 - 1 && o.y <= A.y1 + 1).map(o => [o.x + (o.k === 'trap' || o.k === 'plate' || o.k === 'push' ? 0.5 : 0), o.y + (o.k === 'trap' || o.k === 'plate' || o.k === 'push' ? 0.5 : 0)]);
+      if (R.gate === 'key') keep.push(keySpot(i));
+      const rug = RUGS[L.theme];
+      if (rug && R._rug && !R._traps && R.gate !== 'plate' && R.gate !== 'twins' && R.gate !== 'sensors') {
+        const rw = big ? 6 : 4, rh = big ? 4 : 2, cx = A.x0 + A.w / 2, cy = A.y0 + A.h / 2;
+        if (!keep.some(([x, y]) => Math.abs(x - cx) < rw / 2 + 0.6 && Math.abs(y - cy) < rh / 2 + 0.6)) objs.push(P('rug', cx - 0.5, cy - 0.5, { rw, rh, col: rug[0], edge: rug[1] }));
+      }
+      const furnished = !R._kind || R._kind === 'brawl' || R._kind === 'dark';
+      if (!furnished && i !== n - 1 && R.gate !== 'levers' && R._kind !== 'code') {
+        const deco = WALLDECO[L.theme] || WALLDECO._, nd = northDoors(i), wt = wallThings(i), wx = [];
+        for (let x = A.x0 + 2; x <= A.x1 - 2; x += 3) if (!nd.some(([dx]) => Math.abs(dx + 0.5 - x) < 3) && !wt.some(t => Math.abs(t - x) < 2.5)) wx.push(x);
+        for (let k = 0, m = Math.min(wx.length, big ? 3 : 2); k < m; k++) { const x = wx.splice(Math.floor(r() * wx.length), 1)[0]; objs.push(W(deco[Math.floor(r() * deco.length)], x, A.y0 - 1)); }
+      }
+      const bits = CLUTTER[L.theme] || CLUTTER._, held = keep.concat(mine.map(f => [f.x, f.y]));
+      for (let k = 0, m = 1 + Math.floor(r() * (big ? 3 : 2)); k < m; k++) {
+        const side = Math.floor(r() * 4), x = side === 2 ? A.x0 + 0.6 : side === 3 ? A.x1 + 0.4 : A.x0 + 1.5 + r() * (A.w - 3), y = side === 0 ? A.y0 + 0.6 : side === 1 ? A.y1 + 0.4 : A.y0 + 1.5 + r() * (A.h - 3);
+        if (nearDoor(i, x, y, 2.5) || held.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 1.8)) continue;
+        objs.push(P(bits[Math.floor(r() * bits.length)], x, y)); held.push([x, y]);
+      }
+    }
+    function furnishRoom(i, R, A, mine) {
+      if (root.NO_FURNISH) return;   // (tests: the room as it was)
+      if (R._kind && !['brawl', 'dark'].includes(R._kind)) return;
+      if (R.gate === 'levers' || R.gate === 'sensors' || R.gate === 'plate') return;
+      const r = seeded(id + '/furnish' + nm(i)), set = FURN[L.theme] || FURN._, deco = WALLDECO[L.theme] || WALLDECO._;
+      const foesAt = mine.map(f => [f.x, f.y]), held = things(i).concat(foesAt).concat(solidsIn(A))
+        .concat(objs.filter(o => o.k === 'trap' && o.x >= A.x0 - 1 && o.x <= A.x1 + 1 && o.y >= A.y0 - 1 && o.y <= A.y1 + 1).map(o => [o.x + 0.5, o.y + 0.5]));
+      if (i === n - 1) { const [rx2, ry2] = L.relayAt || [RW - 2.4, 1.6]; held.push([A.fx + rx2, A.fy + ry2]); }   // (the relay in the last room)
+      for (const q of (R.npcs || []).concat(R.npc ? [R.npc] : [])) held.push([A.fx + q[2], A.fy + q[3]]);
+      const mustReach = foesAt.concat(R.gate === 'key' ? [keySpot(i)] : []);   // (a key gate's card lies in the middle of the room)
+      for (const q of mustReach.slice(foesAt.length)) held.push(q);
+      const big = A.w >= 19, want = (big ? 5 : 3) + Math.floor(r() * 2), cand = [];
+      for (let x = A.x0 + 1.5; x <= A.x1 - 0.5; x += 2.5) { cand.push([x, A.y0 + 0.75]); cand.push([x, A.y1 + 0.25]); }
+      for (let y = A.y0 + 2.5; y <= A.y1 - 1.5; y += 2.5) { cand.push([A.x0 + 0.8, y]); cand.push([A.x1 + 0.2, y]); }
+      const ok = cand.filter(([x, y]) => !nearDoor(i, x, y, 2.8) && !held.some(([hx, hy]) => Math.hypot(hx - x, hy - y) < 2.3));
+      for (let k = ok.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [ok[k], ok[j]] = [ok[j], ok[k]]; }
+      const keep = [];
+      for (const c of ok) { if (keep.length >= want) break; if (keep.some(([x, y]) => Math.hypot(x - c[0], y - c[1]) < 2.4)) continue; if (walkable(i, keep.concat([c]), mustReach)) keep.push(c); }
+      for (const [x, y] of keep) objs.push(P(set[Math.floor(r() * set.length)], x, y));
+      // the back wall: a clock, a poster, a calendar (never where a door or a lever or a sign already is)
+      const nd = northDoors(i), wt = wallThings(i), wx = [];
+      for (let x = A.x0 + 2; x <= A.x1 - 2; x += 3) if (!nd.some(([dx]) => Math.abs(dx + 0.5 - x) < 3) && !wt.some(t => Math.abs(t - x) < 2.5)) wx.push(x);
+      if (i !== n - 1 && !R._power && !R._breaker) for (let k = 0, m = Math.min(wx.length, big ? 3 : 2); k < m; k++) { const j = Math.floor(r() * wx.length), x = wx.splice(j, 1)[0]; objs.push(W(deco[Math.floor(r() * deco.length)], x, A.y0 - 1)); }
+    }
     function dressRoom(i, R, A, mine) {
       const k = R._kind, r = seeded(id + '/dress' + nm(i)), foesAt = mine.map(f => [f.x, f.y]), held = things(i).concat(foesAt);
       const clearOf = (x, y, m) => !held.some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m) && !solidsIn(A).some(([tx, ty]) => Math.hypot(tx - x, ty - y) < m);
@@ -419,7 +480,10 @@
       }
       // what kind of room it is (giveKinds): pillars, aisles, cameras, a block for a plate, a keypad and its code, or the dark
       if (R._traps && !boss) trapRoom(i, R, A, mine);
-      const gateK = R._kind ? dressRoom(i, R, A, mine) : null, puzzle = R.gate === 'plate' || R.gate === 'code' || R.gate === 'twins' || R.gate === 'wires' || R.gate === 'hack';
+      const gateK = R._kind ? dressRoom(i, R, A, mine) : null;
+      if (!boss) furnishRoom(i, R, A, mine);
+      decorateRoom(i, R, A, mine, boss);
+      const puzzle = R.gate === 'plate' || R.gate === 'code' || R.gate === 'twins' || R.gate === 'wires' || R.gate === 'hack';
       // in this room: fight, then clues and chests
       if (hasFoes && !boss && (R.gate === 'clear' || R.gate === 'key' || (puzzle && !gateK))) task({ room: rid(i), done: { flag: clearF(i) } });
       if (R.clue) { const [kind, rx, ry, clue, lines] = R.clue, sid = id + '_clue' + nm(i); objs.push(P(kind, fx + rx, fy + ry, { id: sid, act: sid })); D.scripts[sid] = [{ if: { noClue: clue }, say: lines, do: { clue } }, { say: [lines[lines.length - 1]] }]; if (!boss) task({ obj: sid, done: { clue } }); }
@@ -479,7 +543,8 @@
         // the keycard is on one of them (the toughest): it drops where they go down. Nobody here: it is lying about.
         const kid = id + '_key' + nm(i), carrier = mine.filter(f => f.type && CF[f.type] && !CF[f.type].boss).sort((a, b) => (CF[b.type].hp || 0) - (CF[a.type].hp || 0))[0];
         if (carrier) carrier.carry = kid;
-        objs.push(Ch(kid, fx + RW / 2 - 0.5, fy + mid + 0.2, 'key', Object.assign({ card: true }, hasFoes ? { appear: { any: [{ flag: kid + '_drop' }, { flag: clearF(i) }] } } : {})), Dr(did, 'lock', ox, oy, Object.assign({ look: 'cardlock' }, size)));
+        const [kx, ky] = keySpot(i);
+        objs.push(Ch(kid, kx, ky, 'key', Object.assign({ card: true }, hasFoes ? { appear: { any: [{ flag: kid + '_drop' }, { flag: clearF(i) }] } } : {})), Dr(did, 'lock', ox, oy, Object.assign({ look: 'cardlock' }, size)));
         task({ obj: kid, done: opened(id + '/' + kid) }); task({ obj: did, done: opened(id + '/' + did) });
       } else if (gate === 'sensors') {
         const grp = id + nm(i), cx = fx + RW / 2 - 0.5, cy = fy + mid + 0.5, sx = big ? 5.2 : 4.6;   // (within a camera flash of the middle)
@@ -778,6 +843,31 @@
     metal: [['brawl', 20], ['pillars', 9], ['aisles', 9], ['cams', 11], ['plate', 8], ['twins', 5], ['code', 9], ['levers', 6], ['wires', 8], ['hack', 8], ['safe', 5], ['sensors', 4], ['dark', 6]],
     natural: [['brawl', 28], ['pillars', 18], ['plate', 16], ['twins', 8], ['levers', 12], ['dark', 14]],
     other: [['brawl', 24], ['pillars', 12], ['aisles', 8], ['plate', 10], ['twins', 6], ['code', 9], ['levers', 8], ['wires', 5], ['hack', 5], ['safe', 7], ['dark', 10]],
+  };
+  // what a room is furnished with, by the kind of place (floor pieces no wider than two tiles; things for the back wall)
+  const FURN = {
+    office: ['desk2', 'cubicle', 'copier', 'watercooler', 'plant', 'cabinet', 'bookshelf', 'monitor'], exec: ['deskexec', 'bookshelf', 'plant', 'couch', 'sidetable', 'globe'],
+    state: ['deskexec', 'bookshelf', 'plant', 'cabinet', 'globe'], bureau: ['desk2', 'cabinet', 'cabinet', 'server', 'copier', 'boxes'], calm: ['desk2', 'monitor', 'plant', 'watercooler', 'cubicle'],
+    post: ['sorting', 'letterpile', 'boxes', 'cabinet'], hospital: ['gurney', 'dripstand', 'cabinet', 'plant', 'sidetable'], archive: ['bookshelf', 'cabinet', 'microfiche', 'readtable', 'catalog'],
+    library: ['bookshelf', 'readtable', 'catalog', 'globe'], lab: ['server', 'cabinet', 'monitor', 'terrarium', 'desk2'], timelab: ['server', 'monitor', 'cabinet', 'desk2'],
+    manor: ['bookshelf', 'couch', 'piano', 'sidetable', 'globe', 'plant'], hotel: ['couch', 'plant', 'sidetable', 'tv', 'lamp'], lodge: ['bookshelf', 'candles', 'sidetable', 'plant'],
+    factory: ['crate', 'barrel', 'rack', 'boxes', 'vat', 'sacks'], military: ['crate', 'ammocrate', 'rack', 'boxes', 'barrel'], station: ['monitor', 'studiolight', 'rack', 'boxes', 'desk2'],
+    ship: ['crate', 'barrel', 'fishcrate', 'boxes'], studio: ['studiolight', 'studiocam', 'rack', 'boxes'], mall: ['mannequin2', 'displaycase', 'boxes', 'plant'],
+    sky: ['boxes', 'rack', 'crate'], cloud: ['boxes', 'rack', 'crate'], bunker: ['cot', 'crate', 'rack', 'boxes'], hollow: ['stone', 'pot'], nest: ['stone', 'pot'], buried: ['stone', 'pot', 'crate'],
+    pyramid: ['pot', 'stone'], atlantis: ['pot', 'stone'], temple33: ['candles', 'pot'], ritual: ['candles', 'pot'], cabin: ['crate', 'barrel', 'sidetable'], barn: ['crate', 'barrel', 'sacks'],
+    _: ['boxes', 'crate', 'barrel', 'plant', 'cabinet'],
+  };
+  const RUGS = { office: ['#34445e', '#8aa0c0'], exec: ['#6a1a24', '#c8a850'], state: ['#2a3a5a', '#c8a850'], hotel: ['#5a2030', '#d8b878'], manor: ['#4a2a5a', '#c8a850'],
+    library: ['#2a4a3a', '#c8b078'], lodge: ['#4a1a1a', '#c8a850'], calm: ['#5a7a8a', '#e0f0f0'], bureau: ['#4a4a40', '#a0a090'], archive: ['#4a3a2a', '#b09a70'], hospital: ['#4a6a6a', '#d0e8e8'] };
+  const CLUTTER = { office: ['papers', 'papers', 'papers', 'papers', 'papers', 'cat'], exec: ['papers', 'papers', 'papers', 'cat'], bureau: ['papers', 'papers'], archive: ['papers', 'papers'], library: ['papers'], state: ['papers'], calm: ['papers'],
+    post: ['papers', 'papers'], hotel: ['bottle', 'bottle', 'bottle', 'cat'], manor: ['candles', 'candles', 'candles', 'cat'], lodge: ['candles', 'candles'], temple33: ['candles'], ritual: ['candles', 'candles'], pyramid: ['candles'],
+    factory: ['bottle', 'papers'], military: ['bottle', 'papers'], station: ['papers', 'bottle'], ship: ['bottle'], hospital: ['papers'], lab: ['papers', 'bottle'], _: ['papers', 'bottle'] };
+  const WALLDECO = {
+    office: ['clock', 'poster', 'calendar', 'corkboard', 'window', 'wallnotes'], exec: ['portrait', 'clock', 'window', 'photo'], state: ['portrait', 'clock', 'window'], bureau: ['clock', 'calendar', 'corkboard', 'mapboard'],
+    calm: ['poster', 'clock', 'window'], post: ['clock', 'calendar', 'poster'], hospital: ['clock', 'poster', 'window', 'chalkboard'], archive: ['clock', 'calendar', 'mapboard'], library: ['clock', 'portrait', 'poster'],
+    lab: ['chalkboard', 'clock', 'wallnotes'], timelab: ['clock', 'clock', 'chalkboard'], manor: ['portrait', 'portrait', 'clock', 'window'], hotel: ['portrait', 'window', 'clock'], lodge: ['portrait', 'clock'],
+    station: ['clock', 'poster', 'calendar'], studio: ['poster', 'clock'], mall: ['poster', 'clock'],
+    _: ['clock', 'poster', 'calendar', 'window'],
   };
   const TRAPS = { natural: ['spikes', 'snares', 'tripwire', 'spikes'], metal: ['lasers', 'flames', 'lasers', 'tripwire'], other: ['snares', 'flames', 'tripwire', 'spikes'] };
   const SAFE_JUNK = ['a photograph of the safe.', 'a second, smaller safe. It is empty.', 'one glove.', 'a note: "IOU. YOU KNOW WHO."', 'somebody\'s teeth, in a bag, labelled.', 'a key to a different safe.', 'a staff handbook nobody has opened.', 'a sandwich from 1999. You leave the sandwich.'];

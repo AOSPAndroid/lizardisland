@@ -285,6 +285,23 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   RAINMAKER on the roof. Two theories (THE RAIN ERASES WHAT THEY WANT GONE, THE RAIN IS AIMED) and three ties: the
   rain buys the Flats (Weather Futures), stone can be eaten but pencil can't (the wrong spelling), erosion is a booking
   (the spray calendar).
+- **Furniture.** Built levels now furnish their plain rooms along the walls from each kind of place's own set
+  (`builder.js` `furnishRoom`, `FURN`, `WALLDECO`: desks, cubicles, copiers and water coolers in offices; gurneys and
+  drips in hospitals; servers in labs; shelves and reading tables in archives; crates, barrels and vats in factories;
+  mannequins in malls; and a clock, a poster or a calendar on the back wall), on dice of their own, never in a puzzle
+  or boss room, never near a door, a trap or anybody standing, and only when every door and everything in the room
+  can still be reached. Hand-made rooms that were mostly bare floor (the Grid's eleven firms, the precinct lobby, the
+  Grid's homes, City Hall's east wing, the waiting room and a few more) get the same along their walls plus islands in
+  the open floor (desks in pairs, reading tables, a sofa and a table at home), from `js/data/furnish.js`, which checks
+  that every exit, person and usable thing can still be walked to. Rooms built around sneaking or crate puzzles are
+  left as they were.
+- **Decoration** on top of the furniture (`builder.js` `decorateRoom`, and the decoration half of `furnish.js`). Every
+  room, puzzle and boss rooms included, now gets things nobody can bump into: a RUG in the middle of the places that
+  would have one (offices navy, executive floors red with a gold border, hotels burgundy, libraries green, homes brown;
+  a room with a rug keeps a flat floor), things on the back wall where there were none (clocks, posters, calendars,
+  corkboards, windows, portraits), and a little clutter by the walls (papers, bottles, candles in the lodges and
+  temples, and now and then an office cat). Hand-made rooms (shops, bars, the bakery, the bookshop, the homes, the
+  odd jobs' rooms) get the same. None of it ever lies over a plate, a trap, a sensor, a key or a doorway.
 - **Ways in face the street.** A building's door on the street faces south, so you now come in at the bottom of the
   room, walking up into it, out of a short entrance hall with the way out at its foot (it used to be a hall in from
   the left edge, so you went in through a door facing you and popped out at the left of the screen). Built levels

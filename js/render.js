@@ -2990,7 +2990,7 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy, 1, 1); if (a >= 2) { ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); }
   }
   function drawPush(o) { shadow(o.x, o.y + 1, 3.4); const s = propSpr(o.kind === 'statue' ? 'guardian' : o.kind); ctx.drawImage(s.can, Math.round(X(o.x) - s.ox), Math.round(Y(o.y) - s.oy)); }
-  const FLATK = { papers: 1, grate: 1, pentagram: 1, bloodpool: 1, bloodtrail: 1, chalk: 1, crater: 1, skid: 1 };   // props painted on the floor, under everything
+  const FLATK = { papers: 1, grate: 1, pentagram: 1, bloodpool: 1, bloodtrail: 1, chalk: 1, crater: 1, skid: 1, rug: 1 };   // props painted on the floor, under everything
   function drawFlat(g, o) {
     drawFlat0(g, o);
     // things lying on the floor get the same star as things standing on it
@@ -3049,6 +3049,18 @@
         const px2 = x + (trail ? d : Math.cos(a) * d), py2 = y + (trail ? Math.sin(k * 1.7) * r * 0.16 : Math.sin(a) * d * 0.7), rr = Math.max(2, r * (trail ? 0.2 + hash2(k, 4, 13) * 0.1 : 0.45 + hash2(k, 3, 13) * 0.4));
         ellipse(px2, py2, rr, rr * 0.7, '#3c0508'); ellipse(px2, py2 - 0.5, Math.max(1, rr - 1), Math.max(1, rr * 0.7 - 1), k % 3 ? '#6e0a10' : '#8c1018');
       }
+      return;
+    }
+    if (o.kind === 'rug') {                                        // a rug: a border, a field, a pattern, a fringe at each end
+      const d = o.d || {}, rw = (d.rw || 3) * T * S / 2, rh = (d.rh || 2) * T * S / 2, base = d.col || '#3a4a6a', edge = d.edge || '#c8a850', k = Math.round(o.x * 7 + o.y * 13) % 3;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(Math.round(x - rw + 1), Math.round(y - rh + 1), Math.round(rw * 2), Math.round(rh * 2));
+      ctx.fillStyle = edge; ctx.fillRect(Math.round(x - rw), Math.round(y - rh), Math.round(rw * 2), Math.round(rh * 2));
+      ctx.fillStyle = base; ctx.fillRect(Math.round(x - rw + S), Math.round(y - rh + S), Math.round(rw * 2 - 2 * S), Math.round(rh * 2 - 2 * S));
+      ctx.fillStyle = edge; ctx.globalAlpha = 0.55;
+      if (k === 0) { for (let i = -2; i <= 2; i++) { const cx = x + i * rw * 0.36; ctx.beginPath(); ctx.moveTo(cx, y - rh * 0.5); ctx.lineTo(cx + rw * 0.14, y); ctx.lineTo(cx, y + rh * 0.5); ctx.lineTo(cx - rw * 0.14, y); ctx.fill(); } }
+      else if (k === 1) { for (let i = 1; i < 4; i++) ctx.fillRect(Math.round(x - rw + 2 * S), Math.round(y - rh + i * rh / 2 - S * 0.3), Math.round(rw * 2 - 4 * S), Math.max(1, Math.round(S * 0.6))); }
+      else { ctx.fillRect(Math.round(x - rw * 0.5), Math.round(y - rh * 0.5), Math.round(rw), Math.round(rh)); ctx.fillStyle = base; ctx.fillRect(Math.round(x - rw * 0.5 + S), Math.round(y - rh * 0.5 + S), Math.round(rw - 2 * S), Math.round(rh - 2 * S)); }
+      ctx.globalAlpha = 1; ctx.fillStyle = '#e8e0c8'; for (let i = 0; i < Math.round(rh * 2 / S); i += 2) { ctx.fillRect(Math.round(x - rw - S), Math.round(y - rh + i * S), Math.round(S), Math.max(1, Math.round(S * 0.5))); ctx.fillRect(Math.round(x + rw), Math.round(y - rh + i * S), Math.round(S), Math.max(1, Math.round(S * 0.5))); }
       return;
     }
     if (o.kind === 'chalk') {                                       // where somebody was found

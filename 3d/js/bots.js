@@ -446,6 +446,14 @@
     }
     if (t.push) {                                     // a block onto a plate: stand behind it, lean in, again until it is there
       const o = g.pushes.find(x => x.id === t.push); if (!o || o.mv) return { mx: 0, my: 0 };
+      // stuck, or shoved past its plate or off its line: walk up to it and PUT BACK (USE), then start again
+      { const pl = g.objs.find(x => x.k === 'plate' && x.d && t.done && x.d.set === t.done.flag), [ddx, ddy] = t.dir;
+        const off = !!pl && (ddx ? (o.ty !== pl.ty || Math.sign(pl.tx - o.tx) !== ddx) : (o.tx !== pl.tx || Math.sign(pl.ty - o.ty) !== ddy));
+        const ps = (b.pushStall = b.pushStall || {})[t.push] || (b.pushStall[t.push] = { at: '', t: g.t }), at = o.tx + ',' + o.ty; if (ps.at !== at) { ps.at = at; ps.t = g.t; }
+        if ((off || g.t - ps.t > 8) && G.actable(g, o)) {
+          if (Math.hypot(o.x - p.x, o.y - p.y) > 9) { const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ax, ay]) => (o.ty + ay) * g.w + o.tx + ax).filter(i => i >= 0 && !g.block[i] && !g.pblock[i]); const v = goTo(g, b, nb, 'pb' + t.push + '@' + at); return v ? { mx: v[0], my: v[1] } : { mx: (o.x - p.x) / 9, my: (o.y - p.y) / 9 }; }
+          G.faceTo(p, o.x - p.x, o.y - p.y); ps.t = g.t; return { mx: 0, my: 0, act: true };
+        } }
       const [dx, dy] = t.dir, sx = o.tx - dx, sy = o.ty - dy, stand = sy * g.w + sx, here = G.tileOf(g, p.x, p.y), cx = (sx + 0.5) * T, cy = (sy + 0.5) * T;
       if (here !== stand || Math.hypot(cx - p.x, cy - p.y) > 2.5) { const v = goTo(g, b, [stand], 'pu' + t.push + '@' + o.tx + ',' + o.ty); return v && here !== stand ? { mx: v[0], my: v[1] } : { mx: (cx - p.x) / 6, my: (cy - p.y) / 6 }; }
       return { mx: dx || (cx - p.x) * 0.3, my: dy || (cy - p.y) * 0.3 };
