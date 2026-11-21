@@ -1775,7 +1775,7 @@
     CM = mAt;
     let anyWater = false; const EL = elevOf(g);
     for (let ly = 0; ly < ph; ly++) {
-      if ((ly & 3) === 3) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
+      if ((ly & 7) === 7) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
       const by = oy + ly, ty = Math.floor(by / TP), wy = (by + 0.5) / S;
       for (let lx = 0; lx < pw; lx++) {
         const bx = ox + lx, tx = Math.floor(bx / TP), ch0 = g.grid[ty * g.w + tx], ch = NAT[ch0] ? String.fromCharCode(mAt(bx, by)) : ch0, wx = (bx + 0.5) / S, o = (ly * pw + lx) * 4;
@@ -2342,6 +2342,11 @@
         for (let k = 0; k < 3; k++) fill('#fff6c0', x0 + w * 0.3 + k * w * 0.18, top + 5 + k * 2, 2, 2); break; }
       case 'clock': { const r = Math.max(3, w / 2); for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const dd = Math.hypot(xx, yy); if (dd > r) continue; x.fillStyle = dd > r - 1 ? '#101220' : '#e8e2d0'; x.fillRect(Math.round(cx + xx), Math.round(top + h * 0.35 + yy), 1, 1); }
         x.fillStyle = '#101220'; for (let k = 0; k < r * 0.7; k++) { x.fillRect(Math.round(cx + k * 0.75), Math.round(top + h * 0.35 - k * 0.2), 1, 1); x.fillRect(Math.round(cx - k * 0.3), Math.round(top + h * 0.35 - k * 0.9), 1, 1); } break; }
+      case 'mirror': { const hh = Math.round(h * 0.58), yy = top + 2;    // mirrors.js: a gilt frame, and glass that is not glass (it shows its grid once you know)
+        fill('#101220', x0 - 2, yy - 1, w + 4, hh + 3); fill('#c8a040', x0 - 1, yy, w + 2, hh + 1); fill('#8a6a28', x0 - 1, yy + hh, w + 2, 1);
+        fill('#7a8c9a', x0 + 1, yy + 2, w - 2, hh - 3); fill('#a8bccc', x0 + 1, yy + 2, w - 2, Math.max(1, hh * 0.3)); fill('#dfeaf2', x0 + 2, yy + 3, 1, Math.max(2, hh * 0.45));
+        if (g.st.clues && g.st.clues.mr_late) { for (let k = 3; k < w - 2; k += 3) fill('rgba(90,255,140,0.45)', x0 + k, yy + 2, 1, hh - 3); for (let k = 4; k < hh - 2; k += 3) fill('rgba(90,255,140,0.45)', x0 + 1, yy + k, w - 2, 1); }
+        break; }
       case 'crack': { for (let k = 0; k < h * 0.8; k++) fill('#101220', cx + Math.round(Math.sin(k * 1.7) * 2), top + h * 0.15 + k, 1, 1); fill('#101220', cx - 3, top + h * 0.5, 3, 1); fill('#101220', cx + 1, top + h * 0.35, 3, 1); break; }
       case 'boards': { for (let k = 0; k < 3; k++) { fill('#101220', x0 - 1, top + h * 0.2 + k * (h * 0.25) - 1, w + 2, h * 0.16 + 2); fill(k % 2 ? '#8a6038' : '#a07040', x0, top + h * 0.2 + k * (h * 0.25), w, h * 0.16); } fill('#606060', x0 + 2, top + h * 0.25, 1, 1); fill('#606060', x0 + w - 3, top + h * 0.5, 1, 1); break; }
       case 'doortape': x.fillStyle = '#ffd030'; for (let k = 0; k < w; k++) { x.fillRect(x0 + k, Math.round(top + 2 + k * (h * 0.7) / w), 1, 2); x.fillRect(x0 + k, Math.round(top + 2 + h * 0.7 - k * (h * 0.7) / w), 1, 2); } break;
@@ -2557,6 +2562,7 @@
     look('receiver', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 70, v * 0.5 + 72, v * 0.5 + 78]; }, ['#7a7c86', '#d84a3a']);   // (transfer.js: the Receiver, all grey, a red stamp-pad hand)
     look('moderator', ['announcer', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 52, v * 0.55 + 62, v * 0.5 + 58]; }, ['#5a6a64', '#9affc0']);   // (doubles.js: the Moderator, raincoat grey, a green online light)
     look('dutysgt', ['manager', 'forecaster'], c => [c[0] * 0.4 + 30, c[1] * 0.42 + 40, c[2] * 0.5 + 80], ['#24305a', '#e8d070']);   // (blueline.js: the Duty Sergeant, police navy, a brass badge)
+    look('draughtsman', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.4 + 40, v * 0.6 + 110, v * 0.45 + 70]; }, ['#3a8a5a', '#8dffb4']);   // (mirrors.js: the Draughtsman, render green, a pen on a cord)
     look('panopticon', ['lullaby', 'versionone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.45 + 120, v * 0.45 + 126, v * 0.45 + 134]; }, ['#e8eef8', '#ff3a3a']);   // (hush.js: the Panopticon, white plastic and one red eye)
     look('rainmaker', ['cloudmaker', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 60, v * 0.7 + 70, v * 0.25 + 20]; }, ['#a8c83c', '#e8ffb0']);   // (acid.js: the Rainmaker, sulphur yellow-green)
     // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)

@@ -531,6 +531,15 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   number, stuck on thirty-two) and BANNED (in the Hush yard). Gags: a cardboard box marked DEFINITELY NOT A GLOWIE, and a
   newspaper box with a pigeon captcha.
   Nothing here is about a real people, faith or nation, and nobody on the Burrow is a real person.
+- **THE MIRROR WAS LATE** (`js/data/mirrors.js`, after the reveal): the simulation theory, true like all the others. A
+  /gl/ thread (MIRROR GENERAL: my reflection was late) starts it. The mirror in your living room lags you by a beat and,
+  once, shows a green grid. Mr. Silver, who silvered mirrors until the Refit of 1999 (under the flyover), explains: every
+  mirror in the city is a RETURN, a screen with a corridor behind it. Lift a SEAM PASS from the fitter brushing at the air
+  outside the library, hold it to your mirror, and step through. BEHIND THE GLASS (`mr_glass`, a built level, theme
+  server): the backs of the mirrors, the draw floor, THE FRAME BUDGET ("WATER: DRAW CHEAP. EDGES: DO NOT DRAW."), the
+  cache, and THE DRAUGHTSMAN in the seat. Past him, the back of a mirror marked EXIT: it lets you out in your own living
+  room. Every exit is another room. Side mission THE END OF MAIN ST: turn round fast with a flash camera at the west end and
+  photograph the road before it is drawn. An anon under the flyover stares at a pillar to make it expensive to draw.
 - **DOUBLES** (`js/data/doubles.js`): the conspiracy is not one thing, and not everybody on your side is on your side.
   Four chapters laid over THE LADDER, each of which changes what an earlier part of the story meant.
   THE HELPFUL ANON (city rung): a clerk on the Burrow "has the Creditor's name" and wants to meet in the back room of

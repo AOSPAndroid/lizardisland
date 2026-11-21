@@ -828,7 +828,7 @@
       const k = cx + ',' + cy; let c = chunks.get(k);
       if (!c && cx === pcx && cy === pcy) {                       // the ground under your feet can't wait: finish it now
         const t1 = performance.now();
-        if (job && job.key === k) { let r; if (job.fin) { while (!(r = job.fin.next()).done); c = r.value; } else { while (!(r = job.it.next()).done); c = finishChunk(g, cx, cy, r.value); } c.gen = job.gen; job = null; }
+        if (job && job.key === k) { let r; while (!(r = job.it.next()).done); c = finishChunk(g, cx, cy, r.value); c.gen = job.gen; job = null; }
         else c = buildChunk(g, cx, cy);
         chunks.set(k, c); PERF.sync = Math.max(PERF.sync, performance.now() - t1); PERF.nsync++;
       }
@@ -841,12 +841,11 @@
     if (!job && next) job = { cx: next[0], cy: next[1], key: next[2], gen, it: K.bakeSteps(g, next[0], next[1]) };
     if (job) {
       const late = want.some(w => w[3] && !chunks.has(w[0] + ',' + w[1]));     // something you can see is still missing: hurry
-      const t0 = performance.now(), budget = entryT > 0 ? (COARSE ? 18 : 24) : late ? (COARSE ? 6 : 8) : (COARSE ? 2.5 : 4); let r;   // (a small slice of each frame: the ring round you is baked ahead, so there is no hurry)
-      if (!job.fin) { do { const t1 = performance.now(); r = job.it.next(); PERF.step = Math.max(PERF.step, performance.now() - t1); } while (!r.done && performance.now() - t0 < budget); if (r.done) job.fin = finishSteps(g, job.cx, job.cy, r.value); }
-      else { do { const t1 = performance.now(); r = job.fin.next(); PERF.finish = Math.max(PERF.finish, performance.now() - t1); } while (!r.done && performance.now() - t0 < budget);
-        if (r.done) { const old = chunks.get(job.key), c = r.value; c.gen = job.gen; chunks.set(job.key, c); if (old) disposeChunk(old); c.used = frameN; c.group.visible = false; job = null; } }
+      const t0 = performance.now(), budget = entryT > 0 ? (COARSE ? 18 : 24) : late ? (COARSE ? 8 : 10) : (COARSE ? 4 : 6); let r;
+      do { const t1 = performance.now(); r = job.it.next(); PERF.step = Math.max(PERF.step, performance.now() - t1); } while (!r.done && performance.now() - t0 < budget);
+      if (r.done) { const t1 = performance.now(), old = chunks.get(job.key), c = finishChunk(g, job.cx, job.cy, r.value); PERF.finish = Math.max(PERF.finish, performance.now() - t1); c.gen = job.gen; chunks.set(job.key, c); if (old) disposeChunk(old); c.used = frameN; c.group.visible = false; job = null; }
     }
-    const cap = want.length + 18;   // (keep what you just walked past: turning round should not bake it all again)
+    const cap = want.length + 6;
     if (chunks.size > cap) { const list = [...chunks.values()].filter(c => c.used !== frameN).sort((a, b) => a.used - b.used); while (chunks.size > cap && list.length) { const c = list.shift(); chunks.delete(c.cx + ',' + c.cy); disposeChunk(c); } }
   }
   // once per map: every wall's drawn height, the tallest, room lamps, and in tunnels the beams and pipes
@@ -880,8 +879,7 @@
   const mkTex = (cv) => { const t = new THREE.CanvasTexture(cv); t.flipY = false; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
 
   function buildChunk(g, cx, cy) { return finishChunk(g, cx, cy, K.bakeChunk(g, cx, cy)); }
-  function finishChunk(g, cx, cy, c) { const it = finishSteps(g, cx, cy, c); let r; while (!(r = it.next()).done); return r.value; }
-  function* finishSteps(g, cx, cy, c) {   // (in steps, like the bake: the frame it lands on does not stall)
+  function finishChunk(g, cx, cy, c) {
     const TP = K.TP, S = K.S, ZK = K.ZK;
     const tx0 = c.tx0, ty0 = c.ty0, tx1 = c.tx1, ty1 = c.ty1, pw = c.pw, ph = c.ph, X0 = tx0 * T, Y0 = ty0 * T;
     const rowOf = {}; for (const r of c.rows) rowOf[r.ty] = r;
@@ -895,7 +893,6 @@
       if (t.k === 'wall' || t.k === 'raised') { const zz = t.k === 'wall' ? t.hz : t.top, top0 = r.hm - Math.round(zz * S * ZK); tctx.drawImage(r.ct, lx, top0, TP, TP, lx, ly, TP, TP); }
       else if (t.k === 'ramp') paintStairs(g, tctx, tx, ty, t.R, lx, ly);
     }
-    yield;
     // ---- faces: what shows, and where its picture comes from (a tower: its ground storey here, its floors in the shader)
     const faces = [], towers = [], gpos = [], gnrm = [], gidx = [], guv = [];
     const addFace = (o) => { o.pw = o.pw || TP; o.ph = Math.max(2, Math.round((o.z1 - o.z0) * S * ZK)); faces.push(o); return o; };
@@ -949,9 +946,7 @@
     for (const s of slots) { if (sx + s.pw + 2 > AW) { sx = 0; sy += shelf + 2; shelf = 0; } s.ax = sx; s.ay = sy; sx += s.pw + 2; shelf = Math.max(shelf, s.ph); }
     const AH = Math.min(8192, Math.max(4, sy + shelf + 2));
     const [atlas, actx] = K.mk(AW, AH);
-    yield;
     paintFaces(g, slots, actx, rowOf, tx0);
-    yield;
     // ---- geometry
     const pos = [], nrm = [], uv = [], idx = [], fpos = [], fnrm = [], fuv = [], fidx = [], oh = [], foh = [];
     const fillOH = (arr, list, h) => { while (list.length < arr.length / 3) list.push(h); };
@@ -988,7 +983,6 @@
       if (isFlat(o)) ch.flats.push(o);
       else if (o.k === 'prop' && !o.wall && !DYNPROP[o.kind] && !K.FLATK[o.kind]) ch.props.push(o);
     }
-    yield;
     const woodAt = (x, y) => x >= 0 && y >= 0 && x < g.w && y < g.h && g.grid[y * g.w + x] === 'T', SOFT = { ',': 1, d: 1, y: 1 };
     for (let ty = ty0; ty < ty1; ty++) for (let tx = tx0; tx < tx1; tx++) {
       const ch2 = g.grid[ty * g.w + tx]; if (!SOFT[ch2] || g.mc.elev.zb[ty * g.w + tx] > 0.5) continue;
@@ -2006,15 +2000,14 @@
   };
 
   // ---------------------------------------------------------------- holding 60 frames a second: the picture gets coarser when frames run slow
-  let rsDyn = COARSE && !qs.get('res') ? Math.min(RS, 1.5) : RS; const PACE = { n: 0, slow: 0, good: 0, hold: 0 };   // (a phone starts a step lower: it has far more pixels than it has graphics chip)
+  let rsDyn = RS; const PACE = { n: 0, slow: 0, good: 0 };
   function pace(dt) {
     if (document.hidden || dt <= 0 || dt > 0.09) return;
     PACE.n++; if (dt > 1 / 52) PACE.slow++;
     if (PACE.n < 90) return;
     const slow = PACE.slow / PACE.n, lo = Math.max(1, RS * 0.55); PACE.n = 0; PACE.slow = 0;
-    if (PACE.hold > 0) PACE.hold--;
-    if (slow > 0.12 && rsDyn > lo) { rsDyn = Math.max(lo, rsDyn - 0.25); PACE.good = 0; PACE.hold = 40; R.resize(); }   // (sooner; and having dropped, it stays down for a minute: no see-sawing)
-    else if (slow < 0.03 && rsDyn < RS && !PACE.hold && ++PACE.good >= 6) { rsDyn = Math.min(RS, rsDyn + 0.25); PACE.good = 0; R.resize(); }
+    if (slow > 0.25 && rsDyn > lo) { rsDyn = Math.max(lo, rsDyn - 0.25); PACE.good = 0; R.resize(); }
+    else if (slow < 0.03 && rsDyn < RS && ++PACE.good >= 4) { rsDyn = Math.min(RS, rsDyn + 0.25); PACE.good = 0; R.resize(); }
   }
   R._dbg = { LW, PERF, get rs() { return rsDyn; }, WATCH, DIP, propQuads(kind) { const [k, m] = propKey(kind); return vdata(k, m).idx.length / 6; }, propSize, setCam(o) { Object.assign(CAM, o); camInit = false; }, visTop, tinfo, floorNo, towerLevels, get chunks() { return chunks; }, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; }, get U() { return U; }, get shadowRT() { return shadowRT; }, get lightCam() { return lightCam; }, P3 };
   root.Render = R; root.Render2D = R2;

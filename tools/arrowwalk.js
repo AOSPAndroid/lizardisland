@@ -125,7 +125,8 @@ const STORY = { misspelt: { eg_spell_read: true }, backs: { eg_backs_read: true 
   sleeper: { rung_city: true, know_sleeper: true, in_dana: true, $clues: { dana_tape: true, dana_memo: true } }, offer: { rung_city: true, rung_agency: true, rung_scales: true, $clues: { bait_console: true } },
   mattress: { an_mattress_read: true, $clues: { dead_air: true } }, hatman: { an_hat_read: true, $clues: { dana_wall: true } }, thursday: { dana_aired: true, an_tt_read: true, $clues: { dana_tape: true } },
   npcs: { an_npc_read: true, $clues: { severance_slip: true } }, twins: { an_twins_read: true, $items: { drink: 1 } }, glowies: { rung_city: true, an_glow_read: true, $clues: { bait_console: true } },
-  between: { an_between_read: true, sudz_open: true, $clues: { edit_log: true } }, deadnet: { know_puppets: true, $clues: { bait_console: true, rem_letters: true } } };
+  between: { an_between_read: true, sudz_open: true, $clues: { edit_log: true } },
+  mirror: { mr_read: true }, edgeofmain: { mr_edge_read: true, $clues: { mr_budget: true } }, deadnet: { know_puppets: true, $clues: { bait_console: true, rem_letters: true } } };
 const EARLY = ['wanted', 'rollcall', 'glassstair'];   // (blueline.js: the chapters before the reveal start without it; everything else in STORY comes after it)
 function story(only, verbose) {
   const out = [];

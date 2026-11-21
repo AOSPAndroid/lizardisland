@@ -1735,28 +1735,15 @@
       mapLights: M.objs.filter(d => d.k === 'light'), stage: Gm().stage(g) };
     collectLights(g);
   }
-  let BAKE = null; const BAKE_MS = [3, 9];   // (milliseconds a frame: for a chunk just out of view, and for one you can already see)
-  function getChunk(cx, cy, force, ahead) {
+  function getChunk(cx, cy, force) {
     const k = cx + ',' + cy; let c = LV.chunks.get(k);
     if (c) { c.used = frame; return c; }
-    if (BAKE && (BAKE.lv !== LV || frame - BAKE.seen > 2)) BAKE = null;   // (another map, or nobody wants that one any more)
-    if (force) { if (BAKE && BAKE.k === k) { let r; while (!(r = BAKE.it.next()).done); c = r.value; BAKE = null; } else c = bakeChunk(LV.g, cx, cy); }
-    else {
-      // spread the work: one chunk at a time, a few milliseconds of it a frame (it used to be a whole chunk in one frame: a stall every time the view moved on)
-      if (!BAKE) BAKE = { k, lv: LV, seen: frame, it: bakeChunkSteps(LV.g, cx, cy) };
-      if (BAKE.k !== k) return null;
-      BAKE.seen = frame; if (LV.baked >= 1) return null; LV.baked++;
-      const t0 = performance.now(), budget = ahead ? BAKE_MS[0] : BAKE_MS[1]; let r;
-      do r = BAKE.it.next(); while (!r.done && performance.now() - t0 < budget);
-      if (!r.done) return null;
-      c = r.value; BAKE = null;
-    }
-    c.used = frame; LV.chunks.set(k, c);
-    if (LV.chunks.size > 48) { let old = null; for (const v of LV.chunks.values()) if (!old || v.used < old.used) old = v; LV.chunks.delete(old.cx + ',' + old.cy); }
+    if (!force && LV.baked >= 1) return null;                  // spread the work: one new chunk per frame
+    LV.baked++; c = bakeChunk(LV.g, cx, cy); c.used = frame; LV.chunks.set(k, c);
+    if (LV.chunks.size > 28) { let old = null; for (const v of LV.chunks.values()) if (!old || v.used < old.used) old = v; LV.chunks.delete(old.cx + ',' + old.cy); }
     return c;
   }
-  function bakeChunk(g, cx, cy) { const it = bakeChunkSteps(g, cx, cy); let r; while (!(r = it.next()).done); return r.value; }
-  function* bakeChunkSteps(g, cx, cy) {
+  function bakeChunk(g, cx, cy) {
     const tx0 = cx * CH, ty0 = cy * CH, tx1 = Math.min(g.w, tx0 + CH), ty1 = Math.min(g.h, ty0 + CH), pw = (tx1 - tx0) * TP, ph = (ty1 - ty0) * TP, ox = tx0 * TP, oy = ty0 * TP;
     const [fc, fx] = mk(pw, ph), img = fx.createImageData(pw, ph), d = img.data;
     const CR = Math.round(5 * S * ZK), M = CR + 7, MW = pw + 2 * M, MH = ph + 2 * M, mask = new Uint8Array(MW * MH);
@@ -1772,11 +1759,8 @@
     const mAt = (bx, by) => { const mx = bx - ox + M, my = by - oy + M; if (mx < 0 || my < 0 || mx >= MW || my >= MH) return 35; return mask[my * MW + mx]; };
     const wpx = (bx, by) => mAt(bx, by) === 126;
     CM = mAt;
-    yield;
-    CM = mAt;
     let anyWater = false; const EL = elevOf(g);
     for (let ly = 0; ly < ph; ly++) {
-      if ((ly & 3) === 3) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
       const by = oy + ly, ty = Math.floor(by / TP), wy = (by + 0.5) / S;
       for (let lx = 0; lx < pw; lx++) {
         const bx = ox + lx, tx = Math.floor(bx / TP), ch0 = g.grid[ty * g.w + tx], ch = NAT[ch0] ? String.fromCharCode(mAt(bx, by)) : ch0, wx = (bx + 0.5) / S, o = (ly * pw + lx) * 4;
@@ -1821,7 +1805,7 @@
       fx.fillStyle = '#d6d6d0';
       for (const xx of [6, 27, 22, 71, 91, 85]) for (let k = 0; k < 6; k++) fx.fillRect(Math.round((xx - 0.5) * TP + k * TP / 3) - ox, Math.round(10 * TP) + 2 - oy, Math.round(TP / 6), Math.round(4 * TP) - 4);
     }
-    yield* bakeChunkWallsSteps(g, c);
+    bakeChunkWalls(g, c);
     return c;
   }
   function facadeAt(g, tx, ty) { for (const f of g.mc.M.facades || []) if (tx >= f.x0 && tx <= f.x1 && ty <= f.y1 && ty >= (f.y1 - 12)) return f; return null; }
@@ -1955,10 +1939,9 @@
     if (hash2(tx, Math.floor(by / 40), 29) > 0.86 && Math.abs(i - 4) < 1 && jj > h * 0.4) c = [54, 56, 60];
     return tint(c, 0.82 + (jj / Math.max(1, h)) * 0.12);
   }
-  function* bakeChunkWallsSteps(g, cn) {
+  function bakeChunkWalls(g, cn) {
     const mc = g.mc, pw = cn.pw, E = elevOf(g);
     for (let ty = cn.ty0; ty < cn.ty1; ty++) {
-      yield;
       let any = false, zr = 0;
       for (let tx = cn.tx0; tx < cn.tx1; tx++) if (raisedTile(g, tx, ty)) { any = true; const i = ty * mc.w + tx; zr = Math.max(zr, topZ(g, tx, ty), deckAt(g, tx, ty) || 0, E.any && E.ramp[i] >= 0 ? Math.max(E.ramps[E.ramp[i]].z0, E.ramps[E.ramp[i]].z1) : 0); }
       if (!any) continue;
@@ -2341,6 +2324,11 @@
         for (let k = 0; k < 3; k++) fill('#fff6c0', x0 + w * 0.3 + k * w * 0.18, top + 5 + k * 2, 2, 2); break; }
       case 'clock': { const r = Math.max(3, w / 2); for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const dd = Math.hypot(xx, yy); if (dd > r) continue; x.fillStyle = dd > r - 1 ? '#101220' : '#e8e2d0'; x.fillRect(Math.round(cx + xx), Math.round(top + h * 0.35 + yy), 1, 1); }
         x.fillStyle = '#101220'; for (let k = 0; k < r * 0.7; k++) { x.fillRect(Math.round(cx + k * 0.75), Math.round(top + h * 0.35 - k * 0.2), 1, 1); x.fillRect(Math.round(cx - k * 0.3), Math.round(top + h * 0.35 - k * 0.9), 1, 1); } break; }
+      case 'mirror': { const hh = Math.round(h * 0.58), yy = top + 2;    // mirrors.js: a gilt frame, and glass that is not glass (it shows its grid once you know)
+        fill('#101220', x0 - 2, yy - 1, w + 4, hh + 3); fill('#c8a040', x0 - 1, yy, w + 2, hh + 1); fill('#8a6a28', x0 - 1, yy + hh, w + 2, 1);
+        fill('#7a8c9a', x0 + 1, yy + 2, w - 2, hh - 3); fill('#a8bccc', x0 + 1, yy + 2, w - 2, Math.max(1, hh * 0.3)); fill('#dfeaf2', x0 + 2, yy + 3, 1, Math.max(2, hh * 0.45));
+        if (g.st.clues && g.st.clues.mr_late) { for (let k = 3; k < w - 2; k += 3) fill('rgba(90,255,140,0.45)', x0 + k, yy + 2, 1, hh - 3); for (let k = 4; k < hh - 2; k += 3) fill('rgba(90,255,140,0.45)', x0 + 1, yy + k, w - 2, 1); }
+        break; }
       case 'crack': { for (let k = 0; k < h * 0.8; k++) fill('#101220', cx + Math.round(Math.sin(k * 1.7) * 2), top + h * 0.15 + k, 1, 1); fill('#101220', cx - 3, top + h * 0.5, 3, 1); fill('#101220', cx + 1, top + h * 0.35, 3, 1); break; }
       case 'boards': { for (let k = 0; k < 3; k++) { fill('#101220', x0 - 1, top + h * 0.2 + k * (h * 0.25) - 1, w + 2, h * 0.16 + 2); fill(k % 2 ? '#8a6038' : '#a07040', x0, top + h * 0.2 + k * (h * 0.25), w, h * 0.16); } fill('#606060', x0 + 2, top + h * 0.25, 1, 1); fill('#606060', x0 + w - 3, top + h * 0.5, 1, 1); break; }
       case 'doortape': x.fillStyle = '#ffd030'; for (let k = 0; k < w; k++) { x.fillRect(x0 + k, Math.round(top + 2 + k * (h * 0.7) / w), 1, 2); x.fillRect(x0 + k, Math.round(top + 2 + h * 0.7 - k * (h * 0.7) / w), 1, 2); } break;
@@ -2556,6 +2544,7 @@
     look('receiver', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 70, v * 0.5 + 72, v * 0.5 + 78]; }, ['#7a7c86', '#d84a3a']);   // (transfer.js: the Receiver, all grey, a red stamp-pad hand)
     look('moderator', ['announcer', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 52, v * 0.55 + 62, v * 0.5 + 58]; }, ['#5a6a64', '#9affc0']);   // (doubles.js: the Moderator, raincoat grey, a green online light)
     look('dutysgt', ['manager', 'forecaster'], c => [c[0] * 0.4 + 30, c[1] * 0.42 + 40, c[2] * 0.5 + 80], ['#24305a', '#e8d070']);   // (blueline.js: the Duty Sergeant, police navy, a brass badge)
+    look('draughtsman', ['archivist', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.4 + 40, v * 0.6 + 110, v * 0.45 + 70]; }, ['#3a8a5a', '#8dffb4']);   // (mirrors.js: the Draughtsman, render green, a pen on a cord)
     look('panopticon', ['lullaby', 'versionone'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.45 + 120, v * 0.45 + 126, v * 0.45 + 134]; }, ['#e8eef8', '#ff3a3a']);   // (hush.js: the Panopticon, white plastic and one red eye)
     look('rainmaker', ['cloudmaker', 'forecaster', 'manager'], c => { const v = (c[0] + c[1] + c[2]) / 3; return [v * 0.5 + 60, v * 0.7 + 70, v * 0.25 + 20]; }, ['#a8c83c', '#e8ffb0']);   // (acid.js: the Rainmaker, sulphur yellow-green)
     // ---- foes2.js: the new enemies (people face -y; a person's `extra` is drawn in their hands, on their back or in front)
@@ -2753,9 +2742,6 @@
     const cx0 = Math.max(0, Math.floor(vx0 / T / CH)), cx1 = Math.min(Math.ceil(g.w / CH) - 1, Math.floor(vx1 / T / CH)), cy0 = Math.max(0, Math.floor(vy0 / T / CH)), cy1 = Math.min(Math.ceil(g.h / CH) - 1, Math.floor((vy1 + LV.hmax / S) / T / CH));
     const vis = [];
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const c = getChunk(cx, cy, !LV.chunks.size || (cx === Math.floor(p.x / T / CH) && cy === Math.floor(p.y / T / CH))); if (c) vis.push(c); }
-    { const nC = Math.ceil(g.w / CH), nR = Math.ceil(g.h / CH);   // one ring further out, baked ahead (the side you are walking towards first)
-      const ring = []; for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(nR - 1, cy1 + 1); cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(nC - 1, cx1 + 1); cx++) if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) { const have = LV.chunks.get(cx + ',' + cy); if (have) have.used = frame; else ring.push([cx, cy, Math.hypot((cx + 0.5) * CH * T - (p.x + Math.cos(p.face) * 120), (cy + 0.5) * CH * T - (p.y + Math.sin(p.face) * 120))]); }
-      ring.sort((a, b) => a[2] - b[2]); for (const [cx, cy] of ring) getChunk(cx, cy, false, true); }
     for (const c of vis) {
       ctx.drawImage(c.fc, gx + c.ox, gy + c.oy);
       if (c.foam) {
