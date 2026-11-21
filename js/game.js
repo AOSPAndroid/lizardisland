@@ -862,10 +862,13 @@
         break;
       }
       case 'door': {
-        const big = o.kind === 'biglock', ok = big ? s.items.masterkey : s.keys > 0;
+        // (keys are one count for the whole game: spend this floor's key on a door somewhere else and this door would never open.
+        //  So once every key on this floor has been picked up, its own locked doors let you through anyway)
+        const spare = !g.objs.some(c => c.k === 'chest' && !c.open && c.d && c.d.give === 'key');
+        const big = o.kind === 'biglock', ok = big ? s.items.masterkey : (s.keys > 0 || spare);
         if (!ok) { const why = !big && root.Game.whyLocked && root.Game.whyLocked(o);   // (the screen can say where this door's key is)
           g.ui.push({ type: 'talk', lines: [{ who: null, text: why || (big ? D.text.bigLocked : D.text.locked) }] }); ev(g, 'nope'); break; }
-        if (!big) s.keys--;
+        if (!big && s.keys > 0) s.keys--;
         s.persist[o.key] = 'open'; ev(g, 'unlock', { x: o.x, y: o.y, big });
         break;
       }
@@ -1280,7 +1283,7 @@
     if (o.kind === 'biglock') return s.items.masterkey ? self : item('masterkey', {});
     if (o.kind === 'lock') {
       if (s.keys) return self;
-      const card = g.objs.find(c => c.k === 'chest' && !c.open && c.d.give === 'key'); if (!card) return null;
+      const card = g.objs.find(c => c.k === 'chest' && !c.open && c.d.give === 'key'); if (!card) return self;   // (every key here is picked up: the door lets you through, see 'door' in use)
       const carrier = g.foes.find(x => x.alive && x.d && x.d.carry === card.id);
       if (carrier) return { ref: mine(carrier), why: { carrier: true } };
       if (card.d.appear && !cond(g, card.d.appear)) { const fl = arr(card.d.appear.flag), R = g.mc.rooms.find(r => fl.includes(r.clear)); return (R && fight(R.id, { clear: R.name })) || null; }
