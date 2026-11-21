@@ -1209,7 +1209,7 @@
       if (R >= rounds.length) break;
       for (const m of rounds[R]) q[qt++] = m;
     }
-    LEGS.unshift(F); if (LEGS.length > 6) LEGS.length = 6;
+    LEGS.unshift(F); if (LEGS.length > 24) LEGS.length = 24;   // (a way round can ask about every door on the map: keep enough of them that it asks once)
     return F;
   }
   // no walk from here to a thing on this map (you came up through a hatch): a way out you can walk to that brings you back
@@ -1238,6 +1238,16 @@
     const F = legField(g, o, legKey(o)); if (!F) return null;
     const N = F.N, pL = F.Z ? layerOf(g, pi, p.el || 0) : 0; let pn = pi + pL * N;
     if (F.d[pn] < 0 && F.Z) pn = pi + (1 - pL) * N;
+    if (F.d[pn] < 0) {   // standing on a tile that a parked car, a lamp or a person has a corner of: start from the open tile beside you
+      // (without this the arrow gave up here and tried a way round through every door on the map: dozens of floods, every quarter second)
+      const px = pi % g.w, py = (pi - px) / g.w; let bn = -1, bd = 1e9;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = px + dx, y = py + dy; if ((!dx && !dy) || x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+        const m = y * g.w + x + pL * N; if (F.d[m] < 0) continue;
+        const dd = Math.hypot((x + 0.5) * T - p.x, (y + 0.5) * T - p.y); if (dd < bd) { bd = dd; bn = m; }
+      }
+      if (bn >= 0) pn = bn;
+    }
     if (F.d[pn] < 0) return null;
     if (F.via[pn] >= 0) return { block: F.list[F.via[pn]], steps: F.d[pn] };
     // down the field from you: the bend is the furthest point along it you can still see from where you stand

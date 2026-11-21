@@ -1775,7 +1775,7 @@
     CM = mAt;
     let anyWater = false; const EL = elevOf(g);
     for (let ly = 0; ly < ph; ly++) {
-      if ((ly & 7) === 7) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
+      if ((ly & 3) === 3) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
       const by = oy + ly, ty = Math.floor(by / TP), wy = (by + 0.5) / S;
       for (let lx = 0; lx < pw; lx++) {
         const bx = ox + lx, tx = Math.floor(bx / TP), ch0 = g.grid[ty * g.w + tx], ch = NAT[ch0] ? String.fromCharCode(mAt(bx, by)) : ch0, wx = (bx + 0.5) / S, o = (ly * pw + lx) * 4;

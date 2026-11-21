@@ -1735,15 +1735,28 @@
       mapLights: M.objs.filter(d => d.k === 'light'), stage: Gm().stage(g) };
     collectLights(g);
   }
-  function getChunk(cx, cy, force) {
+  let BAKE = null; const BAKE_MS = [3, 9];   // (milliseconds a frame: for a chunk just out of view, and for one you can already see)
+  function getChunk(cx, cy, force, ahead) {
     const k = cx + ',' + cy; let c = LV.chunks.get(k);
     if (c) { c.used = frame; return c; }
-    if (!force && LV.baked >= 1) return null;                  // spread the work: one new chunk per frame
-    LV.baked++; c = bakeChunk(LV.g, cx, cy); c.used = frame; LV.chunks.set(k, c);
-    if (LV.chunks.size > 28) { let old = null; for (const v of LV.chunks.values()) if (!old || v.used < old.used) old = v; LV.chunks.delete(old.cx + ',' + old.cy); }
+    if (BAKE && (BAKE.lv !== LV || frame - BAKE.seen > 2)) BAKE = null;   // (another map, or nobody wants that one any more)
+    if (force) { if (BAKE && BAKE.k === k) { let r; while (!(r = BAKE.it.next()).done); c = r.value; BAKE = null; } else c = bakeChunk(LV.g, cx, cy); }
+    else {
+      // spread the work: one chunk at a time, a few milliseconds of it a frame (it used to be a whole chunk in one frame: a stall every time the view moved on)
+      if (!BAKE) BAKE = { k, lv: LV, seen: frame, it: bakeChunkSteps(LV.g, cx, cy) };
+      if (BAKE.k !== k) return null;
+      BAKE.seen = frame; if (LV.baked >= 1) return null; LV.baked++;
+      const t0 = performance.now(), budget = ahead ? BAKE_MS[0] : BAKE_MS[1]; let r;
+      do r = BAKE.it.next(); while (!r.done && performance.now() - t0 < budget);
+      if (!r.done) return null;
+      c = r.value; BAKE = null;
+    }
+    c.used = frame; LV.chunks.set(k, c);
+    if (LV.chunks.size > 48) { let old = null; for (const v of LV.chunks.values()) if (!old || v.used < old.used) old = v; LV.chunks.delete(old.cx + ',' + old.cy); }
     return c;
   }
-  function bakeChunk(g, cx, cy) {
+  function bakeChunk(g, cx, cy) { const it = bakeChunkSteps(g, cx, cy); let r; while (!(r = it.next()).done); return r.value; }
+  function* bakeChunkSteps(g, cx, cy) {
     const tx0 = cx * CH, ty0 = cy * CH, tx1 = Math.min(g.w, tx0 + CH), ty1 = Math.min(g.h, ty0 + CH), pw = (tx1 - tx0) * TP, ph = (ty1 - ty0) * TP, ox = tx0 * TP, oy = ty0 * TP;
     const [fc, fx] = mk(pw, ph), img = fx.createImageData(pw, ph), d = img.data;
     const CR = Math.round(5 * S * ZK), M = CR + 7, MW = pw + 2 * M, MH = ph + 2 * M, mask = new Uint8Array(MW * MH);
@@ -1759,8 +1772,11 @@
     const mAt = (bx, by) => { const mx = bx - ox + M, my = by - oy + M; if (mx < 0 || my < 0 || mx >= MW || my >= MH) return 35; return mask[my * MW + mx]; };
     const wpx = (bx, by) => mAt(bx, by) === 126;
     CM = mAt;
+    yield;
+    CM = mAt;
     let anyWater = false; const EL = elevOf(g);
     for (let ly = 0; ly < ph; ly++) {
+      if ((ly & 3) === 3) { yield; CM = mAt; }                // (the mask is a module variable: set it again after a pause)
       const by = oy + ly, ty = Math.floor(by / TP), wy = (by + 0.5) / S;
       for (let lx = 0; lx < pw; lx++) {
         const bx = ox + lx, tx = Math.floor(bx / TP), ch0 = g.grid[ty * g.w + tx], ch = NAT[ch0] ? String.fromCharCode(mAt(bx, by)) : ch0, wx = (bx + 0.5) / S, o = (ly * pw + lx) * 4;
@@ -1805,7 +1821,7 @@
       fx.fillStyle = '#d6d6d0';
       for (const xx of [6, 27, 22, 71, 91, 85]) for (let k = 0; k < 6; k++) fx.fillRect(Math.round((xx - 0.5) * TP + k * TP / 3) - ox, Math.round(10 * TP) + 2 - oy, Math.round(TP / 6), Math.round(4 * TP) - 4);
     }
-    bakeChunkWalls(g, c);
+    yield* bakeChunkWallsSteps(g, c);
     return c;
   }
   function facadeAt(g, tx, ty) { for (const f of g.mc.M.facades || []) if (tx >= f.x0 && tx <= f.x1 && ty <= f.y1 && ty >= (f.y1 - 12)) return f; return null; }
@@ -1939,9 +1955,10 @@
     if (hash2(tx, Math.floor(by / 40), 29) > 0.86 && Math.abs(i - 4) < 1 && jj > h * 0.4) c = [54, 56, 60];
     return tint(c, 0.82 + (jj / Math.max(1, h)) * 0.12);
   }
-  function bakeChunkWalls(g, cn) {
+  function* bakeChunkWallsSteps(g, cn) {
     const mc = g.mc, pw = cn.pw, E = elevOf(g);
     for (let ty = cn.ty0; ty < cn.ty1; ty++) {
+      yield;
       let any = false, zr = 0;
       for (let tx = cn.tx0; tx < cn.tx1; tx++) if (raisedTile(g, tx, ty)) { any = true; const i = ty * mc.w + tx; zr = Math.max(zr, topZ(g, tx, ty), deckAt(g, tx, ty) || 0, E.any && E.ramp[i] >= 0 ? Math.max(E.ramps[E.ramp[i]].z0, E.ramps[E.ramp[i]].z1) : 0); }
       if (!any) continue;
@@ -2736,6 +2753,9 @@
     const cx0 = Math.max(0, Math.floor(vx0 / T / CH)), cx1 = Math.min(Math.ceil(g.w / CH) - 1, Math.floor(vx1 / T / CH)), cy0 = Math.max(0, Math.floor(vy0 / T / CH)), cy1 = Math.min(Math.ceil(g.h / CH) - 1, Math.floor((vy1 + LV.hmax / S) / T / CH));
     const vis = [];
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) { const c = getChunk(cx, cy, !LV.chunks.size || (cx === Math.floor(p.x / T / CH) && cy === Math.floor(p.y / T / CH))); if (c) vis.push(c); }
+    { const nC = Math.ceil(g.w / CH), nR = Math.ceil(g.h / CH);   // one ring further out, baked ahead (the side you are walking towards first)
+      const ring = []; for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(nR - 1, cy1 + 1); cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(nC - 1, cx1 + 1); cx++) if (cx < cx0 || cx > cx1 || cy < cy0 || cy > cy1) { const have = LV.chunks.get(cx + ',' + cy); if (have) have.used = frame; else ring.push([cx, cy, Math.hypot((cx + 0.5) * CH * T - (p.x + Math.cos(p.face) * 120), (cy + 0.5) * CH * T - (p.y + Math.sin(p.face) * 120))]); }
+      ring.sort((a, b) => a[2] - b[2]); for (const [cx, cy] of ring) getChunk(cx, cy, false, true); }
     for (const c of vis) {
       ctx.drawImage(c.fc, gx + c.ox, gy + c.oy);
       if (c.foam) {
