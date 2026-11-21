@@ -55,7 +55,7 @@
       { req: { flag: 'mr_out' }, text: 'he found the exit. it is a mirror marked EXIT. it goes to your own living room. every exit goes to your own hall. there is no outside, there is only the bit they have drawn' },
       { req: { flag: 'mr_out' }, text: 'so we cannot leave the sim\n>we can make it draw us properly\nthat is a very depressing kind of win anon' }] });
   thread({ id: 'mr_edge', board: 'gl', no: 4418311, req: { flag: REV }, onRead: { set: 'mr_edge_read' }, title: 'turn round FAST at the west end of main st',
-    op: { text: 'go to the very end of main st, past the last lamp, west. face east. count to ten. turn round fast with a flash camera up.\nfor one frame the road is not there. it is grey. no lines. then it fills in.\nthe city is only drawn where somebody is looking. at night on the west end nobody is looking' },
+    op: { text: 'go to the very end of main st, all the way through the west end to the works fence. face east. count to ten. turn round fast with a flash camera up.\nfor one frame the road is not there. it is grey. no lines. then it fills in.\nthe city is only drawn where somebody is looking. at night on the west end nobody is looking' },
     posts: [{ text: 'source: trust me' }, { text: 'did it. flash went off and for one photo it was grey. second photo it was road. i have both' },
       { text: 'this is why the buses never go west. no budget' }, { req: { clue: 'mr_unloaded' }, text: 'another anon got the grey frame. that is three of us now. the end of main st is a loading screen' }] });
 
@@ -99,12 +99,12 @@
   read('mr_seamwin', 'note', 'THE LIBRARY WINDOW', ['Where the fitter has been brushing, the window is very slightly sharper than the rest of the street, like a photograph pasted on a painting.']);
 
   // =================================================================== the end of Main St (side mission)
-  A.objs.push(P('spot', 0.9, 12.2, { id: 'mr_edgespot', act: 'mr_edgespot', label: 'LOOK WEST' }));
+  D.maps.westend.objs.push(P('spot', 3.2, 11.8, { id: 'mr_edgespot', act: 'mr_edgespot', label: 'LOOK WEST' }));   // (at the works fence, the far end of the West End: westend.js)
   D.scripts.mr_edgespot = [
-    { if: { clue: 'mr_unloaded' }, say: ['The west end of Main St. A road, a kerb, a white line. It has been very careful to be a road ever since you photographed it.'] },
-    { if: { flag: 'mr_edge_read', item: 'camera' }, say: ['The very end of Main St, past the last lamp. You face east and count to ten, the way the thread said. Then you turn round fast with the camera up.', 'FLASH. For one frame the road is not there: flat grey, no kerb, no lines, like the back of a stage set.', 'FLASH. Road. Kerb. White line. A little out of breath.'], do: { clue: 'mr_unloaded', obs: 2 } },
-    { if: { flag: 'mr_edge_read' }, say: ['The west end of Main St. You would need a camera with a flash to catch it not being there.'] },
-    { say: ['The west end of Main St. The road goes on into the dark. The buses never come this way.'] },
+    { if: { clue: 'mr_unloaded' }, say: ['The works fence at the far end of the West End. Past it: a road, a kerb, a white line. It has been very careful to be a road ever since you photographed it.'] },
+    { if: { flag: 'mr_edge_read', item: 'camera' }, say: ['The works fence at the very end of the West End, where Main St finally gives up. You face east and count to ten, the way the thread said. Then you turn round fast with the camera up.', 'FLASH. For one frame the road is not there: flat grey, no kerb, no lines, like the back of a stage set.', 'FLASH. Road. Kerb. White line. A little out of breath.'], do: { clue: 'mr_unloaded', obs: 2 } },
+    { if: { flag: 'mr_edge_read' }, say: ['The works fence at the end of the West End. You would need a camera with a flash to catch what is past it not being there.'] },
+    { say: ['The works fence. ROAD CLOSED, SINCE 1999. Past it, the road goes on into a grey you cannot quite focus on. The buses never come this way.'] },
   ];
 
   // =================================================================== BEHIND THE GLASS (a level, through the mirror at home)
@@ -165,7 +165,7 @@
     ['Pin it on your board: EVERY MIRROR IS A RETURN.', { hyp: 'h_mr_returns' }, 'Your evidence board at home: your late reflection and the Refit.'],
   ]);
   QUEST('edgeofmain', 'THE END OF MAIN ST', { flag: 'mr_edge_read' }, [
-    ['Photograph the west end of Main St before it is drawn.', { clue: 'mr_unloaded' }, 'The very west end of Main St, past the last lamp, on the road. Bring the camera.'],
+    ['Photograph the west end of Main St before it is drawn.', { clue: 'mr_unloaded' }, 'The works fence at the far west end of the West End (walk west off Main St, past your flat). Bring the camera.'],
     ['Pin it on your board: IT IS ONLY THERE WHEN SOMEBODY LOOKS.', { hyp: 'x_mr_drawn' }, 'Your evidence board: the grey frame, and the frame budget (from behind the mirror).'],
   ], true);
 })(typeof window !== 'undefined' ? window : globalThis);

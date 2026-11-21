@@ -585,6 +585,16 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   number, stuck on thirty-two) and BANNED (in the Hush yard). Gags: a cardboard box marked DEFINITELY NOT A GLOWIE, and a
   newspaper box with a pigeon captcha.
   Nothing here is about a real people, faith or nation, and nobody on the Burrow is a real person.
+- **THE WEST END** (`js/data/westend.js`): Main St no longer stops dead west of your flat. Walk off its west edge onto
+  a new street (`westend`, 80 x 30, peaceful): the Orpheum (boarded, NOW SHOWING: THURSDAY), the fifteenth Mattress
+  Kingdom, ROSIE'S ALL-NIGHT (a diner you can go into: Rosie, three bus drivers paid to sit at her counter, Inspector
+  Garrow and his pie), Pawn & Loan (real silver mirrors, not for sale), the West Depot (forty buses idling, no drivers),
+  Westview Court, and across the road MAPLE GREEN (a park over an edited-out street: Mrs. Fenn on the memorial bench, a
+  girl chalking in streets that are not there, a pond on a loop, a bus stop that has said 4 MIN since March). At the far
+  west, the works fence: ROAD CLOSED SINCE 1999 (THE END OF MAIN ST photo is taken there now). Side mission LAST BUS:
+  ask Rosie, lift Garrow's depot pass, read the real timetable in the depot office (ROUTE 0: NOT TO RUN; the West End is
+  where the Office of Continuity rehoused the people from the streets it edited out), and pin NOBODY IS MEANT TO LEAVE
+  THE WEST END.
 - **THE MIRROR WAS LATE** (`js/data/mirrors.js`, after the reveal): the simulation theory, true like all the others. A
   /gl/ thread (MIRROR GENERAL: my reflection was late) starts it. The mirror in your living room lags you by a beat and,
   once, shows a green grid. Mr. Silver, who silvered mirrors until the Refit of 1999 (under the flyover), explains: every
