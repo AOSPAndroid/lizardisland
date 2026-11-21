@@ -40,16 +40,18 @@
   // ------------------------------------------------------------------ UP HIGH: the roofs are part of the street map
   // No loading, no screens: climb a fire escape and you are standing on the roof you were looking at.
   // 'roof' makes a building's top walkable; 'deck' is a bridge you can walk over AND under; 'ramp' is stairs or a ladder.
+  const RZ = 24;   // how high these roofs are (the street map's own walls are 16: that read as one squat storey, so the roofs you can climb to are a storey and a half)
   A.paint.push(
+    ['ht', RZ, 0, 0, 127, 8], ['ht', RZ, 85, 16, 95, 22], ['ht', RZ, 90, 33, 110, 44], ['ht', RZ, 114, 33, 125, 40], ['ht', 0, 34, 2, 37, 8], ['ht', 0, 102, 2, 104, 8],   // (not the two alleys)
     ['roof', 0, 0, 127, 8],                                                         // the whole north side of Main St
     ['roof', 85, 16, 95, 22], ['roof', 90, 33, 110, 44], ['roof', 114, 33, 125, 40], // Third Eye Books, the Lodge, Pell Antiquities
-    ['lv', 16, 2, 1, 4, 2], ['ht', 7, 2, 1, 4, 2], ['noroof', 2, 1, 4, 2],          // the Elm Arms stairwell shed
-    ['lv', 16, 64, 1, 67, 2], ['ht', 8, 64, 1, 67, 2], ['noroof', 64, 1, 67, 2],    // the library's old book lift
-    ['lv', 16, 113, 1, 118, 3], ['ht', 18, 113, 1, 118, 3], ['noroof', 113, 1, 118, 3], // City Hall's clock housing
-    ['deck', 16, 88, 9, 89, 15, 'b'],                                               // the rope bridge over Main St
-    ['deck', 16, 92, 23, 93, 32, 'm'],                                              // the old telegraph catwalk over the canal
-    ['deck', 16, 111, 36, 113, 37, 'b'],                                            // planks: the Lodge -> Pell Antiquities
-    ['ramp', 0, 16, 14, 8, 14, 8, 'n', 'ladder'], ['ramp', 0, 16, 94, 22, 94, 22, 'n', 'ladder'], ['ramp', 0, 16, 107, 44, 107, 44, 'n', 'ladder'],   // fire escapes
+    ['lv', RZ, 2, 1, 4, 2], ['ht', 7, 2, 1, 4, 2], ['noroof', 2, 1, 4, 2],          // the Elm Arms stairwell shed
+    ['lv', RZ, 64, 1, 67, 2], ['ht', 8, 64, 1, 67, 2], ['noroof', 64, 1, 67, 2],    // the library's old book lift
+    ['lv', RZ, 113, 1, 118, 3], ['ht', 18, 113, 1, 118, 3], ['noroof', 113, 1, 118, 3], // City Hall's clock housing
+    ['deck', RZ, 88, 9, 89, 15, 'b'],                                               // the rope bridge over Main St
+    ['deck', RZ, 92, 23, 93, 32, 'm'],                                              // the old telegraph catwalk over the canal
+    ['deck', RZ, 111, 36, 113, 37, 'b'],                                            // planks: the Lodge -> Pell Antiquities
+    ['ramp', 0, RZ, 14, 8, 14, 8, 'n', 'ladder'], ['ramp', 0, RZ, 94, 22, 94, 22, 'n', 'ladder'], ['ramp', 0, RZ, 107, 44, 107, 44, 'n', 'ladder'],   // fire escapes
   );
   A.objs.push(
       S('elmroof', 7.5, 4.6, 'down'), DOWN('homehatch', 7.5, 3.4, 'home', 'roofhatch'),

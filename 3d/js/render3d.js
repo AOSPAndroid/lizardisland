@@ -24,7 +24,7 @@
   const CAM = { out: 42 * deg, in: 48 * deg, under: 50 * deg, loom: 17 * deg };
   // how tall a thing over you must be before the camera dips and looks up at it, and over how much more height it dips all
   // the way: the Grid's towers, or anything clearly taller than a house elsewhere (a clock tower, a minster, a city block)
-  const LOOM = { grid: [70, 80], else: [24, 60] };
+  const LOOM = { grid: [70, 80], else: [48, 60] };   // (only a real tower: an ordinary four-storey front used to tip the view every time you crossed the road)
   const VIEW_OUT = 172, VIEW_IN = 118;                      // world units across the screen: outdoors, indoors
   const TALL = 30;                                          // B/D walls this tall that nobody stands on are towers
   const GROUND = 14, STOREY = 9;                            // a tower: a ground storey (doors, signs), then floors of glass
@@ -1265,7 +1265,7 @@
   let camX = 0, camY = 0, camZ = 0, camInit = false, frameN = 0, view = VIEW_OUT, indoor = false, pitch = CAM.out, loom = 0, bossRoom = false, fade = 0;
   // the follow: a spring that starts and stops smoothly (no lurch, no drift), and a lean ahead of where you are going
   // that is eased in from how you are actually moving (it used to jump with your facing, so every turn jolted the view)
-  let camVX = 0, camVY = 0, camVZ = 0, leanX = 0, leanY = 0, lastPX = null, lastPY = null, busy = 0, rush = 0;
+  let camVX = 0, camVY = 0, camVZ = 0, leanX = 0, leanY = 0, lastPX = null, lastPY = null, busy = 0, viewV = 0, pitchV = 0;
   function damp(cur, to, vel, t, dt) {                    // a critically damped spring: smoothTime t (seconds)
     const w = 2 / t, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = cur - to, tmp = (vel + w * ch) * dt;
     return [to + (ch + tmp) * e, (vel - w * tmp) * e];
@@ -1296,17 +1296,19 @@
     lastPX = p.x; lastPY = p.y;
     const vx = dt > 0 && !jump ? pdx / dt : 0, vy = dt > 0 && !jump ? pdy / dt : 0, spd = Math.hypot(vx, vy);
     const fight = !ui.cam && g.foes.some(f => f.alive && !f.boss && (f.alert || f.st === 'move' || f.st === 'wind') && Math.hypot(f.x - p.x, f.y - p.y) < 90 && (!room || f.room === g.room));
-    busy += ((fight ? 1 : 0) - busy) * Math.min(1, dt * (fight ? 1.4 : 0.6)); rush += ((spd > 50 ? 1 : 0) - rush) * Math.min(1, dt * 1.2);
-    if (jump || !camInit) { busy = fight ? 1 : 0; rush = 0; }
-    const vwT = (indoor ? VIEW_IN : VIEW_OUT) * (bossRoom ? 1.35 : 1 + 0.12 * busy) * (1 + 0.05 * rush) * VIEWK; view += (vwT - view) * Math.min(1, dt * 2.5); if (!camInit || jump) view = vwT;
+    busy += ((fight ? 1 : 0) - busy) * Math.min(1, dt * (fight ? 1.4 : 0.6));
+    if (jump || !camInit) busy = fight ? 1 : 0;
+    // the zoom and the tilt ease in and ease out (a spring, like the follow): they used to start with a lurch. No zoom pulse on a roll
+    const vwT = (indoor ? VIEW_IN : VIEW_OUT) * (bossRoom ? 1.35 : 1 + 0.08 * busy) * VIEWK; [view, viewV] = damp(view, vwT, viewV, 0.5, dt); if (!camInit || jump) { view = vwT; viewV = 0; }
     // under something huge the camera drops and looks up at it, then eases back
     const big = !ui.cam && M.outdoor && !under ? clamp((overhead(g) - LOOM[g.mapId === 'district' ? 'grid' : 'else'][0]) / LOOM[g.mapId === 'district' ? 'grid' : 'else'][1], 0, 1) : 0; loom += (big - loom) * Math.min(1, dt * 1.6); if (!camInit) loom = big;
-    const pT = (under ? CAM.under : indoor ? CAM.in : CAM.out) - loom * CAM.loom; pitch += (pT - pitch) * Math.min(1, dt * 3); if (!camInit) pitch = pT;
+    const pT = (under ? CAM.under : indoor ? CAM.in : CAM.out) - loom * CAM.loom; [pitch, pitchV] = damp(pitch, pT, pitchV, 0.45, dt); if (!camInit) { pitch = pT; pitchV = 0; }
     const d = viewDist(view) * (1 - loom * 0.12), [north, south] = reach(d), half = view / 2, mapW = g.w * T, mapH = g.h * T;
-    // lean ahead: toward where you are walking (up to 14 across, 9 up and down), easing back to a little lean toward
-    // your facing when you stop
-    { const k = Math.min(1, spd / 36), fx = Math.cos(p.face) * 3, fy = Math.sin(p.face) * 2, aimX = spd > 4 ? vx / spd * 14 * k + fx * (1 - k) : fx, aimY = spd > 4 ? vy / spd * 9 * k + fy * (1 - k) : fy;
-      const e = Math.min(1, dt * (spd > 4 ? 1.6 : 0.9)); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = fx; leanY = fy; } }
+    // lean ahead: a little toward where you are walking (up to 8 across, 5 up and down), and it STAYS there when you stop.
+    // It used to be 14 and to drift back to centre: stopping slid the view forward then back, and turning round swept a
+    // quarter of the screen. In a fight it goes back to centre, so dodging about does not swing the view
+    { const k = Math.min(1, spd / 36), calm = 1 - busy, mv = spd > 4, aimX = mv ? vx / spd * 8 * k * calm : leanX * calm, aimY = mv ? vy / spd * 5 * k * calm : leanY * calm;
+      const e = Math.min(1, dt * (mv ? 1.1 : 0.9)); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = 0; leanY = 0; } }
     let tx = ui.cam ? ui.cam.x : p.x + leanX, ty = ui.cam ? ui.cam.y : p.y + leanY + loom * 6;
     let bx0 = 0, by0 = 0, bx1 = mapW, by1 = mapH;
     const floor1 = room && towerLevels()[g.mapId] ? roomBox(room) : null;      // a tower: one floor at a time (the room and its halls)
@@ -1316,7 +1318,7 @@
     const tz = ui.cam ? 0 : (p.el || 0);
     if (!camInit || jump) { camX = tx; camY = ty; camZ = tz; camVX = camVY = camVZ = 0; camInit = true; }   // (a new map, a teleport, a ladder to the roof: no slide-in)
     else {
-      const st = ui.cam ? 0.35 : floor1 ? 0.12 : 0.2;
+      const st = ui.cam ? 0.35 : floor1 ? 0.1 : 0.1;   // (0.2 trailed you by a fifth of a second, then went on gliding after you had stopped)
       [camX, camVX] = damp(camX, tx, camVX, st, dt); [camY, camVY] = damp(camY, ty, camVY, st, dt); [camZ, camVZ] = damp(camZ, tz, camVZ, 0.14, dt);
     }
     K.shake = 0; K.flash = Math.max(0, K.flash - dt * 2.4); K.flashT = Math.max(0, K.flashT - dt);   // no shake: the camera stays put

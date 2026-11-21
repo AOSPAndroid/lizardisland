@@ -531,6 +531,21 @@ it picks the nearest one you can walk to now. The phone's BRIEFING says why the 
   number, stuck on thirty-two) and BANNED (in the Hush yard). Gags: a cardboard box marked DEFINITELY NOT A GLOWIE, and a
   newspaper box with a pigeon captcha.
   Nothing here is about a real people, faith or nation, and nobody on the Burrow is a real person.
+- **THE MIDTOWN ARCADE** (`js/data/arcade.js`): the ARCADE front on Midtown's north street (locker 41 is on its wall)
+  was only a painted door. It opens now (`ar_arcade`): cabinets, a penny falls, an anon on one token since 1999, and
+  SKYWATCH, the one free machine. Mission HIGH SCORE: lift the engineer's service key, open the back of the cabinet
+  (seat 14 flies a real observer drone), and ask the boy with the high score who he has been following. GO TO: THE ARCADE.
+- **Main St's roofs, and the camera**: the roofs you can climb to on the old town's street map are 24 high, not 16
+  (`RZ` in `layers.js`: the fronts, the three fire escapes, the rope bridge, the catwalk, the planks). The follow camera
+  leans less (8, not 14), keeps its lean when you stop, sits closer behind you (0.1 s) and eases its zoom and tilt.
+- **THE WEST END, ALL OF IT** (`js/data/westend2.js`, loaded straight after westend.js): the West End is a district now,
+  about five times the size (128 x 88). Main St runs on east (Lull Coffee, the returns-only library, Westview House, The
+  Same Again), Tally Road runs south, Remainder St and Holding Lane cross it. The New Market and PARK & STAY; the
+  Westview Estate (Blocks A-C, West End Primary); Continuity Removals (yard + store), the allotments, the Rec; the
+  Mattress Kingdom fittings works. Three interiors (`we_school`, `we_court`, `we_store`) and three side missions:
+  REMOVALS (lift the foreman's yard pass; the edited streets are stored door by door), THE SAME THURSDAY (lift the
+  caretaker's master key; the West End replays 14 Oct 1999 because a repeat costs 40) and HEADCOUNT (the man in the car
+  who was on no list). Board thread /weg/. Cross-links to the frame budget (mirrors.js) and the pillow relay (anons.js).
 - **THE WEST END** (`js/data/westend.js`): Main St no longer stops dead west of your flat. Walk off its west edge onto
   a new street (`westend`, 80 x 30, peaceful): the Orpheum (boarded, NOW SHOWING: THURSDAY), the fifteenth Mattress
   Kingdom, ROSIE'S ALL-NIGHT (a diner you can go into: Rosie, three bus drivers paid to sit at her counter, Inspector

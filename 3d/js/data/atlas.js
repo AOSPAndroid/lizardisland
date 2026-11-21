@@ -29,7 +29,7 @@
 
   // ------------------------------------------------------------------ the regions
   D.worlds = [
-    { id: 'avalon', name: 'NEW AVALON', maps: ['avalon', 'home', 'westend', 'we_diner', 'we_depot'], links: ['grid', 'country', 'islands', 'under', 'precinct', 'mercy', 'lamplight', 'mirror'] },
+    { id: 'avalon', name: 'NEW AVALON', maps: ['avalon', 'home', 'westend', 'we_diner', 'we_depot', 'we_school', 'we_court', 'we_store', 'ar_arcade'], links: ['grid', 'country', 'islands', 'under', 'precinct', 'mercy', 'lamplight', 'mirror'] },
     { id: 'precinct', name: 'THE PRECINCT', maps: ['precinct', 'precinct_lobby'], links: ['airbase'] },
     { id: 'airbase', name: 'HIGHVEIL AIR STATION', maps: ['airbase'], links: [] },
     { id: 'mercy', name: 'MERCY HILL', maps: ['cemetery'], links: [] },

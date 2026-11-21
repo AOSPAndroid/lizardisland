@@ -2724,14 +2724,15 @@
     const E0 = mc.elev && mc.elev.any ? mc.elev : null;
     const pdx = lastPX == null ? 0 : p.x - lastPX, pdy = lastPY == null ? 0 : p.y - lastPY, jump = Math.hypot(pdx, pdy) > 40; lastPX = p.x; lastPY = p.y;
     const vx = dt > 0 && !jump ? pdx / dt : 0, vy = dt > 0 && !jump ? pdy / dt : 0, spd = Math.hypot(vx, vy);
-    { const k = Math.min(1, spd / 36), fx0 = Math.cos(p.face) * 3, fy0 = Math.sin(p.face) * 2, aimX = spd > 4 ? vx / spd * 14 * k + fx0 * (1 - k) : fx0, aimY = spd > 4 ? vy / spd * 9 * k + fy0 * (1 - k) : fy0;
-      const e = Math.min(1, dt * (spd > 4 ? 1.6 : 0.9)); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = fx0; leanY = fy0; } }
+    // (a little lean toward where you are walking, and it stays there when you stop: it used to be 14 and to drift back, so stopping slid the view and turning round swept it)
+    { const k = Math.min(1, spd / 36), mv = spd > 4, aimX = mv ? vx / spd * 8 * k : leanX, aimY = mv ? vy / spd * 5 * k : leanY;
+      const e = Math.min(1, dt * 1.1); leanX += (aimX - leanX) * e; leanY += (aimY - leanY) * e; if (!camInit || jump) { leanX = 0; leanY = 0; } }
     let tx = ui.cam ? ui.cam.x : p.x + leanX, ty = ui.cam ? ui.cam.y : p.y + leanY - (E0 ? (p.el || 0) * ZK : 0);
     let bx0 = 0, by0 = -LV.hmax / S, bx1 = mapW, by1 = mapH;
     tx = (bx1 - bx0) <= vw ? (bx0 + bx1) / 2 : clamp(tx, bx0 + vw / 2, bx1 - vw / 2);
     ty = (by1 - by0) <= vh ? (by0 + by1) / 2 : clamp(ty, by0 + vh / 2, by1 - vh / 2);
     if (!camInit || jump) { camX = tx; camY = ty; camVX = camVY = 0; camInit = true; }   // (a new map, a teleport: no slide-in)
-    else { const st = ui.cam ? 0.35 : 0.2; [camX, camVX] = damp(camX, tx, camVX, st, dt); [camY, camVY] = damp(camY, ty, camVY, st, dt); }
+    else { const st = ui.cam ? 0.35 : 0.1; [camX, camVX] = damp(camX, tx, camVX, st, dt); [camY, camVY] = damp(camY, ty, camVY, st, dt); }
     shake = Math.max(0, shake - dt * 14); flash = Math.max(0, flash - dt * 2.4); flashT = Math.max(0, flashT - dt);
     const sk = root.RH_SETTINGS && root.RH_SETTINGS.shake === false ? 0 : shake;
     ax0 = Math.round(camX * S - W / 2 + (sk ? (Math.random() - 0.5) * sk : 0)); ay0 = Math.round(camY * S - H / 2 + (sk ? (Math.random() - 0.5) * sk : 0));
