@@ -5,7 +5,7 @@ In the GitHub repo it lives in `3d/`, next to the 2D game at the root. The 2D ga
 The simulation is the same in both: `js/config.js`, `js/data/*.js`, `js/game.js`, `js/main.js` and `js/bots.js` must stay
 identical between the two, and `node tools/sim.js` passes here as it does there.
 
-- **What changed:** `js/render3d.js` (new) draws the world with three.js r149, loaded from cdnjs (no build step).
+- **What changed:** `js/render3d.js` (new) draws the world with three.js r149, kept in the folder as `three.min.js` so the game runs offline (no build step).
   `js/render.js` gained a `Render.kit` export (models, colours, baked chunks, effects), `chestFn` / `doorFn`, a
   decal-height override, the recipe tags on people (below) and a pointed hood for the grove members. `index.html` loads
   three.js and render3d.js. The app is called "Rabbit Hole 3D", and `tools/serve.py` defaults to port 8832.
@@ -34,7 +34,8 @@ identical between the two, and `node tools/sim.js` passes here as it does there.
 - **Admin mode:** turn it on in Phone > SETTINGS > ADMIN MODE, or add `?admin` to the URL. Then in Phone > MAP the whole map shows: tap anywhere to teleport there (to the nearest open tile), or pick any of the 113 maps from the ADMIN: ANY MAP list. It's in the fork's main.js only.
 - **Switching:** add `?2d` to the URL for the old renderer in this fork. `?res=1..4` sets the 3D sharpness (default 2).
   The original 2D build is still `C:\Users\adell\code\rabbit-hole` (port 8822 and its own tunnel).
-- **Phone:** run `python tools/publish.py`, then `python tools/serve.py 8832 dist`, and point a tunnel at port 8832.
+- **Online / offline on a phone:** https://aospandroid.github.io/lizardisland/3d/ (GitHub Pages, `main`). Add it to the home screen and open it once online: the service worker saves every file on install, so it then plays in airplane mode.
+- **Phone (from this PC):** run `python tools/publish.py`, then `python tools/serve.py 8832 dist`, and point a tunnel at port 8832.
 - Screenshots: `screenshots/3d/` (polish pass: `screenshots/3d/polish/`).
 - Testing in a hidden browser pane: load `tools/harness3d.js` in the page for `boot(map, spawn, hour, [x, y])`, `hold(...)` and `tickN(n)`. A sweep over all 113 maps renders with no errors.
 

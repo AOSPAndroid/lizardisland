@@ -8,7 +8,7 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST = os.path.join(ROOT, 'dist')
-FILES = ['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png']
+FILES = ['index.html', 'three.min.js', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png']
 
 if os.path.isdir(DIST):
     shutil.rmtree(DIST)
