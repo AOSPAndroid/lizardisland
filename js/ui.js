@@ -172,6 +172,7 @@ ui.menu = () => {
     sc.innerHTML = how() + '<div class="in"></div>'; const b = (t, f) => { const w = el('button', 'opt', t); w.onclick = () => f(w); sc.lastChild.append(w); };
     b('Sound: ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
+    if (RH.in.touch && navigator.vibrate) b('Vibration: ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Go home', () => { ui.close(); RH.go('home', 'bed'); });
     b('Back to the title', () => { ui.close(); RH.toTitle(); });
     let sure = false; b('Forget everything', (w) => { if (!sure) { sure = true; w.textContent = 'This takes down your whole board. Press again to do it.'; return; } ui.close(); RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); });
@@ -182,7 +183,7 @@ ui.title = (cont) => {
   const e = el('div', '', `<h1>RABBIT<br>HOLE<svg><path pathLength="1"/></svg></h1><nav></nav><p class="fic">A work of fiction. New Avalon’s made up, and so is everybody in it. That’s what they’d say, though.</p>`); e.id = 'title'; root.append(e); ui.open = 'title';
   const sew = () => { const h = e.querySelector('h1'); if (h) h.querySelector('path').setAttribute('d', 'M' + [2, 22, 17, 6, 31, 38, 46, 8, 62, 40, 78, 6, 97, 24, 60, 58, 4, 72, 22, 94, 38, 60, 55, 92, 70, 62].map((v, i) => (v / 100 * (i % 2 ? h.offsetHeight : h.offsetWidth)).toFixed(1)).join(' ')); }; sew(); addEventListener('resize', sew);
   const b = (t, f) => { const w = el('button', '', t); w.onclick = () => { RH.audio.wake(); RH.audio.fx('tap'); f(); }; e.querySelector('nav').append(w); };
-  const start = async (go) => { if (e.gone) return; e.gone = true; e.style.transition = 'opacity .5s'; e.style.opacity = 0; await RH.lids(0, 800); e.remove(); ui.open = null; RH.locked = false; RH.shot = null; RH.cut(); go(); };
+  const start = async (go) => { if (e.gone) return; e.gone = true; RH.fill(); RH.awake(); e.style.transition = 'opacity .5s'; e.style.opacity = 0; await RH.lids(0, 800); e.remove(); ui.open = null; RH.locked = false; RH.shot = null; RH.cut(); go(); };
   const back = () => { const a = S().area; return S().nodes[a] || a === 'home' ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
   if (cont) b('Keep digging', () => start(() => RH.go(back(), 'in')));
   b(cont ? 'Forget everything' : 'It’s 2:07. Get up', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));

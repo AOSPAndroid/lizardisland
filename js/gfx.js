@@ -4,10 +4,10 @@
 //   3. press   light becomes paper, the place's colour, or black, with dots and hatching in between. Red is only ever string.
 (() => {
 const T = THREE, G = RH.gfx = {};
-const GROUPS = 24, LIGHTS = 9;
+const GROUPS = 24, PH = RH.in.touch, LIGHTS = PH ? 6 : 9;
 G.lin = (hex) => { const c = new T.Color(hex); return [c.r, c.g, c.b].map(v => Math.pow(v, 2.2)); };
 
-const U = G.u = {
+const U = G.u = { uNz: { value: (() => { const n = 256, a = new Uint8Array(n * n); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 256; const t = new T.DataTexture(a, n, n, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; return t; })() },
   uTime: { value: 0 }, uGroup: { value: new Array(GROUPS).fill(1) }, uEye: { value: new T.Vector3() }, uMe: { value: new T.Vector3() },
   uFogCol: { value: new T.Vector3(.02, .03, .05) }, uFog: { value: new T.Vector4(20, .03, 0, 0) }, uCut: { value: 1 },
   uBelief: { value: 0 }, uWet: { value: 1 }, uKey: { value: 9 }, uR: { value: 0 }, uCutR: { value: new T.Vector2(1.7, 2.9) }, uCutH: { value: new T.Vector2(0, 1) }
@@ -22,7 +22,10 @@ G.frame = (x, o = new T.Matrix4()) => { if (!G.R) return o.identity(); G.at(x, 0
 
 const PATTERN = `
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+uniform sampler2D uNz;
+// cloudy noise, read from a small picture of it, which costs a phone a sixth of what working it out does
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(uNz,(i+f+.5)/256.).r;}
+float vh(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float bayer(vec2 p){ivec2 q=ivec2(mod(p,4.));int i=q.x+q.y*4;float b[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (b[i]+.5)/16.;}
 `;
 
@@ -46,8 +49,8 @@ void pat(inout vec3 c,vec3 n){
   if(id==1){ float row=floor(s.y/.3); float l=max(ln(rep(s.y,.3),.014),ln(rep(s.x+mod(row,2.)*.36,.72),.014)*step(.03,abs(rep(s.y,.3)))); float on=smoothstep(.50,.56,vn(s*vec2(.55,.9)+3.)+.14*(h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row))-.5)); c*=1.-.72*l*on; }
   else if(id==2){ float b=floor(s.y/.42); c*=.90+.2*h21(vec2(b,3.)); c*=1.-.8*max(ln(rep(s.y,.42),.014),ln(rep(s.x+h21(vec2(b,1.))*9.,3.1),.014)); }
   else if(id==3){ c*=1.-.55*max(ln(rep(s.x,.62),.011),ln(rep(s.y,.62),.011)); }
-  else if(id==4){ float r=vn(s*vec2(.35,.8)+11.); c*=.9+.2*step(.55,r); c*=1.-.6*ln((vn(s*.7+4.)-.5)*.6,.008)*step(.6,vn(s*.21+2.)); }
-  else if(id==5){ float w=vn(s*.30+9.)+.10*vn(s*1.4); gWet=max(gWet*smoothstep(.50,.53,w),vFx.y*.10); c*=.9+.2*step(.5,vn(s*.22)); c*=1.-.6*ln((vn(s*.5+4.)-.5)*.9,.012)*step(.55,vn(s*.17+2.)); }
+  else if(id==4){ float r=vn(s*vec2(.35,.8)+11.); c*=.9+.2*step(.55,r); c*=1.-.6*ln((vh(s*.7+4.)-.5)*.6,.008)*step(.6,vn(s*.21+2.)); }
+  else if(id==5){ float w=vn(s*.30+9.)+.10*vn(s*1.4); gWet=max(gWet*smoothstep(.50,.53,w),vFx.y*.10); c*=.9+.2*step(.5,vn(s*.22)); c*=1.-.6*ln((vh(s*.5+4.)-.5)*.9,.012)*step(.55,vn(s*.17+2.)); }
   else if(id==6){ c*=1.-.5*ln(rep(s.y,.30),.016); }
   else if(id==7){ vec2 q=s/.95; vec2 i=floor(q),f=fract(q)-.5; if(mod(i.x+i.y,2.)<.5) f=vec2(f.y,-f.x); float d=min(abs(length(f-.5)-.5),abs(length(f+.5)-.5)); c*=mix(.42,1.25,smoothstep(.13,.15,d)); }
   else if(id==8){ c*=mix(.72,1.12,smoothstep(-.01,.01,abs(rep(s.x,.62))-.155)); }
@@ -83,7 +86,7 @@ G.mat = mk(false, false); G.matVeil = mk(true, false); G.matFlat = mk(false, tru
 // soft light shafts: cones that never write the wetness channel
 G.coneMat = (col, k = 1, group = 0) => new T.ShaderMaterial({
   transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-  uniforms: { col: { value: new T.Vector3(...G.lin(col)) }, k: { value: k }, uTime: U.uTime, uGroup: U.uGroup, gi: { value: group } },
+  uniforms: { col: { value: new T.Vector3(...G.lin(col)) }, k: { value: k }, uTime: U.uTime, uGroup: U.uGroup, uNz: U.uNz, gi: { value: group } },
   vertexShader: 'varying vec2 vu;varying vec3 nn,vv,vw;void main(){vu=uv;vec4 p=modelViewMatrix*vec4(position,1.);nn=normalize(normalMatrix*normal);vv=normalize(-p.xyz);vw=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*p;}',
   fragmentShader: `varying vec2 vu;varying vec3 nn,vv,vw;uniform vec3 col;uniform float k,uTime;uniform float uGroup[${GROUPS}];uniform float gi;${PATTERN}
 void main(){float f=pow(abs(dot(nn,vv)),1.6);float a=f*pow(vu.y,1.7)*k*uGroup[int(gi+.5)];a*=.75+.5*vn_(vw);gl_FragColor=vec4(col*a,0.);}`.replace('void main', 'float vn_(vec3 p){return vn(p.xz*.9+vec2(uTime*.25,p.y*.7-uTime*.12));}\nvoid main')
@@ -167,6 +170,12 @@ const FS = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(posi
 const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const pass = (fs, u) => { const m = new T.Mesh(tri, new T.ShaderMaterial({ vertexShader: FS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false })); m.frustumCulled = false; const s = new T.Scene(); s.add(m); return { s, u, m: m.material }; };
 
+// four taps for a shadow's edge where three.js takes seventeen
+{ const C = T.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = C[k].indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a); if (a > 0 && b > a) C[k] = C[k].slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
+vec2 q=shadowCoord.xy*shadowMapSize-.5,i=floor(q),g=q-i,e=1./shadowMapSize;i=(i+.5)*e;
+shadow=mix(mix(texture2DCompare(shadowMap,i,shadowCoord.z),texture2DCompare(shadowMap,i+vec2(e.x,0.),shadowCoord.z),g.x),mix(texture2DCompare(shadowMap,i+vec2(0.,e.y),shadowCoord.z),texture2DCompare(shadowMap,i+e,shadowCoord.z),g.x),g.y);
+` + C[k].slice(b); }
+
 G.init = (canvas) => {
   const R = G.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: false });
   R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.autoClear = true; R.setPixelRatio(1);
@@ -190,15 +199,15 @@ void main(){
   ivec2 q=ivec2(gl_FragCoord.xy),m=textureSize(t,0)-1; vec4 s=texelFetch(t,q,0); float code=floor(s.a+.02),w=fract(s.a+.02)/.9,cut=step(31.5,code); vec3 c=s.rgb; vec3 P=vp(v);
   float red=code==29.?1.:step(.3,c.r)*step(max(c.g,c.b),c.r*.012);
   if(w>.05&&ssr>.5&&-P.z<90.){
-    vec3 N=normalize(up+.006*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=.24,tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.;
-    for(int i=0;i<20;i++){ tt+=st; st*=1.18; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vp(uv).z,df=zz-o.z; if(df>0.&&df<st*1.7+.3){ hit=min(texture2D(t,uv).rgb,vec3(3.)); ok=1.; break; } }
+    vec3 N=normalize(up+.006*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=${PH ? .3 : .24},tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.;
+    for(int i=0;i<${PH ? 12 : 20};i++){ tt+=st; st*=${PH ? 1.32 : 1.18}; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vp(uv).z,df=zz-o.z; if(df>0.&&df<st*1.7+.3){ hit=min(texture2D(t,uv).rgb,vec3(3.)); ok=1.; break; } }
     float fr=mix(.45,1.,pow(1.-max(0.,dot(-V,N)),2.2)); red=max(red,ok*w*.9*step(.3,hit.r)*step(max(hit.g,hit.b),hit.r*.012)); c=mix(c,c*.35+hit,clamp(w*fr*1.1,0.,1.));
   }
   float d=vz(q),l=vz(max(q-ivec2(1,0),ivec2(0))),r=vz(min(q+ivec2(1,0),m)),u=vz(min(q+ivec2(0,1),m)),n=vz(max(q-ivec2(0,1),ivec2(0)));
   float bend=max(abs(l+r-2.*d),abs(u+n-2.*d)),far=max(0.,1.-d/90.); float e=smoothstep(.10,.26,bend/(1.+d*d*.0016))*step(min(min(l,r),min(u,n)),120.)*far;
   float cr=0.; if((code<27.5&&code>.5)||(code>32.5&&code<59.5)){ float c1=floor(texelFetch(t,min(q+ivec2(1,0),m),0).a+.02),c2=floor(texelFetch(t,max(q-ivec2(0,1),ivec2(0)),0).a+.02); if((c1!=code&&abs(c1-code)<27.)||(c2!=code&&abs(c2-code)<27.)) if(min(c1,c2)>.5&&(cut<.5||max(c1,c2)<59.5)) cr=1.-smoothstep(16.,46.,d); }
   float L=lum(c+texture2D(b,v).rgb*.55*(1.-cut)); gl_FragColor=vec4(L,red,cut*step(code,59.5),max(e,cr*.75)*(1.-red));
-}`, { t: { value: null }, z: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, pi: { value: new T.Matrix4() }, pj: { value: new T.Matrix4() }, up: { value: new T.Vector3() }, sky: { value: new T.Vector3() }, ssr: { value: 1 }, uTime: U.uTime });
+}`, { t: { value: null }, z: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, pi: { value: new T.Matrix4() }, pj: { value: new T.Matrix4() }, up: { value: new T.Vector3() }, sky: { value: new T.Vector3() }, ssr: { value: 1 }, uTime: U.uTime, uNz: U.uNz });
   // the press
   G.pOut = pass(`varying vec2 v;uniform sampler2D t,col;uniform vec2 px,res,scr,hole;uniform float uTime,ob,bel,fade,dawn,shock,wake,dot_,expo,dr;uniform vec3 ink,spot,paper,redc;
 ${PATTERN}
@@ -228,12 +237,12 @@ void main(){
   // sleep is a hole that closes over you
   if(wake<1.){ vec2 o=(v-hole)*res/res.y; float a=atan(o.y,o.x),R=wake*wake*(.62+.62*max(1.,res.x/res.y)),r=length(o)+.012*sin(a*7.+2.)+.008*sin(a*13.); c=mix(c,ink,smoothstep(-.002,.002,r-R)); if(wake>.001) c=mix(c,paper,(1.-smoothstep(.003,.006,abs(r-R-.022)))*.9); if(wake<=.001) c=ink; }
   gl_FragColor=vec4(c*fade,1.);
-}`, { t: { value: null }, col: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, dr: { value: 0 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
-  G.canvas = canvas; G.q = 1; G.resize();
+}`, { t: { value: null }, col: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, uNz: U.uNz, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, dr: { value: 0 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
+  R.shadowMap.autoUpdate = !PH; G.canvas = canvas; G.q = 1; try { const q = +localStorage.getItem('rh207q'); if (q) G.q = Math.max(.5, Math.min(1, q * 1.1)); } catch (e) { } G.resize();
 };
 // scene and plate are drawn at one size, the press at the size of the screen, so dots and edges stay sharp
 G.resize = () => {
-  const W = innerWidth, H = innerHeight, lo = Math.min(W, H), dpr = Math.min(3, devicePixelRatio || 1), out = Math.min(lo * dpr, 1290 * Math.max(.6, G.q)) / lo, k = Math.min(out, 700 * G.q / lo);
+  const W = innerWidth, H = innerHeight, lo = Math.min(W, H), dpr = Math.min(3, devicePixelRatio || 1), out = Math.min(lo * dpr, (PH ? 1170 : 1290) * Math.max(.58, G.q)) / lo, k = Math.min(out, (PH ? 660 : 700) * G.q / lo);
   G.cw = Math.round(W * out); G.ch = Math.round(H * out); G.w = Math.max(64, Math.round(W * k)); G.h = Math.max(64, Math.round(H * k)); G.scale = 1 / out;
   G.r.setSize(G.cw, G.ch, false); G.canvas.style.width = W + 'px'; G.canvas.style.height = H + 'px'; G.pOut.u.dot_.value = Math.max(3.6, (lo < 520 ? 4.6 : 5.6) * out);
   G.rt.setSize(G.w, G.h); G.pl.setSize(G.w, G.h); const w2 = Math.ceil(G.w / 5), h2 = Math.ceil(G.h / 5); G.b1.setSize(w2, h2); G.b2.setSize(w2, h2);
@@ -252,7 +261,7 @@ G.draw = () => {
   // the dots ride along with whatever the camera is looking at, so a moving picture doesn't swim behind its screen
   if (G.focus) { F0.copy(G.focus).applyMatrix4(M0); F1.copy(G.focus).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); const dx = (F1.x - F0.x) * .5 * G.cw, dy = (F1.y - F0.y) * .5 * G.ch; if (Math.hypot(dx, dy) < G.ch * .4) { o.scr.value.x = (o.scr.value.x + dx) % 1e5; o.scr.value.y = (o.scr.value.y + dy) % 1e5; } }
   M0.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
-  U.uEye.value.copy(c.position); R.setRenderTarget(G.rt); R.setClearColor(new T.Color(...U.uFogCol.value.toArray()), 0); R.clear(); R.render(G.scene, c);
+  U.uEye.value.copy(c.position); if (PH && (G.fr = !G.fr)) R.shadowMap.needsUpdate = true; R.setRenderTarget(G.rt); R.setClearColor(new T.Color(...U.uFogCol.value.toArray()), 0); R.clear(); R.render(G.scene, c);
   const p = (P, t) => { R.setRenderTarget(t); R.render(P.s, G.dummy); };
   G.pBright.u.t.value = G.rt.texture; G.pBright.u.px.value.set(1.5 / G.w, 1.5 / G.h); p(G.pBright, G.b1);
   for (const [a, b, x, y] of [[G.b1, G.b2, 1, 0], [G.b2, G.b1, 0, 1], [G.b1, G.b2, 2.2, 0], [G.b2, G.b1, 0, 2.2]]) { G.pBlur.u.t.value = a.texture; G.pBlur.u.d.value.set(x / a.width, y / a.height); p(G.pBlur, b); }

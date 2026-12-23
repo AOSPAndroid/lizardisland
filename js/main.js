@@ -6,8 +6,8 @@ RH.shake = (v) => { if (RH.S.opt.shake) sh = Math.min(1, sh + v); };
 RH.busy = () => !!(RH.locked || RH.ui.open || RH.going);
 
 RH.go = async (area, spawn, o = {}) => {
-  if (RH.going) return; RH.going = true; RH.audio.fx('door'); await lids(0, o.slow ? 900 : 260); const W = RH.W; RH.carry = null; RH.me.hidden = 0; if (W) W.drop(); RH.ui.hush(); RH.S.area = area; RH.S.spawn = spawn; RH.S.ob = Math.max(4, RH.S.ob - 6); RH.shot = null; RH.me.pose = null; RH.me.J.root.visible = true; RH.me.lookA = undefined;
-  RH.W = new RH.Area(area, spawn); RH.audio.scene(RH.W.env.music); RH.save(); G.pOut.u.dawn.value = 0; await wait(80); RH.going = false; if (RH.W.def.enter) RH.W.def.enter(RH.W, RH.S); if (!o.mute && RH.W.def.name) RH.ui.place(RH.W.def.name, RH.W.def.sub); await lids(1, o.slow ? 1400 : 380);
+  if (RH.going) return; RH.going = true; RH.audio.fx('door'); await lids(0, o.slow ? 900 : 260); const bt = RH.el('div', '', '<b>2:07</b><i></i><i></i><i></i>'); bt.id = 'dig'; document.body.append(bt); await wait(34); const W = RH.W; RH.carry = null; RH.me.hidden = 0; if (W) W.drop(); RH.ui.hush(); RH.S.area = area; RH.S.spawn = spawn; RH.S.ob = Math.max(4, RH.S.ob - 6); RH.shot = null; RH.me.pose = null; RH.me.J.root.visible = true; RH.me.lookA = undefined;
+  try { RH.W = new RH.Area(area, spawn); } finally { bt.remove(); } ema = 16; tune = 0; RH.audio.scene(RH.W.env.music); RH.save(); G.pOut.u.dawn.value = 0; await wait(80); RH.going = false; if (RH.W.def.enter) RH.W.def.enter(RH.W, RH.S); if (!o.mute && RH.W.def.name) RH.ui.place(RH.W.def.name, RH.W.def.sub); await lids(1, o.slow ? 1400 : 380);
 };
 const wait = RH.wait = (ms) => new Promise(r => setTimeout(r, ms));
 const lids = RH.lids = (to, ms) => new Promise(r => { const u = G.pOut.u.wake, a = u.value, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); u.value = lerp(a, to, to ? 1 - (1 - k) ** 2 : k * k); if (k < 1) requestAnimationFrame(f); else r(); }; f(); });
@@ -57,9 +57,10 @@ const smart = (dt, W, v, m) => {
     else if (W.def.inside) { c.k = 'inside'; T = w < 7 ? [10, .62, .9, 42] : [12.5, .66, .9, 42]; pref = m.face + PI; pw = sp > 1 ? .5 : 0; }
     else if (m.y > 6 && drop > 1) { c.k = 'roof'; T = [16 + 6 * up, .30 - .07 * up, 1.4, 42 + 8 * up]; pref = Math.atan2(m.x, m.z); pw = .8; }
     else if (w < 7.5 && al > w * 1.8 && m.y < 4) { c.k = 'passage'; T = [9.5, .40, 1.2, 42]; const a = C16[(ax + 4) % 16], b = a + PI, f = m.face + PI; lock = Math.abs(ang(f, a)) < Math.abs(ang(f, b)) ? a : b; if (Math.abs(ang(v.yaw, lock)) > 1.9 && c.still < .5 && c.was === 'passage') lock = c.yaw; }
+    else if (W.show && !fight) { c.k = 'ghost'; T = W.show.up ? [12, .02, 7, 64] : [9, .11, 1.6, 46]; pref = Math.atan2(m.x - W.show.x, m.z - W.show.z); pw = 2.4; }
     else if (tall && td < 17 && !fight) { c.k = 'tower'; T = c.still > 1 ? [15, .05, 4.6, 58] : [15.5, .27, 2, 46]; pref = Math.atan2(m.x - tall.x, m.z - tall.z); pw = 1.1; }
     else if (m.y > 2 && drop) { c.k = 'stairs'; T = [16, .32, 1.2, 40]; }
-    else { c.k = avg > 17 ? 'square' : 'street'; T = avg > 17 ? [18.5, .42, 1.3, 36] : [15.5, .44, 1.3, 35]; } c.was = c.k;
+    else { c.k = avg > 17 ? 'square' : 'street'; T = avg > 17 ? [16, .31, 1.5, 39] : [13.5, .32, 1.5, 38]; } c.was = c.k;
     if (fight) { T[0] *= .84; T[1] = Math.max(T[1], .42); }
     [c.dist, c.pitch, c.h, c.fov] = T; const R = c.dist * Math.cos(c.pitch), H2 = m.y + c.h + c.dist * Math.sin(c.pitch), from = { x: m.x, y: m.y + 1.6, z: m.z }, free = (a) => W.ray(from, { x: m.x + Math.sin(a) * R, y: H2, z: m.z + Math.cos(a) * R }, .2);
     if (c.man <= 0) { if (lock !== null) c.yaw = lock; else { const sc = (a) => free(a) * 2.6 - Math.abs(ang(v.yaw, a)) * .42 + Math.cos(ang(a, pref)) * pw + (sp > 1 ? Math.cos(ang(a, m.face + PI)) * .16 : 0); let b = c.yaw, bs = sc(c.yaw) + .42; for (const a of C16) { if (W.def.plan && Math.abs(ang(0, a)) > .8) continue; const q = sc(a); if (q > bs) { bs = q; b = a; } } c.yaw = b; } } c.near = W.def.plan && !m.lad ? 99 : Math.max(W.def.inside ? 5 : 7.5, c.dist * free(c.man > 0 ? v.yaw : c.yaw) - .3);
@@ -116,9 +117,15 @@ RH.frame = (dt, draw = true) => {
   if (I.use) { I.use = 0; if (!RH.busy() && RH.near) RH.near.fn(); } if (I.swap) { I.swap = 0; if (!RH.busy() && W.id !== 'home') RH.swap(); }
   camera(dt); G.lights(W.L, RH.shot ? look : RH.me, dt); G.bits.tick(g); W.roll(); W.drawTies(); if (draw) { G.draw(); if (RH.snap) snapNow(); marks(dt); } RH.dread.tick(g, W); RH.police.tick(g, W); RH.phone.tick(dt, W); RH.ui.tick(dt); RH.audio.tick(dt);
 };
+// fewer dots until it runs smoothly. If fewer dots didn't help, it wasn't the dots: put them back and leave it alone for a while
+const COVER = { burrow: 1, board: 1, map: 1, menu: 1, dep: 1 }, tq = { on: 0, q: 1, ms: 0, rest: 0, n: 1 }; let cov = 0, half = false;
+const fit = () => {
+  if (RH.going || RH.ui.open) return; if (tq.on) { tq.on = 0; if (ema > tq.ms * .93) { G.q = tq.q; G.resize(); tq.rest = 30 * tq.n; tq.n *= 3; } try { localStorage.setItem('rh207q', G.q.toFixed(3)); } catch (e) { } return; }
+  if ((tq.rest -= 2.2) > 0 || ema < 20.5) return; if (G.q <= .72 && ema > 24 && !G.noWet) { G.noWet = 1; G.pPlate.u.ssr.value = 0; return; } if (G.q > .5) { Object.assign(tq, { on: 1, q: G.q, ms: ema }); G.q = Math.max(.5, G.q * .84); G.resize(); }
+};
 const loop = (now) => {
-  requestAnimationFrame(loop); const raw = now - last; last = now; if (document.hidden || !RH.W || RH.manual) return; const dt = clamp(raw / 1000, .001, .05); RH.frame(dt);
-  ema = ema * .95 + Math.min(raw, 100) * .05; if ((tune += dt) > 2.5) { tune = 0; if (ema > 27 && G.q > .55) { G.q *= .82; G.resize(); } else if (ema > 24 && G.pPlate.u.ssr.value && G.q <= .7) { G.noWet = 1; G.pPlate.u.ssr.value = 0; } }
+  requestAnimationFrame(loop); const raw = now - last; if (I.touch && raw > 0 && raw < 9.5) return; last = now; if (document.hidden || !RH.W || RH.manual) return; const dt = clamp(raw / 1000, .001, .05); { const o = RH.ui.open; cov = o in COVER ? cov + dt : 0; if (cov > .4 || (o === 'phone' && (half = !half))) { RH.frame(dt, false); return; } } RH.frame(dt);
+  ema = ema * .95 + Math.min(raw, 100) * .05; if ((tune += dt) > 2.2) { tune = 0; fit(); }
 };
 const backdrop = () => { RH.W = new RH.Area('title', 'in'); RH.me.J.root.visible = false; RH.locked = true; RH.shot = { pos: [34, 7, 19], look: [22, 1.4, -4], cut: true, k: 1, fit: 1 }; };
 // ---- getting about. New threads are further down: you fall to the city's own floors, and fly to everywhere else
@@ -143,5 +150,7 @@ RH.boot = async () => {
   const cv = $('#view'); hud = $('#marks'); H = hud.getContext('2d'); try { G.init(cv); } catch (e) { $('#boot').textContent = 'This game needs WebGL 2, and this browser won’t give it any.'; return; }
   RH.makeSky(); RH.me.init(); I.init(hud); addEventListener('resize', () => G.resize()); const had = RH.load(); RH.begin(); RH.setsReady(); RH.ui.init(); backdrop(); G.pOut.u.wake.value = 0; RH.ready = true; try { await Promise.all([document.fonts.load('20px Cut'), document.fonts.load('20px Note')]); } catch (e) { } last = performance.now(); requestAnimationFrame(loop); $('#boot').remove(); RH.ui.title(had && RH.S.f.start); lids(1, 1800);
 };
-document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) RH.save(); });
+let wl = null; RH.awake = async () => { if (!I.touch || document.hidden) return; try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch (e) { } };
+RH.fill = () => { if (I.touch && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); p && p.catch(() => { }); } catch (e) { } };
+document.addEventListener('visibilitychange', () => { RH.awake(); last = performance.now(); if (document.hidden) RH.save(); });
 })();
