@@ -494,20 +494,11 @@ const fill = (B, W, S, D) => {
 };
 
 // B.quad without all the throwing away: there are thousands of these and somebody's waiting for the bus
-const CL = new Map(), pats = {}, quick = (B) => { const slow = B.quad, pt = (e, p) => ({ x: e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], y: e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], z: e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14] }), ones = [1, 1, 1, 1], none = {};
-  const pat = (k) => { if (pats[k] === undefined) { const n = B.tris.length, R = B.R; B.R = 0; slow.call(B, [0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], 0, { pat: k }); B.R = R; pats[k] = B.tris[n][7][3]; B.tris.length = n; } return pats[k]; };
-  B.quad = function (a, b, c, d, col, o = none, k = ones) {
-    if (this.R || this.flat || Array.isArray(col)) return slow.call(this, a, b, c, d, col, o, k); const e = this.m.elements, A = pt(e, a), D = pt(e, b), E = pt(e, c), F = pt(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, n = { x: uy * vz - uz * vy, y: uz * vx - ux * vz, z: ux * vy - uy * vx }, l = Math.sqrt(n.x * n.x + n.y * n.y + n.z * n.z) || 1; n.x /= l; n.y /= l; n.z /= l;
-    let C = CL.get(col); if (!C) CL.set(col, C = G.lin(col)); const s = k.map(q => q === 1 ? C : [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, o.wet || 0, o.group || 0, o.pat ? pat(o.pat) : 0], N = [n, n, n]; this.tris.push([A, D, E, N, s[0], s[1], s[2], f]); if (Math.abs(F.x - A.x) + Math.abs(F.y - A.y) + Math.abs(F.z - A.z) > 1e-4 && Math.abs(F.x - E.x) + Math.abs(F.y - E.y) + Math.abs(F.z - E.z) > 1e-4) this.tris.push([A, E, F, N, s[0], s[2], s[3], f]); return this;
-  };
-  // the points of a ball have a lot of triangles with nothing in them
-  B.tri = function (a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push([a, b, c, n, ca, cb, cc, f]); }; };
-
 RH.dress = (B, W, S) => {
-  const go = W.id === 'city' ? city : (RH.dress.sets || {})[W.def && (W.def.set || W.def.k) || W.id] || (RH.dress.sets || {})[W.id]; if (!go) return; quick(B);
-  let D; try { D = new Dresser(B, W, S, W.id === 'city' ? 'city' : W.def.set || W.id); } catch (e) { console.error(e); delete B.quad; delete B.tri; return; }
+  const go = W.id === 'city' ? city : (RH.dress.sets || {})[W.def && (W.def.set || W.def.k) || W.id] || (RH.dress.sets || {})[W.id]; if (!go) return;
+  let D; try { D = new Dresser(B, W, S, W.id === 'city' ? 'city' : W.def.set || W.id); } catch (e) { console.error(e); return; }
   const parts = W.id === 'city' ? [city, quay, south, north, grid, roofs, fill] : [go]; for (const f of parts) { const n = B.stack.length, v = W.V.stack.length; try { f(B, W, S, D); } catch (e) { console.error('dress', e); while (B.stack.length > n) B.pop(); while (W.V.stack.length > v) W.V.pop(); } }
-  delete B.quad; delete B.tri; try { D.done(); } catch (e) { console.error('dress', e); }
+  try { D.done(); } catch (e) { console.error('dress', e); }
 };
 RH.dress.kit = KIT;
 

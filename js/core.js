@@ -12,9 +12,9 @@ RH.fresh = () => ({ v: 2, f: {}, nodes: {}, cur: null, nn: 0, salt: 1 + Math.flo
 RH.S = RH.fresh();
 // there's no bottom, but there is a limit to what a browser keeps: when it's full, the oldest photographs fade to a plain card
 const FADED = 'data:image/gif;base64,R0lGODlhAQABAIAAALOYcAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-RH.save = () => { for (let i = 0; i < 40; i++) { try { return localStorage.setItem(KEY, JSON.stringify(RH.S)); } catch (e) { const l = Object.keys(RH.S.clues).filter(k => RH.S.clues[k].length > 200), q = (k) => +k.split(':')[0].slice(1); if (l.length < 7) return; for (const k of l.sort((a, b) => q(a) - q(b)).slice(0, Math.max(6, Math.min(l.length - 6, l.length >> 2)))) RH.S.clues[k] = FADED; } } };
-RH.load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) { RH.S = Object.assign(RH.fresh(), s); return true; } } catch (e) { } return false; };
-RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; RH.begin(); try { localStorage.removeItem(KEY); } catch (e) { } };
+RH.save = () => { for (let i = 0; i < 40; i++) { try { return localStorage.setItem(KEY + (RH.slot || ''), JSON.stringify(RH.S)); } catch (e) { const l = Object.keys(RH.S.clues).filter(k => RH.S.clues[k].length > 200), q = (k) => +k.split(':')[0].slice(1); if (l.length < 7) return; for (const k of l.sort((a, b) => q(a) - q(b)).slice(0, Math.max(6, Math.min(l.length - 6, l.length >> 2)))) RH.S.clues[k] = FADED; } } };
+RH.load = () => { try { const s = JSON.parse(localStorage.getItem(KEY + (RH.slot || ''))); if (s && s.v === 2) { RH.S = Object.assign(RH.fresh(), s); return true; } } catch (e) { } return false; };
+RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; RH.begin(); try { localStorage.removeItem(KEY + (RH.slot || '')); } catch (e) { } };
 
 // ---- input. The left of the screen walks, the right turns the camera, and a quick tap hits whatever's in front of you.
 const I = RH.in = { mx: 0, my: 0, turn: 0, tilt: 0, eye: false, keys: {}, stick: null, use: 0, hop: 0, hit: 0, swap: 0, touch: matchMedia('(pointer:coarse)').matches };

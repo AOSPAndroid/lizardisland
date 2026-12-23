@@ -4,13 +4,19 @@ const T = THREE, lin = RH.gfx.lin, cache = {};
 const L = (c) => Array.isArray(c) ? c : (cache[c] ||= lin(c));
 const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14, ink: 15 };
 
+const NONE = {}, ONES = [1, 1, 1, 1], at = (e, p) => new T.Vector3(e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]);
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
   pop() { this.m = this.stack.pop(); this.nm.getNormalMatrix(this.m); return this; }
-  tri(a, b, c, n, ca, cb, cc, f) { this.tris.push([a, b, c, n, ca, cb, cc, f]); }
+  // the points of a ball have triangles with nothing in them: those are left out. sz: how big the thing it's part of is
+  tri(a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push(this.sz === undefined ? [a, b, c, n, ca, cb, cc, f] : [a, b, c, n, ca, cb, cc, f, this.sz]); }
   // quad a,b,c,d counter-clockwise; k = shade of each corner
-  quad(a, b, c, d, col, o = {}, k = [1, 1, 1, 1]) {
+  quad(a, b, c, d, col, o = NONE, k = ONES) {
+    if (!this.R) { // the quick way: there are a hundred thousand of these in a city
+      const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1, q = new T.Vector3(x / l, y / l, z / l), N = [q, q, q], C = L(col), s = k.map(q => q === 1 ? C : [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+      this.tri(A, D, E, N, s[0], s[1], s[2], f); this.tri(A, E, F, N, s[0], s[2], s[3], f); return this;
+    }
     const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
     const s = k.map(q => [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
     // on a ring, anything long is cut into short lengths so it can follow the curve
@@ -18,6 +24,8 @@ class Builder {
       if (m > 1) { const [A, B, D, E, a, b, d, e] = p >= q ? [0, 1, 2, 3, 0, 1, 2, 3] : [1, 2, 3, 0, 1, 2, 3, 0], mix = (i, j, u) => s[i].map((c, h) => c + (s[j][h] - c) * u), nn = [n, n, n]; for (let i = 0; i < m; i++) { const u = i / m, w = (i + 1) / m, P0 = v[A].clone().lerp(v[B], u), P1 = v[A].clone().lerp(v[B], w), P2 = v[E].clone().lerp(v[D], w), P3 = v[E].clone().lerp(v[D], u), c0 = mix(a, b, u), c1 = mix(a, b, w), c2 = mix(e, d, w), c3 = mix(e, d, u); this.tri(P0, P1, P2, nn, c0, c1, c2, f); this.tri(P0, P2, P3, nn, c0, c2, c3, f); } return this; } }
     this.tri(v[0], v[1], v[2], [n, n, n], s[0], s[1], s[2], f); this.tri(v[0], v[2], v[3], [n, n, n], s[0], s[2], s[3], f); return this;
   }
+  // how long something is once it's been put in its place
+  size(s) { const e = this.m.elements; return s * Math.hypot(e[0], e[1], e[2]); }
   // box centred on x,z standing on y. o: solid, pat, topPat, top (colour), emi, taper, no (faces to skip: 'udnsew'), ao
   box(x, y, z, w, h, d, col, o = {}) {
     const a = w / 2, b = d / 2, t = o.taper ?? 1, A = a * t, B = b * t, Y = y + h, lo = o.emi ? 1 : (o.ao ?? .72), no = o.no || '', k = [lo, lo, 1, 1];
@@ -46,7 +54,7 @@ class Builder {
   }
   // a rounded box: e near 0 is square, 1 is a ball
   blob(x, y, z, w, h, d, col, o = {}) {
-    const e = o.e ?? .55, U = o.u || 12, V = o.v || 8, sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
+    const e = o.e ?? .55, big = this.lod ? this.size(Math.max(w, h, d)) : 9, U = Math.min(o.u || 12, big < .24 ? 6 : big < .6 ? 8 : 99), V = Math.min(o.v || 8, big < .24 ? 4 : big < .6 ? 5 : 99), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
     for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = -Math.PI / 2 + Math.PI * j / V, b = -Math.PI + 2 * Math.PI * (i + .5) / U, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), k = 1 - (o.pinch || 0) * (sa * .5 + .5);
       pt.push(new T.Vector3(x + w / 2 * sp(ca, e) * sp(sb, e) * k, y + h / 2 * sp(sa, e), z + d / 2 * sp(ca, e) * sp(cb, e) * k).applyMatrix4(this.m)); nn.push(new T.Vector3(sp(ca, 2 - e) * sp(sb, 2 - e) / w, sp(sa, 2 - e) / h, sp(ca, 2 - e) * sp(cb, 2 - e) / d).normalize().applyMatrix3(this.nm).normalize()); }
     const W = U + 1, sh = (i) => { const k = o.emi ? 1 : .8 + .2 * (nn[i].y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; };
@@ -61,12 +69,22 @@ class Builder {
     const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (v) => [X + (gx + v[0] + dx) * k, Y + (v[1] + dy) * k, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
     if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
   }
-  mesh(mat = RH.gfx.mat, chunk = 26) {
+  // fine: small things in lots of their own, so they needn't be drawn from across the city
+  mesh(mat = RH.gfx.mat, chunk = 26, fine = 0) {
     const by = new Map(), g = new T.Group();
-    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) * 4096 + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) : 0, a = by.get(k); if (a) a.push(t); else by.set(k, [t]); }
-    for (const l of by.values()) g.add(this.pack(l, mat, this.R)); return g;
+    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) * 4096 + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) + (fine && t[8] < .6 ? 1e8 : 0) : 0, a = by.get(k); if (a) a.push(t); else by.set(k, [t]); }
+    for (const [k, l] of by) { const m = this.pack(l, mat, this.R); if (k > 5e7) { m.userData.fine = 1; m.castShadow = false; } g.add(m); } return g;
+  }
+  // the world itself: two triangles side by side share their corners, and directions are kept in a quarter of the room. A phone has to hold all of this
+  packed(l, mat) {
+    const H = T.DataUtils.toHalfFloat, same = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]), two = new Uint8Array(l.length); let n = 0; for (let q = 0; q < l.length; q++) { const t = l[q], u = l[q + 1]; if (u && u[0] === t[0] && u[1] === t[2] && u[7] === t[7] && u[3][0] === t[3][0] && u[3][1] === t[3][2] && same(u[4], t[4]) && same(u[5], t[6])) { two[q] = 1; n += 4; q++; } else n += 3; }
+    const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), F = new Uint16Array(n * 4), X = new (n > 65535 ? Uint32Array : Uint16Array)(l.length * 3), hf = new Map(), h = (v) => { let r = hf.get(v); if (r === undefined) hf.set(v, r = H(v)); return r; }; let i = 0, k = 0;
+    const put = (t, v) => { const p = t[v], m = t[3][v], c = t[4 + v], f = t[7], a = i * 3, b = i * 4; P[a] = p.x; P[a + 1] = p.y; P[a + 2] = p.z; N[b] = Math.round(m.x * 127); N[b + 1] = Math.round(m.y * 127); N[b + 2] = Math.round(m.z * 127); C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; for (let j = 0; j < 4; j++) F[b + j] = h(f[j]); return i++; };
+    for (let q = 0; q < l.length; q++) { const t = l[q], a = put(t, 0), b = put(t, 1), c = put(t, 2); X[k++] = a; X[k++] = b; X[k++] = c; if (two[q]) { const d = put(l[++q], 2); X[k++] = a; X[k++] = c; X[k++] = d; } }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.Float16BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(X, 1)); const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
   }
   pack(l, mat, R) {
+    if (this.lod && !R) return this.packed(l, mat);
     const n = l.length * 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), F = new Float32Array(n * 4); let i = 0, j = 0;
     for (let q = 0; q < l.length; q++) {
       const t = l[q], nn = t[3], f = t[7]; for (let v = 0; v < 3; v++, i += 3, j += 4) {
@@ -81,6 +99,8 @@ class Builder {
   }
   one(mat = RH.gfx.mat) { return this.pack(this.tris, mat); }
 }
+// everything in a world knows how big it is, so the small things can be left out from far away
+for (const [k, s] of [['box', (a) => Math.max(a[3], a[4], a[5])], ['cyl', (a) => Math.max(a[3] * 2 * Math.max(1, (a[6] || NONE).taper ?? 1), a[4])], ['blob', (a) => Math.max(a[3], a[4], a[5])], ['rod', (a) => Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2])]]) { const f = Builder.prototype[k]; Builder.prototype[k] = function (...a) { if (!this.lod || this.sz !== undefined) return f.apply(this, a); this.sz = this.size(s(a)); try { return f.apply(this, a); } finally { this.sz = undefined; } }; }
 RH.Builder = Builder;
 
 // ---- props. Each takes the builder (B) and, when it glows or matters, the area (W).

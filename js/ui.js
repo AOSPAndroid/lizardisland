@@ -81,7 +81,7 @@ ui.ask = (who, words, l) => new Promise(res => { let e = $('#say'); if (e) e.rem
 RH.say = async (...l) => { for (const s of l) await ui.say(s[0], s[1]); };
 ui.photo = async (url, c) => { const e = el('div', '', `<div class="pol"><img src="${url}" alt=""><b>${esc(c.t)}</b></div><p>${esc(c.d)}</p>`); e.id = 'photo'; root.append(e); await wait(350); await new Promise(r => { advance = r; e.onpointerdown = r; }); advance = null; RH.audio.fx('tap'); e.remove(); };
 
-const sheet = (id, title, extra = '') => {
+const sheet = ui.sheet = (id, title, extra = '') => {
   const e = el('div', 'sheet', `<header>${title ? `<h1>${title}</h1>` : ''}${extra}<button class="key x">CLOSE</button></header>`); e.id = id; root.append(e); ui.open = id;
   e.done = new Promise(r => { ui.close = () => { e.remove(); ui.open = null; ui.close = null; advance = null; RH.audio.fx('tap'); ui.refresh(); r(); }; });
   e.querySelector('.x').onclick = () => ui.close(); return e;
@@ -139,6 +139,8 @@ const how = () => {
 // a paper map of New Avalon. It only has on it what you've walked past
 // ---- everywhere else: the rooms you've walked into, or the lie of the land
 const fitMap = (v, w, h) => { const a = v.clientWidth, b = v.clientHeight, k = Math.min(a / w, b / h); return w * k < a * .62 ? Math.min(a / w, k * 2.5) : h * k < b * .5 ? Math.min(b / h, k * 1.8) : k; }, midMap = (v, c, u, w) => { v.scrollLeft = c.offsetLeft + u * c.clientWidth - v.clientWidth / 2; v.scrollTop = c.offsetTop + w * c.clientHeight - v.clientHeight / 2; };
+// in admin mode, a tap on the map is as good as walking
+const tapTo = (c, x0, x1, z0, z1) => { if (!RH.admin.on) return; c.onclick = (e) => { const r = c.getBoundingClientRect(); RH.admin.at(x0 + (e.clientX - r.left) / r.width * (x1 - x0), z0 + (e.clientY - r.top) / r.height * (z1 - z0)); }; };
 const plan = () => {
   const W = RH.W, m = RH.me, I = '#17130f', cells = W.cells, big = !cells, b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, grow = (q, h = 0) => { b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.z0 = Math.min(b.z0, q.z0); b.z1 = Math.max(b.z1, q.z1 + h); };
   const sol = big ? W.solids.filter(q => !q.off && q.x1 - q.x0 < 70 && q.z1 - q.z0 < 70) : []; if (big) for (const q of sol) grow(q); else for (const c of cells) grow(c, 6.5); if (b.x0 > b.x1) return ui.toast('It just says DOWN.', 2.4); const pad = big ? 3 : 5; b.x0 -= pad; b.x1 += pad; b.z0 -= pad; b.z1 += pad;
@@ -150,7 +152,7 @@ const plan = () => {
     else for (const q of cells) { if (!q.seen) { x.setLineDash([1.2, 1.2]); x.lineWidth = .25; x.strokeStyle = 'rgba(23,19,15,.35)'; x.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); x.setLineDash([]); continue; } x.fillStyle = '#efe6cc'; x.fillRect(q.x0 - 2.5, q.z1, q.x1 - q.x0 + 5, 6.4); x.fillStyle = q.kind === 'set' ? '#f2c230' : q.kind === 'calm' ? '#8fbcae' : '#f6eeda'; x.fillRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); x.lineWidth = .5; x.strokeStyle = I; x.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); }
     const seenAt = (p) => big || cells.some(q => q.seen && p.x > q.x0 - 3 && p.x < q.x1 + 3 && p.z > q.z0 - 1 && p.z < q.z1 + 7); for (const d of W.doors) if ((!d.when || d.when(S())) && d.to && seenAt(d)) { x.fillStyle = '#2f8a80'; x.strokeStyle = I; x.lineWidth = fs * .12; x.fillRect(d.x - fs * .3, d.z - fs * .4, fs * .6, fs * .8); x.strokeRect(d.x - fs * .3, d.z - fs * .4, fs * .6, fs * .8); } for (const p of W.pins) if (p.kind === 'clue' && !S().clues[p.id] && seenAt(p)) text('?', p.x, p.z, fs * 1.4, '#e0241b'); for (const q of W.npcs) if (q.on && q.talk && seenAt(q)) { x.fillStyle = '#4fb06a'; x.strokeStyle = I; x.lineWidth = fs * .12; x.beginPath(); x.arc(q.x, q.z, fs * .28, 0, 7); x.fill(); x.stroke(); }
     const gl = RH.goal; if (gl) { x.strokeStyle = '#e0241b'; x.lineWidth = fs * .26; x.beginPath(); x.arc(gl.x, gl.z, fs * .85, 0, 7); x.stroke(); } x.save(); x.translate(m.x, m.z); x.rotate(-m.face); x.scale(fs * .11, fs * .11); x.beginPath(); x.moveTo(0, 8); x.lineTo(-5.5, -6); x.lineTo(0, -3); x.lineTo(5.5, -6); x.closePath(); x.strokeStyle = I; x.lineWidth = 3.6; x.stroke(); x.fillStyle = '#f2c230'; x.fill(); x.restore(); midMap(v, c, (m.x - b.x0) / (b.x1 - b.x0), (m.z - b.z0) / (b.z1 - b.z0));
-  }; requestAnimationFrame(draw);
+  }; tapTo(c, b.x0, b.x1, b.z0, b.z1); requestAnimationFrame(draw);
 };
 ui.map = () => {
   if (ui.open === 'map') return ui.close(); if (ui.open || RH.busy()) return; if (RH.W.id !== 'city') return RH.W.id === 'home' ? 0 : plan(); const e = sheet('map', 'New Avalon'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), s = S(), W = RH.W, C = RH.CITY, g = RH.GRID, m = RH.me; v.append(c); e.append(v, foot);
@@ -167,7 +169,7 @@ ui.map = () => {
     const mark = (a, b, t, f) => { x.font = `${fs * 1.3}px Cut`; x.lineWidth = fs * .34; x.strokeStyle = I; x.strokeText(t, a, b + fs * .45); x.fillStyle = f; x.fillText(t, a, b + fs * .45); }; for (const q of RH.dread.GH) if ((s.gh || {})[q.id] === 1) q.at && mark(q.at[0], q.at[2], '?', '#9fd8ff'); else if ((s.gh || {})[q.id] === 2) mark(q.x, q.z, '!', '#9fd8ff');
     const gl = W.def.goal(s); if (gl) { x.strokeStyle = '#e0241b'; x.lineWidth = fs * .26; x.beginPath(); x.arc(gl.x, gl.z, fs * .85, 0, 7); x.stroke(); }
     x.save(); x.translate(m.x, m.z); x.rotate(-m.face); x.scale(fs * .11, fs * .11); x.beginPath(); x.moveTo(0, 8); x.lineTo(-5.5, -6); x.lineTo(0, -3); x.lineTo(5.5, -6); x.closePath(); x.strokeStyle = I; x.lineWidth = 3.6; x.stroke(); x.fillStyle = '#f2c230'; x.fill(); x.restore(); midMap(v, c, (m.x - X0) / (X1 - X0), (m.z - Z0) / (Z1 - Z0));
-  }; requestAnimationFrame(draw);
+  }; tapTo(c, X0, X1, Z0, Z1); requestAnimationFrame(draw);
 };
 ui.menu = () => {
   if (ui.open || RH.busy()) return; const e = sheet('menu', '2:07 AM'), sc = el('div', 'scroll'); e.append(sc); RH.save();
@@ -190,6 +192,7 @@ ui.title = (cont) => {
   const back = () => { const a = S().area; return S().nodes[a] || a === 'home' ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
   if (cont) b('Keep digging', () => start(() => RH.go(back(), 'in')));
   b(cont ? 'Forget everything' : 'It’s 2:07. Get up', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));
+  b('Admin mode', () => start(() => RH.admin.enter()));
   b('How to play', () => { const s = el('div', 'sheet', `<header><h1>How to play</h1><button class="key x">BACK</button></header><div class="scroll">${how()}</div>`); root.append(s); s.querySelector('.x').onclick = () => s.remove(); });
 };
 })();

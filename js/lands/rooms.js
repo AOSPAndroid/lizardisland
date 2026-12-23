@@ -725,7 +725,7 @@ RH.job('rmtall', {
   ],
   end: async () => { heart(); fx('bulb'); await tell(['', 'He’s left something on the floor. It’s a bulb. It fits you.'], ['', 'Next door, a light comes on.']); }
 });
-for (const k of ['rmkeith', 'rmnumber', 'rmtall']) Object.defineProperty(RH.JOBS[k], 'area', { get: () => AT.set, enumerable: true }); Object.defineProperty(RH.JOBS.rmcandle, 'area', { get: () => RH.jobs.live('rmcandle') || hh(AT.node) % 3 === 1 ? AT.set : 'nowhere', enumerable: true });
+for (const k of ['rmkeith', 'rmnumber', 'rmtall']) Object.defineProperty(RH.JOBS[k], 'area', { get: () => AT.set, enumerable: true }); Object.defineProperty(RH.JOBS.rmcandle, 'area', { get: () => RH.admin.on || RH.jobs.live('rmcandle') || hh(AT.node) % 3 === 1 ? AT.set : 'nowhere', enumerable: true });
 for (const k of ['rmkeith', 'rmnumber', 'rmtall']) { RH.JOBS[k].ask ||= [[KE, 'It’s my birthday.']]; }
 
 const visitor = (W, id) => {

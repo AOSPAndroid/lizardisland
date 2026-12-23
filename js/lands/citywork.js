@@ -501,6 +501,6 @@ CI.D.push((C) => {
   // he's got to ten. He's being thorough
   { let k = 0; const n = W.npc('cwlast', -61, C.fl(-61, -18.9), -18.9, PI, { name: 'THE ONE WHO’S IT', stay: 1, r: 1.9, talk: () => RH.chat(L(['THE ONE WHO’S IT: Two billion and nine. Two billion and ten. Don’t put me off.|YOU: They’ve all gone home.|THE ONE WHO’S IT: That’s what somebody who’s hiding would say.', 'THE ONE WHO’S IT: I had to start again in 1974. Somebody asked me the time.|YOU: What was it?|THE ONE WHO’S IT: Don’t YOU start.'][k++ % 2])) }); n.pose = 'watch'; }
   // who's about
-  let t = 0; W.tick((dt) => { if ((t -= dt) > 0) return; t = .5; for (const n of W.npcs) { if (!n.cw) continue; const d = JB[n.cw]; n.on = !(d.hide && d.hide()) && !(d.need && !live(n.cw) && !done(n.cw) && !d.need(S())); if (n.who === 'cwthin' && !n.bare) { n.bare = 1; n.J.root.traverse(o => { o.castShadow = false; }); } } });
+  let t = 0; W.tick((dt) => { if ((t -= dt) > 0) return; t = .5; for (const n of W.npcs) { if (!n.cw) continue; const d = JB[n.cw]; n.on = !(d.hide && d.hide()) && !(d.need && !RH.admin.on && !live(n.cw) && !done(n.cw) && !d.need(S())); if (n.who === 'cwthin' && !n.bare) { n.bare = 1; n.J.root.traverse(o => { o.castShadow = false; }); } } });
 });
 })();

@@ -198,6 +198,8 @@ RH.truths = () => Object.values(S().nodes).reduce((a, n) => a + RH.proved(n), 0)
 RH.has = (k) => Object.values(S().nodes).some(n => n.k === k && RH.proved(n));
 RH.clue = (id) => { const [n, i] = id.split(':'), e = RH.theory(S().nodes[n]).ev[+i]; return { t: e[1], d: e[2] }; };
 const coin = (r) => '~' + Math.floor(r() * ADJ.length) + ',' + Math.floor(r() * NOUN.length);
+// two things nobody's ever put together, this far down
+RH.madeUp = (d = 4) => { const seed = 1 + Math.floor(Math.random() * 1e6), r = rng(seed); return RH.addNode({ a: coin(r), b: coin(r), rel: Math.floor(r() * REL.length), seed, d, up: S().cur || undefined, how: 'found' }); };
 // tie two photographs: it's true, and there's something behind it
 RH.prove = (n, pair) => {
   if (n.l[pair]) return S().nodes[n.l[pair]]; const th = RH.theory(n), to = th.l[pair][2], used = new Set(Object.values(S().nodes).map(q => q.k).filter(Boolean)), seed = hash(n.id + pair + (S().salt || 7)), r = rng(seed); let c; const ld = (RH.LEADS[n.k] || []).find(k => T[k] && !used.has(k));

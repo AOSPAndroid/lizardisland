@@ -159,10 +159,10 @@ RH.deeper = () => {
 };
 // Dana always picks up
 RH.dana = () => RH.scene(async () => { const S = RH.S, l = RH.story.calls, i = S.f.calls = (S.f.calls || 0) + 1, c = l[i <= l.length ? i - 1 : 2 + Math.floor(Math.random() * (l.length - 2))], m = RH.me; m.face = Math.PI; RH.audio.fx('ring'); await wait(500); await RH.chat(c.map(([w, s]) => [w, s.replace('{D}', RH.cur().d * 3 + 1)])); S.ob = 4; RH.ui.toast('You feel a bit better. The eye closes.'); });
-RH.toTitle = async () => { RH.save(); await lids(0, 700); RH.W.drop(); RH.ui.say(null); RH.me.pose = null; backdrop(); RH.audio.scene('title'); RH.ui.title(true); lids(1, 1400); };
+RH.toTitle = async () => { RH.save(); await lids(0, 700); RH.W.drop(); RH.ui.say(null); RH.me.pose = null; if (RH.admin.on) RH.admin.leave(); backdrop(); RH.audio.scene('title'); RH.ui.title(RH.S.f.start); lids(1, 1400); };
 RH.boot = async () => {
   const cv = $('#view'); hud = $('#marks'); H = hud.getContext('2d'); try { G.init(cv); } catch (e) { $('#boot').textContent = 'This game needs WebGL 2, and this browser won’t give it any.'; return; }
-  RH.makeSky(); RH.me.init(); I.init(hud); addEventListener('resize', () => G.resize()); const had = RH.load(); RH.begin(); RH.setsReady(); RH.ui.init(); backdrop(); G.pOut.u.wake.value = 0; RH.ready = true; try { await Promise.all([document.fonts.load('20px Cut'), document.fonts.load('20px Note')]); } catch (e) { } last = performance.now(); requestAnimationFrame(loop); $('#boot').remove(); RH.ui.title(had && RH.S.f.start); lids(1, 1800);
+  RH.makeSky(); RH.me.init(); I.init(hud); addEventListener('resize', () => G.resize()); const had = RH.load(); RH.begin(); RH.setsReady(); RH.ui.init(); RH.admin.ready(); backdrop(); G.pOut.u.wake.value = 0; RH.ready = true; try { await Promise.all([document.fonts.load('20px Cut'), document.fonts.load('20px Note')]); } catch (e) { } last = performance.now(); requestAnimationFrame(loop); $('#boot').remove(); RH.ui.title(had && RH.S.f.start); lids(1, 1800);
 };
 let wl = null; RH.awake = async () => { if (!I.touch || document.hidden) return; try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch (e) { } };
 RH.fill = () => { if (I.touch && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); p && p.catch(() => { }); } catch (e) { } };

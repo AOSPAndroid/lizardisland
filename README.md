@@ -16,7 +16,7 @@ There are 24 written theories in 17 places. After that the game works out new on
 
 ## Play
 
-Open `index.html` from any web server, for example `python -m http.server` in this folder. On a phone, add it to the home screen: it then runs offline.
+Open `index.html` from any web server, for example `python -m http.server` in this folder. On a phone, add it to the home screen: it then runs offline. **Admin mode** on the title screen goes anywhere and starts anything, on a save of its own.
 
 | | Phone | Keyboard and mouse |
 |---|---|---|
