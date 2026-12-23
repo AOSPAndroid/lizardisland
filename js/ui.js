@@ -43,6 +43,7 @@ ui.tick = (dt) => {
     $('#iris').innerHTML = `<rect x="11" y="${8.5 - a / 2}" width="8" height="${a}" fill="#e8352b"/><rect x="13" y="${8.5 - b / 2}" width="4" height="${b}" fill="#0a0d16"/>`;
   }
 };
+ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
 ui.toast = (s, t = 2.8) => { const e = $('#toast'); e.textContent = s; cls(e, 'off', false); tT = t + s.length * .03; };
 ui.place = (n, s) => { const o = $('#place'); if (o) o.remove(); const e = el('div', '', `<h2>${n}</h2><p>${s || ''}</p>`); e.id = 'place'; root.append(e); setTimeout(() => { e.style.transition = 'opacity .8s'; e.style.opacity = 0; setTimeout(() => e.remove(), 900); }, 2900); };
 ui.card = async (h, p, ms = 2600) => { const e = el('div', '', `<div><h2>${h}</h2><p>${p}</p></div>`); e.id = 'card'; root.append(e); await Promise.race([wait(ms + p.length * 22), new Promise(r => { setTimeout(() => { e.onpointerdown = r; advance = r; }, 900); })]); advance = null; e.remove(); };

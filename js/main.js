@@ -6,7 +6,7 @@ RH.shake = (v) => { if (RH.S.opt.shake) sh = Math.min(1, sh + v); };
 RH.busy = () => !!(RH.locked || RH.ui.open || RH.going);
 
 RH.go = async (area, spawn, o = {}) => {
-  if (RH.going) return; RH.going = true; RH.audio.fx('door'); await lids(0, o.slow ? 900 : 260); const W = RH.W; RH.carry = null; if (W) W.drop(); RH.S.area = area; RH.S.spawn = spawn; RH.S.ob = Math.max(4, RH.S.ob - 6); RH.shot = null; RH.me.pose = null; RH.me.J.root.visible = true; RH.me.lookA = undefined;
+  if (RH.going) return; RH.going = true; RH.audio.fx('door'); await lids(0, o.slow ? 900 : 260); const W = RH.W; RH.carry = null; if (W) W.drop(); RH.ui.hush(); RH.S.area = area; RH.S.spawn = spawn; RH.S.ob = Math.max(4, RH.S.ob - 6); RH.shot = null; RH.me.pose = null; RH.me.J.root.visible = true; RH.me.lookA = undefined;
   RH.W = new RH.Area(area, spawn); RH.audio.scene(RH.W.env.music); RH.save(); G.pOut.u.dawn.value = 0; await wait(80); RH.going = false; if (RH.W.def.enter) RH.W.def.enter(RH.W, RH.S); if (!o.mute && RH.W.def.name) RH.ui.place(RH.W.def.name, RH.W.def.sub); await lids(1, o.slow ? 1400 : 380);
 };
 const wait = RH.wait = (ms) => new Promise(r => setTimeout(r, ms));
