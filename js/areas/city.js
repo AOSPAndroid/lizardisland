@@ -69,7 +69,7 @@ RH.areas.city = {
   goal: (S) => { const n = RH.cur(), th = n && RH.theory(n); if (!n || (n.seen && RH.proved(n))) return null; const s = spotFor(th.set); return { x: s.x, z: s.z, y: s.y ?? 0 }; },
   task(S, W) { if (W.note) return W.note; const n = RH.cur(), s = n && spotFor(RH.theory(n).set); return n && !(n.seen && RH.proved(n)) ? n.seen ? `Go back to ${s.n}.` : `Find ${s.n}.` : 'Have a look round. There’s always something.'; },
   build(B, W, S) {
-    const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = 118;
+    const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = RH.in.touch ? 92 : 118;
     W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .025 * (1 - .55 * up);
       if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
       // the edges of town bring you back
