@@ -8,10 +8,10 @@ ui.init = () => {
   root = $('#ui');
   root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="bel">Believed by: 0</div><div class="goal"></div></div>
   <div id="vit" class="off"><div id="heat"></div><div id="hp"></div><button id="wep"></button></div>
-  <div id="corner" class="off"><button class="key" id="bPhone"><i></i>BURROW</button><button class="key" id="bBoard"><i></i>BOARD</button><button class="key" id="bMap">MAP</button><button class="key" id="bMenu" aria-label="Menu">=</button></div>
+  <div id="corner" class="off"><button class="key" id="bFone"><i></i>PHONE</button><button class="key" id="bPhone"><i></i>BURROW</button><button class="key" id="bBoard"><i></i>BOARD</button><button class="key" id="bMap">MAP</button></div>
   <div id="pads" class="off"><button id="hit">HIT</button><button id="eye">LOOK</button><button id="hop">HOP</button></div>
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
-  $('#bBoard').onclick = () => ui.board(); $('#bMenu').onclick = () => ui.menu(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
+  $('#bBoard').onclick = () => ui.board(); $('#bFone').onclick = () => RH.phone.open(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
   const press = (id, fn) => { $(id).onpointerdown = (e) => { e.preventDefault(); RH.audio.wake(); fn(e); }; };
   press('#use', () => { I.use = 1; }); press('#hop', () => { I.hop = 1; }); press('#hit', () => { I.hit = 1; }); press('#wep', () => { I.swap = 1; });
   const ey = $('#eye'); press('#eye', (e) => { I.eyeBtn = true; ey.classList.add('on'); try { ey.setPointerCapture(e.pointerId); } catch (_) { } });
@@ -27,12 +27,12 @@ ui.tick = (dt) => {
   const n = RH.near, u = $('#use'); cls(u, 'off', !play || !n || fly);
   if (n) text(u, I.touch ? n.label : 'E  ' + n.label);
   if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true);
-  const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'off', W.id !== 'city');
+  const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'none', W.id === 'home' || W.id === 'yellow' || W.id === 'cell');
   if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
   const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
   text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
+  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -58,7 +58,7 @@ RH.keyUI = (e) => {
   if (k === 'Escape') { if (ui.open) { if (ui.close) ui.close(); } else if (!RH.busy()) ui.menu(); return true; }
   if (['Space', 'Enter', 'KeyE'].includes(k) && advance) { advance(); return true; }
   if (/^Digit[1-4]$/.test(k)) { const b = document.querySelectorAll('.opt')[+k.slice(5) - 1]; if (b) { b.click(); return true; } }
-  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map')) { ui.close(); return true; }
+  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map') || (k === 'KeyP' && ui.open === 'phone')) { ui.close(); return true; }
   return RH.busy();
 };
 ui.say = (who, words) => {
@@ -88,7 +88,7 @@ const sheet = (id, title, extra = '') => {
 
 // ---- the board. One cluster for every thread, three photographs in each, and string going down for ever
 const PAIRS = ['01', '02', '12'], open = (n) => n.d && RH.shots(n).length > 1 && PAIRS.some(p => !n.l[p] && S().clues[n.id + ':' + p[0]] && S().clues[n.id + ':' + p[1]]);
-ui.refresh = () => { const l = Object.values(S().nodes); cls($('#bBoard'), 'new', l.some(n => open(n) && !RH.proved(n))); cls($('#bPhone'), 'new', l.some(n => n.news || !S().read[n.id])); };
+ui.refresh = () => { const l = Object.values(S().nodes); cls($('#bBoard'), 'new', l.some(n => open(n) && !RH.proved(n))); cls($('#bPhone'), 'new', l.some(n => n.news || !S().read[n.id])); RH.phone.badge(); };
 const WRONG = ['String goes between two photographs of the same thing.', 'Those two aren’t connected. Yet.', 'You’ll get there. Everything gets there.'];
 ui.board = (at) => {
   if (ui.open || RH.locked || !S().f.phone) return;
@@ -135,8 +135,22 @@ const how = () => {
   <div><b>The police</b>The more you know, the more they’d like to talk to you. Get out of sight, get up high, change your coat, or hit them. Hitting them doesn’t help for long.</div></div>`;
 };
 // a paper map of New Avalon. It only has on it what you've walked past
+// ---- everywhere else: the rooms you've walked into, or the lie of the land
+const plan = () => {
+  const W = RH.W, m = RH.me, I = '#17130f', cells = W.cells, big = !cells, b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, grow = (q, h = 0) => { b.x0 = Math.min(b.x0, q.x0); b.x1 = Math.max(b.x1, q.x1); b.z0 = Math.min(b.z0, q.z0); b.z1 = Math.max(b.z1, q.z1 + h); };
+  const sol = big ? W.solids.filter(q => !q.off && q.x1 - q.x0 < 70 && q.z1 - q.z0 < 70) : []; if (big) for (const q of sol) grow(q); else for (const c of cells) grow(c, 6.5); if (b.x0 > b.x1) return ui.toast('It just says DOWN.', 2.4); const pad = big ? 3 : 5; b.x0 -= pad; b.x1 += pad; b.z0 -= pad; b.z1 += pad;
+  const n = S().nodes[W.nodeId], t = W.id === 'sewer' ? 'The sewers' : W.def.name || (n && n.d ? 'Down ' + n.d : 'Down'), e = sheet('map', esc(t)), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'); v.append(c); e.append(v, foot); const seen = big ? 0 : cells.filter(q => q.seen).length; foot.innerHTML = big ? '<span>Dark is high up.</span>' : `<span><b>${seen}/${cells.length}</b> rooms</span>`;
+  const draw = () => {
+    if (!c.isConnected) return; const bw = v.clientWidth, bh = v.clientHeight, r = Math.min(3, devicePixelRatio || 1), k = Math.min(bw / (b.x1 - b.x0), bh / (b.z1 - b.z0)), w = (b.x1 - b.x0) * k, h = (b.z1 - b.z0) * k; c.width = w * r; c.height = h * r; c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.setTransform(k * r, 0, 0, k * r, -b.x0 * k * r, -b.z0 * k * r); x.fillStyle = big ? '#e6dcc0' : '#c9c0a4'; x.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); const fs = Math.max(12, Math.min(18, w / 26)) / k; x.lineJoin = 'round'; x.textAlign = 'center';
+    const text = (s, a, z, z2 = fs, f = I) => { x.font = `${z2}px Cut`; x.lineWidth = z2 * .3; x.strokeStyle = '#f6eeda'; x.strokeText(s, a, z + z2 * .35); x.fillStyle = f; x.fillText(s, a, z + z2 * .35); };
+    if (big) { const lo = Math.min(...sol.map(q => q.y1)), hi = Math.max(lo + 1, [...sol].map(q => q.y1).sort((p, q) => p - q)[Math.floor(sol.length * .96)]), C = [[239, 230, 204], [184, 154, 128], [138, 122, 134], [70, 80, 118]]; for (const q of [...sol].sort((p, o) => p.y1 - o.y1)) { const u = Math.min(2.999, Math.max(0, (q.y1 - lo) / (hi - lo)) * 3), i = Math.floor(u), f = u - i; x.fillStyle = `rgb(${C[i].map((a, j) => Math.round(a + (C[i + 1][j] - a) * f)).join()})`; x.fillRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); if (Math.min(q.x1 - q.x0, q.z1 - q.z0) > .6) { x.lineWidth = Math.min(.4, 1.4 / k); x.strokeStyle = I; x.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); } } }
+    else for (const q of cells) { if (!q.seen) { x.setLineDash([1.2, 1.2]); x.lineWidth = .25; x.strokeStyle = 'rgba(23,19,15,.35)'; x.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); x.setLineDash([]); continue; } x.fillStyle = '#efe6cc'; x.fillRect(q.x0 - 2.5, q.z1, q.x1 - q.x0 + 5, 6.4); x.fillStyle = q.kind === 'set' ? '#f2c230' : q.kind === 'calm' ? '#8fbcae' : '#f6eeda'; x.fillRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); x.lineWidth = .5; x.strokeStyle = I; x.strokeRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); }
+    const seenAt = (p) => big || cells.some(q => q.seen && p.x > q.x0 - 3 && p.x < q.x1 + 3 && p.z > q.z0 - 1 && p.z < q.z1 + 7); for (const d of W.doors) if ((!d.when || d.when(S())) && d.to && seenAt(d)) { x.fillStyle = '#2f8a80'; x.strokeStyle = I; x.lineWidth = fs * .12; x.fillRect(d.x - fs * .3, d.z - fs * .4, fs * .6, fs * .8); x.strokeRect(d.x - fs * .3, d.z - fs * .4, fs * .6, fs * .8); } for (const p of W.pins) if (p.kind === 'clue' && !S().clues[p.id] && seenAt(p)) text('?', p.x, p.z, fs * 1.4, '#e0241b'); for (const q of W.npcs) if (q.on && q.talk && seenAt(q)) { x.fillStyle = '#4fb06a'; x.strokeStyle = I; x.lineWidth = fs * .12; x.beginPath(); x.arc(q.x, q.z, fs * .28, 0, 7); x.fill(); x.stroke(); }
+    const gl = RH.goal; if (gl) { x.strokeStyle = '#e0241b'; x.lineWidth = fs * .26; x.beginPath(); x.arc(gl.x, gl.z, fs * .85, 0, 7); x.stroke(); } x.save(); x.translate(m.x, m.z); x.rotate(-m.face); x.scale(fs * .11, fs * .11); x.beginPath(); x.moveTo(0, 8); x.lineTo(-5.5, -6); x.lineTo(0, -3); x.lineTo(5.5, -6); x.closePath(); x.strokeStyle = I; x.lineWidth = 3.6; x.stroke(); x.fillStyle = '#f2c230'; x.fill(); x.restore();
+  }; requestAnimationFrame(draw);
+};
 ui.map = () => {
-  if (ui.open === 'map') return ui.close(); if (ui.open || RH.busy() || RH.W.id !== 'city') return; const e = sheet('map', 'New Avalon'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), s = S(), W = RH.W, C = RH.CITY, g = RH.GRID, m = RH.me; v.append(c); e.append(v, foot);
+  if (ui.open === 'map') return ui.close(); if (ui.open || RH.busy()) return; if (RH.W.id !== 'city') return RH.W.id === 'home' ? 0 : plan(); const e = sheet('map', 'New Avalon'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), s = S(), W = RH.W, C = RH.CITY, g = RH.GRID, m = RH.me; v.append(c); e.append(v, foot);
   const n = (o) => Object.keys(o || {}).length, sp = Object.keys(C.SPOT).filter(k => C.SPOT[k].t); foot.innerHTML = [[n(s.found), sp.length, 'places'], [n(s.chalk), RH.dread.CH.length, 'chalk rabbits'], [RH.dread.bits(), RH.dread.GH.length, 'bits of the photograph'], [n(s.weps) || 1, n(RH.WEP), 'weapons'], [RH.truths(), '∞', 'true']].map(([a, b, t]) => `<span><b>${a}/${b}</b> ${t}</span>`).join('');
   const X0 = -140, X1 = 122, Z0 = -244, Z1 = 114, draw = () => {
     const bw = v.clientWidth, bh = v.clientHeight, r = Math.min(3, devicePixelRatio || 1), k = Math.min(bw / (X1 - X0), bh / (Z1 - Z0)), w = (X1 - X0) * k, h = (Z1 - Z0) * k; c.width = w * r; c.height = h * r; c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'), I = '#17130f'; x.setTransform(k * r, 0, 0, k * r, -X0 * k * r, -Z0 * k * r); const R = (a, b, c2, d, f) => { x.fillStyle = f; x.fillRect(a, b, c2 - a, d - b); };

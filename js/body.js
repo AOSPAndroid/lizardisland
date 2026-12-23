@@ -13,6 +13,7 @@ const WEP = RH.WEP = {
   baton: { n: 'TRUNCHEON', d: 'Property of the police. Was.', c: [{ k: 'swingR', t: .28, at: .1, r: 1.8, a: 1.4, d: 2, kb: 5 }, { k: 'swingL', t: .27, at: .09, r: 1.8, a: 1.4, d: 2, kb: 5 }, { k: 'jabR', t: .3, at: .1, r: 1.9, a: 1, d: 3, kb: 8, big: 1 }], w: ['BOP', 'BAP', 'BIP'], s: 'bat' }
 };
 const MODEL = {
+  phone: (B) => { B.box(0, -.06, .03, .09, .17, .025, 0x17130f); B.box(0, -.045, .044, .075, .135, .006, 0x8fd0e8, { emi: 1.6 }); },
   knife: (B) => { B.box(0, -.02, .02, .035, .05, .13, 0x7a4a2a); B.box(0, -.014, .085, .05, .06, .025, 0x9aa0a8); B.push(0, .005, .1); B.quad([.012, -.025, 0], [.012, -.025, .2], [.012, .03, .24], [.012, .035, 0], 0xe6edf4); B.quad([-.012, .035, 0], [-.012, .03, .24], [-.012, -.025, .2], [-.012, -.025, 0], 0xc4ced8); B.pop(); },
   bat: (B) => { B.push(0, 0, -.14, 0, 1, PI / 2); B.cyl(0, 0, 0, .042, .05, 0x7a4a2a, { n: 8 }); B.cyl(0, .05, 0, .028, .3, 0x2a2c36, { n: 8 }); B.cyl(0, .35, 0, .03, .62, 0xe0a860, { n: 9, taper: 2.1 }); B.blob(0, .97, 0, .125, .08, .125, 0xe0a860, { e: .9, u: 9, v: 5 }); B.pop(); },
   pipe: (B) => { B.push(0, 0, -.14, 0, 1, PI / 2); B.cyl(0, 0, 0, .034, .95, 0x9aa4ac, { n: 8 }); B.cyl(0, .84, 0, .058, .14, 0x7a5a44, { n: 8 }); B.pop(); },
@@ -86,8 +87,8 @@ RH.me = {
   },
   show(dt, W) {
     const spd = Math.hypot(this.vx, this.vz), run = this.air === 0 && spd > .6 && !this.lad; if (run && !this.atk && (this.stepT = (this.stepT || 0) + spd * dt) > 1.25) { this.stepT = 0; RH.audio.fx('step'); if (W.env.rain && this.y < .3) G.bits.burst({ x: this.x, y: this.y + .05, z: this.z }, 3, { c: [.28, .36, .46], sp: 1.4, up: 1.6, s: .05, life: .3 }); }
-    const A = this.atk, k = this.pose || (this.leap ? 'zip' : this.mant ? 'mantle' : this.lad ? 'ladder' : A ? 'atk' : this.hurt > 0 ? 'hurt' : this.flip !== undefined ? 'hop' : this.air > .1 ? 'fall' : run ? 'run' : 'idle'), tool = RH.carry ? 'fuse' : W.id === 'home' || this.lad || RH.S.wep === 'fist' ? null : this.wep;
-    RH.hold(this.J, tool); this.J.root.visible = !this.hidden && !(this.safeT > 0 && this.hurt < 0 && Math.floor(this.safeT * 16) % 2); this.J.root.position.set(this.x, this.y, this.z); this.J.root.rotation.y = this.face;
+    const A = this.atk, k = this.pose || (this.leap ? 'zip' : this.mant ? 'mantle' : this.lad ? 'ladder' : A ? 'atk' : this.hurt > 0 ? 'hurt' : this.flip !== undefined ? 'hop' : this.air > .1 ? 'fall' : run ? 'run' : 'idle'), tool = this.fone ? 'phone' : RH.carry ? 'fuse' : W.id === 'home' || this.lad || RH.S.wep === 'fist' ? null : this.wep;
+    RH.hold(this.J, tool); this.J.root.visible = !this.hidden && !this.hideMe && !(this.safeT > 0 && this.hurt < 0 && Math.floor(this.safeT * 16) % 2); this.J.root.position.set(this.x, this.y, this.z); this.J.root.rotation.y = this.face;
     RH.pose(this.J, { k, v: clamp(spd / 5.5), vy: -this.vy * .5, flip: k === 'hop' ? this.flip : undefined, h: this.sitH, look: this.lookA, m: A && A.m, u: A ? A.t / A.m.t : this.mant ? this.mant.t : 0, y: this.y, tool, guard: !RH.busy() && this.calmT < 3.5 && !run }, W.t, dt);
   },
   land(v, fell = 0, W) { RH.audio.fx('land'); if (v > 6) { RH.shake(.12); G.bits.burst({ x: this.x, y: this.y + .1, z: this.z }, 8, { c: [.3, .35, .42], sp: 3, up: 1.5, s: .08, life: .4 }); } if (fell > 9 && !RH.going) { const soft = W && W.soft && W.soft(this); if (soft) return; RH.shake(.8); this.hurt = .5; const d = fell > 24 ? 4 : fell > 15 ? 2 : 1; RH.S.hp = (RH.S.hp ?? HP()) - d; this.calmT = 0; RH.shock = .7; RH.audio.fx('boom'); RH.pow('THUD', this.x, this.y + 1.4, this.z, 1); if (RH.S.hp <= 0) { RH.S.hp = 0; RH.downed({ x: this.x, z: this.z }, { fell }); } } }
