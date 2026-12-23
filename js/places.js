@@ -68,7 +68,7 @@ OBS.gate = { w: 20, f(b) {
   P.fusebox(B, b, X - 1.5, 0, -4.2, { onPower: () => { open = 1; RH.audio.fx('door'); RH.shake(.2); } }); b.tick(dt => { k = damp(k, open, 4, dt); bars.position.y = k * 4.2; s.off = k > .5; }); b.glow(X - 2, 3, 0, 0x7fe0d0, 1.4, 8);
   b.trigger(0, BACK, 4, FRONT, () => { if (!b.W.save.f.gate) { b.W.save.f.gate = 1; RH.ui.toast('The gate’s dead. It wants a fuse. There’s one up on the crates.', 5); } });
 } };
-OBS.climb = { w: 14, f(b) { b.floor().wall(); const [c, pat] = b.t.block || b.t.wl, B = b.B; P.crate(B, 4.2, 0, -2.4, 1.2, 0x8a6a40, .1); B.box(7.5, 0, -.25, 5, 2.84, 9.5, c, { pat, top: b.t.fl[0], topPat: b.t.fl[1] }); B.box(7.5, 2.74, -.25, 5.2, .16, 9.7, b.t.trim ?? 0xf5ecd9); B.solid(5, 0, BACK, 10, 2.9, FRONT + 1); b.glow(3, 3, 1); b.glow(8, 6, 1); b.folk(8.6, -3, .4, { y: 2.9 }); } };
+OBS.climb = { w: 14, f(b) { b.floor().wall(); const [c, pat] = b.t.block || b.t.wl, B = b.B; P.crate(B, 4.2, 0, -2.4, 1.2, 0x8a6a40, .1); B.box(7.5, 0, -.25, 5, 2.84, 9.5, c, { pat, top: b.t.fl[0], topPat: b.t.fl[1] }); B.box(7.5, 2.74, -.25, 5.2, .16, 9.7, b.t.trim ?? 0xf5ecd9); B.solid(5, 0, BACK, 10, 2.9, FRONT + 1); b.glow(3, 3, 1); b.glow(8, 6, 1); b.folk(8.6, -3, .4, { y: (b.y || 0) + 2.9 }); } };
 OBS.guards = { w: 16, f(b) { b.floor().wall(); const n = b.S.depth > 4 ? 3 : 2; for (let i = 0; i < n; i++) b.foe(6 + i * 3.6, i % 2 ? 1.6 : -1.8); for (const x of [4, 12]) { b.B.cyl(x, 0, -3.6, .1, 2.3, 0x20242c, { n: 6, solid: 1 }); b.B.blob(x, 2.4, -3.6, .34, .34, .34, 0xf2b822, { e: 1 }); } b.lamp(8, -4.2); b.glow(8, 3, 1.5); b.trigger(0, BACK, 5, FRONT, () => { if (!b.W.save.f.guards) { b.W.save.f.guards = 1; RH.ui.toast(RH.in.touch ? 'Press HIT. Somersault out of the way when they swing.' : 'Click to hit. Space to somersault out of the way when they swing.', 5); } }); } };
 OBS.beams = { w: 18, f(b) {
   b.floor().wall(); const L = []; for (let i = 0; i < 3; i++) { const d = b.part(q => { q.cyl(0, .02, 0, 1.75, .02, 0xffe9a0, { n: 22, emi: .9 }); }), c = b.W.cone(0, 0, 0, 7, 1.8, 0xffe9a0, .5); b.at(c); L.push({ d, c, i }); b.B.cyl(4 + i * 5, 6.4, BACK + .7, .4, .5, 0x20242c); } b.glow(9, 4, 1, undefined, 1.2);
@@ -119,7 +119,7 @@ const ODD = RH.ODD = {
 RH.odd = (n) => { const d = n.d || 1; if (n.k ? d < 7 : d < 3) return []; const r = RH.rng('odd' + n.id + (n.k || n.seed)), l = shuffle(Object.keys(ODD), r); return l.slice(0, d > 14 ? 3 : d > 7 ? 2 : 1); };
 // a node on the board, as a place you can stand in
 RH.place = (id) => {
-  const n = RH.S.nodes[id] || (id === 'title' ? { id: 'title', k: 'pig', d: 1, l: {} } : null); if (!n) return null; const th = RH.theory(n), t = SET[th.set], { l, r } = plan(n, th), tot = l.reduce((a, [q]) => a + q.w, 0), ring = !t.open, R = ring ? Math.max(20.5, (tot + 7) / Math.PI / 2) : 0, far = FAR.includes(th.set);
+  const n = RH.S.nodes[id] || (id === 'title' ? { id: 'title', k: 'pig', d: 1, l: {} } : null); if (!n) return null; const th = RH.theory(n), t = SET[th.set], { l, r } = t.map && !(t.set || []).length ? { l: [], r: RH.rng('m' + id) } : plan(n, th), tot = l.reduce((a, [q]) => a + q.w, 0), ring = !t.open, R = ring ? Math.max(20.5, (tot + 7) / Math.PI / 2) : 0, far = FAR.includes(th.set);
   return { id, node: n, th, look: t, name: t.name, sub: (far ? `Flight 207 from New Avalon. Depth −${n.d}` : `Depth −${n.d}`) + '. ' + (RH.odd(n).map(k => ODD[k][0])[0] || ''), odd: RH.odd(n), tot, R,
     env: { rain: 0, sky: 1, wet: 1, ssr: 1, floor: null, kill: ring ? -11 : -4.4, near: 26, den: .022, deep: ring ? -3 : -99, deepK: .055, music: 'street', ...t.env, R, cam: { yaw: 0, pitch: ring ? .30 : .25, dist: ring ? 15 : 15.4, h: 2.05, ...t.env.cam } },
     task: () => { const q = RH.shots(n).length, p = RH.proved(n); return q < 2 ? `Find the evidence. ${q} of 3` : !p ? 'Join two photographs up on the BOARD.' : q < 3 && p < 3 ? 'It’s true. There’s more here, or there’s further down.' : p < 3 && q === 3 ? 'It’s true. Try another pair, or go deeper.' : 'It’s all true. Go deeper.'; },
@@ -137,7 +137,7 @@ RH.place = (id) => {
   };
 };
 // add to every set bay which set it came from, so a mixed place keeps its colours
-RH.setsReady = () => { for (const t of Object.values(SET)) for (const q of t.set) q.of = t; };
+RH.setsReady = () => { for (const t of Object.values(SET)) for (const q of t.set || []) q.of = t; };
 
 // ---- the big ones
 const GI = RH.GIANTS = {
@@ -173,7 +173,7 @@ RH.stage = stage;
 const pitReveal = async (W, n, th, h, d, first) => {
   const m = RH.me, p = W.pit, back = { x: m.x, y: m.y, z: m.z, face: m.face }, a = p.ry || 0, s = Math.sin(a), c = Math.cos(a), at = (x, y, z) => [p.x + x * c + z * s, p.y + y, p.z - x * s + z * c], [sx, , sz] = p.stage ? [p.stage.x, 0, p.stage.z] : at(0, 0, 6.6), sy = p.stage ? p.stage.y : Math.max(p.y - 1, W.ground(sx, p.y + 9, sz)); await RH.lids(0, 220); const hid = W.npcs.filter(q => q.on && Math.hypot(q.x - sx, q.z - sz) < 4); for (const q of hid) q.on = false; W.foes.slice().forEach(f => !f.custom && Math.hypot(f.x - sx, f.z - sz) < 20 && W.gone(f, 'quiet'));
   m.place({ x: sx, y: sy, z: sz, face: a + Math.PI }); m.pose = 'gawp'; const far = p.far || (W.def.plan ? 1 : 1.7), H = innerHeight > innerWidth; RH.shot = { pos: at(-2.4, 2.1, 6.6 + 4.6 * far), look: at(.6, 4.6, 0), cut: true, fit: 1, k: 1.2, fov: p.fov || 54 }; RH.lids(1, 300); const g = RH.hang(W, th); if (first) { for (const q of g) q.up = 0; RH.audio.fx('roar'); for (let i = 0; i < 9; i++) { RH.shake(.35); RH.gfx.bits.burst({ x: p.x + (Math.random() - .5) * 14, y: p.y - 1, z: p.z + (Math.random() - .5) * 6 }, 8, { c: [.9, .85, .7], sp: 4, up: 9, s: .2, flut: 1, g: 3, life: 3 }); await RH.wait(270); } RH.audio.fx('boom'); } else await RH.wait(500);
-  RH.shot = { pos: at(H ? 0 : -1.6, 1.7, 6.6 + 4 * far), look: at(H ? 0 : -1.6, H ? 2.4 : 5, 0), k: .8, fit: 1, fov: p.fov || 54 }; RH.audio.fx('truth'); for (const q of W.npcs) if (q.J.mask) q.J.want = 2; await RH.ui.truth(h, d); if (first && th.up) await RH.say(['', th.up]); m.pose = null; for (const q of hid) q.on = true; if (W.who && !n.told) RH.ui.toast('Tell somebody.', 3); void back;
+  RH.shot = { pos: at(H ? 0 : -1.6, 1.7, 6.6 + 4 * far), look: at(H ? 0 : -1.6, H ? 2.4 : innerHeight < 480 ? 3 : 5, 0), k: .8, fit: 1, fov: p.fov || 54 }; RH.audio.fx('truth'); for (const q of W.npcs) if (q.J.mask) q.J.want = 2; await RH.ui.truth(h, d); if (first && th.up) await RH.say(['', th.up]); m.pose = null; for (const q of hid) q.on = true; if (W.who && !n.told) RH.ui.toast('Tell somebody.', 3); void back;
 };
 RH.reveal = (W, n, pair) => RH.scene(async () => {
   const th = RH.theory(n), m = RH.me, [h, d] = th.l[pair], first = !W.giants || W.giants.th !== th.g; let hid = []; RH.ui.hush(); await RH.wait(150); if (W.pit) return pitReveal(W, n, th, h, d, first); if (!W.def.tot) { RH.audio.fx('truth'); return RH.ui.truth(h, d); } { const s = stage(W, clamp(m.x, 3, W.def.tot - 3)); m.place({ x: s.x, y: s.y, z: 1.4, face: 0 }); hid = W.npcs.filter(q => q.on && Math.abs(q.x - s.x) < 5 && q.z < 3); for (const q of hid) q.on = false; } W.foes.slice().forEach(f => !f.custom && W.gone(f)); m.pose = 'gawp';

@@ -33,8 +33,8 @@ function worldPatch(sh, veil, flat) {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 fx; varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; varying vec3 vLn;`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>
-vFx=fx; vLp=position; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=mat3(modelMatrix)*normal; vLn=normal;`);
+    .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+vFx=fx; vLp=position; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=mat3(modelMatrix)*objectNormal; vLn=normal;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; varying vec3 vLn;
 uniform vec2 uCutR,uCutH; uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
@@ -96,7 +96,7 @@ void main(){float f=pow(abs(dot(nn,vv)),1.6);float a=f*pow(vu.y,1.7)*k*uGroup[in
 G.ghostMat = (col = 0x9fd8ff, k = 1) => new T.ShaderMaterial({
   transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
   uniforms: { col: { value: new T.Vector3(...G.lin(col)) }, k: { value: k }, uTime: U.uTime, foot: { value: 0 }, b: U.uBelief },
-  vertexShader: 'varying vec3 nn,vv,vw;uniform float uTime;void main(){vec4 w=modelMatrix*vec4(position,1.);w.x+=sin(w.y*3.+uTime*2.1)*.035;vw=w.xyz;vec4 p=viewMatrix*w;nn=normalize(normalMatrix*normal);vv=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+  vertexShader: '#include <skinning_pars_vertex>\nvarying vec3 nn,vv,vw;uniform float uTime;void main(){vec3 transformed=position,objectNormal=normal;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);w.x+=sin(w.y*3.+uTime*2.1)*.035;vw=w.xyz;vec4 p=viewMatrix*w;nn=normalize(normalMatrix*objectNormal);vv=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
   fragmentShader: 'varying vec3 nn,vv,vw;uniform vec3 col;uniform float k,uTime,foot,b;void main(){float f=1.-abs(dot(nn,vv));float a=(.10+.9*pow(f,1.8))*k*(1.+b*.8)*smoothstep(-.05,1.0,vw.y-foot)*(.82+.18*sin(vw.y*26.-uTime*5.));gl_FragColor=vec4(col*a*.34,0.);}'
 });
 G.ghost = (J, col, k) => { const m = G.ghostMat(col, k); J.root.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; } }); J.gm = m; return J; };

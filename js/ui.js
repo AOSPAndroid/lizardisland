@@ -41,7 +41,7 @@ ui.tick = (dt) => {
 };
 // what you've got left, what you're holding, and how badly they want a word
 const HRT = 'M12 21C4 14.5 1.5 11 1.5 7.2 1.5 3.8 4 1.8 6.9 1.8 9 1.8 11 3 12 5c1-2 3-3.2 5.1-3.2 2.9 0 5.4 2 5.4 5.4C22.5 11 20 14.5 12 21Z', vit = (s) => {
-  const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
+  const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.classList.toggle('low', v <= 2); e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
   const w = $('#wep'), t = `${RH.WEP[RH.me.wep].n}|${s.btn || 0}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `${RH.WEP[RH.me.wep].n}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
   const h = $('#heat'), l = RH.police.level(), q = l + (RH.police.hunting() ? 'x' : ''); if (h.dataset.k !== q) { h.dataset.k = q; h.innerHTML = l ? Array.from({ length: 5 }, (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`).join('') : ''; cls(h, 'hot', RH.police.hunting()); }
 };

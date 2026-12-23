@@ -110,7 +110,7 @@ const build = (s, plan, sets, obs) => {
     }
   }
   // the ones left over go and stand about, and somebody walks up and down
-  for (let i = 0; i < 3 && W.crowd.length; i++) { const q = W.cells.filter(c => !/[abcP]/.test(c.c)); const c = q[Math.floor(r() * q.length)]; s.folk(c.x0 + 2 + r() * (CW - 4), c.y, c.z1 + 2.6 + r() * 2.4, (r() - .5) * 3); }
+  for (let i = 0; i < 3 && W.crowd.length; i++) { const q = W.cells.filter(c => !/[abcP]/.test(c.c)); let c, X, Z, k = 0; do { c = q[Math.floor(r() * q.length)]; X = c.x0 + 2 + r() * (CW - 4); Z = c.z1 + 2.6 + r() * 2.4; } while (!B.solids.some(q => X > q.x0 && X < q.x1 && Z > q.z0 && Z < q.z1 && Math.abs(q.y1 - c.y) < .4) && ++k < 9); if (k < 9) s.folk(X, c.y, Z, (r() - .5) * 3); }
   const lanes = W.cells.filter(c => c.c !== 'L' && !/[abc]/.test(c.c)); for (let i = 0; i < Math.min(3, 1 + ((n.d || 1) >> 1)); i++) { const c = lanes[Math.floor(r() * lanes.length)], x0 = c.x0 + 1, x1 = c.x1 - 1, zz = c.z1 + 3; s.foe(null, c.x0 + CW / 2, c.y, zz, { sight: 7, idle: (f, dt) => { f.dirx ||= 1; if (f.x > x1) f.dirx = -1; if (f.x < x0) f.dirx = 1; const a = Math.atan2(f.dirx * 3, zz - f.z); f.face += RH.ang(f.face, a) * Math.min(1, dt * 3); return 1.2; } }); }
 };
 
@@ -123,7 +123,7 @@ RH.place = (id) => {
   const o = Object.create(Object.getPrototypeOf(d), Object.getOwnPropertyDescriptors(d)); Object.assign(o, { env, free: 1, plan: custom ? 0 : 1, inside: custom ? t.inside : 0, tot: 0, R: 0, set: d.th.set, goal: (S, W) => near2(n, S, W, id),
     build(B, W, S) {
       const s = new Site(B, W, S, d); W.allyou = d.odd.includes('you');
-      if (custom) { t.map(s); W.lamps ||= []; W.signs ||= []; if (!t.inside) W.tick((dt) => RH.cull(W, dt, t.big || 125)); } else { const { l } = RH.planOf(n, d.th), sets = [0, 1, 2].map(e => l.find(q => q[1] === e)[0]), names = Object.keys(OBS), ob = l.map(([q]) => names.find(k => OBS[k] === q)).filter(k => k && k !== 'boulder'); for (const k of ['gap', 'gate', 'beams', 'climb']) if (ob.length < 4 && !ob.includes(k)) ob.push(k); build(s, pickPlan(n), sets, ob); }
+      if (custom) { t.map(s); W.lamps ||= []; W.signs ||= []; if (!t.inside) W.tick((dt) => RH.cull(W, dt, t.big || 125)); } else { const { l } = RH.planOf(n, d.th), sets = [0, 1, 2].map(e => l.find(q => q[1] === e)[0]), names = Object.keys(OBS), ob = l.map(([q]) => names.find(k => OBS[k] === q)).filter(k => k && k !== 'boulder'); for (const k of ['gap', 'gate', 'beams', 'climb']) if (ob.length < 4 && !ob.includes(k)) ob.push(k); build(s, pickPlan(n), sets, ob); if (RH.shutIn) RH.shutIn(B, W, n, d); }
       for (const k of d.odd) ODDS[k][1](W);
     },
     enter(W, S) { void S; if (t.enter) t.enter(W, n); if (n.seen) return; n.seen = 1; RH.save(); if (custom && t.intro) return t.intro(W, n); if (custom) return; const { R, wide } = W.planR, h = R * RD, m = RH.me; RH.scene(async () => { RH.shot = { pos: [wide / 2 + (m.x < wide / 2 ? 16 : -16), 30 + R * 4, h + 20], look: [wide / 2, 3, h / 2 - 6], cut: true, k: 2, fov: 46 }; await RH.wait(900); RH.shot = { pos: [(wide / 2 + m.x) / 2, 24, h * .75 + 14], look: [(wide / 2 + m.x) / 2, 3, h * .5 - 4], k: .8, fov: 44 }; await RH.wait(1700); }); }

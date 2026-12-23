@@ -22,7 +22,7 @@ const spotFor = RH.spotFor = (set) => SPOT[set] || SPOT[RH.VIA[set]] || SPOT.fly
 // ---- bits of street
 const at = (x, z, r) => (lx, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), z - lx * Math.sin(r) + lz * Math.cos(r)];
 // only draw what the night lets you see
-RH.cull = (W, dt, big) => { if ((W.ct = (W.ct || 0) - dt) > 0) return; W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius < big || s.radius > 60; } for (const l of W.lamps || []) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < big * .8; for (const g of W.signs || []) { const v = Math.hypot(g.x - e.x, g.z - e.z) < big * .8; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } };
+RH.cull = (W, dt, big) => { if (W.ownCull || (W.ct = (W.ct || 0) - dt) > 0) return; W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius < big || s.radius > 60; } for (const l of W.lamps || []) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < big * .8; for (const g of W.signs || []) { const v = Math.hypot(g.x - e.x, g.z - e.z) < big * .8; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } };
 class City {
   constructor(B, W, S, fl = floor) { Object.assign(this, { B, W, S, fl }); W.signs ||= []; W.lamps ||= []; W.phones ||= []; W.hides ||= []; W.things ||= {}; }
   // a sign that says one thing and then, when you look back, another
@@ -72,7 +72,6 @@ RH.areas.city = {
     const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = 118;
     W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .025 * (1 - .55 * up);
       if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
-      if (m.x > 117.8 && m.y < -1.2 && !(m.y < -9)) { RH.audio.fx('hop'); for (let i = 0; i < 3; i++) G.bits.burst({ x: m.x, y: -1.2, z: m.z }, 14, { c: [.5, .7, 1], sp: 4, up: 7, s: .1 }); m.y = -20; }
       // the edges of town bring you back
       if (!RH.busy()) { const x0 = -134, z0 = -115.5, z1 = 110; let q = null; if (m.x < x0) q = [x0 + 3, m.z]; else if (m.z < z0 && !(RH.GRID.inG(m.x, m.z))) q = [m.x, z0 + 3]; else if (m.z > z1) q = [m.x, z1 - 3]; if (q) RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Odd. You were walking the other way.', 2.6); }); }
       // the map fills in as you go

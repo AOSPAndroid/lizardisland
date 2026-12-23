@@ -39,27 +39,46 @@ const HEAD = {
   telly(B, h) { B.box(0, h * .02, 0, h * 1.36, h, h * .9, 0x8a5a34, { taper: .96 }); B.box(-h * .13, h * .13, h * .455, h * .96, h * .77, .03, K); B.cyl(h * .52, h * .2, h * .44, h * .06, h * .1, WHITE, { n: 6 }); for (const q of [-1, 1]) B.rod([0, h, 0], [q * h * .5, h * 1.7, 0], .02, K); }
 };
 
+// a tube of rings, for arms, legs and everything between. rings: [y, half width, half depth, colour from here to the next, x, z]
+const loft = (B, rings, n = 10, e = 1) => {
+  let l = rings.map((r, i) => ({ y: r[0], a: r[1], b: r[2], c: r[3], x: r[4] || 0, z: r[5] || 0 })); if (l[0].y > l[l.length - 1].y) { l = l.reverse(); for (let i = 0; i < l.length - 1; i++) l[i].c = l[i + 1].c; }
+  const sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), V = l.map((r, j) => { const p = l[Math.max(0, j - 1)], q = l[Math.min(l.length - 1, j + 1)], dy = Math.max(1e-3, q.y - p.y), k = -((q.a - p.a) + (q.b - p.b)) / 2 / dy, o = []; for (let i = 0; i <= n; i++) { const t = -PI + 2 * PI * (i + .5) / n, sn = Math.sin(t), cs = Math.cos(t), nx = sp(sn, 2 - e) / r.a, nz = sp(cs, 2 - e) / r.b, h = Math.hypot(nx, nz) || 1; o.push([new T.Vector3(r.x + r.a * sp(sn, e), r.y, r.z + r.b * sp(cs, e)).applyMatrix4(B.m), new T.Vector3(nx / h, clamp(k, -3, 3), nz / h).normalize().applyMatrix3(B.nm).normalize()]); } return o; });
+  for (let j = 0; j < l.length - 1; j++) { const col = l[j].c, C = RH.gfx.lin(col), f = [0, (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25, 0, 0], sh = (m) => { const k = .8 + .2 * (m.y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; }; for (let i = 0; i < n; i++) { const P = V[j][i], Q = V[j][i + 1], S = V[j + 1][i + 1], U = V[j + 1][i]; B.tri(P[0], Q[0], S[0], [P[1], Q[1], S[1]], sh(P[1]), sh(Q[1]), sh(S[1]), f); B.tri(P[0], S[0], U[0], [P[1], S[1], U[1]], sh(P[1]), sh(S[1]), sh(U[1]), f); } }
+};
+RH.loft = loft;
 let wearing = 0;
 RH.person = (o) => {
   if (wearing && !o.head) { o = { ...o, under: wearing }; }
   const d = Object.assign({ head: 'human', leg: .43, tor: .54, arm: .345, wide: .37, headS: .34, skin: SK.a, hair: 0x2a211d, do: 'short', top: 0x3a4a6a, legs: 0x2b2f3a, shoe: 0x1c1a1e, sleeve: null, s: 1, thick: 1 }, o);
-  const root = new T.Group(), body = node(root, 0, 0, 0), J = { root, body }, sl = d.sleeve ?? d.top, W = d.wide, t = d.tor, h = d.headS, k = d.thick;
-  J.hips = node(body, 0, d.leg * 2 + .05, 0); J.chest = node(J.hips, 0, 0, 0); J.head = node(J.chest, 0, t + .06, 0);
-  J.chest.add(part(B => {
-    B.blob(0, t * .20, 0, W * .84, t * .62, W * .58, d.fat ? d.top : d.top, { e: .6, u: 12, v: 7 }); B.blob(0, t * .66, 0, W * 1.02, t * .74, W * .64, d.top, { e: .62, u: 12, v: 8 }); if (d.fat) B.blob(0, t * .30, W * .14, W * 1.02, t * .74, W * .84, d.belly ?? d.top, { e: .9, u: 12, v: 8 });
-    B.blob(0, -.02, 0, W * .80, .20, W * .56, d.legs, { e: .7, u: 10, v: 6 }); if (d.belt !== undefined) B.box(0, .045, 0, W * .86, .05, W * .60, d.belt);
-    if (d.coat && !d.swing) { const l = d.leg * d.coat; B.push(0, -l, 0); B.cyl(0, 0, 0, W * .66, l + t * .28, d.top, { n: 12, taper: .66 }); B.pop(); B.box(0, -l + .02, W * .50, .014, l + t * .2, .16, K, { taper: .7 }); }
+  const root = new T.Group(), body = node(root, 0, 0, 0), J = { root, body }, sl = d.sleeve ?? d.top, W = d.wide, t = d.tor, h = d.headS, k = d.thick, L = d.leg, A = d.arm, sm = RH.sm, hy = L * 2 + .05, ry = t * .42, ny = t * .92, ax = W * .52, ay = t * .86, lx = W * .22;
+  J.hips = node(body, 0, hy, 0); J.chest = node(J.hips, 0, 0, 0); J.rib = node(J.chest, 0, ry, 0); J.neck = node(J.rib, 0, ny - ry, 0); J.head = node(J.neck, 0, t + .06 - ny, 0);
+  for (const [s, q] of [['L', -1], ['R', 1]]) { const c = J['c' + s] = node(J.rib, q * W * .14, ay - ry, 0), a = J['a' + s] = node(c, q * (ax - W * .14), 0, 0), f = J['f' + s] = node(a, 0, -A, 0); J['h' + s] = node(f, 0, -A, 0); const l = J['l' + s] = node(J.hips, q * lx, .02, 0), n = J['s' + s] = node(l, 0, -L, 0); J['t' + s] = node(n, 0, -L, 0); }
+
+  // ---- who pulls on what
+  const torso = (x, y) => { const a = sm(-.05, .09, y), b = sm(t * .28, t * .56, y), c = .6 * sm(t * .60, t * .80, y) * sm(W * .16, W * .5, Math.abs(x)), n = .5 * sm(t * .94, t * 1.06, y); return [['hips', 1 - a], ['chest', a * (1 - b)], ['rib', a * b * (1 - c) * (1 - n)], ['c' + (x < 0 ? 'L' : 'R'), a * b * c * (1 - n)], ['neck', a * b * n]]; };
+  const skirt = (x, y, z) => { if (y >= 0) return torso(x, y); const s = sm(0, -L * .7, y) * (d.swing ? .78 : .62), r = sm(-W * .32, W * .32, x); void z; return [['hips', 1 - s], ['lL', s * (1 - r)], ['lR', s * r]]; };
+  const head = (x, y) => { const a = sm(-h * .30, -h * .10, y), b = sm(-h * .12, h * .06, y); return [['rib', 1 - a], ['neck', a * (1 - b)], ['head', a * b]]; };
+  const arm = (s) => (x, y) => { const c = .5 * sm(-.05, .06, y), e = sm(-A + .06, -A - .06, y), w = sm(-A * 2 + .015, -A * 2 - .02, y); return [['c' + s, c], ['a' + s, (1 - c) * (1 - e)], ['f' + s, e * (1 - w)], ['h' + s, w]]; };
+  const limb = (s) => (x, y) => { const c = .5 * sm(-.07, .06, y), e = sm(-L + .07, -L - .07, y), w = sm(-L * 2 + .04, -L * 2 - .01, y); return [['hips', c], ['l' + s, (1 - c) * (1 - e)], ['s' + s, e * (1 - w)], ['t' + s, w]]; };
+
+  const parts = []; parts.push([0, hy, 0, B => {
+    loft(B, [[-.115, .02, .02, d.legs], [-.10, W * .24, W * .17, d.legs], [-.05, W * .40, W * .265, d.legs], [.03, W * .425, W * .29, d.belt ?? d.top], [.075, W * .42, W * .288, d.top], [t * .28, W * .405, W * .28, d.top], [t * .46, W * .44, W * .30, d.top], [t * .66, W * .50, W * .325, d.top], [t * .80, W * .515, W * .305, d.top], [t * .89, W * .46, W * .26, d.top], [t * .96, W * .29, W * .20, d.top], [t * 1.01, W * .15, W * .15, d.top], [t * 1.03, .02, .02, d.top]], 12, .82);
+    if (d.fat) B.blob(0, t * .30, W * .14, W * 1.02, t * .74, W * .84, d.belly ?? d.top, { e: .9, u: 12, v: 8 });
     if (d.shirt !== undefined) { B.box(0, t * .44, W * .245, W * .16, t * .50, W * .12, d.shirt, { taper: 2.1 }); if (d.lapel !== undefined) for (const q of [-1, 1]) { B.push(q * W * .16, t * .62, W * .315, 0, 1, 0, -q * .36); B.box(0, -t * .16, 0, W * .11, t * .46, .03, d.lapel); B.pop(); } } if (d.tie !== undefined) { B.box(0, t * .40, W * .325, .055, t * .44, .03, d.tie, { taper: .7 }); }
     if (d.collar !== undefined) B.cyl(0, t * .94, 0, W * .34, .085, d.collar, { n: 10, taper: .74 }); if (d.scarf !== undefined) { B.cyl(0, t * .92, 0, W * .42, .13, d.scarf, { n: 10, taper: .8 }); B.box(W * .16, t * .48, W * .33, .1, t * .5, .04, d.scarf); }
-    if (d.bands) for (const [y, c] of d.bands) B.cyl(0, t * y, 0, W * .49, .045, c, { n: 12, open: 1 }); if (d.apron !== undefined) { B.box(0, -d.leg * .5, W * .30, W * .66, t * .6 + d.leg * .5, .05, d.apron, { taper: .86 }); B.box(0, t * .5, W * .31, W * .42, t * .34, .04, d.apron); }
+    if (d.bands) for (const [y, c] of d.bands) B.cyl(0, t * y, 0, W * .53, .045, c, { n: 12, open: 1 }); if (d.apron !== undefined) B.box(0, t * .5, W * .31, W * .42, t * .34, .04, d.apron);
     if (d.tail) { let p = [0, .02, -W * .24]; for (let i = 1; i <= 8; i++) { const r = .13 * k, q = [Math.sin(i * .5) * .1, .02 - Math.min(i, 5) * .085 * k, -W * .24 - i * .105 * k]; B.rod(p, q, r * (1 - i / 9.5), d.tail, { n: 7 }); p = q; } }
     if (d.extra) d.extra(B, d);
-  }));
-  if (d.swing) { const l = d.leg * d.coat, up = t * .28; J.skirt = node(J.hips, 0, 0, 0); J.skirt.add(part(B => { B.push(0, -l, 0); B.cyl(0, 0, 0, W * .66, l + up, d.top, { n: 12, taper: .66 }); B.pop(); B.box(0, -l + .02, W * .50, .014, l + up - .02, .16, K, { taper: .7 }); })); }
+  }, torso]);
+  // coats and aprons hang off the hips and get carried about by the knees
+  if (d.coat || d.apron !== undefined) parts.push([0, hy, 0, B => {
+    if (d.coat) { const l = L * d.coat, up = t * .30, n = 5, rg = []; for (let i = 0; i <= n; i++) { const u = i / n, y = lerp(up, -l, u); rg.push([y, W * lerp(.45, .68, u), W * lerp(.325, .58, u), d.top]); } loft(B, rg, 12, .9); loft(B, rg.map(r => [r[0], r[1] * .97, r[2] * .97, 0x17151c]).reverse(), 12, .9); for (let i = 0; i < n; i++) { const p = rg[i], q = rg[i + 1], z = .005; B.quad([-.009, q[0], q[2] + z], [.009, q[0], q[2] + z], [.007, p[0], p[2] + z], [-.007, p[0], p[2] + z], K); } }
+    if (d.apron !== undefined) { const n = 4, y0 = t * .6, y1 = -L * .5; for (let i = 0; i < n; i++) { const a = lerp(y1, y0, i / n), b = lerp(y1, y0, (i + 1) / n), w = W * .33, z = W * .335; B.quad([-w, a, z], [w, a, z], [w, b, z], [-w, b, z], d.apron); } }
+  }, skirt]);
   // some of them are wearing somebody: a face on top, and what it's been put on over
-  const face = d.under ? (J.mask = node(J.head, 0, 0, 0)) : J.head;
+  const face = d.under ? (J.mask = node(J.head, 0, 0, 0)) : null;
   if (d.under) { const gr = d.under.grey, s = gr ?? d.under; J.lid = part(B => { if (gr) { HEAD.grey(B, h * .9, { skin: gr }); return; } HEAD.reptile(B, h * .98, { skin: s, belly: 0xd8d38a, crest: 0xc86a2a }); for (const [x, y] of [[-.3, .1], [.22, .02], [.05, .16]]) B.box(x * h, y * h - h * .12, h * .1, h * .16, h * .1, h * .12, d.skin, { taper: .5 }); }); J.head.add(J.lid); J.lid.visible = false; J.tail = gr ? new T.Object3D() : part(B => { let p = [0, .02, -W * .24]; for (let i = 1; i <= 8; i++) { const r = .13 * k, q = [Math.sin(i * .5) * .1, .02 - Math.min(i, 5) * .085 * k, -W * .24 - i * .105 * k]; B.rod(p, q, r * (1 - i / 9.5), s, { n: 7 }); p = q; } }); J.chest.add(J.tail); J.tail.visible = false; J.slip = 0; J.off = 0; J.faceH = h; }
-  face.add(part(B => {
+  const skull = B => {
     HEAD[d.head](B, h, d); const z = -h * .06;
     if (d.wrap !== undefined) { B.blob(0, h * .78, z, h * .98, h * .60, h * 1.0, d.wrap, { e: .8, u: 12, v: 7 }); B.blob(0, h * 1.04, -h * .22, h * .62, h * .46, h * .6, d.wrap, { e: .9, u: 10, v: 6 }); B.cyl(0, h * .66, z, h * .49, h * .10, d.wrap2 ?? WHITE, { n: 12 }); }
     if (d.cap !== undefined) { B.blob(0, h * .86, z, h * .98, h * .50, h * 1.0, d.cap, { e: .7, u: 12, v: 6 }); B.box(0, h * .74, h * .46, h * .68, h * .06, h * .36, d.peak ?? K); if (d.badge !== undefined) B.blob(0, h * .92, h * .43, h * .16, h * .16, h * .06, d.badge, { e: 1, u: 7, v: 4 }); }
@@ -68,84 +87,27 @@ RH.person = (o) => {
     if (d.phones !== undefined) { for (const q of [-1, 1]) B.blob(q * h * .45, h * .46, 0, h * .18, h * .40, h * .36, d.phones, { e: .8, u: 8, v: 5 }); for (let i = 0; i < 7; i++) { const a = -PI / 2 + PI * i / 7, b = a + PI / 7; B.rod([Math.sin(a) * h * .52, h * .6 + Math.cos(a) * h * .56, 0], [Math.sin(b) * h * .52, h * .6 + Math.cos(b) * h * .56, 0], .02, d.phones); } }
     if (d.wire) { B.rod([h * .42, h * .42, 0], [h * .30, -h * .1, -h * .1], .012, WHITE); B.blob(h * .44, h * .44, .02, h * .1, h * .1, h * .1, WHITE, { e: 1, u: 6, v: 4 }); }
     if (d.top2) d.top2(B, d);
-  }));
-  const tube = (B, y, r, l, c) => B.blob(0, y - l / 2, 0, r * 2, l + r * 1.1, r * 2.05, c, { e: .72, u: 9, v: 6 });
-  const limb = (par, x, y, l1, l2, r1, r2, c1, c2, foot) => { const a = node(par, x, y, 0); a.add(part(B => tube(B, 0, r1, l1, c1))); const b = node(a, 0, -l1, 0); b.add(part(B => { tube(B, 0, r2, l2, c2); if (foot) { B.blob(0, -l2 - .01, .055, r2 * 2.1, .115, r2 * 4.2, d.shoe, { e: .7, u: 10, v: 5 }); } else { if (d.cuff !== undefined) B.cyl(0, -l2 - .005, 0, r2 * 1.12, .05, d.cuff, { n: 9 }); B.blob(0, -l2 - .055, .005, r2 * 1.75, .135, r2 * 1.5, d.glove ?? d.skin, { e: .85, u: 8, v: 5 }); B.blob(0, -l2 - .035, r2 * .9, r2 * .6, .08, r2 * .7, d.glove ?? d.skin, { e: .9, u: 6, v: 4 }); } })); return [a, b]; };
-  [J.aL, J.fL] = limb(J.chest, -W * .52, t * .86, d.arm, d.arm, .068 * k, .054 * k, sl, d.bare ? d.skin : sl); [J.aR, J.fR] = limb(J.chest, W * .52, t * .86, d.arm, d.arm, .068 * k, .054 * k, sl, d.bare ? d.skin : sl);
-  [J.lL, J.sL] = limb(J.hips, -W * .22, .02, d.leg, d.leg, .086 * k, .066 * k, d.legs, d.shin ?? d.legs, 1); [J.lR, J.sR] = limb(J.hips, W * .22, .02, d.leg, d.leg, .086 * k, .066 * k, d.legs, d.shin ?? d.legs, 1);
-  J.hipY = d.leg * 2 + .05; J.ph = Math.random() * 9; J.d = d; root.scale.setScalar(d.s); J.q = {}; return J;
+  }; if (face) face.add(part(skull)); else parts.push([0, hy + t + .06, 0, skull, head]);
+  const r1 = .068 * k, r2 = .054 * k, c2 = d.bare ? d.skin : sl, gl = d.glove ?? d.skin, g1 = .086 * k, g2 = .066 * k, sh = d.shin ?? d.legs;
+  for (const [s, q] of [['L', -1], ['R', 1]]) {
+    parts.push([q * ax, hy + ay, 0, B => {
+      loft(B, [[r1 * .92, .012, .012, sl, -q * .012], [r1 * .70, r1 * .62, r1 * .62, sl, -q * .010], [r1 * .1, r1 * 1.05, r1 * 1.06, sl], [-A * .30, r1 * .98, r1 * 1.0, sl], [-A * .74, r1 * (d.bare ? 1.0 : .84), r1 * (d.bare ? 1.0 : .86), sl], [-A * .80, r1 * .78, r1 * .80, c2], [-A, r2 * 1.02, r2 * 1.04, c2], [-A * 1.28, r2 * 1.06, r2 * 1.08, c2, 0, .003], [-A * 1.72, r2 * .80, r2 * .82, c2], [-A * 1.95, r2 * (d.bare ? .66 : .86), r2 * (d.bare ? .66 : .86), c2], [-A * 2 - .008, r2 * .5, r2 * .5, c2]], 9);
+      if (d.cuff !== undefined) B.cyl(0, -A * 2 - .015, 0, r2 * 1.0, .05, d.cuff, { n: 9 });
+      B.blob(-q * .002, -A * 2 - .052, .004, r2 * 1.20, .105, r2 * 1.72, gl, { e: .8, u: 9, v: 5 }); B.blob(-q * .006, -A * 2 - .108, .008, r2 * .98, .085, r2 * 1.48, gl, { e: .75, u: 8, v: 4 }); B.push(-q * .012, -A * 2 - .045, r2 * .86, 0, 1, -.45); B.blob(0, -.012, 0, r2 * .6, .078, r2 * .6, gl, { e: .9, u: 6, v: 4 }); B.pop();
+    }, arm(s)]);
+    parts.push([q * lx, hy + .02, 0, B => {
+      loft(B, [[.05, g1 * .5, g1 * .5, d.legs], [.0, g1 * 1.02, g1 * 1.10, d.legs], [-L * .30, g1 * 1.03, g1 * 1.10, d.legs], [-L * .72, g1 * .86, g1 * .92, d.legs], [-L * .94, g1 * .80, g1 * .86, sh, 0, .004], [-L * 1.08, g2 * .98, g2 * 1.02, sh], [-L * 1.32, g2 * 1.0, g2 * 1.10, sh, 0, -.008], [-L * 1.72, g2 * .80, g2 * .84, sh, 0, -.004], [-L * 1.93, g2 * .84, g2 * .92, sh], [-L * 1.96, g2 * .6, g2 * .6, d.shoe], [-L * 2 - .01, g2 * .7, g2 * .8, d.shoe]], 9);
+      B.blob(0, -L * 2 - .012, .002, g2 * 1.62, .112, g2 * 2.1, d.shoe, { e: .7, u: 9, v: 5 }); B.blob(0, -L * 2 - .030, g2 * 1.45, g2 * 1.80, .078, g2 * 2.7, d.shoe, { e: .7, u: 9, v: 5 });
+    }, limb(s)]);
+  }
+  J.hipY = hy; J.ph = Math.random() * 9; J.gp = Math.random(); J.d = d; RH.skin(J, parts); root.scale.setScalar(d.s); return J;
 };
 
 // J.want: 0 it's on, 1 it's slipping, 2 it's on the floor. LOOK goes straight through it.
-const masks = (J, dt) => {
+RH.masks = (J, dt) => {
   const m = J.mask, h = J.faceH, w = J.want || 0; if (w === 2 && !J.off) { J.off = 1; J.root.attach(m); J.mv = 1.6; J.mr = m.rotation.x; }
   if (J.off) { if (m.position.y > .06 || J.mv > 0) { J.mv -= 15 * dt; m.position.y += J.mv * dt; m.position.z += .85 * dt; m.rotation.x -= 7 * dt; if (m.position.y <= .06) { m.position.y = .06; if (J.mv < -1.5) { J.mv *= -.32; RH.audio.fx('slack'); } else { J.mv = 0; m.rotation.set(-PI / 2 + .1, 0, .5); } } } J.lid.visible = J.tail.visible = true; m.visible = true; return; }
   J.slip = damp(J.slip, w, w ? 9 : 14, dt); m.rotation.set(.42 * J.slip, .1 * J.slip, -.34 * J.slip); m.position.set(h * .16 * J.slip, -h * .52 * J.slip, h * .34 * J.slip); const see = RH.belief > .5; J.lid.visible = see || J.slip > .06; m.visible = !see; J.tail.visible = see;
-};
-// ease every joint toward a target pose; st: {k: 'idle' | 'run' | 'hop' | 'zip' | 'sit' | 'talk' | 'reach' | 'work' | 'watch' | 'bound', v: speed 0..1}
-const JOINTS = ['chest', 'head', 'aL', 'aR', 'fL', 'fR', 'lL', 'lR', 'sL', 'sR'];
-const sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-// a somersault, start to finish: off one foot with both arms thrown up, into a ball, open again in time for the ground.
-// Whatever's spinning keeps its spin, so it goes round slowly long and quickly small. How far round you are comes out of that.
-const tuck = (u) => sm(.05, .30, u) * (1 - sm(.62, .90, u));
-const TURN = (() => { const n = 80, a = [0]; for (let i = 0; i < n; i++) { const u = (i + .5) / n; a.push(a[i] + (1 - sm(.93, 1, u)) / (1 + 2.6 * (1 - tuck(u)))); } return a.map(v => v / a[n]); })();
-RH.turned = (u) => { const q = clamp(u) * 80, i = Math.min(79, Math.floor(q)); return lerp(TURN[i], TURN[i + 1], q - i); };
-const OFF = { chest: [-.05, 0, 0], head: [-.15, 0, 0], aL: [-2.6, 0, -.24], aR: [-2.6, 0, .24], fL: [-.4, 0, 0], fR: [-.4, 0, 0], lL: [.4, 0, 0], lR: [-.9, 0, 0], sL: [.2, 0, 0], sR: [1.3, 0, 0] };
-const BALL = { chest: [.66, 0, 0], head: [.6, 0, 0], aL: [-.05, 0, -.40], aR: [-.05, 0, .40], fL: [-1.72, 0, .3], fR: [-1.72, 0, -.3], lL: [-1.98, 0, -.08], lR: [-1.92, 0, .08], sL: [2.35, 0, 0], sR: [2.3, 0, 0] };
-const OPEN = { chest: [.2, 0, 0], head: [.12, 0, 0], aL: [-1.0, 0, -.8], aR: [-1.0, 0, .8], fL: [-.4, 0, 0], fR: [-.4, 0, 0], lL: [-.62, 0, -.04], lR: [-.38, 0, .04], sL: [.6, 0, 0], sR: [.5, 0, 0] };
-const mix = (p, A, B, k) => { for (const n of JOINTS) p[n] = [0, 1, 2].map(i => lerp(A[n][i], B[n][i], k)); };
-RH.pose = (J, st, t, dt) => {
-  if (J.mask) masks(J, dt); if (J.k0 !== st.k) { if (st.k === 'hurt') J.jolt = 1; J.k0 = st.k; } J.jolt = (J.jolt || 0) * Math.exp(-6 * dt);
-  const p = {}, z = (n, x = 0, y = 0, zz = 0) => p[n] = [x, y, zz]; let hy = 0, rate = 14, bx = 0, T_ = t + J.ph; const br = Math.sin(T_ * 1.9);
-  z('chest', .02 + br * .015); z('head', -.02 + br * .02, Math.sin(T_ * .43) * .16); z('aL', .06, 0, -.16); z('aR', .06, 0, .16); z('fL', -.18); z('fR', -.18); z('lL'); z('lR'); z('sL'); z('sR'); hy = br * .006;
-  if (st.k === 'run') { const w = J.run = (J.run || 0) + dt * (6 + 7.4 * st.v), s = Math.sin(w), c = Math.cos(w), a = .5 + .55 * st.v; p.lL = [-s * a, 0, 0]; p.lR = [s * a, 0, 0]; p.sL = [Math.max(0, c) * a * 1.5 + .1, 0, 0]; p.sR = [Math.max(0, -c) * a * 1.5 + .1, 0, 0]; p.aL = [s * a * .9, 0, -.2]; p.aR = [-s * a * .9, 0, .2]; p.fL = [-.5 - .5 * st.v, 0, 0]; p.fR = p.fL; p.chest = [.1 + .22 * st.v, s * .14, 0]; p.head = [-.1 - .1 * st.v, -s * .1, 0]; hy = Math.abs(c) * .07 * a - .02; rate = 30; }
-  const ball = st.k === 'roll' ? sm(0, .2, st.u) * (1 - sm(.74, 1, st.u)) : st.flip !== undefined ? tuck(st.flip) : 0;
-  if (st.k === 'hop') { mix(p, st.flip < .45 && !st.back ? OFF : OPEN, BALL, ball); rate = 44; } if (st.k === 'roll') { mix(p, OPEN, BALL, ball); p.chest[0] += .2 * ball; p.head[0] += .25 * ball; rate = 44; }
-  // up on one knee, down on both, and all over the place if it goes on too long
-  if (st.k === 'air') { const w = sm(-2, 4, st.jy), f = sm(11, 17, -st.jy), a = Math.sin(t * 9), b = Math.cos(t * 9); p.lL = [lerp(-.6, .42, w) + f * .5 * a, 0, -.05]; p.lR = [lerp(-.3, -1.15, w) - f * .5 * a, 0, .05]; p.sL = [lerp(.8, .5, w), 0, 0]; p.sR = [lerp(.55, 1.4, w), 0, 0]; p.aL = [lerp(-.6, -1.75, w) + f * .7 * b, 0, lerp(-.95, -.25, w) - f * (.6 + .3 * a)]; p.aR = [lerp(-.6, .55, w) - f * .7 * b, 0, lerp(.95, .3, w) + f * (.6 - .3 * a)]; p.fL = [lerp(-.35, -.7, w), 0, 0]; p.fR = [lerp(-.35, -1.1, w), 0, 0]; p.chest = [.14, w * .12, 0]; p.head = [lerp(.16, -.08, w), 0, 0]; rate = 16; }
-  // both hands on a bar, legs behind, then underneath, then out in front
-  if (st.k === 'bar') { const w = st.w, q = st.knees || 0; p.aL = [-3.02, 0, -.08]; p.aR = [-3.02, 0, .08]; p.fL = p.fR = [-.06, 0, 0]; p.chest = [lerp(-.12, .22, w), 0, 0]; p.head = [lerp(-.2, .25, w), 0, 0]; p.lL = [lerp(.42, -.95, w) - q * 1.1, 0, 0]; p.lR = [lerp(.3, -.8, w) - q * 1.1, 0, 0]; p.sL = [lerp(.7, .35, w) + q * 1.6, 0, 0]; p.sR = [lerp(.85, .4, w) + q * 1.6, 0, 0]; rate = 22; }
-  if (st.k === 'skid') { p.lL = [-.75, 0, -.08]; p.lR = [.2, 0, .1]; p.sL = [.35, 0, 0]; p.sR = [.8, 0, 0]; p.chest = [-.12, .2, 0]; p.aL = [-.5, 0, -.75]; p.aR = [.3, 0, .8]; p.head = [.1, 0, 0]; hy = -.07; rate = 24; }
-  if (st.k === 'fall') { p.lL = [-.7, 0, -.1]; p.lR = [.2, 0, .1]; p.sL = [.8, 0, 0]; p.sR = [.5, 0, 0]; p.aL = [-.4, 0, -1.7 + .15 * Math.sin(t * 17)]; p.aR = [-.4, 0, 1.7 - .15 * Math.sin(t * 17)]; p.chest = [.12, 0, 0]; }
-  if (st.k === 'zip') { p.aR = [-3.0, 0, .1]; p.fR = [-.1, 0, 0]; p.aL = [.5, 0, -.5]; p.lL = [.5, 0, 0]; p.lR = [.15, 0, 0]; p.sL = [.9, 0, 0]; p.sR = [.6, 0, 0]; p.chest = [.2, 0, 0]; p.head = [-.35, 0, 0]; rate = 24; }
-  if (st.k === 'mantle') { const u = st.u || 0; if (u < .6) { p.aL = [-2.9, 0, -.12]; p.aR = [-2.9, 0, .12]; p.fL = [-.2, 0, 0]; p.fR = [-.2, 0, 0]; p.lL = [-.9, 0, 0]; p.sL = [1.2, 0, 0]; p.lR = [.2, 0, 0]; } else { p.aL = [-.5, 0, -.3]; p.aR = [-.5, 0, .3]; p.lL = [-1.6, 0, 0]; p.sL = [1.7, 0, 0]; p.lR = [-.5, 0, 0]; p.sR = [1, 0, 0]; p.chest = [.55, 0, 0]; } rate = 28; }
-  if (st.k === 'ladder') { const w = Math.sin((st.y || 0) * 5.2); p.aL = [-2.5 + .45 * w, 0, -.12]; p.aR = [-2.5 - .45 * w, 0, .12]; p.fL = [-.5 - .3 * w, 0, 0]; p.fR = [-.5 + .3 * w, 0, 0]; p.lL = [-.8 - .4 * w, 0, 0]; p.lR = [-.8 + .4 * w, 0, 0]; p.sL = [1.3 + .4 * w, 0, 0]; p.sR = [1.3 - .4 * w, 0, 0]; p.head = [-.3, 0, 0]; rate = 24; }
-  if (st.guard && (st.k === 'idle')) { p.lL = [-.2, 0, -.1]; p.lR = [.25, 0, .1]; p.sL = [.25, 0, 0]; p.sR = [.25, 0, 0]; p.aL = [-1.0, 0, .1]; p.fL = [-1.5, 0, 0]; p.aR = [-.7, 0, 0]; p.fR = [-1.8, 0, 0]; p.chest = [.12, -.3, 0]; p.head = [0, .3, 0]; hy = -.03; }
-  // over the shoulder, when you're carrying something you could swing
-  if (st.tool && st.tool !== 'fuse' && st.tool !== 'phone' && (st.k === 'idle' || st.k === 'run')) { p.aR = st.k === 'run' ? [-.35 + .2 * Math.sin(J.run || 0), 0, .22] : [-.25, 0, .18]; p.fR = [st.tool === 'knife' ? -1.1 : -1.75, 0, 0]; } if (st.tool === 'fuse' && st.k !== 'atk') { p.aR = [-.9, 0, .1]; p.fR = [-1.3, 0, 0]; }
-  let grip = .15;
-  if (st.k === 'atk') { const u = st.u, M = st.m.k, on = u > (st.foe ? .52 : .26), e = u > .72; rate = 46; p.lL = [-.45, 0, -.08]; p.lR = [.45, 0, .08]; p.sL = [.35, 0, 0]; p.sR = [.4, 0, 0]; hy = -.05;
-    if (M === 'jabR') { p.aR = on ? [-1.6, 0, -.1] : [.5, 0, .3]; p.fR = on ? [-.05, 0, 0] : [-2.1, 0, 0]; p.aL = [-.9, 0, .1]; p.fL = [-1.8, 0, 0]; p.chest = [.18, on ? .65 : -.5, 0]; grip = 1.1; } if (M === 'jabL') { p.aL = on ? [-1.6, 0, .1] : [.5, 0, -.3]; p.fL = on ? [-.05, 0, 0] : [-2.1, 0, 0]; p.aR = [-.9, 0, -.1]; p.fR = [-1.8, 0, 0]; p.chest = [.18, on ? -.65 : .5, 0]; }
-    if (M === 'kick') { p.aL = [-.6, 0, -.7]; p.aR = [.4, 0, .8]; p.lR = on ? [-1.7, 0, 0] : [-.9, 0, 0]; p.sR = on ? [.05, 0, 0] : [1.9, 0, 0]; p.lL = [.15, 0, 0]; p.sL = [.15, 0, 0]; p.chest = [on ? -.35 : .1, .3, 0]; hy = 0; }
-    if (M === 'swingR' || M === 'cutR') { p.aR = [-1.45, 0, on ? -.55 : 1.2]; p.fR = [on ? -.1 : -.9, 0, 0]; p.aL = [-1.0, 0, on ? .1 : -.3]; p.fL = [-1.0, 0, 0]; p.chest = [.15, on ? .95 : -1.05, 0]; p.head = [0, on ? -.4 : .6, 0]; grip = on ? 1.35 : .7; }
-    if (M === 'swingL' || M === 'cutL') { p.aR = [-1.45, 0, on ? 1.0 : -.8]; p.fR = [on ? -.1 : -.9, 0, 0]; p.aL = [-.7, 0, -.4]; p.fL = [-.9, 0, 0]; p.chest = [.15, on ? -.95 : 1.0, 0]; p.head = [0, on ? .4 : -.6, 0]; grip = on ? 1.35 : .7; }
-    if (M === 'over') { p.aR = on ? [-1.05, 0, 0] : [-3.0, 0, .15]; p.aL = on ? [-1.0, 0, .2] : [-2.8, 0, -.15]; p.fR = [on ? -.05 : -.7, 0, 0]; p.fL = [on ? -.3 : -.7, 0, 0]; p.chest = [on ? .55 : -.25, 0, 0]; grip = on ? 1.4 : .1; hy = on ? -.14 : .02; }
-    if (M === 'stab') { p.aR = on ? [-1.6, 0, 0] : [.8, 0, .1]; p.fR = [on ? -.02 : -1.6, 0, 0]; p.chest = [on ? .35 : .05, on ? .6 : -.6, 0]; p.aL = [.3, 0, -.6]; grip = 1.5; hy = -.12; } if (e && !st.foe) rate = 16; }
-  if (st.k === 'hurt') { const j = J.jolt; p.chest = [-.12 - .6 * j, .45 * j, 0]; p.head = [-.1 - .65 * j, -.2 * j, .16]; p.aL = [-.35 - .7 * j, 0, -.45 - .8 * j]; p.aR = [-.2 - .5 * j, 0, .5 + .9 * j]; p.fL = [-.7, 0, 0]; p.fR = [-.6, 0, 0]; p.lL = [-.2 - .5 * j, 0, -.06]; p.lR = [.35, 0, .08]; p.sL = [.35, 0, 0]; p.sR = [.55, 0, 0]; hy = -.05; rate = 34; }
-  if (st.k === 'down') { p.aL = [-.6, 0, -1.5]; p.aR = [-.6, 0, 1.5]; p.lL = [-.7, 0, -.2]; p.lR = [-.3, 0, .2]; p.sL = [.9, 0, 0]; p.sR = [.5, 0, 0]; p.chest = [-.1, 0, 0]; p.head = [-.3, 0, 0]; rate = 24; if (st.tip !== undefined) { const w = clamp(st.tipv / 5, -1, 1); p.aL = [-1.1 - 1.3 * w, 0, -1.2]; p.aR = [-.8 - 1.5 * w, 0, 1.25]; p.head = [-.15 + .5 * w, 0, .2]; p.lL = [-.5 - .5 * w, 0, -.2]; p.lR = [-.15 - .3 * w, 0, .22]; } } if (J.grip) J.grip.rotation.x = lerp(J.grip.rotation.x, grip, 1 - Math.exp(-rate * dt));
-  if (st.k === 'sit' || st.k === 'type' || st.k === 'work') { hy = -J.hipY + .5 / J.d.s * (st.h ?? 1); p.lL = [-1.5, 0, -.08]; p.lR = [-1.5, 0, .08]; p.sL = [1.5, 0, 0]; p.sR = [1.5, 0, 0]; }
-  if (st.k === 'type') { p.aL = [-.95, 0, -.05]; p.aR = [-.95, 0, .05]; p.fL = [-.55 + .1 * Math.sin(t * 19), 0, 0]; p.fR = [-.55 + .1 * Math.sin(t * 23), 0, 0]; p.head = [.12, 0, 0]; }
-  if (st.k === 'work') { const c = Math.sin(t * 1.35 + (st.o || 0)); p.aL = [-1.25 + .45 * c, 0, -.1]; p.aR = [-1.25 - .45 * c, 0, .1]; p.fL = [-.5, 0, 0]; p.fR = [-.5, 0, 0]; p.chest = [.12, .14 * c, 0]; p.head = [.05, -.1 * c, 0]; }
-  if (st.k === 'talk') { p.aR = [-.7 + .35 * Math.sin(t * 3.1), 0, .25]; p.fR = [-.9 + .3 * Math.sin(t * 4.3), 0, 0]; p.head = [.05 * Math.sin(t * 5), .08 * Math.sin(t * 1.7), .04 * Math.sin(t * 2.3)]; }
-  if (st.k === 'call') { p.aR = [-1.0, 0, .55]; p.fR = [-2.35, 0, .25]; p.head = [.06, .05 * Math.sin(t * .8), .16]; p.aL = [-.25, 0, -.1]; p.fL = [-.5, 0, .3]; }
-  if (st.k === 'selfie') { p.aR = [-1.62, 0, .12]; p.fR = [-.1, 0, 0]; p.head = [-.04, 0, -.1]; p.aL = [-.5, 0, -.5]; p.fL = [-2.1, 0, .3]; }
-  if (st.k === 'use') { p.aR = [-1.4, 0, 0]; p.fR = [-.3, 0, 0]; p.chest = [.18, 0, 0]; }
-  if (st.k === 'watch') { p.aL = [0, 0, -.07]; p.aR = [0, 0, .07]; p.fL = [0, 0, 0]; p.fR = [0, 0, 0]; p.head = [.1, 0, .06 * Math.sin(t * .7)]; if (st.v > .02) { const w = J.run = (J.run || 0) + dt * 5 * st.v, s = Math.sin(w); p.lL = [-s * .4, 0, 0]; p.lR = [s * .4, 0, 0]; p.chest = [.05, s * .05, s * .05]; } if (st.reach) { p.aL = [-1.5 * st.reach, 0, .15]; p.aR = [-1.5 * st.reach, 0, -.15]; p.chest = [.3 * st.reach, 0, 0]; } }
-  if (st.k === 'bound') { const w = Math.sin(t * 24); p.aL = [.1, 0, .12]; p.aR = [.1, 0, -.12]; p.fL = [-.3, 0, .5]; p.fR = [-.3, 0, -.5]; p.chest = [.1 + .06 * w, .1 * w, .09 * w]; p.head = [.1, -.2 * w, 0]; }
-  if (st.k === 'sleep') { hy = -.0; p.head = [.35, 0, .2]; }
-  if (st.look !== undefined && st.k !== 'run') p.head[1] = clamp(st.look, -1.1, 1.1);
-  // knees take the weight: the hips drop, the feet stay where they are
-  if (st.sq > .004) { const f = Math.acos(Math.max(0, 1 - Math.min(st.sq, J.d.leg * .9) / (J.d.leg * 2))); hy -= st.sq; for (const q of ['L', 'R']) { p['l' + q] = [p['l' + q][0] - f, p['l' + q][1], p['l' + q][2]]; p['s' + q] = [p['s' + q][0] + f * 2, 0, 0]; p['a' + q] = [p['a' + q][0] + st.sq * 1.6, 0, p['a' + q][2] * (1 + st.sq * 3)]; } p.chest = [p.chest[0] + st.sq * 1.5, p.chest[1], 0]; p.head = [p.head[0] - st.sq * 1.1, p.head[1], p.head[2]]; rate = Math.max(rate, 36); }
-  const k = 1 - Math.exp(-rate * dt);
-  for (const n of JOINTS) { const r = J[n].rotation, q = p[n]; r.x = lerp(r.x, q[0], k); r.y = lerp(r.y, q[1], k); r.z = lerp(r.z, q[2], k); }
-  if (J.skirt) { const a = J.lL.rotation.x, b = J.lR.rotation.x, m = Math.min(a, b), x = Math.max(a, b), s = J.skirt; s.rotation.x = (m + x) * .30; s.scale.set(1, 1 - .45 * clamp(-(m + x) / 3.6), 1 + .5 * clamp((x - m) / 2) + .35 * clamp(-(m + x) / 3.6)); }
-  J.hips.position.y = lerp(J.hips.position.y, J.hipY + hy, st.k === 'run' ? .6 : k); const b = J.body, r0 = b.rotation, PV = J.hipY + .1;
-  if (st.flip !== undefined || st.k === 'roll') { // round your middle, which carries on along the same arc it was on
-    const ro = st.k === 'roll', th = ro ? lerp(st.from || 0, PI * 2, st.u) : lerp(st.from || 0, PI * 2 * (st.back ? -1 : 1), RH.turned(st.flip)), cy = ro ? lerp(PV, .56, sm(0, .28, st.u) * (1 - sm(.72, 1, st.u))) : PV, pz = .17 * ball, c = Math.cos(th), s = Math.sin(th); r0.x = th; r0.z = damp(r0.z, 0, 18, dt); b.position.y = cy - PV * c + pz * s; b.position.z = pz - PV * s - pz * c;
-  } else if (st.k === 'bar') { r0.x = st.th; r0.z = 0; b.position.y = b.position.z = 0; }
-  else if (st.k === 'down' && st.tip !== undefined) { r0.x = -st.tip; b.position.y = .17 * Math.sin(st.tip); b.position.z = 0; }
-  else if (st.k === 'down') { r0.x = damp(r0.x, -1.45, 13, dt); b.position.y = damp(b.position.y, .16, 13, dt); }
-  else { const w = r0.x % (PI * 2), L = st.lean; r0.x = damp(w > PI ? w - PI * 2 : w < -PI ? w + PI * 2 : w, L ? L[0] : 0, L ? 20 : 18, dt); if (L || r0.z) r0.z = damp(r0.z, L ? L[1] : 0, 20, dt); b.position.y = damp(b.position.y, 0, 18, dt); b.position.z = damp(b.position.z, 0, 18, dt); }
 };
 
 // ---- the cast

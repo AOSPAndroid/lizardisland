@@ -171,3 +171,6 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock {
   #ui:has(#cam) #toast { bottom: auto; top: calc(var(--st) + 10px); left: 50%; }
 }
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) { #ring .fc, #sms .fc { display: none; } #hud .goal { max-width: 230px; } }
+
+#hp.low svg { animation: hplow .55s infinite alternate ease-in; }
+@keyframes hplow { from { transform: scale(1); } to { transform: scale(1.16); } }
