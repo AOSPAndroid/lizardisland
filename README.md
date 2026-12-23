@@ -24,7 +24,7 @@ Open `index.html` from any web server, for example `python -m http.server` in th
 | Turn the view | drag on the right | drag empty space |
 | Swing | tap a ring | click a ring |
 | Tie | drag from mark to mark, or tap a box, walk, tap the next | the same, with the mouse |
-| Somersault | HOP | Space |
+| Somersault (a low roll when somebody's fighting you) | HOP / ROLL | Space |
 | See what's really there | hold LOOK | hold Shift |
 | Use, reel in | on-screen buttons | E, R |
 | Burrow, board | on-screen buttons | F, B |

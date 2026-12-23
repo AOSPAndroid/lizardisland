@@ -20,7 +20,7 @@ RH.splash = splash;
 
 let word = null; const lab = (t) => { if (t === word) return; word = t; const e = document.querySelector('#hop'); if (e) e.textContent = t || 'HOP'; };
 const SW = RH.swim = {
-  UP, tick(dt) { step(dt); if (!RH.me.swim) lab(null); },
+  UP, tick(dt) { step(dt); const m = RH.me; if (!m.swim) lab(RH.W && RH.W.foes && RH.W.id !== 'home' && m.air < .05 && !RH.busy() && m.threat(RH.W) ? 'ROLL' : null); },
   // up to your knees, or your middle: you go slower, and everybody can hear you
   wade(m, W) { const w = W.wet(m.x, m.z); if (w === null || m.y > w - .08 || m.y < w - 3.5 || m.air > .05) return 1; const k = clamp((w - m.y) / 1.1), sp = Math.hypot(m.vx, m.vz); if (sp > .8 && (m.wadeT = (m.wadeT || 0) + sp / 60) > 1.1) { m.wadeT = 0; ring(m.x, w, m.z, 1.1 + k * .5, .9, .3); G.bits.burst({ x: m.x, y: w + .05, z: m.z }, 4, { c: BLUE, sp: 1.6, up: 2.4, s: .06, g: 12, life: .45 }); RH.audio.fx('stroke'); } return 1 - .5 * k; },
   // where you'd come down, if you jumped now: is it wet, and is there enough of it
