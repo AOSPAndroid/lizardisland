@@ -62,7 +62,7 @@ RH.me = {
   // low, over the shoulder, along the floor, and up again. If there's floor to do it on
   tuck(W, a) {
     const s = Math.sin(a), c = Math.cos(a); for (const d of [.9, 1.8, 2.7, 3.5]) { const g = W.ground(this.x + s * d, this.y + .3, this.z + c * d); if (g < this.y - .9) return false; }
-    this.face = a; this.atk = null; this.buf = 0; this.flip = undefined; this.roll = { t: 0, from: 0, d: .5, v: 8.6, low: 1 }; this.vx = s * 8.6; this.vz = c * 8.6; this.hopT = .44; this.hopCd = .6; this.skid = 0; RH.audio.fx('hop'); G.bits.burst({ x: this.x, y: this.y + .06, z: this.z }, 8, { c: [.42, .42, .44], sp: 2.2, up: 1.1, s: .08, life: .4, vx: -s * 2, vz: -c * 2 }); return true;
+    this.face = a; this.atk = null; this.buf = 0; this.flip = undefined; this.roll = { t: 0, from: 0, d: .5, v: 8.6, low: 1 }; this.vx = s * 8.6; this.vz = c * 8.6; this.hopT = .4; this.hopCd = .85; this.rec = 0; this.skid = 0; RH.audio.fx('hop'); G.bits.burst({ x: this.x, y: this.y + .06, z: this.z }, 8, { c: [.42, .42, .44], sp: 2.2, up: 1.1, s: .08, life: .4, vx: -s * 2, vz: -c * 2 }); return true;
   },
   hop(W, wx, wz, il) { // pressed a moment too early still counts: it's kept until you land
     const a = il > .1 ? Math.atan2(wx, wz) : this.face, dx = Math.sin(a), dz = Math.cos(a), b = this.bar(W, dx, dz); if (b) { this.face = a; return this.grab(b); } if (this.air >= .14 || this.hopCd > 0 || (this.roll && this.roll.t < .7)) { this.hopQ = .2; return; }
@@ -74,22 +74,33 @@ RH.me = {
   up(l) { const h = l.y - this.y; this.mant = { a: { x: this.x, y: this.y, z: this.z }, b: l, t: 0, d: .2 + h * .075 }; this.flip = undefined; this.hopT = 0; this.atk = null; RH.audio.fx('hop'); },
   // hands and feet on a ladder, going up is up
   onLadder(l) { this.lad = l; this.auto = this.y > (l.y0 + l.y1) / 2 ? -1 : 1; this.vx = this.vz = this.vy = 0; this.atk = null; this.x = l.x; this.z = l.z; this.face = l.face; this.y = clamp(this.y, l.y0, l.y1 - .4); if (this.y > l.y1 - 1) this.y = l.y1 - .5; },
-  // ---- hitting
+  // ---- hitting. One press, one blow. In time with each other they add up to a big one; in a hurry they don't
+  press(W) {
+    const gap = W.t - (this.pressT ?? -9); this.pressT = W.t; if (this.rec > 0) return; if (gap < .17 || (this.atk && !this.atk.did)) this.slop = 1; else if (!(this.comboT > 0)) this.slop = 0;
+    if (gap > (this.good ? .3 : .6) && this.parry(W)) return; this.swing(W);
+  },
+  // meet it with your own, at the last moment, and they've got nothing left to stand behind
+  parry(W) {
+    const P = .25 - .07 * RH.tough(); let b = null, bt = P; for (const f of W.foes) { const t = W.coming(f, this); if (t >= 0 && t < bt && !RH.HEAVY[f.mv]) { bt = t; b = f; } } if (!b) return false;
+    Object.assign(b, { wind: 0, did: 0, combo: 0, open: 0, block: 0, took: 0, toks: 0, stun: 1.15, gap: 1.25 }); this.face = Math.atan2(b.x - this.x, b.z - this.z); b.kx = Math.sin(this.face) * 1.6; b.kz = Math.cos(this.face) * 1.6; RH.jolt(b.J, -10, 10, -3); this.safeT = Math.max(this.safeT, .4); this.atk = null; this.combo = 0; this.slop = 0; this.good = 1; RH.stop = .13; RH.shake(.3); RH.audio.fx('bar'); RH.audio.fx('knock'); RH.pow('PARRY', b.x, b.y + 2, b.z, 1); G.bits.burst({ x: (b.x + this.x) / 2, y: this.y + 1.35, z: (b.z + this.z) / 2 }, 14, { c: [1, .9, .5], sp: 5, up: 2, s: .06, g: 6, life: .35 }); this.swing(W); return true;
+  },
+  // off their guard. It hurts your hand
+  bounce(a) { this.rec = .3; this.atk = null; this.buf = 0; this.combo = 0; this.comboT = 0; this.good = 0; if (this.air < .1) { this.vx = -Math.sin(a) * 3.4; this.vz = -Math.cos(a) * 3.4; } RH.jolt(this.J, -5, 4, 0); },
   swing(W) {
-    if (this.atk && this.atk.t < this.atk.m.t * .62) { this.buf = .25; return; } const w = WEP[this.wep], n0 = this.comboT > 0 ? this.combo : 0; let b = null, bd = 9; this.buf = 0; for (const f of W.targets()) { const d = Math.hypot(f.x - this.x, f.z - this.z), da = Math.abs(ang(this.face, Math.atan2(f.x - this.x, f.z - this.z))); if (Math.abs(f.y - this.y) > 2 || d > 4.2 || da > 2.2) continue; const s = d + da * .8 + (f.fell ? 1.2 : 0); if (s < bd) { bd = s; b = f; } }
+    if (this.atk && this.atk.t < this.atk.m.t * .62) { this.buf = .25; return; } const w = WEP[this.wep], n0 = this.comboT > 0 && !this.slop ? this.combo : 0; let b = null, bd = 9; this.buf = 0; for (const f of W.targets()) { const d = Math.hypot(f.x - this.x, f.z - this.z), da = Math.abs(ang(this.face, Math.atan2(f.x - this.x, f.z - this.z))); if (Math.abs(f.y - this.y) > 2 || d > 4.2 || da > 2.2) continue; const s = d + da * .8 + (f.fell ? 1.2 : 0); if (s < bd) { bd = s; b = f; } }
     // running at them, or they're a step too far off for fists: the boot
     const gap = b ? Math.hypot(b.x + (b.kx || 0) * .09 - this.x, b.z + (b.kz || 0) * .09 - this.z) : 0, m = w.far && (gap > 2.1 || (n0 % w.c.length === 3 && gap > 1.7)) ? w.far : w.c[n0 % w.c.length]; this.combo = m === w.far ? 0 : n0 + 1; this.comboT = m.t + .5; this.atk = { m, w, t: 0, did: false };
     let push = 2.4; if (b) { this.face = Math.atan2(b.x - this.x, b.z - this.z); push = clamp((gap - (m.r > 1.9 ? 1.4 : 1.12)) / Math.max(.09, m.at) * .95, 0, 11); } if (this.air < .1) { this.vx = Math.sin(this.face) * push; this.vz = Math.cos(this.face) * push; } RH.audio.fx(m.big ? 'whoosh2' : 'whoosh'); this.calmT = 0;
   },
   land1(W) { // the moment it lands
     const { m, w } = this.atk; let n = 0; if (W.knock) W.knock(this, m); for (const f of W.targets()) { const dx = f.x - this.x, dz = f.z - this.z, d = Math.hypot(dx, dz) - (f.rad || 0); if (d > m.r || Math.abs(f.y - this.y) > 1.9 || (d > .5 && Math.abs(ang(this.face, Math.atan2(dx, dz))) > m.a)) continue; if (f.struck(m, w, this) === false) continue; n++; RH.pow(w.w[(this.blows = (this.blows || 0) + 1) % w.w.length], f.x, f.y + 1.7, f.z, m.big); }
-    if (n) { RH.stop = m.big ? .1 : .055; RH.shake(m.big ? .4 : .16); RH.audio.fx(w.s); this.hits = (this.hits || 0) + n; }
+    this.good = n > 0; if (n) { RH.stop = m.big ? .1 : .055; RH.shake(m.big ? .4 : .16); RH.audio.fx(w.s); this.hits = (this.hits || 0) + n; }
   },
   hand() { const v = new V3(0, -this.J.d.arm, 0); this.J.fR.updateWorldMatrix(true, false); return G.flat(v.applyMatrix4(this.J.fR.matrixWorld)); },
   step(dt, W) {
     if (W.def.fly) return W.def.fly(this, dt, W); const I = RH.in, busy = RH.busy() || this.held, v = W.view, ice = W.slick ? .16 : 1; let ix = busy ? 0 : I.mx, iy = busy ? 0 : I.my; const c = Math.cos(v.yaw + v.off), s = Math.sin(v.yaw + v.off), wx = ix * c + iy * s, wz = -ix * s + iy * c, il = Math.hypot(wx, wz), S = RH.S;
     this.hopCd -= dt; this.hurt -= dt; this.safeT -= dt; this.comboT -= dt; this.buf = (this.buf || 0) - dt; this.calmT = (this.calmT || 0) + dt; if (S.hp === undefined) S.hp = HP(); if (this.calmT > 8 && S.hp < Math.ceil(HP() / 2) && !RH.busy() && !W.foes.some(f => f.state === 'walk' && !f.custom && Math.hypot(f.x - this.x, f.z - this.z) < 14)) { this.regen = (this.regen || 0) + dt; if (this.regen > 3) { this.regen = 0; S.hp++; } }
-    if (I.hit && !busy && W.id !== 'home' && !this.swim && !this.leap && !this.lad && !this.mant && !this.jump && !(this.roll && this.roll.t < .8) && !(this.hurt > .2)) this.swing(W); I.hit = 0; const A = this.atk; if (A) { A.t += dt; if (!A.did && A.t >= A.m.at) { A.did = true; this.land1(W); } if (A.t >= A.m.t * .62 && this.buf > 0) this.swing(W); else if (A.t >= A.m.t) this.atk = null; }
+    if (I.hit && !busy && W.id !== 'home' && !this.swim && !this.leap && !this.lad && !this.mant && !this.jump && !(this.roll && this.roll.t < .8) && !(this.hurt > .2)) this.press(W); I.hit = 0; this.rec = (this.rec || 0) - dt; const A = this.atk; if (A) { A.t += dt; if (!A.did && A.t >= A.m.at) { A.did = true; this.land1(W); } if (A.t >= A.m.t * .62 && this.buf > 0) this.swing(W); else if (A.t >= A.m.t) this.atk = null; }
     this.hopQ = (this.hopQ || 0) - dt; this.wish = il; const prev = this.y, early = this.hopQ > 0 && this.air < .05 && !(this.hopCd > 0) && !(this.roll && this.roll.t < .7), hopq = (I.hop || early) && !busy; if (early) this.hopQ = 0; I.hop = 0; if (this.air === 0) this.lastBar = null;
     if (this.leap) { // hands to the bar, swing under it like a weight on a string, let go at the front
       const l = this.leap, p = l.p, at = (th) => [p.x - l.dx * REACH * Math.sin(th), p.y - REACH * Math.cos(th), p.z - l.dz * REACH * Math.sin(th)]; this.face += ang(this.face, l.f) * Math.min(1, dt * 18); let off = 0;
