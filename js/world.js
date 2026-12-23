@@ -3,21 +3,22 @@
 const T = THREE, G = RH.gfx, U = G.u, { clamp, lerp, damp, ang } = RH, V3 = T.Vector3;
 const MAXLEN = () => 13 + (RH.S.f.spool || 0) * 1.5, SPOOL = () => 34 + (RH.S.f.spool || 0) * 8;
 RH.areas = {};
+const M1 = new T.Matrix4(), M2 = new T.Matrix4();
 
 class Area {
   constructor(id, spawn) {
     const d = this.def = RH.areas[id]; Object.assign(this, { id, t: 0, L: [], pins: [], npcs: [], doors: [], triggers: [], foes: [], ties: [], ticks: [], zones: [], spawns: {}, haunts: [], cams: [], group: new Array(24).fill(1), root: new T.Group(), calm: [] });
-    const e = this.env = Object.assign({ fog: 0x0b1220, near: 24, den: .028, deep: -99, deepK: .1, hemi: [0x7f92c8, 0x2a2230, .34], moon: [0xa8bcff, .62], dir: [-14, 26, 13], rain: 1, sky: 1, wet: 1, ssr: 1, floor: 0, inks: [0x17130f, 0xf2b417], music: 'street', cam: {} }, d.env);
-    this.cam = Object.assign({ yaw: 0, pitch: .44, dist: 14.5, h: 1.25 }, e.cam); this.B = new RH.Builder(); this.V = new RH.Builder();
-    d.build(this.B, this, RH.S); this.root.add(this.B.mesh()); if (this.V.tris.length) this.root.add(this.V.mesh(G.matVeil)); this.solids = this.B.solids; this.B = this.V = null;
-    for (const l of this.L) l.rgb = G.lin(l.col); G.scene.add(this.root);
+    const e = this.env = Object.assign({ fog: 0x0b1220, near: 24, den: .028, deep: -99, deepK: .1, hemi: [0x7f92c8, 0x2a2230, .34], moon: [0xa8bcff, .62], dir: [-14, 26, 13], rain: 1, sky: 1, wet: 1, ssr: 1, floor: 0, inks: [0x17130f, 0xf2b417], music: 'street', cam: {} }, typeof d.env === 'function' ? d.env(RH.S) : d.env); G.R = U.uR.value = e.R || 0;
+    this.cam = Object.assign({ yaw: 0, pitch: .44, dist: 14.5, h: 1.25 }, e.cam); this.B = new RH.Builder(); this.V = new RH.Builder(); this.B.R = this.V.R = G.R;
+    d.build(this.B, this, RH.S); const still = (m) => { m.userData.still = 1; this.root.add(m); }; still(this.B.mesh()); if (this.V.tris.length) still(this.V.mesh(G.matVeil)); this.solids = this.B.solids; this.B = this.V = null;
+    G.scene.add(this.root);
     U.uFog.value.set(e.near, e.den, e.deep, e.deepK); U.uWet.value = e.wet; G.hemi.color.set(e.hemi[0]); G.hemi.groundColor.set(e.hemi[1]); G.hemi.intensity = e.hemi[2]; G.moon.color.set(e.moon[0]); G.moon.intensity = e.moon[1]; G.moon.visible = e.moon[1] > 0; G.rain.visible = !!e.rain; G.rain.material.uniforms.dry.value.set(...(e.dry || [0, 0, 0, 0])); G.pPlate.u.ssr.value = G.noWet ? 0 : e.ssr; G.inks(e.inks); RH.sky.visible = !!e.sky; U.uGroup.value = this.group.slice();
     const s = this.spawns[spawn] || Object.values(this.spawns)[0]; RH.me.place(s); this.safe = { ...s }; const c = this.view = { yaw: this.cam.yaw, pitch: this.cam.pitch, dist: this.cam.dist, h: this.cam.h, off: 0, at: new V3(s.x, s.y + this.cam.h, s.z) };
     this.camZone(1); Object.assign(c, this.want); this.rabbit = RH.cast.rabbit(); this.rabbit.root.visible = false; this.root.add(this.rabbit.root);
   }
   drop() { G.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const p of G.points) p.intensity = 0; G.bits.l.length = 0; }
   // ---- placing things (used by the area files)
-  light(o) { const l = Object.assign({ x: 0, y: 3, z: 0, col: 0xffb45c, int: 1.6, range: 9, slot: -1 }, o); this.L.push(l); return l; }
+  light(o) { const l = Object.assign({ x: 0, y: 3, z: 0, col: 0xffb45c, int: 1.6, range: 9, slot: -1 }, o); l.rgb = G.lin(l.col); this.L.push(l); return l; }
   cone(x, y, z, h, r, col, k = .2, group = 0) { const g = new T.CylinderGeometry(.12, r, h, 20, 1, true); g.translate(0, h / 2, 0); const m = new T.Mesh(g, G.coneMat(col, k, group)); m.position.set(x, y, z); this.root.add(m); return m; }
   pin(o) { const p = Object.assign({ id: 'p' + this.pins.length, on: true, x: 0, y: 0, z: 0 }, o); this.pins.push(p); return p; }
   hook(x, y, z, land) { return this.pin({ kind: 'hook', x, y, z, land }); }
@@ -31,6 +32,10 @@ class Area {
   tick(fn) { this.ticks.push(fn); }
   power(i, v) { this.group[i] = v; }
   tag(name, on) { for (const s of this.solids) if (s.tag === name) s.off = !on; }
+  // roll everything that moves round the ring: each thing keeps its shape and is carried by the frame it stands in
+  roll() {
+    const me = RH.me.J.root, on = !!G.R; for (const o of [me, ...this.root.children]) { if (o.userData.still || (!on && !o.userData.ox && o.matrixAutoUpdate)) continue; const ox = o.userData.ox || 0; o.matrixAutoUpdate = false; o.updateMatrix(); if (ox) o.matrix.premultiply(M1.makeTranslation(ox, 0, 0)); if (on) o.matrix.premultiply(G.frame(o.position.x + ox, M2)); o.matrixWorldNeedsUpdate = true; }
+  }
   // ---- space
   ground(x, y, z, r = .16, step = .42) { let g = this.env.floor ?? -999; for (const s of this.solids) if (!s.off && x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r && s.y1 <= y + step && s.y1 > g) g = s.y1; return g; }
   push(p, r, h = 1.3, step = .42) { for (let k = 0; k < 2; k++) for (const s of this.solids) { if (s.off || p.y + step >= s.y1 || p.y + h <= s.y0) continue; const a = p.x - s.x0 + r, b = s.x1 + r - p.x, c = p.z - s.z0 + r, d = s.z1 + r - p.z; if (a <= 0 || b <= 0 || c <= 0 || d <= 0) continue; if (s.x1 - s.x0 < .7 && s.z1 - s.z0 < .7) { const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, R = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + r, X = p.x - cx, Z = (p.z - cz) || .01, l = Math.hypot(X, Z); if (l < R) { p.x = cx + X / l * R; p.z = cz + Z / l * R; p.hit = true; } continue; } const ex = p.x - clamp(p.x, s.x0, s.x1), ez = p.z - clamp(p.z, s.z0, s.z1); if (ex && ez) { const l = Math.hypot(ex, ez); if (l < r) { p.x += ex / l * (r - l); p.z += ez / l * (r - l); p.hit = true; } continue; } const m = Math.min(a, b, c, d); if (m === a) p.x -= a; else if (m === b) p.x += b; else if (m === c) p.z -= c; else p.z += d; p.hit = true; } }
@@ -127,7 +132,7 @@ RH.me = {
   x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, air: 0, hopT: 0, hopCd: 0, throwT: 0, hurt: 0,
   init() { this.J = RH.cast.you(); G.scene.add(this.J.root); },
   place(s) { Object.assign(this, { x: s.x, y: s.y, z: s.z, face: s.face || 0, vx: 0, vy: 0, vz: 0, air: 0, zip: null, hopT: 0 }); this.J.root.position.set(s.x, s.y, s.z); },
-  hand() { const v = new V3(0, -this.J.d.arm, 0); this.J.fR.updateWorldMatrix(true, false); return v.applyMatrix4(this.J.fR.matrixWorld); },
+  hand() { const v = new V3(0, -this.J.d.arm, 0); this.J.fR.updateWorldMatrix(true, false); return G.flat(v.applyMatrix4(this.J.fR.matrixWorld)); },
   addOb(v) { const S = RH.S; S.ob = clamp(S.ob + v, 0, 100); if (S.ob >= 100 && !RH.busy()) RH.blackout(); },
   grabbed(f) { this.hurt = .5; RH.shock = 1; RH.shake(.7); RH.audio.fx('grab'); const a = Math.atan2(this.x - f.x, this.z - f.z); this.vx = Math.sin(a) * 9; this.vz = Math.cos(a) * 9; this.vy = 3.5; this.air = .1; this.addOb(f.bite || 20); if (!RH.S.f.grab) { RH.S.f.grab = 1; RH.ui.toast('It didn’t hurt. It just knew your name.'); } },
   tryZip(p) { const d = Math.hypot(p.x - this.x, p.y - this.y - 1, p.z - this.z); if (d > MAXLEN() + 2) return RH.ui.toast(`Out of reach. ${d.toFixed(0)} m away.`), RH.audio.fx('slack'); this.zip = { pin: p, t: 0, d: Math.max(.16, d / 21), a: { x: this.x, y: this.y, z: this.z } }; this.air = .2; RH.audio.fx('zip'); RH.S.f.zipped = (RH.S.f.zipped || 0) + 1; this.hopT = 0; this.flip = undefined; },

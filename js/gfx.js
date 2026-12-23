@@ -10,8 +10,15 @@ G.lin = (hex) => { const c = new T.Color(hex); return [c.r, c.g, c.b].map(v => M
 const U = G.u = {
   uTime: { value: 0 }, uGroup: { value: new Array(GROUPS).fill(1) }, uEye: { value: new T.Vector3() }, uMe: { value: new T.Vector3() },
   uFogCol: { value: new T.Vector3(.02, .03, .05) }, uFog: { value: new T.Vector4(20, .03, 0, 0) }, uCut: { value: 1 },
-  uBelief: { value: 0 }, uWet: { value: 1 }, uKey: { value: 9 }
+  uBelief: { value: 0 }, uWet: { value: 1 }, uKey: { value: 9 }, uR: { value: 0 }
 };
+// A ring is written flat (x along the wall, z towards the hole) and rolled up into a circle of radius R on its way to the screen.
+G.R = 0;
+G.at = (x, y, z, o = new T.Vector3()) => { if (!G.R) return o.set(x, y, z); const a = x / G.R, r = G.R - z; return o.set(Math.sin(a) * r, y, G.R - Math.cos(a) * r); };
+G.flat = (v, o = new T.Vector3()) => { if (!G.R) return o.copy(v); const s = Math.sign(G.R); let x = Math.atan2(s * v.x, s * (G.R - v.z)) * G.R; if (x < -.4) x += Math.PI * 2 * Math.abs(G.R); return o.set(x, v.y, G.R - s * Math.hypot(v.x, G.R - v.z)); };
+const Fa = new T.Matrix4(), Fb = new T.Matrix4(), Fv = new T.Vector3();
+// the stiff frame at x: carries whole things (people, trains, the camera) round without bending them
+G.frame = (x, o = new T.Matrix4()) => { if (!G.R) return o.identity(); G.at(x, 0, 0, Fv); return o.makeRotationY(-x / G.R).setPosition(Fv).multiply(Fb.makeTranslation(-x, 0, 0)); };
 
 const PATTERN = `
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
@@ -27,15 +34,15 @@ attribute vec4 fx; varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying
 vFx=fx; vLp=position; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=mat3(modelMatrix)*normal; vLn=normal;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; varying vec3 vLn;
-uniform float uTime,uCut,uBelief,uWet,uKey; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
+uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
 ${PATTERN}
-float gWet; vec3 gGlow;
+float gWet,gE; vec3 gGlow,fp,fn;
 // a cut line: distance d to its middle, w its half width, both in metres; it melts to an even tone far away
 float ln(float d,float w){float f=fwidth(d);return (1.-smoothstep(w-f*.6,w+f*.6,abs(d)))*(1.-smoothstep(.05,.22,f));}
 float rep(float x,float p){return (fract(x/p+.5)-.5)*p;}
 void pat(inout vec3 c,vec3 n){
   int id=int(vFx.w+.1); if(id==0) return;
-  vec3 an=abs(n); vec2 s=an.y>.6?vWp.xz:(an.x>an.z?vec2(vWp.z,vWp.y):vWp.xy); float big=vn(s*.42+7.);
+  vec3 an=abs(n); vec2 s=an.y>.6?fp.xz:(an.x>an.z?vec2(fp.z,fp.y):fp.xy); float big=vn(s*.42+7.);
   if(id==1){ float row=floor(s.y/.3); float l=max(ln(rep(s.y,.3),.014),ln(rep(s.x+mod(row,2.)*.36,.72),.014)*step(.03,abs(rep(s.y,.3)))); float on=smoothstep(.50,.56,vn(s*vec2(.55,.9)+3.)+.14*(h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row))-.5)); c*=1.-.72*l*on; }
   else if(id==2){ float b=floor(s.y/.42); c*=.90+.2*h21(vec2(b,3.)); c*=1.-.8*max(ln(rep(s.y,.42),.014),ln(rep(s.x+h21(vec2(b,1.))*9.,3.1),.014)); }
   else if(id==3){ c*=1.-.55*max(ln(rep(s.x,.62),.011),ln(rep(s.y,.62),.011)); }
@@ -46,13 +53,13 @@ void pat(inout vec3 c,vec3 n){
   else if(id==8){ c*=mix(.72,1.12,smoothstep(-.01,.01,abs(rep(s.x,.62))-.155)); }
   else if(id==9){ vec2 f=floor(s/.9); c*=mod(f.x+f.y,2.)>.5?.16:1.12; }
   else if(id==10){ c*=.94+.12*h21(floor(s/vec2(1.9,1.3))); c*=1.-.65*max(ln(rep(s.x,1.9),.014),ln(rep(s.y,1.3),.014)); gWet=vFx.y*(.12+.88*smoothstep(.50,.53,vn(s*.34+2.)+.08*vn(s*1.7))); }
-  else if(id==11||id==12){ vec2 q=s/vec2(1.7,2.3); vec2 f=fract(q),i=floor(q); if(f.x>.24&&f.x<.76&&f.y>.24&&f.y<.80&&an.y<.5){ float k=h21(i+floor(vWp.xz.yx*.02)); float on=step(id==11?.76:.58,k)*uGroup[0];
+  else if(id==11||id==12){ vec2 q=s/vec2(1.7,2.3); vec2 f=fract(q),i=floor(q); if(f.x>.24&&f.x<.76&&f.y>.24&&f.y<.80&&an.y<.5){ float k=h21(i+floor(fp.xz.yx*.02)); float on=step(id==11?.76:.58,k)*uGroup[0];
       if(k>.965) on*=.3+.7*step(.5,h21(vec2(floor(uTime*7.),i.x))); if(abs(f.x-.5)<.035||abs(f.y-.52)<.022) on*=.0; float bl=step(f.y,.42+.5*h21(i+5.)); c=mix(c*.35,vec3(.8),on*bl); gGlow+=vec3(1.)*on*bl*.75; } }
   else if(id==13){ c*=.6+.6*step(.5,vn(s*4.)); }
   else if(id==14){ c*=1.-.6*ln(rep(s.x,.34),.014); }
 }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-gWet=vFx.y; gGlow=vec3(0.); vec3 wn=normalize(vWn); pat(diffuseColor.rgb,wn);
+gWet=${flat ? '0.' : 'vFx.y'}; gGlow=vec3(0.); vec3 wn=normalize(vWn); fp=vWp; fn=wn; if(abs(uR)>.5){ float sg=sign(uR),a=atan(sg*vWp.x,sg*(uR-vWp.z)); a+=step(a*sg,-.02)*6.28318*sg; float c=cos(a),s=sin(a); fp=vec3(a*uR,vWp.y,uR-sg*length(vec2(vWp.x,uR-vWp.z))); fn=vec3(c*wn.x+s*wn.z,wn.y,c*wn.z-s*wn.x); } pat(diffuseColor.rgb,fn);
 { vec3 ab=uMe-uEye; float L=length(ab); vec3 d=ab/L; float t=dot(vWp-uEye,d); vec3 q=uEye+d*t; float rad=length(vWp-q);
   float k=smoothstep(2.9,1.7,rad)*step(t,L-1.1)*step(uMe.y-.55,vWp.y)*uCut; if(k>bayer(gl_FragCoord.xy*.5)) discard; }
 ${veil ? 'float vv=uBelief*1.25-.1; if(vv<bayer(floor(vLp.xy*14.)+floor(vLp.z*14.))) discard;' : ''}`)
@@ -60,13 +67,13 @@ ${veil ? 'float vv=uBelief*1.25-.1; if(vv<bayer(floor(vLp.xy*14.)+floor(vLp.z*14
 int gi=int(vFx.z+.5); totalEmissiveRadiance+=vColor.rgb*vFx.x*uGroup[gi]+gGlow;`)
     .replace('#include <output_fragment>', `
 // light has a ceiling, so what a thing is made of still shows under a lamp
-{ vec3 q=vec3(.32,.46,.22),li=outgoingLight-totalEmissiveRadiance; float E=dot(li,q)/max(.004,dot(diffuseColor.rgb,q)),m=8.5/uKey; outgoingLight=totalEmissiveRadiance+li*m*(1.-exp(-E/m))/max(E,1e-4); }
+{ vec3 q=vec3(.32,.46,.22),li=outgoingLight-totalEmissiveRadiance; float E=dot(li,q)/max(.004,dot(diffuseColor.rgb,q)),m=8.5/uKey; vec3 al=diffuseColor.rgb+.002; float ll=E*dot(al,q)*m*(1.-exp(-E/m))/max(E,1e-4); outgoingLight=totalEmissiveRadiance+ll*mix(al/dot(al,q),li/max(dot(li,q),1e-4),.32); gE=E; }
 float fd=length(vWp-uEye); float ff=1.-exp(-max(0.,fd-uFog.x)*uFog.y); ff=max(ff,clamp((uFog.z-vWp.y)*uFog.w,0.,1.));
 outgoingLight=mix(outgoingLight,uFogCol,clamp(ff,0.,.97));
-float hot=step(.5,vFx.x)*step(vColor.g*3.2,vColor.r); if(hot<.5) outgoingLight.r=min(outgoingLight.r,1.45*max(outgoingLight.g,outgoingLight.b)); else outgoingLight=vec3(max(outgoingLight.r,.8),0.,0.);
-${flat ? `// people are cut from paper: black, colour or white, and one shade darker where they turn away
-{ float t=pow(max(0.,dot(vColor.rgb,vec3(.32,.46,.22))),1./2.2),nl=dot(wn,normalize(vec3(-.45,.75,.62))); t=t<.3?.02:t<.66?.455-.17*step(nl,-.28):.97-.36*step(nl,-.12); if(hot<.5) outgoingLight=vec3(-log(1.-t)/uKey+vFx.x*.2); }` : ''}
-vec3 qn=floor(${flat ? 'normalize(vLn)' : 'wn'}*1.35+1.5); float code=1.+qn.x+qn.y*3.+qn.z*9.${flat ? '+32.' : ''}; if(vFx.w>14.5){ outgoingLight=vec3(0.); code=60.; }
+float hot=step(.5,vFx.x)*step(vColor.g*3.2,vColor.r)*step(vColor.b*3.2,vColor.r); if(hot>.5) outgoingLight=vec3(max(outgoingLight.r,.8),0.,0.);
+${flat ? `// people are drawn in flat colour, one shade darker where they turn from the light and another where there isn't any
+{ float nl=dot(fn,normalize(vec3(-.5,.62,.6))),am=1.-exp(-gE*uKey*.5); if(hot<.5) outgoingLight=(vColor.rgb+.004)*mix(.40,1.,smoothstep(-.10,.02,nl))*mix(.42,1.,smoothstep(.10,.34,am))*(1.+vFx.x)/uKey; }` : ''}
+${flat ? 'float code=33.+floor(vFx.y+.5);' : 'vec3 qn=floor(fn*1.35+1.5); float code=1.+qn.x+qn.y*3.+qn.z*9.;'} if(vFx.w>14.5){ outgoingLight=vec3(0.); code=60.; }
 gl_FragColor=vec4(outgoingLight,code+.9*clamp(gWet*uWet*step(.7,wn.y)*(1.-ff),0.,1.));`)
     .replace('#include <tonemapping_fragment>', '').replace('#include <encodings_fragment>', '').replace('#include <fog_fragment>', '');
 }
@@ -100,6 +107,7 @@ class Strands {
   }
   // a hanging, plucked string from p to q
   line(p, q, o = {}) {
+    p = G.at(p.x, p.y, p.z); q = G.at(q.x, q.y, q.z);
     const L = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z), n = Math.max(3, Math.min(26, Math.ceil(L * 1.6))), sag = o.sag ?? .03 * L, am = o.amp || 0, t = U.uTime.value;
     const nx = -(q.z - p.z) / (L || 1), nz = (q.x - p.x) / (L || 1), w = o.w || .045, c = o.col || [1, .045, .03], k = o.glow ?? 1.5; let X, Y, Z;
     for (let i = 0; i <= n; i++) {
@@ -126,7 +134,7 @@ class Bits {
     const A = this.geo.attributes.a.array, C = this.geo.attributes.tint.array; let n = 0;
     this.l = this.l.filter(p => { p.t += dt; if (p.t > p.life) return false; const d = Math.exp(-p.drag * dt); p.vx *= d; p.vz *= d; if (p.flut) { p.vy = Math.max(p.vy - p.g * dt, -1.1 + .5 * Math.sin(p.t * 5 + p.r)); p.vx += Math.sin(p.t * 4 + p.r * 3) * dt * 3; } else p.vy -= p.g * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.floor !== undefined && p.y < p.floor + .03) { p.y = p.floor + .03; p.vy *= -.3; p.vx *= .6; p.vz *= .6; p.vr *= .5; } p.r += p.vr * dt;
-      const i = n++ * 4, k = Math.min(1, (p.life - p.t) * 4); A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = p.s * (.4 + .6 * k); C[i] = p.c[0]; C[i + 1] = p.c[1]; C[i + 2] = p.c[2]; C[i + 3] = p.r; return true; });
+      const i = n++ * 4, k = Math.min(1, (p.life - p.t) * 4), w = G.at(p.x, p.y, p.z, Fv); A[i] = w.x; A[i + 1] = w.y; A[i + 2] = w.z; A[i + 3] = p.s * (.4 + .6 * k); C[i] = p.c[0]; C[i + 1] = p.c[1]; C[i + 2] = p.c[2]; C[i + 3] = p.r; return true; });
     this.geo.instanceCount = n; this.geo.attributes.a.needsUpdate = this.geo.attributes.tint.needsUpdate = true;
   }
 }
@@ -168,19 +176,19 @@ float vz(ivec2 q){float d=texelFetch(z,q,0).r;vec4 p=pi*vec4(0.,0.,d*2.-1.,1.);r
 float lum(vec3 c){return dot(c,vec3(.32,.46,.22));}
 void main(){
   ivec2 q=ivec2(gl_FragCoord.xy),m=textureSize(t,0)-1; vec4 s=texelFetch(t,q,0); float code=floor(s.a+.02),w=fract(s.a+.02)/.9,cut=step(31.5,code); vec3 c=s.rgb; vec3 P=vp(v);
-  float red=clamp((c.r-2.6*max(c.g,c.b))*6.,0.,1.);
+  float red=code==29.?1.:step(.3,c.r)*step(max(c.g,c.b),c.r*.012);
   if(w>.05&&ssr>.5&&-P.z<90.){
     vec3 N=normalize(up+.006*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=.24,tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.;
     for(int i=0;i<20;i++){ tt+=st; st*=1.18; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vp(uv).z,df=zz-o.z; if(df>0.&&df<st*1.7+.3){ hit=min(texture2D(t,uv).rgb,vec3(3.)); ok=1.; break; } }
-    float fr=mix(.45,1.,pow(1.-max(0.,dot(-V,N)),2.2)); red=max(red,ok*w*.9*clamp((hit.r-2.6*max(hit.g,hit.b))*6.,0.,1.)); c=mix(c,c*.35+hit,clamp(w*fr*1.1,0.,1.));
+    float fr=mix(.45,1.,pow(1.-max(0.,dot(-V,N)),2.2)); red=max(red,ok*w*.9*step(.3,hit.r)*step(max(hit.g,hit.b),hit.r*.012)); c=mix(c,c*.35+hit,clamp(w*fr*1.1,0.,1.));
   }
   float d=vz(q),l=vz(max(q-ivec2(1,0),ivec2(0))),r=vz(min(q+ivec2(1,0),m)),u=vz(min(q+ivec2(0,1),m)),n=vz(max(q-ivec2(0,1),ivec2(0)));
   float bend=max(abs(l+r-2.*d),abs(u+n-2.*d)),far=max(0.,1.-d/90.); float e=smoothstep(.10,.26,bend/(1.+d*d*.0016))*step(min(min(l,r),min(u,n)),120.)*far;
   float cr=0.; if((code<27.5&&code>.5)||(code>32.5&&code<59.5)){ float c1=floor(texelFetch(t,min(q+ivec2(1,0),m),0).a+.02),c2=floor(texelFetch(t,max(q-ivec2(0,1),ivec2(0)),0).a+.02); if((c1!=code&&abs(c1-code)<27.)||(c2!=code&&abs(c2-code)<27.)) if(min(c1,c2)>.5&&(cut<.5||max(c1,c2)<59.5)) cr=1.-smoothstep(16.,46.,d); }
-  float L=lum(c+texture2D(b,v).rgb*.55*(1.-cut)); gl_FragColor=vec4(L,red,code==0.?1.:0.,max(e,cr*.75)*(1.-red));
+  float L=lum(c+texture2D(b,v).rgb*.55*(1.-cut)); gl_FragColor=vec4(L,red,cut*step(code,59.5),max(e,cr*.75)*(1.-red));
 }`, { t: { value: null }, z: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, pi: { value: new T.Matrix4() }, pj: { value: new T.Matrix4() }, up: { value: new T.Vector3() }, sky: { value: new T.Vector3() }, ssr: { value: 1 }, uTime: U.uTime });
   // the press
-  G.pOut = pass(`varying vec2 v;uniform sampler2D t;uniform vec2 px,res,scr,hole;uniform float uTime,ob,bel,fade,dawn,shock,wake,dot_,expo;uniform vec3 ink,spot,paper,redc;
+  G.pOut = pass(`varying vec2 v;uniform sampler2D t,col;uniform vec2 px,res,scr,hole;uniform float uTime,ob,bel,fade,dawn,shock,wake,dot_,expo;uniform vec3 ink,spot,paper,redc;
 ${PATTERN}
 float ton(vec2 u){return 1.-exp(-max(0.,texture2D(t,u).r)*expo);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -195,17 +203,20 @@ void main(){
   vec4 s=texture2D(t,u),sb=texture2D(t,u+bo); float tk=ton(u+bo*.5),ts=ton(u+mis);
   // LOOK turns the print into its own negative
   float neg=smoothstep(-.12,.12,bel*1.5-.25-vn(f/dot_*.05)); tk=mix(tk,.05+.72*pow(1.-tk,1.6),neg); ts=mix(ts,.05+.72*pow(1.-ts,1.6),neg);
-  float aa=1.6/dn; float K=scr_(1.-smoothstep(.13,.33,tk),hatch(g*.92,.72),aa),S=scr_(1.-smoothstep(.50,.80,ts),dots(g,.26),aa);
+  float aa=1.6/dn; float K=scr_(1.-smoothstep(.07,.21,tk),hatch(g*.92,.72),aa),S=scr_(1.-smoothstep(.50,.80,ts),dots(g,.26),aa);
   vec3 gr=vec3(vn(f*.9),vn(f*.23+9.),vn(f*.021+3.)); vec3 pap=paper*(1.-.035*gr.x-.03*gr.z); float wear=smoothstep(.80,.93,h21(floor(f*.62))*.45+gr.y*.62);
-  vec3 c=pap; c=mix(c,spot*(1.-.05*gr.x),S*(1.-.55*wear)); c=mix(c,ink,K*(1.-.16*wear));
-  float e=smoothstep(.28,.62,sb.a); c=mix(c,mix(ink,mix(spot,paper,.12),step(.5,K)),e*mix(.95,.8,K));
+  // the colour of the thing itself, a little off its edges like cheap print
+  vec3 rc=texture2D(col,u+mis*.8).rgb; float mx=max(max(rc.r,rc.g),max(rc.b,1e-4)); vec3 H=pow(rc/mx,vec3(.4545)); float gy=dot(H,vec3(.3,.55,.15)); H=clamp(mix(vec3(gy),H,1.18),0.,1.); H=mix(H,spot,.13); vec3 lite=mix(H,paper,.38),deep=H*mix(vec3(.60),spot,.10);
+  float mid=scr_(1.-smoothstep(.34,.60,ts),dots(g+.5,1.1),aa); vec3 c=lite*(1.-.03*gr.x); c=mix(c,H*.93,S*(1.-.35*wear)); c=mix(c,deep,mid); c=mix(c,ink,K*(1.-.10*wear)); c=mix(c,1.-c.brg*.9,neg*(1.-K));
+  float fl=step(.5,texture2D(t,u).b); if(fl>.5){ vec3 pc=pow(clamp(texture2D(col,u+mis*.25).rgb*expo,0.,1.),vec3(.4545)); c=mix(pc*(1.-.03*gr.x),1.-pc.brg*.9,neg); K=step(dot(pc,vec3(.33)),.2); }
+  float e=smoothstep(.28,.62,sb.a); c=mix(c,mix(ink,mix(H,paper,.12),step(.5,K)*(1.-fl)),e*mix(.95,.62,K*(1.-fl)));
   float rd=smoothstep(.42,.60,texture2D(t,u+mis*.35).g); c=mix(c,redc*(1.-.05*gr.x),rd);
   vec2 q=v-.5; float vg=dot(q,q)*(.55+ob*.9); c=mix(c,ink,scr_(clamp(vg*1.5-.36,0.,1.),hatch(g*.92,.72),aa));
   c=mix(c,paper,dawn);
   // sleep is a hole that closes over you
   if(wake<1.){ vec2 o=(v-hole)*res/res.y; float a=atan(o.y,o.x),R=wake*wake*(.62+.62*max(1.,res.x/res.y)),r=length(o)+.012*sin(a*7.+2.)+.008*sin(a*13.); c=mix(c,ink,smoothstep(-.002,.002,r-R)); if(wake>.001) c=mix(c,paper,(1.-smoothstep(.003,.006,abs(r-R-.022)))*.9); if(wake<=.001) c=ink; }
   gl_FragColor=vec4(c*fade,1.);
-}`, { t: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
+}`, { t: { value: null }, col: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
   G.canvas = canvas; G.q = 1; G.resize();
 };
 // scene and plate are drawn at one size, the press at the size of the screen, so dots and edges stay sharp
@@ -220,7 +231,7 @@ G.resize = () => {
 const hex = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 G.inks = (k, to, u = 0) => {
   const o = G.pOut.u, a = [k[0], k[1], k[2] ?? 0xf5ecd9].map(hex), b = to ? [to[0], to[1], to[2] ?? 0xf5ecd9].map(hex) : a, m = a.map((c, i) => c.map((v, j) => v + (b[i][j] - v) * u)), r = document.documentElement.style;
-  o.ink.value.set(...m[0]); o.spot.value.set(...m[1]); o.paper.value.set(...m[2]); const mx = (i, d) => { const p = k[i] ?? d; return to ? p + ((to[i] ?? d) - p) * u : p; }, e = mx(3, 9), f = mx(4, .46); U.uKey.value = o.expo.value = e; U.uFogCol.value.setScalar(-Math.log(1 - f) / e);
+  o.ink.value.set(...m[0]); o.spot.value.set(...m[1]); o.paper.value.set(...m[2]); const mx = (i, d) => { const p = k[i] ?? d; return to ? p + ((to[i] ?? d) - p) * u : p; }, e = mx(3, 9), f = mx(4, .46); U.uKey.value = o.expo.value = e; { const l = -Math.log(1 - f) / e, s = m[1].map(v => Math.pow(v, 2.2)), q = s[0] * .32 + s[1] * .46 + s[2] * .22; U.uFogCol.value.set(...s.map(v => l * v / q)); }
   ['--ink', '--spot', '--paper'].forEach((n, i) => r.setProperty(n, `rgb(${m[i].map(v => Math.round(v * 255)).join()})`));
 };
 const F0 = new T.Vector3(), F1 = new T.Vector3(), M0 = new T.Matrix4();
@@ -234,13 +245,13 @@ G.draw = () => {
   G.pBright.u.t.value = G.rt.texture; G.pBright.u.px.value.set(1.5 / G.w, 1.5 / G.h); p(G.pBright, G.b1);
   for (const [a, b, x, y] of [[G.b1, G.b2, 1, 0], [G.b2, G.b1, 0, 1], [G.b1, G.b2, 2.2, 0], [G.b2, G.b1, 0, 2.2]]) { G.pBlur.u.t.value = a.texture; G.pBlur.u.d.value.set(x / a.width, y / a.height); p(G.pBlur, b); }
   q.t.value = G.rt.texture; q.z.value = G.rt.depthTexture; q.b.value = G.b1.texture; q.px.value.set(1 / G.w, 1 / G.h); q.pi.value.copy(c.projectionMatrixInverse); q.pj.value.copy(c.projectionMatrix); q.up.value.set(0, 1, 0).transformDirection(c.matrixWorldInverse); q.sky.value.copy(U.uFogCol.value); p(G.pPlate, G.pl);
-  o.t.value = G.pl.texture; o.px.value.set(1 / G.w, 1 / G.h); o.res.value.set(G.cw, G.ch); p(G.pOut, null);
+  o.t.value = G.pl.texture; o.col.value = G.rt.texture; o.px.value.set(1 / G.w, 1 / G.h); o.res.value.set(G.cw, G.ch); p(G.pOut, null);
 };
 // light the nearest lamps with a fixed pool, fading as they change hands
 G.lights = (list, at, dt) => {
   for (const l of list) l.d = Math.hypot(l.x - at.x, (l.y - at.y) * .7, l.z - at.z) - l.range * .5; const near = [...list].filter(l => l.now !== 0 || l.lvl > .01 || l.on !== 0).sort((a, b) => a.d - b.d).slice(0, LIGHTS);
   for (const l of list) if (l.slot >= 0 && !near.includes(l)) { G.points[l.slot].intensity = 0; l.slot = -1; }
   const used = new Set(near.filter(l => l.slot >= 0).map(l => l.slot));
-  for (const l of near) { if (!(l.slot >= 0)) { let i = 0; while (used.has(i)) i++; used.add(i); l.slot = i; l.fade = 0; } l.fade = Math.min(1, l.fade + dt * 3); const p = G.points[l.slot], g = U.uGroup.value[l.group || 0]; p.position.set(l.x, l.y, l.z); p.color.setRGB(...l.rgb); p.distance = l.range; let f = 1; if (l.flick) f = Math.sin(U.uTime.value * 31 + l.x * 7) + Math.sin(U.uTime.value * 17.3 + l.x) > 1.15 - l.flick ? .25 : 1; p.intensity = l.int * l.fade * g * f; }
+  for (const l of near) { if (!(l.slot >= 0)) { let i = 0; while (used.has(i)) i++; used.add(i); l.slot = i; l.fade = 0; } l.fade = Math.min(1, l.fade + dt * 3); const p = G.points[l.slot], g = U.uGroup.value[l.group || 0]; G.at(l.x, l.y, l.z, p.position); p.color.setRGB(...l.rgb); p.distance = l.range; let f = 1; if (l.flick) f = Math.sin(U.uTime.value * 31 + l.x * 7) + Math.sin(U.uTime.value * 17.3 + l.x) > 1.15 - l.flick ? .25 : 1; p.intensity = l.int * l.fade * g * f; }
 };
 })();

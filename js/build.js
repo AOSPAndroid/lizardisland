@@ -12,7 +12,10 @@ class Builder {
   // quad a,b,c,d counter-clockwise; k = shade of each corner
   quad(a, b, c, d, col, o = {}, k = [1, 1, 1, 1]) {
     const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
-    const s = k.map(q => [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+    const s = k.map(q => [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+    // on a ring, anything long is cut into short lengths so it can follow the curve
+    if (this.R) { const p = Math.max(Math.abs(v[1].x - v[0].x), Math.abs(v[2].x - v[3].x)), q = Math.max(Math.abs(v[2].x - v[1].x), Math.abs(v[3].x - v[0].x)), m = Math.ceil(Math.max(p, q) / 1.5);
+      if (m > 1) { const [A, B, D, E, a, b, d, e] = p >= q ? [0, 1, 2, 3, 0, 1, 2, 3] : [1, 2, 3, 0, 1, 2, 3, 0], mix = (i, j, u) => s[i].map((c, h) => c + (s[j][h] - c) * u), nn = [n, n, n]; for (let i = 0; i < m; i++) { const u = i / m, w = (i + 1) / m, P0 = v[A].clone().lerp(v[B], u), P1 = v[A].clone().lerp(v[B], w), P2 = v[E].clone().lerp(v[D], w), P3 = v[E].clone().lerp(v[D], u), c0 = mix(a, b, u), c1 = mix(a, b, w), c2 = mix(e, d, w), c3 = mix(e, d, u); this.tri(P0, P1, P2, nn, c0, c1, c2, f); this.tri(P0, P2, P3, nn, c0, c2, c3, f); } return this; } }
     this.tri(v[0], v[1], v[2], [n, n, n], s[0], s[1], s[2], f); this.tri(v[0], v[2], v[3], [n, n, n], s[0], s[2], s[3], f); return this;
   }
   // box centred on x,z standing on y. o: solid, pat, topPat, top (colour), emi, taper, no (faces to skip: 'udnsew'), ao
@@ -43,7 +46,7 @@ class Builder {
   }
   // a rounded box: e near 0 is square, 1 is a ball
   blob(x, y, z, w, h, d, col, o = {}) {
-    const e = o.e ?? .55, U = o.u || 12, V = o.v || 8, sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
+    const e = o.e ?? .55, U = o.u || 12, V = o.v || 8, sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
     for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = -Math.PI / 2 + Math.PI * j / V, b = -Math.PI + 2 * Math.PI * (i + .5) / U, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), k = 1 - (o.pinch || 0) * (sa * .5 + .5);
       pt.push(new T.Vector3(x + w / 2 * sp(ca, e) * sp(sb, e) * k, y + h / 2 * sp(sa, e), z + d / 2 * sp(ca, e) * sp(cb, e) * k).applyMatrix4(this.m)); nn.push(new T.Vector3(sp(ca, 2 - e) * sp(sb, 2 - e) / w, sp(sa, 2 - e) / h, sp(ca, 2 - e) * sp(cb, 2 - e) / d).normalize().applyMatrix3(this.nm).normalize()); }
     const W = U + 1, sh = (i) => { const k = o.emi ? 1 : .8 + .2 * (nn[i].y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; };
@@ -60,11 +63,11 @@ class Builder {
   mesh(mat = RH.gfx.mat, chunk = 26) {
     const by = {}, g = new T.Group();
     for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) + '_' + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) : 'a'; (by[k] ||= []).push(t); }
-    for (const l of Object.values(by)) g.add(this.pack(l, mat)); return g;
+    for (const l of Object.values(by)) g.add(this.pack(l, mat, this.R)); return g;
   }
-  pack(l, mat) {
+  pack(l, mat, R) {
     const n = l.length * 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), F = new Float32Array(n * 4); let i = 0;
-    for (const [a, b, c, nn, ca, cb, cc, f] of l) for (const [p, q, k] of [[a, nn[0], ca], [b, nn[1], cb], [c, nn[2], cc]]) { P.set([p.x, p.y, p.z], i * 3); N.set([q.x, q.y, q.z], i * 3); C.set(k, i * 3); F.set(f, i * 4); i++; }
+    for (const [a, b, c, nn, ca, cb, cc, f] of l) for (const [p, q, k] of [[a, nn[0], ca], [b, nn[1], cb], [c, nn[2], cc]]) { if (R) { const t = p.x / R, r = R - p.z, co = Math.cos(t), si = Math.sin(t); P.set([si * r, p.y, R - co * r], i * 3); N.set([co * q.x - si * q.z, q.y, si * q.x + co * q.z], i * 3); } else { P.set([p.x, p.y, p.z], i * 3); N.set([q.x, q.y, q.z], i * 3); } C.set(k, i * 3); F.set(f, i * 4); i++; }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.BufferAttribute(F, 4));
     const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
   }
