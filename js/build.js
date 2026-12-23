@@ -62,13 +62,20 @@ class Builder {
     if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
   }
   mesh(mat = RH.gfx.mat, chunk = 26) {
-    const by = {}, g = new T.Group();
-    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) + '_' + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) : 'a'; (by[k] ||= []).push(t); }
-    for (const l of Object.values(by)) g.add(this.pack(l, mat, this.R)); return g;
+    const by = new Map(), g = new T.Group();
+    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) * 4096 + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) : 0, a = by.get(k); if (a) a.push(t); else by.set(k, [t]); }
+    for (const l of by.values()) g.add(this.pack(l, mat, this.R)); return g;
   }
   pack(l, mat, R) {
-    const n = l.length * 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), F = new Float32Array(n * 4); let i = 0;
-    for (const [a, b, c, nn, ca, cb, cc, f] of l) for (const [p, q, k] of [[a, nn[0], ca], [b, nn[1], cb], [c, nn[2], cc]]) { if (R) { const t = p.x / R, r = R - p.z, co = Math.cos(t), si = Math.sin(t); P.set([si * r, p.y, R - co * r], i * 3); N.set([co * q.x - si * q.z, q.y, si * q.x + co * q.z], i * 3); } else { P.set([p.x, p.y, p.z], i * 3); N.set([q.x, q.y, q.z], i * 3); } C.set(k, i * 3); F.set(f, i * 4); i++; }
+    const n = l.length * 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), F = new Float32Array(n * 4); let i = 0, j = 0;
+    for (let q = 0; q < l.length; q++) {
+      const t = l[q], nn = t[3], f = t[7]; for (let v = 0; v < 3; v++, i += 3, j += 4) {
+        const p = t[v], m = nn[v], k = t[4 + v];
+        if (R) { const a = p.x / R, r = R - p.z, co = Math.cos(a), si = Math.sin(a); P[i] = si * r; P[i + 1] = p.y; P[i + 2] = R - co * r; N[i] = co * m.x - si * m.z; N[i + 1] = m.y; N[i + 2] = si * m.x + co * m.z; }
+        else { P[i] = p.x; P[i + 1] = p.y; P[i + 2] = p.z; N[i] = m.x; N[i + 1] = m.y; N[i + 2] = m.z; }
+        C[i] = k[0]; C[i + 1] = k[1]; C[i + 2] = k[2]; F[j] = f[0]; F[j + 1] = f[1]; F[j + 2] = f[2]; F[j + 3] = f[3];
+      }
+    }
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.BufferAttribute(F, 4));
     const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
   }
