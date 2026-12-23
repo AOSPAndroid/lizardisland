@@ -200,13 +200,17 @@ RH.clue = (id) => { const [n, i] = id.split(':'), e = RH.theory(S().nodes[n]).ev
 const coin = (r) => '~' + Math.floor(r() * ADJ.length) + ',' + Math.floor(r() * NOUN.length);
 // tie two photographs: it's true, and there's something behind it
 RH.prove = (n, pair) => {
-  if (n.l[pair]) return S().nodes[n.l[pair]]; const th = RH.theory(n), to = th.l[pair][2], used = new Set(Object.values(S().nodes).map(q => q.k).filter(Boolean)), seed = hash(n.id + pair + (S().salt || 7)), r = rng(seed); let c;
-  if (to !== '*' && !used.has(to)) c = { k: to }; else {
+  if (n.l[pair]) return S().nodes[n.l[pair]]; const th = RH.theory(n), to = th.l[pair][2], used = new Set(Object.values(S().nodes).map(q => q.k).filter(Boolean)), seed = hash(n.id + pair + (S().salt || 7)), r = rng(seed); let c; const ld = (RH.LEADS[n.k] || []).find(k => T[k] && !used.has(k));
+  if (to !== '*' && !used.has(to)) c = { k: to }; else if (ld) c = { k: ld }; else {
     const known = Object.values(S().nodes).filter(q => q.k && RH.proved(q)).map(q => q.k), rand = () => r() < .45 && known.length ? known[Math.floor(r() * known.length)] : coin(r), left = Object.keys(T).filter(k => !used.has(k) && !T[k].hid);
     if (left.length && r() < .6) c = { k: left[Math.floor(r() * left.length)] }; else { let a, b; if (n.k) { a = to !== '*' ? to : n.k; b = rand(); } else if (pair === '01') { a = n.b; b = rand(); } else if (pair === '02') { a = n.a; b = coin(r); } else { a = coin(r); b = r() < .5 ? n.a : n.b; } let g = 0; while (b === a && g++ < 9) b = coin(r); c = { a, b, rel: Math.floor(r() * REL.length), seed }; }
   }
   const m = RH.addNode({ ...c, up: n.id, how: pair, d: (n.d || 1) + 1 }); n.l[pair] = m.id; (n.o ||= []).push(pair); return m;
 };
+// theories that lead somewhere their own three ties don't mention: RH.lead('pyr', 'sphinx')
+RH.LEADS = {}; RH.lead = (a, ...b) => { (RH.LEADS[a] ||= []).push(...b); };
+// hearing about something from somebody. It goes up on the board, and it's somewhere to go
+RH.tip = (k) => { const l = Object.values(S().nodes); if (!T[k] || l.some(n => n.k === k)) return null; const c = RH.cur(), n = RH.addNode({ k, d: ((c && c.d) || 1) + 1, up: c ? c.id : undefined, how: 'found' }); RH.audio.fx('theory'); RH.ui.toast(`Something new on the board: ${T[k].n}.`, 3.6); RH.save(); return n; };
 // old photographs shrink, so the wall can go on growing
 RH.thin = async () => { const keep = new Set(Object.values(S().nodes).filter(n => n.d).sort((a, b) => b.d - a.d).slice(0, 6).map(n => n.id)); keep.add(S().cur); for (const [id, u] of Object.entries(S().clues)) if (u.length > 5200 && !keep.has(id.split(':')[0])) { const im = new Image(); await new Promise(r => { im.onload = im.onerror = r; im.src = u; }); if (!im.width) continue; const c = document.createElement('canvas'); c.width = 110; c.height = 88; c.getContext('2d').drawImage(im, 0, 0, 110, 88); S().clues[id] = c.toDataURL('image/jpeg', .6); } };
 

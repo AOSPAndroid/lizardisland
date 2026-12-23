@@ -123,7 +123,7 @@ const loop = (now) => {
 const backdrop = () => { RH.W = new RH.Area('title', 'in'); RH.me.J.root.visible = false; RH.locked = true; RH.shot = { pos: [34, 7, 19], look: [22, 1.4, -4], cut: true, k: 1, fit: 1 }; };
 // ---- getting about. New threads are further down: you fall to the city's own floors, and fly to everywhere else
 RH.travel = async (id) => {
-  const S = RH.S, n = S.nodes[id], W = RH.W, m = RH.me; if (!n || RH.going || W.nodeId === id) return; S.cur = id; const th = RH.theory(n), far = RH.FAR.includes(th.set); RH.thin();
+  const S = RH.S, n = S.nodes[id], W = RH.W, m = RH.me; if (!n || RH.going || W.nodeId === id) return; S.cur = id; const th = RH.theory(n), hs = W.def.set, far = RH.FAR.includes(th.set) && !(hs && (hs === th.set || RH.VIA[hs] === th.set || RH.VIA[th.set] === hs)); RH.thin();
   if (W.exit && Math.hypot(W.exit.x - m.x, W.exit.z - m.z) < 5 && (G.R || W.exit.to)) { RH.locked = true; m.jump = { a: { x: m.x, y: m.y, z: m.z }, b: W.exit.to || { x: W.exit.x, y: -9, z: 11 }, t: 0 }; RH.audio.fx('hop'); await wait(230); RH.locked = false; }
   // somewhere new: you go out and find it. Unless you're down there already, and then you just keep going
   if (!n.seen && !W.nodeId && W.id !== 'city') { if (W.id === 'home') await RH.areas.home.leave(W); return RH.go('city', W.id === 'home' ? 'sill' : 'hole'); }

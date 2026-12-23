@@ -17,12 +17,14 @@ const SPOT = RH.SPOT = {
   dig: { n: 'the building site', t: 'THE DIG', x: 72, z: 93 }, sea: { n: 'the ship at the end of the quay', t: 'THE SHIP', x: 117.4, z: -8 }, grove: { n: 'the clearing in the woods', t: 'THE CLEARING', x: -116, z: -14 }, studio: { n: 'Studio 13', t: 'STUDIO 13', x: -72, z: 92.4 },
   ward: { n: 'St. Wakefield’s', t: 'ST. WAKEFIELD’S', x: -21.5, z: -46 }, crypt: { n: 'the crypt at St. Agnes', t: 'THE CRYPT', x: -79.4, z: 61 }, nick: { n: 'the police station', t: 'THE POLICE', x: 69, z: 38.4 }
 };
-const spotFor = RH.spotFor = (set) => SPOT[set] || SPOT.fly;
+const spotFor = RH.spotFor = (set) => SPOT[set] || SPOT[RH.VIA[set]] || SPOT.fly;
 
 // ---- bits of street
 const at = (x, z, r) => (lx, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), z - lx * Math.sin(r) + lz * Math.cos(r)];
+// only draw what the night lets you see
+RH.cull = (W, dt, big) => { if ((W.ct = (W.ct || 0) - dt) > 0) return; W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius < big || s.radius > 60; } for (const l of W.lamps || []) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < big * .8; for (const g of W.signs || []) { const v = Math.hypot(g.x - e.x, g.z - e.z) < big * .8; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } };
 class City {
-  constructor(B, W, S, fl = floor) { Object.assign(this, { B, W, S, fl }); W.signs = []; W.lamps = []; W.phones = []; W.hides = []; W.things = {}; }
+  constructor(B, W, S, fl = floor) { Object.assign(this, { B, W, S, fl }); W.signs ||= []; W.lamps ||= []; W.phones ||= []; W.hides ||= []; W.things ||= {}; }
   // a sign that says one thing and then, when you look back, another
   sign(texts, x, y, z, r, s, col, o = {}) { const W = this.W, g = { texts, m: [], i: 0, x, y, z, r, set(i) { i %= texts.length; if (!g.m[i]) { const m = g.m[i] = W.part(B => B.text(texts[i], 0, 0, 0, Math.min(s, (o.w || 99) / B.measure(texts[i])), i ? o.col2 ?? 0xff5a3a : col, { emi: o.emi ?? 1.8 })); m.position.set(x, y, z); m.rotation.y = r; m.castShadow = false; } g.m.forEach((m, j) => m && (m.visible = j === i)); g.i = i; } }; g.set(0); W.signs.push(g); return g; }
   lamp(x, z, r, o = {}) {
@@ -68,8 +70,7 @@ RH.areas.city = {
   task(S, W) { if (W.note) return W.note; const n = RH.cur(), s = n && spotFor(RH.theory(n).set); return n && !(n.seen && RH.proved(n)) ? n.seen ? `Go back to ${s.n}.` : `Find ${s.n}.` : 'Have a look round. There’s always something.'; },
   build(B, W, S) {
     const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = 118;
-    W.tick((dt) => { const m = RH.me; // only draw what the night lets you see
-      if ((W.ct = (W.ct || 0) - dt) < 0) { W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; c.visible = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius < big || s.radius > 60; } for (const l of W.lamps) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < 95; for (const g of W.signs) { const v = Math.hypot(g.x - e.x, g.z - e.z) < 95; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } }
+    W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .025 * (1 - .55 * up);
       if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
       if (m.x > 117.8 && m.y < -1.2 && !(m.y < -9)) { RH.audio.fx('hop'); for (let i = 0; i < 3; i++) G.bits.burst({ x: m.x, y: -1.2, z: m.z }, 14, { c: [.5, .7, 1], sp: 4, up: 7, s: .1 }); m.y = -20; }
       // the edges of town bring you back

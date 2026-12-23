@@ -55,7 +55,7 @@ class Area {
   ledge(x, y, z, dx, dz, up, near = .5) {
     for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + 1.4 && X > s.x0 - .12 && X < s.x1 + .12 && Z > s.z0 - .12 && Z < s.z1 + .12) { ok = false; break; } if (ok) return { x: X, y: g, z: Z }; } return null;
   }
-  ladder(o) { const l = { y0: 0, r: 1.2, ...o }, f = l.face; this.door({ x: l.x, z: l.z, y: l.y0, r: l.r, label: 'CLIMB', when: () => !RH.me.lad, fn: () => RH.me.onLadder(l) }); if (l.to) this.door({ x: l.to[0], z: l.to[2], y: l.to[1], r: 1.1, label: 'CLIMB DOWN', when: () => !RH.me.lad, fn: () => { RH.me.y = l.y1; RH.me.onLadder(l); } }); void f; return l; }
+  ladder(o) { const l = { y0: 0, r: 1.2, ...o }, f = l.face; this.door({ x: l.x, z: l.z, y: l.y0, r: l.r, label: 'CLIMB', when: () => !RH.me.lad, fn: () => RH.me.onLadder(l) }); if (l.to) this.door({ x: l.to[0], z: l.to[2], y: l.to[1], r: 1.1, label: 'CLIMB DOWN', when: () => !RH.me.lad, fn: () => { RH.me.y = l.y1; RH.me.onLadder(l); } }); void f; (this.lads ||= []).push(l); return l; }
   // crates stacked so you can get up on something
   steps(B, x, y, z, h, s = 1) { const P = RH.props, c = [0x8a6a40, 0x9a7a4a, 0x7a5a3a]; P.crate(B, x + .9, y, z + .5, 1.1, c[0], .1); P.crate(B, x, y, z - .4, 1.2, c[1]); P.crate(B, x, y + 1.2, z - .4, 1, c[2], .15); void s; void h; }
   bar(x, y, z) { return this.pin({ kind: 'bar', x, y, z }); }
