@@ -131,13 +131,13 @@ D.black = (W) => { const s = S(), n = s.f.yel || 0; if (!W || W.id === 'yellow' 
 D.home = (W, dt) => { const s = S(), lv = D.level(); W.kt = (W.kt ?? 18) - dt; if (W.kt > 0 || RH.busy() || lv < .12) return; W.kt = 55 + Math.random() * 60; RH.audio.fx('knock'); W.kn = (W.kn || 0) + 1; RH.ui.toast(pick(['Somebody’s at the door. You haven’t got a door. You use the window.', 'There’s knocking. It’s coming from inside the wardrobe. You haven’t got a wardrobe.', s.f.kids ? 'It’s the children. They’re already in.' : 'A small voice says, “Can we come in?”']), 4); RH.me.addOb(4); };
 
 // ---- every step
-const LOOK = { hat: 3.6, twin: 6, kids: 5, giant: 9, eyes: 5, moth: 4 };
+const SAW = { hat: 'hat', kids: 'kids', moth: 'moth', cop: 'cop' }, LOOK = { hat: 3.6, twin: 6, kids: 5, giant: 9, eyes: 5, moth: 4 };
 D.tick = (dt, W) => {
   if (!W) return; if (W.show && (W.showT -= dt) < 0) W.show = null; const o = G.pOut.u, lv = D.level(), big = W.id === 'city' || W.id === 'sewer' || W.id === 'yellow' || W.id === 'cell'; D.spike = Math.max(0, D.spike - dt * .06); D.dr = damp(D.dr, W.def.fly || W.id === 'title' ? (W.id === 'title' ? .35 : 0) : big ? .38 + .55 * lv : Math.min(1, .1 + (W.def.look && W.def.look.drk || 0) + .62 * lv), 1.2, dt); if (!RH.ui.open) o.dr.value = D.dr; if (W.id === 'title' || W.def.fly) return; if (W.id === 'home') return D.home(W, dt);
   if (RH.busy() && !(W.evs && W.evs.length)) return; const l = W.evs ||= []; for (let i = l.length - 1; i >= 0; i--) if (l[i].f(dt)) { l.splice(i, 1); }
   if (RH.busy() || RH.police.hunting() || W.nodeId && !RH.proved(S().nodes[W.nodeId] || { l: {} }) && lv < .3) return; W.et = (W.et ?? 14) - dt * (lv < .06 ? 0 : 1); if (W.et > 0 || l.length > 1) return; const ks = Object.entries(EV).filter(([k, e]) => e.l <= lv && (!e.city || W.id === 'city') && !l.some(q => q.k === k) && k !== W.le && (big || k === 'eyes' || k === 'hat' || k === 'lies' || k === 'stare')); if (!ks.length) { W.et = 6; return; } let r = Math.random() * ks.reduce((a, [, e]) => a + e.w, 0), p = ks[0]; for (const q of ks) if ((r -= q[1].w) <= 0) { p = q; break; } W.et = D.start(W, p[0]) ? lerp(34, 11, lv) * (.7 + Math.random() * .6) : 2.5;
 };
-D.start = (W, k) => { D.at = null; const f = EV[k].on(W); if (!f) return false; if (LOOK[k] && D.at) { W.show = D.at; W.showT = LOOK[k]; } W.le = k; (W.evs ||= []).push({ k, f }); return true; };
+D.start = (W, k) => { D.at = null; const f = EV[k].on(W); if (!f) return false; if (LOOK[k] && D.at) { W.show = D.at; W.showT = LOOK[k]; } W.le = k; if (SAW[k]) RH.saw(SAW[k], 12); (W.evs ||= []).push({ k, f }); return true; };
 
 RH.CITY.D.push(function dread(C) {
   const { W } = C; W.floorAt = RH.CITY.floor; W.floorAt0 = (x, z) => { const y = RH.CITY.floor(x, z); return y > -50 ? y : 0; }; W.npc0 = (J, x, y, z, name) => { const n = { who: 'kid', J, x, y, z, hgt: J.d.s * .8, face: J.root.rotation.y, base: J.root.rotation.y, pose: 'idle', r: 2.4, on: true, name }; W.npcs.push(n); return n; };
