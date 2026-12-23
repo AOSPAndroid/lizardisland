@@ -31,7 +31,7 @@ ui.tick = (dt) => {
   if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
   const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
-  text($('#hud .goal'), L.goal || (W.def.task ? W.def.task(s, W) : ''));
+  text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
   const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises

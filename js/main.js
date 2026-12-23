@@ -53,6 +53,7 @@ const smart = (dt, W, v, m) => {
     let tall = null, td = 19; if (m.y < 9 && !W.def.inside) for (const s of W.talls ||= W.solids.filter(s => s.y1 > 19 && s.big)) { const x = clamp(m.x, s.x0, s.x1) - m.x, z = clamp(m.z, s.z0, s.z1) - m.z, q = Math.hypot(x, z); if (q < td) { td = q; tall = { x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, h: s.y1 }; } }
     const up = clamp((m.y - 6) / 34), fight = W.foes.some(f => f.awake && Math.hypot(f.x - m.x, f.z - m.z) < 7); let lock = null, pref = Math.atan2(-m.x, -m.z), pw = .3, T;
     if (m.lad) { c.k = 'ladder'; T = [17, .16, 1, 42]; lock = m.lad.face + PI; }
+    else if (W.def.plan) { c.k = 'plan'; T = w < 6 ? [13, .6, 1.1, 38] : [16.5, .58, 1.2, 38]; pref = 0; pw = 1.6; }
     else if (W.def.inside) { c.k = 'inside'; T = w < 7 ? [10, .62, .9, 42] : [12.5, .66, .9, 42]; pref = m.face + PI; pw = sp > 1 ? .5 : 0; }
     else if (m.y > 6 && drop > 1) { c.k = 'roof'; T = [16 + 6 * up, .30 - .07 * up, 1.4, 42 + 8 * up]; pref = Math.atan2(m.x, m.z); pw = .8; }
     else if (w < 7.5 && al > w * 1.8 && m.y < 4) { c.k = 'passage'; T = [9.5, .40, 1.2, 42]; const a = C16[(ax + 4) % 16], b = a + PI, f = m.face + PI; lock = Math.abs(ang(f, a)) < Math.abs(ang(f, b)) ? a : b; if (Math.abs(ang(v.yaw, lock)) > 1.9 && c.still < .5 && c.was === 'passage') lock = c.yaw; }
@@ -61,7 +62,7 @@ const smart = (dt, W, v, m) => {
     else { c.k = avg > 17 ? 'square' : 'street'; T = avg > 17 ? [18.5, .42, 1.3, 36] : [15.5, .44, 1.3, 35]; } c.was = c.k;
     if (fight) { T[0] *= .84; T[1] = Math.max(T[1], .42); }
     [c.dist, c.pitch, c.h, c.fov] = T; const R = c.dist * Math.cos(c.pitch), H2 = m.y + c.h + c.dist * Math.sin(c.pitch), from = { x: m.x, y: m.y + 1.6, z: m.z }, free = (a) => W.ray(from, { x: m.x + Math.sin(a) * R, y: H2, z: m.z + Math.cos(a) * R }, .2);
-    if (c.man <= 0) { if (lock !== null) c.yaw = lock; else { const sc = (a) => free(a) * 2.6 - Math.abs(ang(v.yaw, a)) * .42 + Math.cos(ang(a, pref)) * pw + (sp > 1 ? Math.cos(ang(a, m.face + PI)) * .16 : 0); let b = c.yaw, bs = sc(c.yaw) + .42; for (const a of C16) { const q = sc(a); if (q > bs) { bs = q; b = a; } } c.yaw = b; } } c.near = Math.max(W.def.inside ? 5 : 7.5, c.dist * free(c.man > 0 ? v.yaw : c.yaw) - .3);
+    if (c.man <= 0) { if (lock !== null) c.yaw = lock; else { const sc = (a) => free(a) * 2.6 - Math.abs(ang(v.yaw, a)) * .42 + Math.cos(ang(a, pref)) * pw + (sp > 1 ? Math.cos(ang(a, m.face + PI)) * .16 : 0); let b = c.yaw, bs = sc(c.yaw) + .42; for (const a of C16) { if (W.def.plan && Math.abs(ang(0, a)) > .8) continue; const q = sc(a); if (q > bs) { bs = q; b = a; } } c.yaw = b; } } c.near = W.def.plan && !m.lad ? 99 : Math.max(W.def.inside ? 5 : 7.5, c.dist * free(c.man > 0 ? v.yaw : c.yaw) - .3);
   }
   const k = snapCam ? 1 : 1 - Math.exp(-1.9 * dt); if (c.man <= 0) { const a = ang(v.yaw, c.yaw) * (snapCam ? 1 : 1 - Math.exp(-2 * dt)); v.yaw += snapCam ? a : clamp(a, -1.25 * dt, 1.25 * dt); } v.off = 0; v.dist = lerp(v.dist, Math.min(c.dist, c.near), k); v.pitch = lerp(v.pitch, c.pitch, k); v.h = lerp(v.h, c.h, k); v.fov = lerp(v.fov ?? c.fov, c.fov, k);
 };
@@ -123,7 +124,7 @@ const backdrop = () => { RH.W = new RH.Area('title', 'in'); RH.me.J.root.visible
 // ---- getting about. New threads are further down: you fall to the city's own floors, and fly to everywhere else
 RH.travel = async (id) => {
   const S = RH.S, n = S.nodes[id], W = RH.W, m = RH.me; if (!n || RH.going || W.nodeId === id) return; S.cur = id; const th = RH.theory(n), far = RH.FAR.includes(th.set); RH.thin();
-  if (W.exit && Math.hypot(W.exit.x - m.x, W.exit.z - m.z) < 5 && G.R) { RH.locked = true; m.jump = { a: { x: m.x, y: m.y, z: m.z }, b: { x: W.exit.x, y: -9, z: 11 }, t: 0 }; RH.audio.fx('hop'); await wait(230); RH.locked = false; }
+  if (W.exit && Math.hypot(W.exit.x - m.x, W.exit.z - m.z) < 5 && (G.R || W.exit.to)) { RH.locked = true; m.jump = { a: { x: m.x, y: m.y, z: m.z }, b: W.exit.to || { x: W.exit.x, y: -9, z: 11 }, t: 0 }; RH.audio.fx('hop'); await wait(230); RH.locked = false; }
   // somewhere new: you go out and find it. Unless you're down there already, and then you just keep going
   if (!n.seen && !W.nodeId && W.id !== 'city') { if (W.id === 'home') await RH.areas.home.leave(W); return RH.go('city', W.id === 'home' ? 'sill' : 'hole'); }
   if (!n.seen && W.id === 'city') { RH.save(); return RH.ui.toast(`It’s ${RH.spotFor(th.set).n}. Follow the rabbit.`, 3.5); }
