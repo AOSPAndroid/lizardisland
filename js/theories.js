@@ -202,7 +202,7 @@ const coin = (r) => '~' + Math.floor(r() * ADJ.length) + ',' + Math.floor(r() * 
 RH.prove = (n, pair) => {
   if (n.l[pair]) return S().nodes[n.l[pair]]; const th = RH.theory(n), to = th.l[pair][2], used = new Set(Object.values(S().nodes).map(q => q.k).filter(Boolean)), seed = hash(n.id + pair + (S().salt || 7)), r = rng(seed); let c;
   if (to !== '*' && !used.has(to)) c = { k: to }; else {
-    const known = Object.values(S().nodes).filter(q => q.k && RH.proved(q)).map(q => q.k), rand = () => r() < .45 && known.length ? known[Math.floor(r() * known.length)] : coin(r), left = Object.keys(T).filter(k => !used.has(k));
+    const known = Object.values(S().nodes).filter(q => q.k && RH.proved(q)).map(q => q.k), rand = () => r() < .45 && known.length ? known[Math.floor(r() * known.length)] : coin(r), left = Object.keys(T).filter(k => !used.has(k) && !T[k].hid);
     if (left.length && r() < .4) c = { k: left[Math.floor(r() * left.length)] }; else { let a, b; if (n.k) { a = to !== '*' ? to : n.k; b = rand(); } else if (pair === '01') { a = n.b; b = rand(); } else if (pair === '02') { a = n.a; b = coin(r); } else { a = coin(r); b = r() < .5 ? n.a : n.b; } let g = 0; while (b === a && g++ < 9) b = coin(r); c = { a, b, rel: Math.floor(r() * REL.length), seed }; }
   }
   const m = RH.addNode({ ...c, up: n.id, how: pair, d: (n.d || 1) + 1 }); n.l[pair] = m.id; (n.o ||= []).push(pair); return m;

@@ -247,5 +247,5 @@ S.grove = {
   ],
   folk: [['foot', 'GARY', 'Please stop looking for me.', 'YOU: I wasn’t looking for you.|*He’s a bit hurt.'], ['owl', 'HOODED FIGURE', 'Hoot.', 'YOU: Hoot?|You’re not supposed to know that.'], ['owl', 'TREASURER', 'We control everything except the parking.'], ['op/6', 'POP STAR', 'I traded my shadow for a number one. It went to number two.'], ['grey', 'CIRCLE MAKER', 'It is not a message. It is a doodle. I was on the phone.'], ['watcher/3', 'TREE', 'I’m a tree.', 'YOU: You’re wearing a tie.|I’m a formal tree.']]
 };
-RH.setsReady();
+RH.setsReady(); RH.setkit = { desk, crt, column, sofa, neon, shop, tree, dune, rack, say };
 })();

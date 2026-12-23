@@ -75,7 +75,7 @@ RH.areas.city = {
       // the edges of town bring you back
       if (!RH.busy()) { const x0 = -134, z0 = -115.5, z1 = 110; let q = null; if (m.x < x0) q = [x0 + 3, m.z]; else if (m.z < z0 && !(RH.GRID.inG(m.x, m.z))) q = [m.x, z0 + 3]; else if (m.z > z1) q = [m.x, z1 - 3]; if (q) RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Odd. You were walking the other way.', 2.6); }); }
       // the map fills in as you go
-      if ((W.mt = (W.mt || 0) - dt) < 0) { W.mt = .4; const c = S.map ||= {}; c[Math.floor((m.x + 140) / 14) + '_' + Math.floor((m.z + 252) / 14)] = 1; for (const [k, s] of Object.entries(SPOT)) if (s.t && !(S.found ||= {})[k] && Math.hypot(s.x - m.x, s.z - m.z) < 13) { S.found[k] = 1; { let h = 8; for (const q of W.around(s.x, s.z)) if (Math.hypot((q.x0 + q.x1) / 2 - s.x, (q.z0 + q.z1) / 2 - s.z) < 16) h = Math.max(h, q.y1); RH.glance(s.x, s.z, Math.min(60, h)); } RH.audio.fx('theory'); RH.ui.place(s.t, 'It’s on your map'); RH.save(); } }
+      if ((W.mt = (W.mt || 0) - dt) < 0) { W.mt = .4; const c = S.map ||= {}; c[Math.floor((m.x + 140) / 14) + '_' + Math.floor((m.z + 252) / 14)] = 1; for (const [k, s] of Object.entries(SPOT)) if (s.t && !(S.found ||= {})[k] && Math.hypot(s.x - m.x, s.z - m.z) < 13) { S.found[k] = 1; { let h = 8; for (const q of W.around(s.x, s.z)) if (Math.hypot((q.x0 + q.x1) / 2 - s.x, (q.z0 + q.z1) / 2 - s.z) < 16) h = Math.max(h, q.y1); if (m.y < 10) RH.glance(s.x, s.z, Math.min(60, h)); } RH.audio.fx('theory'); RH.ui.place(s.t, 'It’s on your map'); RH.save(); } }
     });
   },
   enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-7, 21, 33], look: [0, -4, -4], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. It’s built round a hole. Nobody talks about the hole.']); }); } }
@@ -84,7 +84,7 @@ RH.areas.city = {
 RH.goDown = (set) => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
-  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !used.has(q)); if (!k) return RH.ui.toast('It’s shut. That usually means it’s true.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Nobody’s posted about this one yet. You’re first.', 4), 5200); }
+  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('It’s shut. That usually means it’s true.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Nobody’s posted about this one yet. You’re first.', 4), 5200); }
   S.cur = n.id; RH.save(); return RH.go(n.seen ? n.id : 'dive', 'in', { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
