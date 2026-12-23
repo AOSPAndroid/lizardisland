@@ -131,11 +131,15 @@ RH.frame = (dt, draw = true) => {
   if (I.use) { I.use = 0; if (!RH.busy() && RH.near) RH.near.fn(); } if (I.swap) { I.swap = 0; if (!RH.busy() && W.id !== 'home') RH.swap(); }
   camera(dt); G.lights(W.L, RH.shot ? look : RH.me, dt); G.bits.tick(g); W.roll(); W.drawTies(); if (draw) { G.draw(); if (RH.snap) snapNow(); marks(dt); } RH.dread.tick(g, W); RH.police.tick(g, W); RH.phone.tick(dt, W); RH.ui.tick(dt); RH.audio.tick(dt);
 };
-// fewer dots until it runs smoothly. If fewer dots didn't help, it wasn't the dots: put them back and leave it alone for a while
-const COVER = { burrow: 1, board: 1, map: 1, menu: 1, dep: 1 }, tq = { on: 0, q: 1, ms: 0, rest: 0, n: 1 }; let cov = 0, half = false;
+// as sharp as the phone can manage. Slow: fewer dots. If fewer dots didn't help, it wasn't the dots: put them back and leave it alone for a while.
+// Smooth for long enough: try more, and if that was too many, put them back and don't ask again for a good while
+const COVER = { burrow: 1, board: 1, map: 1, menu: 1, dep: 1 }, tq = { on: 0, q: 1, ms: 0, rest: 0, n: 1, calm: 0, up: 9 }; let cov = 0, half = false;
 const fit = () => {
-  if (RH.going || RH.ui.open) return; if (tq.on) { tq.on = 0; if (ema > tq.ms * .93) { G.q = tq.q; G.resize(); tq.rest = 30 * tq.n; tq.n *= 3; } try { localStorage.setItem('rh207q', G.q.toFixed(3)); } catch (e) { } return; }
-  if ((tq.rest -= 2.2) > 0 || ema < 20.5) return; if (G.q <= .72 && ema > 24 && !G.noWet) { G.noWet = 1; G.pPlate.u.ssr.value = 0; return; } if (G.q > .5) { Object.assign(tq, { on: 1, q: G.q, ms: ema }); G.q = Math.max(.5, G.q * .84); G.resize(); }
+  if (RH.going || RH.ui.open) return; const keep = () => { try { localStorage.setItem('rh207res', G.q.toFixed(3)); } catch (e) { } }, to = (q) => { G.q = q; G.resize(); };
+  if (tq.on === 1) { tq.on = 0; if (ema > tq.ms * .93) { to(tq.q); tq.rest = 30 * tq.n; tq.n *= 3; } else { tq.up = 60; tq.calm = 0; } return keep(); }
+  if (tq.on === 2) { tq.on = 0; tq.calm = 0; if (ema > Math.max(18.2, tq.ms * 1.07)) { to(tq.q); tq.up = Math.min(600, tq.up * 4 + 30); } else tq.up = 7; return keep(); }
+  tq.rest -= 2.2; if (ema < 17.9) { tq.calm += 2.2; if (tq.calm > tq.up && G.q < G.top - .01) { Object.assign(tq, { on: 2, q: G.q, ms: ema }); to(Math.min(G.top, G.q * 1.15)); } return; }
+  tq.calm = 0; if (tq.rest > 0 || ema < 20.5) return; if (G.q <= .85 && ema > 24 && !G.noWet) { G.noWet = 1; G.pPlate.u.ssr.value = 0; return; } if (G.q > .66) { Object.assign(tq, { on: 1, q: G.q, ms: ema }); to(Math.max(.66, G.q * .87)); }
 };
 const loop = (now) => {
   requestAnimationFrame(loop); const raw = now - last; if (I.touch && raw > 0 && raw < 9.5) return; last = now; if (document.hidden || !RH.W || RH.manual) return; const dt = clamp(raw / 1000, .001, .05); { const o = RH.ui.open; cov = o in COVER ? cov + dt : 0; if (cov > .4 || (o === 'phone' && (half = !half))) { RH.frame(dt, false); return; } } RH.frame(dt);

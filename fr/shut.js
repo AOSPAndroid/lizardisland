@@ -16,7 +16,7 @@ const put = RH.shut = (B, W, o) => {
 };
 
 // ---- one or two on every floor that hasn't got its own
-const HEAL = () => RH.me.heal(3), WEP = ['pipe', 'pan', 'bat', 'knife'];
+const HEAL = () => RH.me.heal(3);
 const IN = {
   safe: [['Il y a un coffre plus petit dedans. Celui-là contient des boutons.', 9], ['Une photo de toi en train d’ouvrir ça. Et des boutons.', 8], ['Le sandwich de quelqu’un. Il y a ton nom dessus. Il est plutôt bon.', 3, HEAL], ['Un titre de propriété de la lune. Tu es le neuvième propriétaire.', 10]],
   lock: [['Un manteau, un chapeau, et un visage sur un crochet. Tu prends les boutons du manteau.', 7], ['Trousse de secours. C’est écrit POUR APRÈS.', 2, HEAL], ['W', 2], ['Quarante chaussures gauches identiques, et une caisse.', 8]],
@@ -25,7 +25,7 @@ const IN = {
 RH.shutIn = (B, W, n, d) => {
   const id = n.id, r = RH.rng('shut' + id + (n.k || n.seed) + RH.S.salt), want = r() < .8 ? (r() < .35 ? 2 : 1) : 0, L = []; const used = Object.values(W.spots || {}).filter(Boolean);
   for (const c of W.cells) { if (!/room|set|calm|land/.test(c.kind)) continue; for (const X of [c.x0 + 1.1, c.x1 - 1.1]) for (const Z of [c.z0 + .95, c.z0 + 8.9]) if (inside(B, X, c.y, Z, .62) && !used.some(p => Math.abs((p.y ?? 0) - c.y) < 3 && Math.hypot(p.x - X, p.z - Z) < 2.2) && !W.doors.some(p => Math.abs((p.y ?? 0) - c.y) < 2 && Math.hypot(p.x - X, p.z - Z) < 2.4)) L.push([X, c.y, Z]); }
-  for (let i = 0; i < want && L.length; i++) { const [x, y, z] = L.splice(Math.floor(r() * L.length), 1)[0], kind = ['safe', 'lock', 'term'][Math.floor(r() * 3)], e = IN[kind][Math.floor(r() * 4)]; let [words, pay, fn] = e; if (words === 'W') { const k = WEP[Math.floor(r() * 4)]; words = null; fn = () => RH.take(k); } put(B, W, { id: id + '_' + i, kind, x, y, z, hard: Math.min(3, 1 + Math.floor((n.d || 1) / 4 + r() * .8)), words, pay, fn }); }
+  for (let i = 0; i < want && L.length; i++) { const [x, y, z] = L.splice(Math.floor(r() * L.length), 1)[0], kind = ['safe', 'lock', 'term'][Math.floor(r() * 3)], e = IN[kind][Math.floor(r() * 4)]; let [words, pay, fn] = e; if (words === 'W') { const v = r(); words = null; fn = () => RH.take(RH.unfound(v)); } put(B, W, { id: id + '_' + i, kind, x, y, z, hard: Math.min(3, 1 + Math.floor((n.d || 1) / 4 + r() * .8)), words, pay, fn }); }
   void d;
 };
 

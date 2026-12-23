@@ -36,7 +36,7 @@ class Builder {
     if (!no.includes('e')) this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, o, k);
     if (!no.includes('w')) this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, o, k);
     if (!no.includes('u')) this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), o.top ?? col, { ...o, pat: o.topPat ?? o.pat, wet: o.topWet ?? o.wet });
-    if (!no.includes('d') && y > .02) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
+    if (!no.includes('d') && (y > .02 || this.shut)) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
     if (o.solid) this.solid(x - a, y, z - b, x + a, Y, z + b); return this;
   }
   solid(x0, y0, z0, x1, y1, z1, tag) {
@@ -45,7 +45,7 @@ class Builder {
   }
   cyl(x, y, z, r, h, col, o = {}) {
     const n = o.n || 8, R = r * (o.taper ?? 1), P = (i, up) => { const a = (i + .5) / n * Math.PI * 2, q = up ? R : r; return [x + Math.sin(a) * q, y + (up ? h : 0), z + Math.cos(a) * q]; }, lo = o.emi ? 1 : .75;
-    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, [lo, lo, 1, 1]); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); }
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, [lo, lo, 1, 1]); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (this.shut && r > .02) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
     if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
   }
   // a rod between two points

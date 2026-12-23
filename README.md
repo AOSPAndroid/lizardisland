@@ -46,6 +46,8 @@ Plain JavaScript and three.js (in `js/three.min.js`). No build step, no image fi
 | `js/areas/home.js` | your room |
 | `tools/type.py` | builds the lettering |
 | `tools/bundle.py` | folds the game into one HTML file (`fr` after it for the French one) |
+| `js/arms.js` | the weapons: models, tricks, the rack, where each one is lying |
+| `js/stance.js` | how each weapon is held and carried, and its combos |
 | `tools/french.js` | writes `fr/`, the French copy of `js/`, from the dictionary in `tools/fr/`. Run it after any change in `js/`; `list` puts what still needs French in `tools/fr/todo/` |
 
 A work of fiction. The city, its people and every theory in it are made up.

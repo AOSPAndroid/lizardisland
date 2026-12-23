@@ -14,7 +14,7 @@ ui.init = () => {
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
   $('#bBoard').onclick = () => ui.board(); $('#bFone').onclick = () => RH.phone.open(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
   const press = (id, fn) => { $(id).onpointerdown = (e) => { e.preventDefault(); RH.audio.wake(); fn(e); }; };
-  press('#use', () => { I.use = 1; }); press('#hop', () => { I.hop = 1; }); press('#hit', () => { I.hit = 1; }); press('#wep', () => { I.swap = 1; });
+  press('#use', () => { I.use = 1; }); press('#hop', () => { I.hop = 1; }); press('#hit', () => { I.hit = 1; }); press('#wep', () => { ui.arms(); });
   const ey = $('#eye'); press('#eye', (e) => { I.eyeBtn = true; ey.classList.add('on'); try { ey.setPointerCapture(e.pointerId); } catch (_) { } });
   ey.onpointerup = ey.onpointercancel = () => { I.eyeBtn = false; ey.classList.remove('on'); };
   root.addEventListener('pointerdown', () => RH.audio.wake()); root.addEventListener('contextmenu', e => e.preventDefault());
@@ -33,7 +33,7 @@ ui.tick = (dt) => {
   if (!play) return;
   const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
   text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
+  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons<br>Hit, wait a beat, hit: another move. Or run in, or jump${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -42,7 +42,7 @@ ui.tick = (dt) => {
 // what you've got left, what you're holding, and how badly they want a word
 const HRT = 'M12 21C4 14.5 1.5 11 1.5 7.2 1.5 3.8 4 1.8 6.9 1.8 9 1.8 11 3 12 5c1-2 3-3.2 5.1-3.2 2.9 0 5.4 2 5.4 5.4C22.5 11 20 14.5 12 21Z', vit = (s) => {
   const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.classList.toggle('low', v <= 2); e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
-  const w = $('#wep'), t = `${RH.WEP[RH.me.wep].n}|${s.btn || 0}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `${RH.WEP[RH.me.wep].n}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
+  const w = $('#wep'), wk = RH.me.wep, wp = RH.WEP[wk], lf = RH.arms.left(wk), t = `${wk}|${s.btn || 0}|${lf}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `<img alt="" src="${RH.arms.pic(wk)}"><span>${wp.s1 || wp.n}</span>${wp.juice ? `<u>${Array.from({ length: wp.juice }, (_, i) => `<i${i < lf ? '' : ' class="no"'}></i>`).join('')}</u>` : ''}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
   const h = $('#heat'), l = RH.police.level(), q = l + (RH.police.hunting() ? 'x' : ''); if (h.dataset.k !== q) { h.dataset.k = q; h.innerHTML = l ? Array.from({ length: 5 }, (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`).join('') : ''; cls(h, 'hot', RH.police.hunting()); }
 };
 ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
@@ -59,7 +59,7 @@ RH.keyUI = (e) => {
   if (k === 'Escape') { if (ui.open) { if (ui.close) ui.close(); } else if (!RH.busy()) ui.menu(); return true; }
   if (['Space', 'Enter', 'KeyE'].includes(k) && advance) { advance(); return true; }
   if (/^Digit[1-4]$/.test(k)) { const b = document.querySelectorAll('.opt')[+k.slice(5) - 1]; if (b) { b.click(); return true; } }
-  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map') || (k === 'KeyP' && ui.open === 'phone')) { ui.close(); return true; }
+  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map') || (k === 'KeyP' && ui.open === 'phone') || (k === 'KeyT' && ui.open === 'arms')) { ui.close(); return true; }
   return RH.busy();
 };
 ui.say = (who, words) => {
