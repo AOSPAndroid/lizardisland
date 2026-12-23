@@ -8,11 +8,11 @@ RH.$ = (s) => document.querySelector(s);
 RH.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 
 const KEY = 'rabbithole207';
-RH.fresh = () => ({ v: 1, f: {}, clues: {}, end: {}, people: {}, area: 'home', spawn: 'bed', ob: 8, wake: 0, t: 0, read: {}, opt: { sound: true, shake: true } });
+RH.fresh = () => ({ v: 2, f: {}, nodes: {}, cur: null, nn: 0, salt: 1 + Math.floor(Math.random() * 1e6), clues: {}, area: 'home', spawn: 'bed', ob: 8, t: 0, read: {}, opt: { sound: true, shake: true } });
 RH.S = RH.fresh();
 RH.save = () => { try { localStorage.setItem(KEY, JSON.stringify(RH.S)); } catch (e) { } };
-RH.load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { RH.S = Object.assign(RH.fresh(), s); return true; } } catch (e) { } return false; };
-RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; try { localStorage.removeItem(KEY); } catch (e) { } };
+RH.load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) { RH.S = Object.assign(RH.fresh(), s); return true; } } catch (e) { } return false; };
+RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; RH.begin(); try { localStorage.removeItem(KEY); } catch (e) { } };
 
 // ---- input. A touch that starts on a pin draws string; elsewhere the left of the screen walks and the right turns the camera.
 const I = RH.in = { mx: 0, my: 0, turn: 0, eye: false, keys: {}, stick: null, drag: null, use: 0, hop: 0, reel: 0, touch: matchMedia('(pointer:coarse)').matches };
@@ -34,7 +34,7 @@ I.init = (el) => {
     if (p.mode === 'stick') I.stick = null;
     if (p.mode === 'turn' && performance.now() - p.t < 240 && Math.hypot(p.x - p.x0, p.y - p.y0) < 8) RH.tapWorld && RH.tapWorld(p.x, p.y); };
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; I.touch = false; RH.audio && RH.audio.wake(); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); if (RH.keyUI && RH.keyUI(e)) return; if (e.code === 'KeyE' || e.code === 'Enter') I.use = 1; if (e.code === 'Space') I.hop = 1; if (e.code === 'KeyR') I.reel = 1; if (e.code === 'KeyB' || e.code === 'Tab') RH.ui.board(); });
+  addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; I.touch = false; RH.audio && RH.audio.wake(); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); if (RH.keyUI && RH.keyUI(e)) return; if (e.code === 'KeyE' || e.code === 'Enter') I.use = 1; if (e.code === 'Space') I.hop = 1; if (e.code === 'KeyR') I.reel = 1; if (e.code === 'KeyB' || e.code === 'Tab') RH.ui.board(); if (e.code === 'KeyF') RH.ui.phone(); });
   addEventListener('keyup', e => { I.keys[e.code] = 0; }); addEventListener('blur', () => { I.keys = {}; I.stick = null; I.drag = null; I.eyeBtn = false; });
 };
 I.read = () => { const k = I.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (I.stick) { x = I.stick.dx / 46; y = I.stick.dy / 46; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } else if (l < .16) x = y = 0; I.mx = x; I.my = y; I.eye = !!(k.ShiftLeft || k.ShiftRight || k.KeyQ || I.eyeBtn); };

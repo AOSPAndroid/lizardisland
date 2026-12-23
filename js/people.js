@@ -39,7 +39,9 @@ const HEAD = {
   telly(B, h) { B.box(0, h * .02, 0, h * 1.36, h, h * .9, 0x8a5a34, { taper: .96 }); B.box(-h * .13, h * .13, h * .455, h * .96, h * .77, .03, K); B.cyl(h * .52, h * .2, h * .44, h * .06, h * .1, WHITE, { n: 6 }); for (const q of [-1, 1]) B.rod([0, h, 0], [q * h * .5, h * 1.7, 0], .02, K); }
 };
 
+let wearing = 0;
 RH.person = (o) => {
+  if (wearing && !o.head) { o = { ...o, under: wearing }; }
   const d = Object.assign({ head: 'human', leg: .43, tor: .54, arm: .345, wide: .37, headS: .34, skin: SK.a, hair: 0x2a211d, do: 'short', top: 0x3a4a6a, legs: 0x2b2f3a, shoe: 0x1c1a1e, sleeve: null, s: 1, thick: 1 }, o);
   const root = new T.Group(), body = node(root, 0, 0, 0), J = { root, body }, sl = d.sleeve ?? d.top, W = d.wide, t = d.tor, h = d.headS, k = d.thick;
   J.hips = node(body, 0, d.leg * 2 + .05, 0); J.chest = node(J.hips, 0, 0, 0); J.head = node(J.chest, 0, t + .06, 0);
@@ -53,7 +55,10 @@ RH.person = (o) => {
     if (d.tail) { let p = [0, .02, -W * .24]; for (let i = 1; i <= 8; i++) { const r = .13 * k, q = [Math.sin(i * .5) * .1, .02 - Math.min(i, 5) * .085 * k, -W * .24 - i * .105 * k]; B.rod(p, q, r * (1 - i / 9.5), d.tail, { n: 7 }); p = q; } }
     if (d.extra) d.extra(B, d);
   }));
-  J.head.add(part(B => {
+  // some of them are wearing somebody: a face on top, and what it's been put on over
+  const face = d.under ? (J.mask = node(J.head, 0, 0, 0)) : J.head;
+  if (d.under) { const s = d.under; J.lid = part(B => { HEAD.reptile(B, h * .98, { skin: s, belly: 0xd8d38a, crest: 0xc86a2a }); for (const [x, y] of [[-.3, .1], [.22, .02], [.05, .16]]) B.box(x * h, y * h - h * .12, h * .1, h * .16, h * .1, h * .12, d.skin, { taper: .5 }); }); J.head.add(J.lid); J.lid.visible = false; J.tail = part(B => { let p = [0, .02, -W * .24]; for (let i = 1; i <= 8; i++) { const r = .13 * k, q = [Math.sin(i * .5) * .1, .02 - Math.min(i, 5) * .085 * k, -W * .24 - i * .105 * k]; B.rod(p, q, r * (1 - i / 9.5), s, { n: 7 }); p = q; } }); J.chest.add(J.tail); J.tail.visible = false; J.slip = 0; J.off = 0; J.faceH = h; }
+  face.add(part(B => {
     HEAD[d.head](B, h, d); const z = -h * .06;
     if (d.wrap !== undefined) { B.blob(0, h * .78, z, h * .98, h * .60, h * 1.0, d.wrap, { e: .8, u: 12, v: 7 }); B.blob(0, h * 1.04, -h * .22, h * .62, h * .46, h * .6, d.wrap, { e: .9, u: 10, v: 6 }); B.cyl(0, h * .66, z, h * .49, h * .10, d.wrap2 ?? WHITE, { n: 12 }); }
     if (d.cap !== undefined) { B.blob(0, h * .86, z, h * .98, h * .50, h * 1.0, d.cap, { e: .7, u: 12, v: 6 }); B.box(0, h * .74, h * .46, h * .68, h * .06, h * .36, d.peak ?? K); if (d.badge !== undefined) B.blob(0, h * .92, h * .43, h * .16, h * .16, h * .06, d.badge, { e: 1, u: 7, v: 4 }); }
@@ -71,9 +76,16 @@ RH.person = (o) => {
   J.hipY = d.leg * 2 + .05; J.ph = Math.random() * 9; J.d = d; root.scale.setScalar(d.s); J.q = {}; return J;
 };
 
+// J.want: 0 it's on, 1 it's slipping, 2 it's on the floor. LOOK goes straight through it.
+const masks = (J, dt) => {
+  const m = J.mask, h = J.faceH, w = J.want || 0; if (w === 2 && !J.off) { J.off = 1; J.root.attach(m); J.mv = 1.6; J.mr = m.rotation.x; }
+  if (J.off) { if (m.position.y > .06 || J.mv > 0) { J.mv -= 15 * dt; m.position.y += J.mv * dt; m.position.z += .85 * dt; m.rotation.x -= 7 * dt; if (m.position.y <= .06) { m.position.y = .06; if (J.mv < -1.5) { J.mv *= -.32; RH.audio.fx('slack'); } else { J.mv = 0; m.rotation.set(-PI / 2 + .1, 0, .5); } } } J.lid.visible = J.tail.visible = true; m.visible = true; return; }
+  J.slip = damp(J.slip, w, w ? 9 : 14, dt); m.rotation.set(.42 * J.slip, .1 * J.slip, -.34 * J.slip); m.position.set(h * .16 * J.slip, -h * .52 * J.slip, h * .34 * J.slip); const see = RH.belief > .5; J.lid.visible = see || J.slip > .06; m.visible = !see; J.tail.visible = see;
+};
 // ease every joint toward a target pose; st: {k: 'idle' | 'run' | 'hop' | 'zip' | 'sit' | 'talk' | 'reach' | 'work' | 'watch' | 'bound', v: speed 0..1}
 const JOINTS = ['chest', 'head', 'aL', 'aR', 'fL', 'fR', 'lL', 'lR', 'sL', 'sR'];
 RH.pose = (J, st, t, dt) => {
+  if (J.mask) masks(J, dt);
   const p = {}, z = (n, x = 0, y = 0, zz = 0) => p[n] = [x, y, zz]; let hy = 0, rate = 14, bx = 0, T_ = t + J.ph; const br = Math.sin(T_ * 1.9);
   z('chest', .02 + br * .015); z('head', -.02 + br * .02, Math.sin(T_ * .43) * .16); z('aL', .06, 0, -.16); z('aR', .06, 0, .16); z('fL', -.18); z('fR', -.18); z('lL'); z('lR'); z('sL'); z('sR'); hy = br * .006;
   if (st.k === 'run') { const w = J.run = (J.run || 0) + dt * (6 + 7.4 * st.v), s = Math.sin(w), c = Math.cos(w), a = .5 + .55 * st.v; p.lL = [-s * a, 0, 0]; p.lR = [s * a, 0, 0]; p.sL = [Math.max(0, c) * a * 1.5 + .1, 0, 0]; p.sR = [Math.max(0, -c) * a * 1.5 + .1, 0, 0]; p.aL = [s * a * .9, 0, -.2]; p.aR = [-s * a * .9, 0, .2]; p.fL = [-.5 - .5 * st.v, 0, 0]; p.fR = p.fL; p.chest = [.1 + .22 * st.v, s * .14, 0]; p.head = [-.1 - .1 * st.v, -s * .1, 0]; hy = Math.abs(c) * .07 * a - .02; rate = 30; }
@@ -137,4 +149,6 @@ C.pigeon = (c = 0x6a7080) => { const g = new T.Group(), k = c > 0x900000 ? 0xd8d
 C.rabbit = () => { const g = new T.Group(); g.add(part(B => { B.blob(0, .15, -.07, .27, .28, .38, WHITE, { e: .9, u: 11, v: 8 }); B.blob(0, .12, -.27, .12, .12, .12, WHITE, { e: 1, u: 7, v: 5 }); for (const s of [-1, 1]) B.blob(s * .08, .03, .08, .08, .07, .2, WHITE, { e: .8, u: 7, v: 5 }); })); const h = node(g, 0, .27, .1); h.add(part(B => { B.blob(0, .06, .01, .19, .18, .21, WHITE, { e: .95, u: 11, v: 8 }); B.blob(0, .045, .115, .035, .025, .03, 0xf0a0a8, { e: 1, u: 6, v: 4 }); for (const s of [-1, 1]) { B.push(s * .045, .13, -.03, 0, 1, -.1, -s * .14); B.blob(0, .15, 0, .07, .34, .045, WHITE, { e: .8, u: 8, v: 6 }); B.blob(0, .15, .014, .035, .26, .03, 0xf0a0a8, { e: .8, u: 7, v: 5 }); B.pop(); B.blob(s * .078, .085, .06, .035, .05, .05, 0xe02418, { e: 1, u: 7, v: 5, emi: 2.5 }); } })); return { root: g, head: h }; };
 C.penguin = () => { const g = new T.Group(); g.add(part(B => { B.blob(0, .34, 0, .42, .68, .4, 0x1d2430, { e: .85, u: 12, v: 9 }); B.blob(0, .30, .07, .32, .56, .32, WHITE, { e: .85, u: 11, v: 8 }); for (const s of [-1, 1]) { B.push(s * .22, .42, 0, 0, 1, 0, s * .3); B.blob(0, -.12, 0, .06, .36, .16, 0x1d2430, { e: .8, u: 7, v: 6 }); B.pop(); B.blob(s * .09, .02, .1, .13, .05, .2, 0xf2a02a, { e: .8, u: 7, v: 4 }); } })); const h = node(g, 0, .66, 0); h.add(part(B => { B.blob(0, .08, 0, .28, .27, .28, 0x1d2430, { e: .95, u: 11, v: 8 }); B.push(0, .07, .13, 0, 1, PI / 2); B.cyl(0, 0, 0, .04, .12, 0xf2a02a, { n: 5, taper: .1 }); B.pop(); B.box(0, .09, .12, .24, .06, .05, K); B.box(.04, .12, .148, .03, .012, .01, 0x8fb0c8); })); return { root: g, head: h }; };
 RH.SKIN = SK;
+// anybody human can be a lizard in a very good face
+RH.masked = (k, i = 0) => { wearing = [0x4f9a4a, 0x7aa84a, 0x3f8f5a, 0x9a8a3a][i % 4]; try { return RH.cast[k](i); } finally { wearing = 0; } };
 })();

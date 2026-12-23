@@ -189,6 +189,7 @@ RH.theory = (n) => {
 
 // ---- the board: a web of nodes. S.nodes[id] = { id, k | a, b, rel, seed, up (parent), how (which pair), d (how deep), l: { pair: child } }
 const S = () => RH.S;
+RH.begin = () => { if (!Object.keys(S().nodes).length) S().cur = RH.addNode({ k: 'pig', d: 1 }).id; };
 RH.cur = () => S().nodes[S().cur];
 RH.addNode = (o) => { const id = 'n' + (S().nn = (S().nn || 0) + 1), n = Object.assign({ id, l: {} }, o); S().nodes[id] = n; return n; };
 RH.shots = (n) => [0, 1, 2].filter(i => S().clues[n.id + ':' + i]);
@@ -204,15 +205,15 @@ RH.prove = (n, pair) => {
     const known = Object.values(S().nodes).filter(q => q.k && RH.proved(q)).map(q => q.k), rand = () => r() < .45 && known.length ? known[Math.floor(r() * known.length)] : coin(r), left = Object.keys(T).filter(k => !used.has(k));
     if (left.length && r() < .4) c = { k: left[Math.floor(r() * left.length)] }; else { let a, b; if (n.k) { a = to !== '*' ? to : n.k; b = rand(); } else if (pair === '01') { a = n.b; b = rand(); } else if (pair === '02') { a = n.a; b = coin(r); } else { a = coin(r); b = r() < .5 ? n.a : n.b; } let g = 0; while (b === a && g++ < 9) b = coin(r); c = { a, b, rel: Math.floor(r() * REL.length), seed }; }
   }
-  const m = RH.addNode({ ...c, up: n.id, how: pair }); n.l[pair] = m.id; return m;
+  const m = RH.addNode({ ...c, up: n.id, how: pair, d: (n.d || 1) + 1 }); n.l[pair] = m.id; (n.o ||= []).push(pair); return m;
 };
 // old photographs shrink, so the wall can go on growing
 RH.thin = async () => { const keep = new Set(Object.values(S().nodes).filter(n => n.d).sort((a, b) => b.d - a.d).slice(0, 6).map(n => n.id)); keep.add(S().cur); for (const [id, u] of Object.entries(S().clues)) if (u.length > 5200 && !keep.has(id.split(':')[0])) { const im = new Image(); await new Promise(r => { im.onload = im.onerror = r; im.src = u; }); if (!im.width) continue; const c = document.createElement('canvas'); c.width = 110; c.height = 88; c.getContext('2d').drawImage(im, 0, 0, 110, 88); S().clues[id] = c.toDataURL('image/jpeg', .6); } };
 
 RH.story = {
-  T, SETS,
+  T, SETS, shrug: (w) => DENY[Math.floor(Math.random() * DENY.length)].map(([a, s]) => [a.replace('{W}', w), s]),
   // what the Burrow says when you post proof
-  reply: (n) => { const r = rng(n.id + 'p' + RH.proved(n)), l = ['fake', 'shopped. i can tell from the dots', 'take your meds', 'my mate was there and he says it was a balloon', '>proof\n>looks inside\n>photo of a thing', 'ok so it’s true. so what', 'this is why nobody visits this board', 'nice string', 'you did NOT go down there', 'get help. genuinely', 'BIG if true', '>>0\nstill waiting for proof btw', 'anyone else’s flat shake just now', 'imagine being right and having nobody to tell', 'pics or it didn’t happen. no not those pics', 'why are the ears in every photo', 'i believe you\n\nno i don’t', 'reported for being weird', 'lol']; const o = []; for (let i = 0; i < 4; i++) o.push(['a', l.splice(Math.floor(r() * l.length), 1)[0]]); return o; },
+  reply: (n, i = 0) => { const r = rng(n.id + 'p' + i + S().salt), l = ['fake', 'shopped. i can tell from the dots', 'take your meds', 'my mate was there and he says it was a balloon', '>proof\n>looks inside\n>photo of a thing', 'ok so it’s true. so what', 'this is why nobody visits this board', 'nice string', 'you did NOT go down there', 'get help. genuinely', 'BIG if true', '>>0\nstill waiting for proof btw', 'anyone else’s flat shake just now', 'imagine being right and having nobody to tell', 'pics or it didn’t happen. no not those pics', 'why are the ears in every photo', 'i believe you\n\nno i don’t', 'reported for being weird', 'lol']; const o = []; for (let i = 0; i < 4; i++) o.push(['a', l.splice(Math.floor(r() * l.length), 1)[0]]); return o; },
   // Dana, every so often
   calls: [
     [['DANA', 'Hey. It’s me. Are you outside? It sounds like you’re outside.'], ['YOU', 'I proved it, Dana. It’s true.'], ['DANA', 'Okay.'], ['DANA', 'Have you had any water today?']],

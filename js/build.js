@@ -54,9 +54,10 @@ class Builder {
     return this;
   }
   // cut lettering facing south (+z). s: about a seventh of the height. Lit letters get a hard black shadow so they read on any wall
+  measure(str) { let w = -.75; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; w += (g ? g[0] : 2.4) + .75; } return w * .84; }
   text(str, x, y, z, s, col, o = {}) {
     const k = s * .84, gap = .75, gl = []; let w = 0; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
-    const X = x - (o.left ? 0 : w * k / 2), Y = y - s * .7, emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
+    const X = x - (o.left ? 0 : w * k / 2), Y = o.top ? y - 7 * k : y - s * .7, emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
     const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (v) => [X + (gx + v[0] + dx) * k, Y + (v[1] + dy) * k, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
     if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
   }
