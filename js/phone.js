@@ -95,6 +95,7 @@ const IC = {
   home: ['GO HOME', '#e08a4a', '<path d="M25 8L6 25h6v17h26V25h6z" fill="#f6eeda" stroke="#17130f" stroke-width="3" stroke-linejoin="round"/><path d="M21 42V30h8v12z" fill="#17130f"/>'],
   set: ['MENU', '#c9c0a4', '<path d="M9 13h32M9 25h32M9 37h32" stroke="#17130f" stroke-width="5"/><circle cx="17" cy="13" r="5" fill="#e0241b"/><circle cx="33" cy="25" r="5" fill="#e0241b"/><circle cx="22" cy="37" r="5" fill="#e0241b"/>']
 }, LIE = { msgs: 'WHISPERS', calls: 'BREATHING', pics: 'PROOF', map: 'DOWN', torch: 'DON’T', jobs: 'ORDERS', home: 'WHOSE HOME' };
+P.IC = { ...IC, fone: ['PHONE', '#3a7ab8', '<rect x="14" y="5" width="22" height="40" rx="5" fill="#17130f"/><rect x="17.5" y="10" width="15" height="25" fill="#f6eeda"/><path d="M20 15h10M20 20h7" stroke="#17130f" stroke-width="2.6"/><circle cx="25" cy="40" r="2.2" fill="#f6eeda"/>'] };
 const go = (v) => { view = v; draw(); };
 P.open = (v) => {
   if (rg) return P.answer(); if (ui.open || RH.locked || RH.going || !S().f.phone || RH.W.id === 'title') return;
