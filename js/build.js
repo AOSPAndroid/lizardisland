@@ -103,8 +103,8 @@ P.room = (B, x0, x1, z0, z1, h, o = {}) => {
   if (o.dado) B.box(cx, y, z0 + .03, w, 1.05, .06, o.dado, { pat: o.dp || 'plank' }); if (o.trim) B.box(cx, y + 1.05, z0 + .05, w, .07, .1, o.trim); B.box(cx, y, z0 + .04, w, .14, .08, 0x15171e);
   B.solid(x0 - .1, y - 1, z0 - 1, x1 + .1, y + h + 4, z0); B.solid(x0 - .1, y - .5, z1, x1 + .1, y + h + 4, z1 + 1);
 };
-P.wall = (B, x, z0, z1, h, gaps, col, pat, y = 0) => {
-  let a = z0; for (const [g0, g1, tag] of [...gaps, [z1, z1]]) { if (g0 > a + .01) { B.box(x, y, (a + g0) / 2, .24, h, g0 - a, col, { pat, top: 0x0d0f16, topPat: 'x' }); B.solid(x - .12, y, a, x + .12, y + h + 4, g0); } if (g1 > g0) { if (h > 2.5) B.box(x, y + 2.5, (g0 + g1) / 2, .24, h - 2.5, g1 - g0, col, { pat, top: 0x0d0f16, topPat: 'x' }); for (const q of [g0, g1]) B.box(x, y, q, .32, 2.55, .1, 0x15171e); B.box(x, y + 2.5, (g0 + g1) / 2, .32, .1, g1 - g0, 0x15171e); if (tag) B.solid(x - .15, y, g0, x + .15, y + 6, g1, tag); } a = g1; }
+P.wall = (B, x, z0, z1, h, gaps, col, pat, y = 0, up = 4) => {
+  let a = z0; for (const [g0, g1, tag] of [...gaps, [z1, z1]]) { if (g0 > a + .01) { B.box(x, y, (a + g0) / 2, .24, h, g0 - a, col, { pat, top: 0x0d0f16, topPat: 'x' }); B.solid(x - .12, y, a, x + .12, y + h + up, g0); } if (g1 > g0) { if (h > 2.5) B.box(x, y + 2.5, (g0 + g1) / 2, .24, h - 2.5, g1 - g0, col, { pat, top: 0x0d0f16, topPat: 'x' }); for (const q of [g0, g1]) B.box(x, y, q, .32, 2.55, .1, 0x15171e); B.box(x, y + 2.5, (g0 + g1) / 2, .32, .1, g1 - g0, 0x15171e); if (tag) B.solid(x - .15, y, g0, x + .15, y + h + up, g1, tag); } a = g1; }
 };
 // a door panel that slides up out of the way: returns a function (open 0..1)
 P.shutter = (W, x, y, z, w, col, o = {}) => { const m = W.part(b => { b.box(0, 0, 0, .1, 2.45, w, col, { pat: 'metal' }); b.box(o.side || -.07, 1.1, 0, .03, .5, w * .6, o.stripe || 0xd8b83a, { emi: .1 }); }); m.position.set(x, y, z); let k = 0; const s = { open: 0, set(v) { s.open = v; k = v; } }; W.tick(dt => { k = RH.damp(k, s.open, 4, dt); m.position.y = y + k * 2.4; m.visible = k < .98; }); return s; };

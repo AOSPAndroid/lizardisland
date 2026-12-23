@@ -60,7 +60,7 @@ RH.keyUI = (e) => {
 ui.say = (who, words) => {
   let e = $('#say');
   if (who === null) { if (e) e.remove(); advance = null; clearInterval(stepper); return Promise.resolve(); }
-  if (!e) { e = el('div'); e.id = 'say'; root.append(e); }
+  cls($('#toast'), 'off', true); if (!e) { e = el('div'); e.id = 'say'; root.append(e); }
   return new Promise(res => {
     let i = 0, done = false; const t0 = performance.now(), full = [...words];
     e.innerHTML = `${who ? `<div class="who${who === 'YOU' ? ' you' : ''}">${who}</div>` : ''}<div class="txt"></div>`; const x = e.querySelector('.txt');
@@ -136,6 +136,13 @@ ui.burrow = () => {
   };
   list(); return e.done;
 };
+
+// ---- the last card of an ending
+ui.finish = (name, line, seen) => new Promise(done => {
+  const e = el('div', '', `<div><h1>${name}</h1><p>${esc(line)}</p><small>${seen}</small></div><nav></nav>`); e.id = 'fin'; root.append(e); ui.open = 'fin'; RH.audio.fx('truth');
+  const b = (t, f) => { const w = el('button', '', t); w.onclick = () => { if (e.gone) return; e.gone = 1; RH.audio.fx('tap'); e.remove(); ui.open = null; done(); f(); }; e.lastChild.append(w); };
+  b('Go back to 2:07', () => RH.go('hollow', 'core', { mute: true, slow: true })); b('Title', () => location.reload());
+});
 
 // ---- title, menu, how to play
 const how = () => {

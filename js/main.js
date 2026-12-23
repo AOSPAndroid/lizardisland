@@ -21,7 +21,7 @@ RH.blackout = async () => {
 // ---- where every pin sits on the glass
 const project = (x, y, z) => { V.set(x, y, z).project(G.cam); return { x: (V.x * .5 + .5) * innerWidth, y: (-V.y * .5 + .5) * innerHeight, ok: V.z < 1 && Math.abs(V.x) < 1.05 && Math.abs(V.y) < 1.05 }; };
 RH.project = project;
-const seen = (p) => p.on && (!p.veil || RH.belief > .45 || p.found) && !(p.kind === 'clue' && RH.S.clues[p.id]) && !(p.kind === 'dead' && p.done && !p.keep);
+const seen = (p) => p.on && !(RH.W.def.floors && Math.abs(p.y - RH.me.y - 1.4) > 3.4) && (!p.veil || RH.belief > .45 || p.found) && !(p.kind === 'clue' && RH.S.clues[p.id]) && !(p.kind === 'dead' && p.done && !p.keep);
 const reach = (p) => { const m = RH.me, d = Math.hypot(p.x - m.x, p.y - m.y - 1, p.z - m.z); p.d = d; return d < (p.kind === 'clue' ? 5.5 : p.kind === 'foe' ? 15 : 16.5); };
 RH.pinAt = (x, y, r) => { let best = null, bd = r; for (const p of RH.W.pins) { if (!seen(p) || !p.sc || !p.sc.ok || p.sc.a < .3) continue; const d = Math.hypot(p.sc.x - x, p.sc.y - y) - (p.kind === 'foe' ? 10 : 0); if (d < bd && (p.in || (I.drag && I.drag.moved))) { bd = d; best = p; } } return best; };
 // tap a box and the string comes with you; tap the next thing and it ties there. Through a ring it carries on.

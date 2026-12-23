@@ -48,7 +48,7 @@ RH.areas.home = {
     const st = RH.ui.stage(), first = S.f.readTo !== st; S.f.readTo = st;
     if (!S.f.burrow) { S.f.burrow = 1; RH.scene(async () => { RH.shot = { pos: [.1, 1.75, 1.6], look: [-.2, 1.85, -3], k: 2.5 }; await RH.say(['YOU', 'Eleven pigeons.'], ['', 'You take your phone, for the camera. You take the ball of red string, for the wall. You put your hood up.'], ['YOU', 'I’m only going to look.']); S.f.phone = 1; RH.ui.toast('Photograph what matters. Tie it together on the BOARD.', 4); }); }
     else if (first && st === 1) RH.scene(async () => { RH.audio.fx('ring'); await RH.wait(500); await RH.say(['', 'The answering machine is blinking.'], ['DANA', 'Hey. It’s me. It’s two in the morning, so I know you’re up. I’m on shift till six.'], ['DANA', 'I’m not going to tell you there’s nothing out there. Just ring me from the box if it gets loud, all right?'], ['DANA', 'And eat something that isn’t cereal.']); S.f.dana1 = 1; });
-    else if (first && st === 3) RH.scene(async () => { await RH.say(['YOU', '2003. 2007. 2011. 2015. Same night every year.'], ['', 'The nineteenth of November is your birthday. You’ve never told the Burrow that.'], ['YOU', 'Pigeons. Numbers. Train. Lift.'], ['YOU', 'He’s giving me directions.']); });
+    else if (first && st === 3) RH.scene(async () => { await RH.say(['YOU', '2003. 2004. 2005. 2006. Same night, every year since.'], ['', 'The nineteenth of November is your birthday. You’ve never told the Burrow that.'], ['YOU', 'Pigeons. Numbers. Train. Lift.'], ['YOU', 'He’s giving me directions.']); });
     RH.save();
   },
   async dana(W, S, d) {

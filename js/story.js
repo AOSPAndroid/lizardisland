@@ -64,7 +64,7 @@ RH.story = {
     { id: 'liz', from: 3, t: 'GALLERIA FLOOR 33. they like it WARM', posts: [
       ['anon', 'the Galleria has three floors. the lift has a button for 33\nits HEATED. i touched the shaft door, it’s like a radiator\nyou know what likes it warm'], ['anon', 'cats'], ['anon', 'LIZARDS'], ['anon', 'cats would explain a lot too though'], ['anon', 'theres a guy who goes in every night in a full lizard costume'], ['anon', 'thats exactly what a lizard would wear'],
       ['white_rabbit', 'please be kind to Gil.']] },
-    { id: 'bday', from: 3, t: 'white_rabbit: every post, in order', posts: [['mod_carrot', 'Somebody asked, so I collected them. One post a year, always tonight.\n2003: the pigeons\n2007: the numbers\n2011: the train\n2015: the lift\nThen he starts again.'], ['anon', 'it’s directions'], ['anon', 'to where'], ['mod_carrot', 'Down.'], ['anon', 'whats special about tonight anyway'], ['mod_carrot', 'No idea. It might just be somebody’s birthday.']] },
+    { id: 'bday', from: 3, t: 'white_rabbit: every post, in order', posts: [['mod_carrot', 'Somebody asked, so I collected them. One post a year, always tonight.\n2003: the pigeons\n2004: the numbers\n2005: the train\n2006: the lift\nThen he starts again.'], ['anon', 'it’s directions'], ['anon', 'to where'], ['mod_carrot', 'Down.'], ['anon', 'whats special about tonight anyway'], ['mod_carrot', 'No idea. It might just be somebody’s birthday.']] },
     { id: 'last', from: 4, t: 'it’s your birthday', posts: [['white_rabbit', 'thirty-three. press it and hold.\nbring a coat, it’s cold until it isn’t.\n\nyou don’t have to come. I should have said that every year.']] }
   ]
 };
