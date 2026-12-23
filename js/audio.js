@@ -1,136 +1,34 @@
-// ============================================================================
-// THE RABBIT HOLE: synthesized sound (WebAudio). No audio files = no package size.
-// Sfx.unlock() must run from a tap. Sfx.mood(name) crossfades a quiet ambient bed
-// (night street, apartment hum, the station's electric buzz, a boss pulse).
-// ============================================================================
-(function (root) {
-  'use strict';
-  const GAP = { swing: 0.05, hit: 0.03, chip: 0.05, step: 0.08, coin: 0.04, type: 0.03, clank: 0.06, ring: 0.1, shot: 0.04 };
-  const Sfx = {
-    ctx: null, master: null, music: null, noiseBuf: null, last: {}, muted: false, bed: null, bedName: null,
-    unlock() {
-      if (!this.ctx) {
-        try {
-          const AC = root.AudioContext || root.webkitAudioContext;
-          this.ctx = new AC();
-          this.master = this.ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.34;
-          const comp = this.ctx.createDynamicsCompressor();
-          this.master.connect(comp); comp.connect(this.ctx.destination);
-          this.music = this.ctx.createGain(); this.music.gain.value = 0.5; this.music.connect(this.master);
-          const len = this.ctx.sampleRate * 2;
-          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-          const d = this.noiseBuf.getChannelData(0);
-          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-          if (this.wantBed) this.mood(this.wantBed);
-        } catch (e) { this.ctx = null; }
-      }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    },
-    suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); },
-    setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.34; },
-    tone(type, f0, f1, dur, vol, delay, dest) {
-      const c = this.ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
-      o.type = type; o.frequency.setValueAtTime(f0, t);
-      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(dest || this.master); o.start(t); o.stop(t + dur + 0.02);
-    },
-    noise(dur, vol, freq, q, delay, type, f1) {
-      const c = this.ctx, t = c.currentTime + (delay || 0), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = this.noiseBuf; f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
-      if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
-    },
-    notes(list, type, vol, gap, dur) { list.forEach((f, i) => this.tone(type || 'square', f, f, dur || 0.12, vol || 0.06, i * (gap || 0.08))); },
-    play(name, v) {
-      if (!this.ctx || this.muted) return;
-      const now = this.ctx.currentTime, k = v == null ? 1 : v;
-      if (GAP[name]) { if (this.last[name] && now - this.last[name] < GAP[name]) return; this.last[name] = now; }
-      const r = Math.random();
-      switch (name) {
-        case 'swing': this.noise(0.12, 0.16 * k, 900, 0.9, 0, 'bandpass', 2600); break;
-        case 'splash': this.noise(0.4, 0.24 * k, 1400, 0.8, 0, 'lowpass', 240); this.tone('sine', 320, 110, 0.14, 0.05 * k); break;
-        case 'spin': this.noise(0.32, 0.22, 600, 0.8, 0, 'bandpass', 3000); this.tone('triangle', 300, 900, 0.3, 0.05); break;
-        case 'charged': this.tone('square', 880, 1320, 0.08, 0.05); break;
-        case 'hit': this.noise(0.08, 0.32 * k, 1200, 1, 0, 'lowpass', 300); this.tone('square', 220 + r * 40, 70, 0.09, 0.1 * k); break;
-        case 'bosshit': this.noise(0.14, 0.4, 900, 0.8, 0, 'lowpass', 160); this.tone('sawtooth', 160, 50, 0.16, 0.12); break;
-        case 'kill': this.noise(0.25, 0.3, 1600, 0.7, 0, 'lowpass', 200); [660, 440, 330].forEach((f, i) => this.tone('square', f, f * 0.98, 0.06, 0.05, i * 0.04)); break;
-        case 'hurt': this.tone('sawtooth', 300, 90, 0.22, 0.14); this.noise(0.15, 0.25, 700, 1, 0, 'lowpass', 150); break;
-        case 'roll': this.noise(0.16, 0.12, 500, 0.8, 0, 'bandpass', 1800); break;
-        case 'coin': this.tone('square', 1320, 1320, 0.04, 0.05); this.tone('square', 1760, 1760, 0.08, 0.05, 0.04); break;
-        case 'heal': this.notes([660, 880, 1100], 'triangle', 0.07, 0.05); break;
-        case 'item': this.notes([523, 659, 784, 1047, 784, 1047, 1319], 'square', 0.06, 0.09, 0.14); break;
-        case 'clue': this.notes([392, 466, 587, 740], 'triangle', 0.08, 0.11, 0.3); this.tone('sine', 1480, 1480, 0.6, 0.03, 0.4); break;
-        case 'hyp': this.notes([294, 370, 440, 587, 740], 'sine', 0.1, 0.07, 0.4); this.noise(0.4, 0.06, 4000, 1, 0, 'highpass'); break;
-        case 'falsehyp': this.notes([330, 311, 294, 277], 'sawtooth', 0.05, 0.12, 0.4); break;
-        case 'wrong': this.tone('square', 200, 150, 0.15, 0.06); break;
-        case 'pin': this.tone('square', 1100, 1100, 0.03, 0.05); this.noise(0.05, 0.15, 3000, 2); break;
-        case 'string': this.tone('triangle', 220, 440, 0.18, 0.06); break;
-        case 'flash': this.noise(0.05, 0.5, 5000, 0.7, 0, 'highpass'); this.tone('sine', 2400, 6000, 0.5, 0.04, 0.03); this.tone('square', 90, 90, 0.04, 0.08); break;
-        case 'unlock': this.noise(0.05, 0.3, 3000, 3); this.tone('square', 600, 600, 0.05, 0.05, 0.08); this.tone('square', 900, 900, 0.08, 0.05, 0.14); break;
-        case 'door': this.noise(0.4, 0.25, 300, 0.7, 0, 'lowpass', 80); this.tone('sawtooth', 80, 60, 0.35, 0.06); break;
-        case 'chest': this.notes([392, 494, 587, 784], 'triangle', 0.08, 0.07); break;
-        case 'nope': this.tone('square', 180, 140, 0.15, 0.06); break;
-        case 'buzz': this.tone('sawtooth', 110, 100, 0.35, 0.1); break;
-        case 'beep': this.tone('square', 1200 + r * 200, 1200, 0.05, 0.05); break;
-        case 'type': this.noise(0.02, 0.1, 4000, 2); break;
-        case 'tap': this.tone('sine', 700, 900, 0.04, 0.06); break;
-        case 'hum': this.tone('sawtooth', 60, 58, 0.6, 0.1); this.tone('sawtooth', 120, 118, 0.6, 0.05); this.noise(0.6, 0.1, 200, 4); break;
-        case 'reveal': this.noise(0.5, 0.25, 4000, 1.5, 0, 'highpass', 900); this.tone('sawtooth', 400, 120, 0.4, 0.06); break;
-        case 'hey': this.tone('square', 500, 700, 0.08, 0.05); break;
-        case 'boss': this.notes([110, 116, 110, 104], 'sawtooth', 0.09, 0.18, 0.4); this.noise(1.2, 0.2, 120, 0.5, 0, 'lowpass', 60); break;
-        case 'phase': this.noise(0.8, 0.35, 800, 0.6, 0, 'lowpass', 80); this.notes([220, 207, 196, 185, 175], 'sawtooth', 0.07, 0.1, 0.3); break;
-        case 'bossdead': this.noise(1.2, 0.4, 1200, 0.5, 0, 'lowpass', 60); this.notes([392, 523, 659, 784, 1047, 1319, 1568], 'square', 0.06, 0.11, 0.18); break;
-        case 'solved': this.notes([523, 784, 1047, 1568], 'triangle', 0.08, 0.08, 0.25); break;
-        case 'secret': this.notes([392, 370, 349, 523, 659, 784, 1047], 'triangle', 0.07, 0.09, 0.2); break;
-        case 'clank': this.tone('square', 1800, 1700, 0.06, 0.06); this.tone('triangle', 2600, 2500, 0.1, 0.04); this.noise(0.05, 0.2, 5000, 2); break;
-        case 'honk': this.tone('square', 392, 386, 0.11, 0.035 * k); this.tone('square', 494, 488, 0.16, 0.03 * k, 0.13); break;
-        case 'flap': this.noise(0.35, 0.12 * k, 2600, 1.2, 0, 'bandpass', 900); break;
-        case 'horn': this.tone('square', 330, 322, 0.7, 0.07); this.tone('square', 392, 386, 0.7, 0.05); this.noise(1.2, 0.18, 200, 0.6, 0, 'lowpass', 70); break;
-        case 'thud': this.noise(0.35, 0.4, 300, 0.7, 0, 'lowpass', 50); this.tone('sine', 80, 40, 0.3, 0.25); break;
-        case 'ring': this.noise(0.3, 0.16 * k, 2400, 3, 0, 'bandpass', 600); break;
-        case 'shot': this.tone('square', 1500, 600, 0.07, 0.04 * k); break;
-        case 'card': this.noise(0.1, 0.12 * k, 2400, 1.5, 0, 'bandpass', 5000); break;
-        case 'tele': this.tone('square', 980, 980, 0.04, 0.03 * k); break;
-        case 'down': this.notes([392, 349, 311, 262, 196], 'sawtooth', 0.07, 0.18, 0.35); break;
-        case 'drink': this.noise(0.3, 0.2, 800, 1, 0, 'bandpass', 2000); this.notes([523, 659, 784], 'square', 0.05, 0.06); break;
-        case 'break': this.noise(0.18, 0.3 * k, 1000, 0.8, 0, 'bandpass', 250); for (let i = 0; i < 3; i++) this.tone('square', 300 + r * 200, 120, 0.04, 0.04 * k, i * 0.03); break;
-        case 'step': this.noise(0.03, 0.04 * k, 600, 1); break;
-        case 'save': this.notes([523, 659, 784, 1047], 'sine', 0.08, 0.1, 0.3); break;
-        case 'phantom': this.tone('sine', 1200, 600, 0.8, 0.04); this.tone('sine', 1210, 610, 0.8, 0.03); break;
-        case 'door2': this.notes([300, 200], 'square', 0.04, 0.08); break;
-        case 'page': this.noise(0.08, 0.08, 2400, 0.8, 0, 'highpass'); break;
-        case 'push': this.noise(0.25, 0.25, 200, 0.8, 0, 'lowpass', 90); this.tone('sine', 70, 55, 0.25, 0.12); break;
-      }
-    },
-    // ambient beds: [drone freqs, noise filter freq, noise vol, lfo rate, arp notes or null]
-    BEDS: {
-      night: { drone: [55, 82.4], dv: 0.025, nf: 500, nv: 0.035, arp: [220, 261.6, 329.6, 293.7], arpEvery: 1.6, av: 0.012 },
-      day: { drone: [98, 146.8], dv: 0.012, nf: 1200, nv: 0.02, arp: [392, 493.9, 587.3, 523.3], arpEvery: 1.2, av: 0.012 },
-      home: { drone: [60, 120], dv: 0.02, nf: 300, nv: 0.015, arp: null },
-      shop: { drone: [120, 240], dv: 0.012, nf: 3000, nv: 0.006, arp: [523.3, 659.3, 784, 659.3], arpEvery: 0.9, av: 0.01 },
-      tense: { drone: [46.2, 69.3], dv: 0.03, nf: 260, nv: 0.03, arp: [185, 196], arpEvery: 2.2, av: 0.015 },
-      dungeon: { drone: [50, 100.9], dv: 0.03, nf: 180, nv: 0.04, arp: [146.8, 155.6, 174.6, 146.8], arpEvery: 1.4, av: 0.014 },
-      boss: { drone: [41.2, 61.7], dv: 0.05, nf: 140, nv: 0.05, arp: [82.4, 82.4, 98, 92.5], arpEvery: 0.36, av: 0.03 },
-      title: { drone: [55, 65.4], dv: 0.025, nf: 400, nv: 0.03, arp: [220, 261.6, 246.9, 196], arpEvery: 1.1, av: 0.016 },
-      library: { drone: [65.4, 98], dv: 0.012, nf: 800, nv: 0.008, arp: [392, 329.6, 261.6, 293.7, 329.6], arpEvery: 1.8, av: 0.01 },
-    },
-    mood(name) {
-      this.wantBed = name;
-      if (!this.ctx || this.bedName === name) return;
-      const c = this.ctx, t = c.currentTime;
-      if (this.bed) { const old = this.bed; old.g.gain.setTargetAtTime(0.0001, t, 0.4); setTimeout(() => { try { old.nodes.forEach(n => n.stop()); } catch (e) { /* stopped */ } clearInterval(old.timer); }, 2000); }
-      this.bedName = name; const B = this.BEDS[name]; if (!B) { this.bed = null; return; }
-      const g = c.createGain(); g.gain.value = 0.0001; g.gain.setTargetAtTime(1, t, 0.8); g.connect(this.music);
-      const nodes = [];
-      for (const f of B.drone) { const o = c.createOscillator(), og = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f * 3; og.gain.value = B.dv; o.connect(lp); lp.connect(og); og.connect(g); o.start(); nodes.push(o); }
-      const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true; const nf = c.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = B.nf; const ng = c.createGain(); ng.gain.value = B.nv; s.connect(nf); nf.connect(ng); ng.connect(g); s.start(); nodes.push(s);
-      let i = 0;
-      const timer = B.arp ? setInterval(() => { if (!this.ctx || this.muted || this.bedName !== name) return; const f = B.arp[i++ % B.arp.length]; this.tone('triangle', f, f, B.arpEvery * 0.9, B.av, 0, g); }, B.arpEvery * 1000) : null;
-      this.bed = { g, nodes, timer };
-    },
-  };
-  root.Sfx = Sfx;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) Sfx.suspend(); else if (Sfx.ctx) Sfx.ctx.resume(); });
-})(window);
+// All sound is made here, live: rain, hum, plucked string (longer string, lower note), paper, and a slow band that loses its place as you do.
+(() => {
+let C, out, wet, bus, mood = 'title', beat = 0, nextT = 0, bed = {}, heart = 0; const A = RH.audio = {};
+const on = () => RH.S.opt.sound;
+A.wake = () => { if (C) { if (C.state !== 'running') C.resume().catch(() => { }); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; try { C = new K(); } catch (e) { return; }
+  out = C.createGain(); out.gain.value = on() ? .8 : 0; const cmp = C.createDynamicsCompressor(); cmp.threshold.value = -16; out.connect(cmp); cmp.connect(C.destination); bus = C.createGain(); bus.gain.value = .5; bus.connect(out);
+  wet = C.createConvolver(); const n = C.sampleRate * 2.6, b = C.createBuffer(2, n, C.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } wet.buffer = b; const wg = C.createGain(); wg.gain.value = .5; wet.connect(wg); wg.connect(out);
+  const noise = C.createBuffer(1, C.sampleRate * 3, C.sampleRate), nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1; A.noise = noise;
+  const loop = (f, q, type) => { const s = C.createBufferSource(), g = C.createGain(), l = C.createBiquadFilter(); s.buffer = noise; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l); l.connect(g); g.connect(out); s.start(0, Math.random() * 2); return g; };
+  bed.rain = loop(2400, .4, 'bandpass'); bed.low = loop(150, .7, 'lowpass'); const h = C.createOscillator(), h2 = C.createOscillator(), hg = C.createGain(), hf = C.createBiquadFilter(); h.type = 'sawtooth'; h2.type = 'square'; h.frequency.value = 58.27; h2.frequency.value = 116.8; hf.type = 'lowpass'; hf.frequency.value = 210; hg.gain.value = 0; h.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(out); h.start(); h2.start(); bed.hum = hg; nextT = C.currentTime + .3; A.scene(mood); };
+A.mute = () => { if (out) out.gain.setTargetAtTime(on() ? .8 : 0, C.currentTime, .05); };
+const MOOD = { title: [.05, .05, .012], home: [.018, .04, .012], street: [.06, .05, .010], station: [.0, .05, .03], metro: [0, .12, .016], mall: [.004, .05, .012], hollow: [0, .10, .05], quiet: [0, .02, 0] };
+A.scene = (m) => { mood = m; if (!C) return; const [r, l, h] = MOOD[m] || MOOD.quiet, t = C.currentTime; bed.rain.gain.setTargetAtTime(r, t, .6); bed.low.gain.setTargetAtTime(l, t, .6); bed.hum.gain.setTargetAtTime(h, t, .6); };
+A.hum = (v) => { if (C) bed.hum.gain.setTargetAtTime(v, C.currentTime, .3); };
+const tone = (f, d, o = {}) => { if (!C || !on()) return; const t = (o.at || C.currentTime) + (o.dl || 0), s = C.createOscillator(), g = C.createGain(); s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(Math.max(20, o.to), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v ?? .2, t + (o.a ?? .004)); g.gain.exponentialRampToValueAtTime(.0004, t + d); let n = s; if (o.lp) { const l = C.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(o.lp, t); if (o.lpTo) l.frequency.exponentialRampToValueAtTime(o.lpTo, t + d); s.connect(l); n = l; } n.connect(g); g.connect(o.bus || out); if (o.wet) { const w = C.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(wet); } s.start(t); s.stop(t + d + .05); };
+const hiss = (d, f, o = {}) => { if (!C || !on()) return; const t = C.currentTime + (o.dl || 0), s = C.createBufferSource(), g = C.createGain(), l = C.createBiquadFilter(); s.buffer = A.noise; l.type = o.type || 'bandpass'; l.Q.value = o.q || .8; l.frequency.setValueAtTime(f, t); if (o.to) l.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v ?? .2, t + (o.a ?? .005)); g.gain.exponentialRampToValueAtTime(.0004, t + d); s.connect(l); l.connect(g); g.connect(out); if (o.wet) { const w = C.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(wet); } s.start(t, Math.random() * 2); s.stop(t + d + .05); };
+const SC = [0, 3, 5, 7, 10], note = (n) => 110 * Math.pow(2, (Math.floor(n / 5) * 12 + SC[((n % 5) + 5) % 5]) / 12);
+A.pluck = (len) => { const n = note(Math.round(13 - Math.min(len, 14) * .75)); tone(n, 1.1, { type: 'sawtooth', lp: 2600, lpTo: 260, v: .16, wet: .5 }); tone(n * 2.005, .5, { type: 'triangle', v: .08 }); hiss(.03, 3000, { v: .12 }); };
+A.voice = (who) => { const f = { YOU: 210, DANA: 262, 'MRS. OKAFOR': 185, TEDDY: 139, INES: 220, GIL: 110, DAD: 124, LARRY: 82, 'MR. PELL': 165 }[who] || 196; tone(f * (1 + (Math.random() - .5) * .16), .055, { type: 'square', lp: 1100, v: .035 }); };
+const FX = {
+  zip: () => { hiss(.34, 700, { to: 4200, v: .2 }); tone(196, .3, { to: 660, type: 'sawtooth', lp: 1600, v: .09 }); }, hop: () => { hiss(.2, 500, { to: 1400, v: .12 }); tone(170, .14, { to: 320, v: .09 }); }, land: () => { tone(92, .12, { to: 46, type: 'sine', v: .3 }); hiss(.07, 400, { v: .12 }); }, step: () => { hiss(.05, 260 + Math.random() * 300, { v: .06 }); },
+  slack: () => { tone(150, .18, { to: 84, v: .12 }); }, reel: () => { for (let i = 0; i < 6; i++) hiss(.02, 2600, { dl: i * .035, v: .1 }); tone(330, .25, { to: 150, v: .07 }); }, bind: () => { tone(98, .4, { type: 'sawtooth', lp: 900, lpTo: 200, v: .2 }); hiss(.12, 1800, { v: .16 }); }, zap: () => { for (let i = 0; i < 7; i++) hiss(.04, 3000 + Math.random() * 3000, { dl: i * .03, v: .2, q: 3 }); tone(60, .4, { type: 'sawtooth', lp: 1600, v: .2 }); }, rip: () => { hiss(.35, 2600, { to: 900, v: .3 }); hiss(.5, 5200, { dl: .06, v: .1, wet: .4 }); },
+  power: () => { tone(58, .7, { type: 'sawtooth', lp: 300, lpTo: 2400, v: .22 }); [0, 2, 4].forEach((n, i) => tone(note(10 + n), .7, { dl: .12 + i * .07, v: .1, wet: .6 })); }, eye: () => { tone(740, .5, { to: 180, type: 'sine', v: .07, wet: .8 }); hiss(.5, 240, { v: .1 }); }, notice: () => { tone(233, .9, { type: 'sine', v: .09, wet: .9 }); tone(247, .9, { type: 'sine', v: .09, wet: .9 }); }, reach: () => { tone(82, .7, { to: 165, type: 'sawtooth', lp: 500, v: .13 }); }, grab: () => { hiss(.5, 900, { to: 200, v: .35 }); tone(70, .7, { to: 35, type: 'square', lp: 400, v: .3, wet: .5 }); }, arrive: () => { hiss(.7, 1200, { to: 4000, a: .3, v: .12, wet: .5 }); },
+  focus: () => { hiss(.05, 4000, { v: .08 }); hiss(.05, 5000, { dl: .2, v: .08 }); }, shutter: () => { hiss(.03, 2200, { v: .4 }); hiss(.05, 1200, { dl: .05, v: .3 }); hiss(.7, 500, { dl: .15, v: .06 }); }, door: () => { tone(74, .3, { to: 52, type: 'sine', v: .22 }); hiss(.16, 480, { v: .14, wet: .4 }); }, locked: () => { hiss(.03, 1500, { v: .25 }); hiss(.03, 1300, { dl: .1, v: .25 }); }, tap: () => { hiss(.015, 3200, { v: .12 }); }, thump: () => { tone(120, .1, { to: 60, type: 'sine', v: .3 }); tone(120, .1, { dl: .16, to: 60, type: 'sine', v: .3 }); }, black: () => { tone(110, 2.4, { to: 28, type: 'sawtooth', lp: 700, lpTo: 80, v: .35, wet: .6 }); },
+  truth: () => { [0, 3, 5, 7, 10].forEach((n, i) => tone(note(8 + i), 1.6, { dl: i * .09, v: .11, wet: .8 })); }, theory: () => { tone(220, 1.4, { v: .12, wet: .8 }); tone(311, 1.4, { dl: .1, v: .12, wet: .8 }); tone(440, 1.4, { dl: .2, v: .08, wet: .8 }); }, snap: () => { hiss(.05, 3600, { v: .4 }); tone(400, .3, { to: 90, type: 'sawtooth', lp: 1800, v: .18 }); }, ring: () => { for (let i = 0; i < 8; i++) tone(i % 2 ? 1180 : 940, .05, { dl: i * .05, type: 'square', lp: 2600, v: .05, wet: .3 }); }, tick: () => { hiss(.02, 2600, { v: .5, wet: .5 }); tone(1900, .03, { v: .12, wet: .4 }); }, train: () => { hiss(4.5, 180, { type: 'lowpass', a: 2, v: .8 }); tone(233, 1.6, { dl: 1.1, type: 'sawtooth', lp: 1300, v: .1, a: .1, wet: .7 }); tone(277, 1.6, { dl: 1.1, type: 'sawtooth', lp: 1300, v: .1, a: .1, wet: .7 }); }, roar: () => { tone(90, .9, { to: 48, type: 'sawtooth', lp: 900, lpTo: 200, v: .4, wet: .6 }); hiss(.8, 500, { v: .2 }); }, boom: () => { tone(64, 1.2, { to: 26, type: 'sine', v: .6, wet: .5 }); hiss(.6, 300, { v: .4, wet: .6 }); }
+};
+A.fx = (n) => { try { FX[n] && FX[n](); } catch (e) { } };
+// the band: electric piano chords, a soft bass, a few late notes. Obsession bends the tuning and brings in a heartbeat.
+const CH = { title: [[0, 3, 7, 10], [-4, 3, 7, 12], [-2, 2, 5, 10], [-5, 2, 7, 10]], street: [[0, 3, 7, 10], [5, 8, 12, 15], [-4, 0, 3, 7], [-5, -1, 2, 5]], home: [[0, 7, 10, 15], [-4, 3, 8, 12]], station: [[0, 1, 7, 13], [0, 3, 6, 10]], metro: [[-5, 2, 7, 10], [-7, 0, 5, 8]], mall: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [-5, 2, 5, 11]], hollow: [[-7, 0, 5, 8], [-5, 2, 7, 10], [-4, 3, 8, 12], [-2, 5, 10, 14]], dawn: [[-4, 3, 8, 12], [-2, 5, 10, 14], [0, 7, 12, 16], [0, 7, 12, 19]] }, TEMPO = { title: 1.15, street: .95, home: 1.5, station: 1.25, metro: 1.9, mall: .72, hollow: 1.3, dawn: 1.2 };
+A.tick = (dt) => { if (!C || !on()) return; const ob = RH.S.ob / 100, t = C.currentTime; if ((heart -= dt) < 0) { heart = 1.25 - ob * .7; if (ob > .45 && !document.hidden) { const v = (ob - .4) * .5; tone(56, .16, { to: 38, type: 'sine', v }); tone(52, .16, { dl: .2, to: 34, type: 'sine', v: v * .7 }); } } if (t < nextT - .15 || !CH[mood]) { if (t > nextT + 1) nextT = t; return; } if (nextT < t - .3) nextT = t; const T = TEMPO[mood], c = CH[mood], b = beat++, bar = c[Math.floor(b / 4) % c.length], bend = () => 1 + (Math.random() - .5) * (.004 + ob * ob * .05), f = (n) => 174.6 * Math.pow(2, n / 12), at = nextT + .12;
+  if (b % 4 === 0) { bar.forEach((n, i) => { const o = { at: at + i * .03, bus, wet: .5 }; tone(f(n) * bend(), T * 3.6, { ...o, type: 'sine', v: .085 }); tone(f(n) * 2 * bend(), T * 1.2, { ...o, type: 'triangle', v: .02 }); }); tone(f(bar[0] - 24), T * 2.6, { at, type: 'triangle', lp: 260, v: .2, bus }); } else if (b % 4 === 2 && mood !== 'home') tone(f(bar[0] - 24 + (Math.random() < .4 ? 7 : 0)), T * 1.2, { at, type: 'triangle', lp: 240, v: .13, bus });
+  if (Math.random() < .42) { const n = bar[Math.floor(Math.random() * bar.length)] + 12; tone(f(n) * bend(), T * 1.8, { at: at + (Math.random() < .5 ? T / 2 : 0), type: 'triangle', lp: 1800, v: .06, bus, wet: .9 }); } if (mood === 'street' && b % 2) hissB(at); nextT += T; };
+const hissB = (at) => { const s = C.createBufferSource(), g = C.createGain(), l = C.createBiquadFilter(); s.buffer = A.noise; l.type = 'highpass'; l.frequency.value = 6000; g.gain.setValueAtTime(.022, at); g.gain.exponentialRampToValueAtTime(.0003, at + .13); s.connect(l); l.connect(g); g.connect(bus); s.start(at, Math.random()); s.stop(at + .2); };
+})();

@@ -1,0 +1,114 @@
+// Everything solid in the game is built here from code: boxes, pipes, rounded blobs, neon lettering, street props.
+(() => {
+const T = THREE, lin = RH.gfx.lin, cache = {};
+const L = (c) => Array.isArray(c) ? c : (cache[c] ||= lin(c));
+const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14 };
+
+class Builder {
+  constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
+  push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
+  pop() { this.m = this.stack.pop(); this.nm.getNormalMatrix(this.m); return this; }
+  tri(a, b, c, n, ca, cb, cc, f) { this.tris.push([a, b, c, n, ca, cb, cc, f]); }
+  // quad a,b,c,d counter-clockwise; k = shade of each corner
+  quad(a, b, c, d, col, o = {}, k = [1, 1, 1, 1]) {
+    const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
+    const s = k.map(q => [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+    this.tri(v[0], v[1], v[2], [n, n, n], s[0], s[1], s[2], f); this.tri(v[0], v[2], v[3], [n, n, n], s[0], s[2], s[3], f); return this;
+  }
+  // box centred on x,z standing on y. o: solid, pat, topPat, top (colour), emi, taper, no (faces to skip: 'udnsew'), ao
+  box(x, y, z, w, h, d, col, o = {}) {
+    const a = w / 2, b = d / 2, t = o.taper ?? 1, A = a * t, B = b * t, Y = y + h, lo = o.emi ? 1 : (o.ao ?? .72), no = o.no || '', k = [lo, lo, 1, 1];
+    const p = (sx, sy, sz) => [x + sx * (sy ? A : a), sy ? Y : y, z + sz * (sy ? B : b)];
+    if (!no.includes('s')) this.quad(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1), col, o, k);
+    if (!no.includes('n')) this.quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1), col, o, k);
+    if (!no.includes('e')) this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, o, k);
+    if (!no.includes('w')) this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, o, k);
+    if (!no.includes('u')) this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), o.top ?? col, { ...o, pat: o.topPat ?? o.pat, wet: o.topWet ?? o.wet });
+    if (!no.includes('d') && y > .02) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
+    if (o.solid) this.solid(x - a, y, z - b, x + a, Y, z + b); return this;
+  }
+  solid(x0, y0, z0, x1, y1, z1, tag) {
+    const v = [[x0, y0, z0], [x1, y0, z0], [x0, y0, z1], [x1, y0, z1], [x0, y1, z0], [x1, y1, z1]].map(p => new T.Vector3(...p).applyMatrix4(this.m)), xs = v.map(p => p.x), ys = v.map(p => p.y), zs = v.map(p => p.z);
+    const s = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs), tag }; this.solids.push(s); return s;
+  }
+  cyl(x, y, z, r, h, col, o = {}) {
+    const n = o.n || 8, R = r * (o.taper ?? 1), P = (i, up) => { const a = (i + .5) / n * Math.PI * 2, q = up ? R : r; return [x + Math.sin(a) * q, y + (up ? h : 0), z + Math.cos(a) * q]; }, lo = o.emi ? 1 : .75;
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, [lo, lo, 1, 1]); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); }
+    if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
+  }
+  // a rod between two points
+  rod(a, b, r, col, o = {}) {
+    const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), l = d.length(), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+    this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(A, q, new T.Vector3(1, 1, 1))); this.nm.getNormalMatrix(this.m); this.cyl(0, 0, 0, r, l, col, { n: 5, ...o }); return this.pop();
+  }
+  // a rounded box: e near 0 is square, 1 is a ball
+  blob(x, y, z, w, h, d, col, o = {}) {
+    const e = o.e ?? .55, U = o.u || 12, V = o.v || 8, sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
+    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = -Math.PI / 2 + Math.PI * j / V, b = -Math.PI + 2 * Math.PI * (i + .5) / U, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), k = 1 - (o.pinch || 0) * (sa * .5 + .5);
+      pt.push(new T.Vector3(x + w / 2 * sp(ca, e) * sp(sb, e) * k, y + h / 2 * sp(sa, e), z + d / 2 * sp(ca, e) * sp(cb, e) * k).applyMatrix4(this.m)); nn.push(new T.Vector3(sp(ca, 2 - e) * sp(sb, 2 - e) / w, sp(sa, 2 - e) / h, sp(ca, 2 - e) * sp(cb, 2 - e) / d).normalize().applyMatrix3(this.nm).normalize()); }
+    const W = U + 1, sh = (i) => { const k = o.emi ? 1 : .8 + .2 * (nn[i].y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; };
+    for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * W + i, b = a + 1, c = a + W + 1, g = a + W; this.tri(pt[a], pt[b], pt[c], [nn[a], nn[b], nn[c]], sh(a), sh(b), sh(c), f); this.tri(pt[a], pt[c], pt[g], [nn[a], nn[c], nn[g]], sh(a), sh(c), sh(g), f); }
+    return this;
+  }
+  // pixel lettering facing south (+z)
+  text(str, x, y, z, s, col, o = {}) {
+    let w = 0; const gl = [...str].map(c => { const g = (RH.GLYPHS[c] || '00').split('/'), r = { g, x: w }; w += (c === ' ' ? 3 : g[0].length) + 1; return r; }); w--; const X = x - (o.left ? 0 : w * s / 2), th = o.th || .05;
+    for (const { g, x: gx } of gl) g.forEach((row, r) => { let c = 0; while (c < row.length) { if (row[c] !== '1') { c++; continue; } let e = c; while (row[e] === '1') e++; this.box(X + (gx + (c + e) / 2) * s, y + (6 - r) * s, z, (e - c) * s * .97, s * .97, th, col, { emi: o.emi ?? 1.6, group: o.group || 0, no: 'n' }); c = e; } });
+    return w * s;
+  }
+  mesh(mat = RH.gfx.mat, chunk = 26) {
+    const by = {}, g = new T.Group();
+    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) + '_' + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) : 'a'; (by[k] ||= []).push(t); }
+    for (const l of Object.values(by)) g.add(this.pack(l, mat)); return g;
+  }
+  pack(l, mat) {
+    const n = l.length * 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), F = new Float32Array(n * 4); let i = 0;
+    for (const [a, b, c, nn, ca, cb, cc, f] of l) for (const [p, q, k] of [[a, nn[0], ca], [b, nn[1], cb], [c, nn[2], cc]]) { P.set([p.x, p.y, p.z], i * 3); N.set([q.x, q.y, q.z], i * 3); C.set(k, i * 3); F.set(f, i * 4); i++; }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.BufferAttribute(F, 4));
+    const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
+  }
+  one(mat = RH.gfx.mat) { return this.pack(this.tris, mat); }
+}
+RH.Builder = Builder;
+
+// ---- props. Each takes the builder (B) and, when it glows or matters, the area (W).
+const P = RH.props = {};
+const IRON = 0x20242c, STEEL = 0x4a5058, WOODC = 0x5a3a26;
+P.lamp = (B, W, x, z, o = {}) => { // street lamp with a hook at its elbow
+  const s = o.flip ? -1 : 1, h = o.h || 5.4, c = o.col || 0xffb45c, y = o.y || 0; B.cyl(x, y, z, .16, .5, IRON, { n: 6 }); B.cyl(x, y, z, .075, h, IRON, { n: 6 }); B.rod([x, y + h - .05, z], [x, y + h + .25, z + s * 1.1], .055, IRON); B.box(x, y + h + .1, z + s * 1.35, .34, .16, .8, IRON); B.box(x, y + h + .05, z + s * 1.35, .24, .06, .62, c, { emi: o.dead ? 0 : 3.4, group: o.group || 0 });
+  B.solid(x - .12, y, z - .12, x + .12, y + h, z + .12);
+  if (!o.dead) { W.light({ x, y: y + h - .5, z: z + s * 1.3, col: c, int: o.int || 2.6, range: 13, flick: o.flick, group: o.group }); W.cone(x, y, z + s * 1.35, h + .05, 2.7, c, .16, o.group); }
+  if (o.hook !== false) W.pin({ kind: 'hook', x, y: y + h + .3, z: z + s * .55 });
+};
+P.crate = (B, x, y, z, s = .9, c = 0x6b4a30, r = 0) => { B.push(x, y, z, r); B.box(0, 0, 0, s, s, s, c, { pat: 'plank' }); B.pop(); B.solid(x - s / 2, y, z - s / 2, x + s / 2, y + s, z + s / 2); };
+P.bin = (B, x, z, c = 0x2c3a38) => { B.cyl(x, 0, z, .34, .95, c, { n: 9, pat: 'metal', solid: 1 }); B.cyl(x, .95, z, .38, .1, IRON, { n: 9 }); };
+P.skip = (B, x, z, c = 0x24423e) => { B.box(x, .12, z, 2.2, 1.15, 1.2, c, { pat: 'metal', solid: 1 }); B.box(x, 1.27, z - .05, 2.3, .1, 1.25, IRON); };
+P.car = (B, x, z, c, o = {}) => { const s = o.flip ? -1 : 1; B.push(x, 0, z, s < 0 ? Math.PI : 0); B.blob(0, .62, 0, 4.1, .8, 1.75, c, { e: .28, wet: .0 }); B.blob(-.15, 1.13, 0, 2.3, .82, 1.5, 0x0c1118, { e: .3, pinch: .22 }); B.blob(-.15, 1.47, 0, 1.75, .16, 1.25, c, { e: .3 });
+  for (const a of [-1.25, 1.25]) for (const b of [-.78, .78]) { B.push(a, .34, b, 0, 1, Math.PI / 2); B.cyl(0, -.12, 0, .34, .24, 0x0a0a0c, { n: 9 }); B.pop(); } B.box(2.0, .6, .55, .1, .16, .34, 0xfff0c0, { emi: o.on ? 3 : .12 }); B.box(2.0, .6, -.55, .1, .16, .34, 0xfff0c0, { emi: o.on ? 3 : .12 }); B.box(-2.02, .66, .55, .08, .14, .34, 0xb02018, { emi: o.on ? 2 : .15 }); B.box(-2.02, .66, -.55, .08, .14, .34, 0xb02018, { emi: o.on ? 2 : .15 }); B.pop(); B.solid(x - 2, 0, z - .85, x + 2, 1.2, z + .85); B.solid(x - 1.2, 1.2, z - .7, x + 1, 1.55, z + .7); };
+P.window = (B, x, y, z, w, h, o = {}) => { const lit = o.lit; B.box(x, y - .08, z + .06, w + .3, .1, .26, 0x3a3a42); B.box(x, y, z + .02, w + .16, h + .1, .08, 0x1b1d24); B.box(x, y + .05, z + .07, w, h - .02, .04, lit || 0x0b1220, { emi: lit ? (o.emi ?? .75) : 0, group: o.group || 0 }); B.box(x, y + .05, z + .1, .06, h - .02, .04, 0x1b1d24); B.box(x, y + h * .52, z + .1, w, .06, .04, 0x1b1d24);
+  if (o.blind) B.box(x, y + h * (1 - o.blind), z + .095, w, h * o.blind, .02, 0x7b6a50, { emi: lit ? .22 : 0, pat: 'metal' }); };
+P.awning = (B, x, y, z, w, d, c, c2) => { const n = Math.round(w / .5), s = w / n; for (let i = 0; i < n; i++) { const X = x - w / 2 + (i + .5) * s, k = i % 2 ? c : c2; B.quad([X - s / 2, y - .55, z + d], [X + s / 2, y - .55, z + d], [X + s / 2, y, z], [X - s / 2, y, z], k); B.quad([X - s / 2, y, z], [X + s / 2, y, z], [X + s / 2, y - .55, z + d], [X - s / 2, y - .55, z + d], k); B.box(X, y - .78, z + d, s, .24, .03, k); } };
+P.fence = (B, x0, x1, z, h = 2.6, o = {}) => { const n = Math.round((x1 - x0) / .28); for (let i = 0; i <= n; i++) B.box(x0 + (x1 - x0) * i / n, 0, z, .035, h, .035, 0x3b4148); for (const y of [.15, h * .5, h - .05]) B.box((x0 + x1) / 2, y, z, x1 - x0, .06, .06, 0x3b4148); if (o.solid !== false) B.solid(x0, 0, z - .08, x1, h + 1, z + .08); };
+P.pipe = (B, pts, r, c, o) => { for (let i = 1; i < pts.length; i++) B.rod(pts[i - 1], pts[i], r, c, { n: 7, ...o }); };
+P.wire = (B, a, b, sag = .5, c = 0x0b0d12, r = .02) => { let p = null; for (let i = 0; i <= 12; i++) { const u = i / 12, q = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; if (p) B.rod(p, q, r, c, { n: 3, open: 1 }); p = q; } };
+P.ac = (B, x, y, z) => { B.box(x, y, z, 1.4, .95, 1, 0x565d63, { pat: 'metal', solid: 1 }); B.cyl(x, y + .95, z, .36, .06, IRON, { n: 9 }); };
+P.tank = (B, x, y, z) => { for (const a of [-.8, .8]) for (const b of [-.8, .8]) B.box(x + a, y, z + b, .12, 1.7, .12, IRON); B.cyl(x, y + 1.7, z, 1.25, 2, 0x4c3322, { n: 12, pat: 'plank' }); B.cyl(x, y + 3.7, z, 1.38, .8, 0x23252c, { n: 12, taper: .06 }); B.solid(x - 1, y, z - 1, x + 1, y + 4.2, z + 1); };
+P.plant = (B, x, y, z, s = 1, c = 0x2c5a3a) => { B.cyl(x, y, z, .24 * s, .42 * s, 0x6a4030, { n: 8, taper: 1.25 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .55 * s; B.push(x, y + .4 * s, z, a, 1, 0, 0); B.quad([-.07 * s, 0, 0], [.07 * s, 0, 0], [.05 * s, .75 * s, r], [-.05 * s, .75 * s, r], c, {}, [.6, .6, 1, 1]); B.quad([-.05 * s, .75 * s, r], [.05 * s, .75 * s, r], [.07 * s, 0, 0], [-.07 * s, 0, 0], c, {}, [1, 1, .6, .6]); B.pop(); } };
+P.shelf = (B, x, y, z, w, h, d, c, fill) => { B.box(x, y, z - d / 2 + .03, w, h, .06, c, { pat: 'plank' }); for (const s of [-1, 1]) B.box(x + s * (w / 2 - .04), y, z, .08, h, d, c); const n = Math.max(2, Math.round(h / .5)); for (let i = 0; i <= n; i++) { const Y = y + (h - .06) * i / n; B.box(x, Y, z, w, .06, d, c); if (fill && i < n) { let X = x - w / 2 + .14, k = 0; while (X < x + w / 2 - .16) { const v = RH.rnd(x * 13 + i * 7 + k++ * 3.1 + z), ww = .07 + v * .13; if (v > .16) B.box(X + ww / 2, Y + .06, z + .02, ww, .2 + v * .2, d * .6, fill[Math.floor(v * 97) % fill.length]); X += ww + .015; } } } B.solid(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2); };
+P.livebox = (B, W, x, y, z, o = {}) => { B.box(x, y, z, .62, .85, .34, 0x5b6a58, { pat: 'metal' }); B.box(x, y + .5, z + .18, .3, .2, .03, 0xffc23a, { emi: .5 }); B.box(x, y + .85, z, .12, .3, .12, IRON); B.box(x, y + 1.12, z, .2, .12, .2, 0xff8a2a, { emi: 3.5, group: o.group || 0 }); W.light({ x, y: y + 1.3, z: z + .5, col: 0xff8a2a, int: 1.1, range: 5, group: o.group || 0 }); if (o.solid !== false) B.solid(x - .35, y, z - .2, x + .35, y + 1.2, z + .2); return W.pin({ kind: 'live', x, y: y + 1.2, z, id: o.id, name: o.name || 'LIVE' }); };
+P.deadbox = (B, W, x, y, z, o = {}) => { const g = o.group || 0; B.box(x, y, z, .55, .7, .3, 0x3a4048, { pat: 'metal' }); B.box(x, y + .7, z, .12, .25, .12, IRON); B.box(x, y + .92, z, .2, .12, .2, 0x55e0c8, { emi: 3, group: g }); if (o.solid !== false) B.solid(x - .3, y, z - .2, x + .3, y + .95, z + .2); return W.pin({ kind: 'dead', x, y: y + 1, z, id: o.id, name: o.name || 'DEAD', group: g, onPower: o.onPower }); };
+// ---- rooms seen from the south: floor, back wall, and partitions with doorways
+P.room = (B, x0, x1, z0, z1, h, o = {}) => {
+  const y = o.y || 0, cx = (x0 + x1) / 2, w = x1 - x0; B.box(cx, y - .3, (z0 + z1) / 2, w, .3, z1 - z0, o.floor ?? 0x4a4e58, { pat: o.fp || 'tile', topWet: o.wet ?? .3, solid: y !== 0 }); B.box(cx, y, z0 - .12, w, h, .24, o.wall ?? 0x5a6070, { pat: o.wp || 'conc', top: 0x0d0f16, topPat: 'x' });
+  if (o.dado) B.box(cx, y, z0 + .03, w, 1.05, .06, o.dado, { pat: o.dp || 'plank' }); if (o.trim) B.box(cx, y + 1.05, z0 + .05, w, .07, .1, o.trim); B.box(cx, y, z0 + .04, w, .14, .08, 0x15171e);
+  B.solid(x0 - .1, y - 1, z0 - 1, x1 + .1, y + h + 4, z0); B.solid(x0 - .1, y - .5, z1, x1 + .1, y + h + 4, z1 + 1);
+};
+P.wall = (B, x, z0, z1, h, gaps, col, pat, y = 0) => {
+  let a = z0; for (const [g0, g1, tag] of [...gaps, [z1, z1]]) { if (g0 > a + .01) { B.box(x, y, (a + g0) / 2, .24, h, g0 - a, col, { pat, top: 0x0d0f16, topPat: 'x' }); B.solid(x - .12, y, a, x + .12, y + h + 4, g0); } if (g1 > g0) { if (h > 2.5) B.box(x, y + 2.5, (g0 + g1) / 2, .24, h - 2.5, g1 - g0, col, { pat, top: 0x0d0f16, topPat: 'x' }); for (const q of [g0, g1]) B.box(x, y, q, .32, 2.55, .1, 0x15171e); B.box(x, y + 2.5, (g0 + g1) / 2, .32, .1, g1 - g0, 0x15171e); if (tag) B.solid(x - .15, y, g0, x + .15, y + 6, g1, tag); } a = g1; }
+};
+// a door panel that slides up out of the way: returns a function (open 0..1)
+P.shutter = (W, x, y, z, w, col, o = {}) => { const m = W.part(b => { b.box(0, 0, 0, .1, 2.45, w, col, { pat: 'metal' }); b.box(o.side || -.07, 1.1, 0, .03, .5, w * .6, o.stripe || 0xd8b83a, { emi: .1 }); }); m.position.set(x, y, z); let k = 0; const s = { open: 0, set(v) { s.open = v; k = v; } }; W.tick(dt => { k = RH.damp(k, s.open, 4, dt); m.position.y = y + k * 2.4; m.visible = k < .98; }); return s; };
+P.strip = (B, W, x, y, z, w, col, o = {}) => { B.box(x, y, z, w, .08, .16, 0x20242c); B.box(x, y - .05, z, w - .1, .05, .1, col, { emi: o.dead ? 0 : 2.6, group: o.group || 0 }); if (!o.dead) W.light({ x, y: y - .5, z: z + .3, col, int: o.int || 1.6, range: o.range || 9, flick: o.flick, group: o.group || 0 }); };
+P.stool = (B, x, z, c = 0x2c3140) => { B.cyl(x, 0, z, .05, .5, IRON); B.cyl(x, .5, z, .24, .1, c, { n: 9 }); };
+RH.colL = L;
+})();
