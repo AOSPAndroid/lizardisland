@@ -131,10 +131,11 @@ def thick(strokes, w=T):
     return out
 
 
-# ---- French. Accented Cut capitals are squeezed down so the accent fits inside the same height; Note just gets its accents on top.
+# ---- French. Accented Cut capitals give up a little height and the accent stands proud of the line; Note just gets its accents on top.
 def cut_accents():
-    low = lambda ch, k=.8: [[(x, y * k) for x, y in p] for p in CUT[ch][1]]
-    def mark(kind, m):
+    low = lambda ch, k=.9: [[(x, y * k) for x, y in p] for p in CUT[ch][1]]
+    def mark(kind, m): return [[(x, 9.75 + (y - 8.6) * .95) for x, y in p] for p in mark0(kind, m)]
+    def mark0(kind, m):
         if kind == 'acute': return [[(m - .9, 8.6), (m + .5, 8.6), (m + 1.7, 10.9), (m - .2, 10.9)]]
         if kind == 'grave': return [[(m - .5, 8.6), (m + .9, 8.6), (m + .2, 10.9), (m - 1.7, 10.9)]]
         if kind == 'hat': return [[(m - 2.1, 8.6), (m - .6, 8.6), (m + .1, 9.6), (m + .1, 10.9), (m - .9, 10.9)], [(m + .6, 8.6), (m + 2.1, 8.6), (m + .9, 10.9), (m - .1, 10.9), (m - .1, 9.6)]]

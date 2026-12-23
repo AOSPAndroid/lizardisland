@@ -99,7 +99,7 @@
 "What’s in your hand": "Ce que tu as en main",
 "key off": "-",
 "ADMIN": "-",
-"${0} true. Believed by: 0": "${0} vraie(s). Crue(s) par : 0",
+"${0} true. Believed by: 0": "Prouvé : ${0}. Y croient : 0",
 "<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${0}${1}": "<b>Clic</b> frapper  <b>Espace</b> sauter, grimper, se balancer<br><b>E</b> utiliser  <b>Maj</b> regarder  <b>R</b> changer d’arme${0}${1}",
 "<br><b>Drag</b> turn the view  <b>M</b> map": "<br><b>Glisser</b> tourner la vue  <b>M</b> carte",
 "<br><b>P</b> phone  <b>F</b> burrow  <b>B</b> board": "<br><b>P</b> téléphone  <b>F</b> terrier  <b>B</b> tableau",

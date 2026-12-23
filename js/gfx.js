@@ -41,7 +41,7 @@ uniform vec2 uCutR,uCutH; uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform
 ${PATTERN}
 float gWet,gE; vec3 gGlow,fp,fn;
 // a cut line: distance d to its middle, w its half width, both in metres; it melts to an even tone far away
-float ln(float d,float w){float f=fwidth(d);return (1.-smoothstep(w-f*.6,w+f*.6,abs(d)))*(1.-smoothstep(.05,.22,f));}
+float ln(float d,float w){float f=fwidth(d),q=max(w,f*.8);return (1.-smoothstep(q-f*.6,q+f*.6,abs(d)))*min(1.,w/q*1.25)*(1.-smoothstep(.05,.22,f));}
 float rep(float x,float p){return (fract(x/p+.5)-.5)*p;}
 void pat(inout vec3 c,vec3 n){
   int id=int(vFx.w+.1); if(id==0) return;
@@ -197,14 +197,16 @@ G.init = (canvas) => {
   G.pPlate = pass(`varying vec2 v;uniform sampler2D t,z,b;uniform vec2 px;uniform mat4 pi,pj;uniform vec3 up,sky;uniform float ssr,uTime;uniform int lw;
 ${PATTERN}
 vec3 vp(vec2 u){float d=texture2D(z,u).r;vec4 p=pi*vec4(vec3(u,d)*2.-1.,1.);return p.xyz/p.w;}
+float vd(vec2 u){float d=texture2D(z,u).r*2.-1.;return pi[3].z/(pi[2].w*d+pi[3].w);}
 float vz(ivec2 q){float d=texelFetch(z,q,0).r;vec4 p=pi*vec4(0.,0.,d*2.-1.,1.);return -p.z/p.w;}
 float lum(vec3 c){return dot(c,vec3(.32,.46,.22));}
 void main(){
   ivec2 q=ivec2(gl_FragCoord.xy),m=textureSize(t,0)-1; vec4 s=texelFetch(t,q,0); float code=floor(s.a+.02),w=fract(s.a+.02)/.9,cut=step(31.5,code); vec3 c=s.rgb; vec3 P=vp(v);
   float red=code==29.?1.:step(.3,c.r)*step(max(c.g,c.b),c.r*.012);
   if(w>.05&&ssr>.5&&-P.z<90.){
-    vec3 N=normalize(up+.006*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=${PH ? .3 : .24},tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.;
-    for(int i=0;i<${PH ? 12 : 20};i++){ tt+=st; st*=${PH ? 1.32 : 1.18}; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vp(uv).z,df=zz-o.z; if(df>0.&&df<st*1.7+.3){ hit=min(texture2D(t,uv).rgb,vec3(3.)); ok=1.; break; } }
+    vec3 N=normalize(up+.006*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=${PH ? .3 : .24},tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.,at=-1.; vec2 hu=v;
+    for(int i=0;i<${PH ? 12 : 20};i++){ tt+=st; st*=${PH ? 1.32 : 1.18}; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vd(uv),df=zz-o.z; if(df>0.&&df<st*1.7+.3){ at=float(i); hu=uv; break; } }
+    if(at>=0.){ float lo=tt-st,hi=tt; for(int j=0;j<${PH ? 3 : 4};j++){ float md=(lo+hi)*.5; vec3 a=P+R*md; vec4 h=pj*vec4(a,1.); vec2 w2=h.xy/h.w*.5+.5; if(vd(w2)>a.z){ hi=md; hu=w2; } else lo=md; } vec2 ed=smoothstep(vec2(0.),vec2(.06),min(hu,1.-hu)); ok=ed.x*ed.y*(1.-smoothstep(${PH ? '7.,12.' : '11.,16.'},at)); hit=mix(sky,min(texture2D(t,hu).rgb,vec3(3.)),ok); }
     float fr=mix(.45,1.,pow(1.-max(0.,dot(-V,N)),2.2)); red=max(red,ok*w*.9*step(.3,hit.r)*step(max(hit.g,hit.b),hit.r*.012)); c=mix(c,c*.35+hit,clamp(w*fr*1.1,0.,1.));
   }
   float d=vz(q),l=vz(max(q-ivec2(lw,0),ivec2(0))),r=vz(min(q+ivec2(lw,0),m)),u=vz(min(q+ivec2(0,lw),m)),n=vz(max(q-ivec2(0,lw),ivec2(0)));

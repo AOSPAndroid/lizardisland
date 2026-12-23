@@ -282,7 +282,7 @@ job('cwlamps', { n: 'Lights out', who: ['cwlamp', 'LAMPLIGHTER'], at: [-22.4, PV
 // ================= indoors. Wide rooms, seen from the front
 const room = (id, w, d, col, o, build) => { RH.areas[id] = { name: '', inside: 1, plan: 1, env: { rain: 0, sky: 0, wet: .2, ssr: 0, floor: 0, near: 34, den: .018, inks: [0x0e1016, 0x4a6aa0, 0xeef0e4, 10, .26], hemi: [0xb0b8e8, 0x3a2a38, .42], moon: [0xd8dcff, .34], dir: [-7, 15, 8], music: 'station', cam: { out: 1, cut: 5, yaw: 0, pitch: .5, dist: 12, h: 1 }, ...o.env }, task: () => o.task || 'Have a look round.', build(B, W, S) {
   B.box(0, -.3, 0, w + 1, .3, d + 1, o.floor ?? 0x5a6474, { pat: o.fp || 'tile' }); const H = o.h ?? 3.4; if (!o.open) { B.box(0, 0, -d / 2 - .15, w + .6, H, .3, col, { pat: o.pat || 'paper', top: 0x20242c }); for (const s of [-1, 1]) B.box(s * (w / 2 + .15), 0, 0, .3, H, d + .6, col, { pat: o.pat || 'paper', top: 0x20242c }); B.box(0, 0, -d / 2 + .02, w, .22, .06, 0x3a2a34); } B.solid(-w / 2 - 1, 0, -d / 2 - 1, w / 2 + 1, 4, -d / 2); B.solid(-w / 2 - 1, 0, d / 2, w / 2 + 1, 4, d / 2 + 1); for (const s of [-1, 1]) B.solid(s > 0 ? w / 2 : -w / 2 - 1, 0, -d / 2 - 1, s > 0 ? w / 2 + 1 : -w / 2, 4, d / 2 + 1);
-  const [x, z, f] = o.in; W.spawn('in', o.sp ?? x, 0, z, f ?? 0); W.door({ x, z, r: 1.2, label: 'LEAVE', fn: () => RH.go('city', id) }); build(B, W, S); } }; };
+  W.frame = { x: w / 2, z: d / 2 }; const [x, z, f] = o.in; W.spawn('in', o.sp ?? x, 0, z, f ?? 0); W.door({ x, z, r: 1.2, label: 'LEAVE', fn: () => RH.go('city', id) }); build(B, W, S); } }; };
 const stuck = (n, i) => { n.stay = 1; n.J.root.scale.setScalar(i); return n; };
 
 // ---- bingo
