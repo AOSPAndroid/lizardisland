@@ -38,6 +38,7 @@ ui.tick = (dt) => {
   if (ui.lid !== o) { ui.lid = o; const k = o * 2.3 - 5, p = `M-30 0Q-6 ${-k} 4 ${-k * .52}Q16 ${-k * .5} 30 1Q8 ${k * .9} -30 0Z`; $('#lidw').setAttribute('d', p); $('#lidc path').setAttribute('d', p); }
 };
 ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
+ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
 ui.toast = (s, t = 2.8) => { const e = $('#toast'); e.textContent = s; cls(e, 'off', false); tT = t + s.length * .03; };
 ui.place = (n, s) => { const o = $('#place'); if (o) o.remove(); const e = el('div', '', `<h2>${esc(n)}</h2><p>${esc(s || '')}</p>`); e.id = 'place'; root.append(e); setTimeout(() => { e.style.transition = 'opacity .8s'; e.style.opacity = 0; setTimeout(() => e.remove(), 900); }, 3200); };
 ui.card = async (h, p, ms = 2600) => { const e = el('div', '', `<div><h2>${h}</h2><p>${p}</p></div>`); e.id = 'card'; root.append(e); await Promise.race([wait(ms + p.length * 26), new Promise(r => { setTimeout(() => { e.onpointerdown = r; advance = r; }, 900); })]); advance = null; e.remove(); };
@@ -119,7 +120,7 @@ ui.board = (at) => {
 const how = () => {
   const t = I.touch, tap = t ? 'Tap' : 'Click';
   return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and tie any two of them together on the BOARD. It’ll be true. There’ll be another thread.</div>
-  <div><b>Walk</b>${t ? 'Drag on the left side. Drag on the right side to turn the view.' : 'WASD or arrows. Drag empty space to turn the view.'} HOP is a somersault.</div>
+  <div><b>Walk</b>${t ? 'Drag on the left side. Drag on the right side to turn the view.' : 'WASD or arrows. Drag empty space to turn the view.'} ${t ? 'HOP' : 'Space'} is a somersault.</div>
   <div><b>Swing</b>${tap} a ring. You can ${tap.toLowerCase()} the next one while you’re in the air.</div>
   <div><b>Tie</b>Drag from one mark to another. Or ${tap.toLowerCase()} a box, walk, and ${tap.toLowerCase()} the next thing. Live boxes power dead ones, through as many rings as you like.</div>
   <div><b>Them</b>Tie one to a ring to hold it. Tie two together to be rid of both. Live string finishes them.</div>
