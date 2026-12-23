@@ -44,7 +44,7 @@ Plain JavaScript and three.js (in `js/three.min.js`). No build step, no image fi
 | `js/evidence.js` | the 77 things worth photographing |
 | `js/burrow.js`, `js/ui.js` | the Burrow, the departures board, the evidence board |
 | `js/areas/home.js` | your room |
-| `tools/font.py` | builds the lettering |
+| `tools/type.py` | builds the lettering |
 | `tools/bundle.py` | folds the game into one HTML file |
 
 A work of fiction. The city, its people and every theory in it are made up.
