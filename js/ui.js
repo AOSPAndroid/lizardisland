@@ -141,7 +141,7 @@ ui.burrow = () => {
 ui.finish = (name, line, seen) => new Promise(done => {
   const e = el('div', '', `<div><h1>${name}</h1><p>${esc(line)}</p><small>${seen}</small></div><nav></nav>`); e.id = 'fin'; root.append(e); ui.open = 'fin'; RH.audio.fx('truth');
   const b = (t, f) => { const w = el('button', '', t); w.onclick = () => { if (e.gone) return; e.gone = 1; RH.audio.fx('tap'); e.remove(); ui.open = null; done(); f(); }; e.lastChild.append(w); };
-  b('Go back to 2:07', () => RH.go('hollow', 'core', { mute: true, slow: true })); b('Title', () => location.reload());
+  b('Go back to 2:07', () => RH.go('hollow', 'core', { mute: true, slow: true })); b('Title', () => RH.toTitle());
 });
 
 // ---- title, menu, how to play
@@ -161,6 +161,7 @@ ui.menu = () => {
     b('Sound: ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
     if (RH.W.id !== 'home' && RH.W.id !== 'hollow') b('Go home', () => { ui.close(); RH.go('home', 'door'); });
+    b('Back to the title', () => { ui.close(); RH.toTitle(); });
     let sure = false; b('Start the night again', (w) => { if (!sure) { sure = true; w.textContent = 'This erases your board. Press again to do it.'; return; } ui.close(); RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); });
   };
   draw(); return e.done;

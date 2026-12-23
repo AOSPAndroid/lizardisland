@@ -111,5 +111,5 @@ button:focus-visible { outline: 2px solid var(--sod); outline-offset: 3px; }
 #burrow h2 { font-weight: 400; font-size: 20px; color: var(--sod); max-width: 720px; margin: 4px 0 16px; line-height: 1.2; }
 #menu .in { margin-top: 24px; }
 #burrow .scroll, #burrow header { padding-left: max(var(--sl), calc(50vw - 400px)); padding-right: max(var(--sr), calc(50vw - 400px)); }
-@media (orientation: portrait) { #board .pins { --w: min(42vw, 19vh, 230px); grid-template-columns: repeat(2, var(--w)); gap: 14px 6vw; } #board .pol span { min-height: 57px; } }
+@media (orientation: portrait) { #use { bottom: calc(var(--sb) + 116px); left: auto; right: var(--sr); transform: none; } #toast { bottom: calc(var(--sb) + 178px); } #board .pins { --w: min(42vw, 19vh, 230px); grid-template-columns: repeat(2, var(--w)); gap: 14px 6vw; } #board .pol span { min-height: 57px; } }
 @media (orientation: landscape) and (max-height: 520px) { #board .pins { --w: min(14vw, 34vh); grid-template-columns: repeat(6, var(--w)); gap: 10px 2vw; } #board .pol span { min-height: 57px; } }

@@ -5,12 +5,12 @@ RH.areas.elm = {
   goal(s, W) {
     if (W.goalOff) return null;
     const e = s.end, st = RH.ui.stage(), read = s.f.readTo === st, c = s.clues, y = RH.me.y;
-    if (st === 0) { if (!s.f.oka) return { x: -6.2, y: 5.2, z: -8.2 }; if (!c.frost) return { x: -3.4, y: 5.2, z: -6.4 }; if (!c.hum) return { x: 19.2, z: -8.6 }; return null; }
+    if (st === 0) { if (!s.f.oka && !c.frost) return { x: -6.2, y: 5.2, z: -8.2 }; if (!c.frost) return { x: -3.4, y: 5.2, z: -6.4 }; if (!c.hum) return { x: 19.2, z: -8.6 }; return null; }
     if (st === 4) return { x: 31, y: 9, z: -8 }; if (!read) return { x: -20.5, z: -4.2 }; if (st === 1) return s.f.w9 ? { x: 46, z: -4.2 } : { x: 21.6, z: -3.9 }; if (st === 2) return { x: -33.5, z: -5.2 }; if (st === 3) return { x: 31, y: 9, z: -8 }; return null;
   },
   task(s, W) {
     const st = RH.ui.stage(), read = s.f.readTo === st, c = s.clues;
-    if (st === 0) { if (!s.f.oka) return 'Get up on the laundromat roof. Tap the ring.'.replace('Tap', RH.in.touch ? 'Tap' : 'Click'); const n = RH.story.cases[1].all.filter(i => c[i]).length; if (!c.frost) return 'Look closely at the pigeons’ wire.'; if (!c.hum) return 'Follow the wire to the substation.'; return n < 6 ? 'Open the BOARD and tie two pictures together. Or keep looking.' : 'Open the BOARD and tie two pictures together.'; }
+    if (st === 0) { if (!s.f.oka && !c.frost) return 'Get up on the laundromat roof. Tap the ring.'.replace('Tap', RH.in.touch ? 'Tap' : 'Click'); const n = RH.story.cases[1].all.filter(i => c[i]).length; if (!c.frost) return 'Look closely at the pigeons’ wire.'; if (!c.hum) return 'Follow the wire to the substation.'; return n < 6 ? 'Open the BOARD and tie two pictures together. Or keep looking.' : 'Open the BOARD and tie two pictures together.'; }
     if (st === 4) { const n = [['okafor', 1, 'Mrs. Okafor should hear about the pigeons.'], ['teddy', 2, 'Teddy should hear who writes the lists.'], ['ines', 3, 'Ines should hear that somebody noticed.']].find(q => s.end[q[1]] === 'truth' && !s.people[q[0]]); return 'Back to the Galleria. Press 33 and hold.' + (n ? ' ' + n[2] : ''); } if (!read) return 'Go home. The Burrow will have something.'; if (st === 1) return s.f.w9 ? 'Get into WAVE 9.' : 'WAVE 9’s door is dead. Run string to it from the substation, lamp to lamp.'; if (st === 2) return s.f.grille ? 'Go down to Platform 0.' : 'The metro shutter’s dead. Something near it must be live. LOOK for it.'; if (st === 3) return 'The Galleria’s bricked up. Try the roof.'; return '';
   },
   build(B, W, S) {

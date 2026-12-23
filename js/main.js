@@ -86,9 +86,11 @@ const loop = (now) => {
   requestAnimationFrame(loop); const raw = now - last; last = now; if (document.hidden || !RH.W || RH.manual) return; const dt = clamp(raw / 1000, .001, .05); RH.frame(dt);
   ema = ema * .95 + Math.min(raw, 100) * .05; if ((tune += dt) > 2.5) { tune = 0; if (ema > 27 && G.q > .55) { G.q *= .82; G.resize(); } else if (ema > 24 && G.pOut.u.ssr.value && G.q <= .7) G.pOut.u.ssr.value = 0; }
 };
+const backdrop = () => { RH.W = new RH.Area('elm', 'title'); RH.me.J.root.visible = false; RH.locked = true; RH.shot = { pos: [-7, 3.1, 15.5], look: [-1, 6.1, -14], cut: true, k: 1, fit: 1 }; };
+RH.toTitle = async () => { RH.save(); await lids(0, 700); RH.W.drop(); RH.ui.say(null); RH.me.pose = null; backdrop(); RH.audio.scene('title'); RH.ui.title(true); lids(1, 1400); };
 RH.boot = async () => {
   const cv = $('#view'); hud = $('#marks'); H = hud.getContext('2d'); try { G.init(cv); } catch (e) { $('#boot').textContent = 'This game needs WebGL 2, and this browser won’t give it any.'; return; }
-  RH.makeSky(); RH.me.init(); I.init(hud); addEventListener('resize', () => G.resize()); const had = RH.load(); RH.ui.init(); RH.W = new RH.Area('elm', 'title'); RH.me.J.root.visible = false; RH.locked = true; RH.shot = { pos: [-7, 3.1, 15.5], look: [-1, 6.1, -14], cut: true, k: 1, fit: 1 }; G.pOut.u.wake.value = 0; RH.ready = true; try { await document.fonts.load('20px Burrow'); } catch (e) { } last = performance.now(); requestAnimationFrame(loop); $('#boot').remove(); RH.ui.title(had && RH.S.f.start); lids(1, 1800);
+  RH.makeSky(); RH.me.init(); I.init(hud); addEventListener('resize', () => G.resize()); const had = RH.load(); RH.ui.init(); backdrop(); G.pOut.u.wake.value = 0; RH.ready = true; try { await document.fonts.load('20px Burrow'); } catch (e) { } last = performance.now(); requestAnimationFrame(loop); $('#boot').remove(); RH.ui.title(had && RH.S.f.start); lids(1, 1800);
 };
 document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden) RH.save(); });
 })();
