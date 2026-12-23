@@ -45,6 +45,7 @@ Plain JavaScript and three.js (in `js/three.min.js`). No build step, no image fi
 | `js/burrow.js`, `js/ui.js` | the Burrow, the departures board, the evidence board |
 | `js/areas/home.js` | your room |
 | `tools/type.py` | builds the lettering |
-| `tools/bundle.py` | folds the game into one HTML file |
+| `tools/bundle.py` | folds the game into one HTML file (`fr` after it for the French one) |
+| `tools/french.js` | writes `fr/`, the French copy of `js/`, from the dictionary in `tools/fr/`. Run it after any change in `js/`; `list` puts what still needs French in `tools/fr/todo/` |
 
 A work of fiction. The city, its people and every theory in it are made up.

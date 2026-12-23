@@ -4,7 +4,7 @@
   Note  a plain one-width letter with typewriter feet, for reading
 
 python tools/type.py  ->  js/fontdata.js (fonts), js/font.js (shapes of Cut)"""
-import base64, io, json, math, pathlib
+import base64, io, json, math, pathlib, unicodedata
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
@@ -129,6 +129,41 @@ def thick(strokes, w=T):
                 a, b = (s[0], s[1]) if i == 0 else (s[-1], s[-2]); l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; ux, uy = (a[0] - b[0]) / l * r * .55, (a[1] - b[1]) / l * r * .55; nx, ny = -uy / .55, ux / .55
                 out.append([(a[0] - nx, a[1] - ny), (a[0] + ux - nx, a[1] + uy - ny), (a[0] + ux + nx, a[1] + uy + ny), (a[0] + nx, a[1] + ny)])
     return out
+
+
+# ---- French. Accented Cut capitals are squeezed down so the accent fits inside the same height; Note just gets its accents on top.
+def cut_accents():
+    low = lambda ch, k=.8: [[(x, y * k) for x, y in p] for p in CUT[ch][1]]
+    def mark(kind, m):
+        if kind == 'acute': return [[(m - .9, 8.6), (m + .5, 8.6), (m + 1.7, 10.9), (m - .2, 10.9)]]
+        if kind == 'grave': return [[(m - .5, 8.6), (m + .9, 8.6), (m + .2, 10.9), (m - 1.7, 10.9)]]
+        if kind == 'hat': return [[(m - 2.1, 8.6), (m - .6, 8.6), (m + .1, 9.6), (m + .1, 10.9), (m - .9, 10.9)], [(m + .6, 8.6), (m + 2.1, 8.6), (m + .9, 10.9), (m - .1, 10.9), (m - .1, 9.6)]]
+        return [Q(m - 1.9, 8.9, m - .35, 10.7), Q(m + .35, 8.9, m + 1.9, 10.7)]
+    for ch, base, kind in [('É', 'E', 'acute'), ('È', 'E', 'grave'), ('Ê', 'E', 'hat'), ('Ë', 'E', 'dots'), ('À', 'A', 'grave'), ('Â', 'A', 'hat'), ('Î', 'I', 'hat'), ('Ï', 'I', 'dots'), ('Ô', 'O', 'hat'), ('Ö', 'O', 'dots'), ('Ù', 'U', 'grave'), ('Û', 'U', 'hat'), ('Ü', 'U', 'dots')]:
+        w = CUT[base][0]; side = 1.0 if base == 'I' else 0; CUT[ch] = (w + side * 2, [[(x + side, y) for x, y in p] for p in low(base) + mark(kind, w / 2)])
+    CUT['Ç'] = (CUT['C'][0], CUT['C'][1] + [[(2.2, .1), (3.4, .1), (3.9, -1.5), (1.9, -1.5)]])
+    o, e = CUT['O'], CUT['E']; CUT['Œ'] = (o[0] - 1.1 + e[0], o[1] + [[(x + o[0] - 1.1, y) for x, y in p] for p in e[1]])
+    CUT['Æ'] = (8.0, [[(0, 0), (2.1, 0), (4.4, 10), (2.6, 10)], Q(1.7, 2.0, 4.2, 3.7)] + [[(x + 3.2, y) for x, y in p] for p in e[1]])
+    ch = lambda x: [[(x, 5.0), (x + 1.7, 8.0), (x + 2.9, 8.0), (x + 1.3, 5.0)], [(x, 5.0), (x + 1.3, 5.0), (x + 2.9, 2.0), (x + 1.7, 2.0)]]
+    CUT['«'] = (5.4, ch(0) + ch(2.5)); CUT['»'] = (5.4, flip(ch(0) + ch(2.5), 5.4)); CUT['°'] = (2.8, [Q(0, 9.1, 2.8, 10), Q(0, 7.2, 2.8, 8.1), Q(0, 7.2, .9, 10), Q(1.9, 7.2, 2.8, 10)])
+
+
+def note_accents():
+    def mark(kind, m, y):
+        return {'acute': [[(m - .5, y), (m + .8, y + 1.4)]], 'grave': [[(m + .5, y), (m - .8, y + 1.4)]], 'hat': [[(m - 1.2, y), (m, y + 1.2), (m + 1.2, y)]], 'dots': [('dot', m - 1.05, y + .6), ('dot', m + 1.05, y + .6)]}[kind]
+    K = {'\u0301': 'acute', '\u0300': 'grave', '\u0302': 'hat', '\u0308': 'dots'}
+    for c in 'àâäéèêëîïôöùûüÀÂÄÉÈÊËÎÏÔÖÙÛÜ':
+        b, m = unicodedata.normalize('NFD', c); w, st = NOTE[b]; st = [x for x in st if not (b == 'i' and x[0] == 'dot')]
+        mid = {'a': 1.95, 'i': 1.4, 'I': w / 2}.get(b, w / 2); NOTE[c] = (w, st + mark(K[m], mid, 8.15 if b.isupper() else 6.3))
+    for c in 'cC': NOTE['ç' if c == 'c' else 'Ç'] = (NOTE[c][0], NOTE[c][1] + [[(NOTE[c][0] / 2 + .2, 0), (NOTE[c][0] / 2 + .5, -.8), (NOTE[c][0] / 2 - .5, -1.7)]])
+    for c, l, r in (('œ', 'o', 'e'), ('Œ', 'O', 'E'), ('æ', 'a', 'e')):
+        w = NOTE[l][0] - (.1 if l != 'a' else .6); sh = lambda st: ('dot', st[1] + w, st[2]) if st[0] == 'dot' else [(x + w, y) for x, y in st]
+        NOTE[c] = (w + NOTE[r][0], NOTE[l][1] + [sh(x) for x in NOTE[r][1]])
+    v = lambda x: [(x + 1.6, 4.6), (x, 2.7), (x + 1.6, .8)]; NOTE['«'] = (3.7, [v(0), v(2.1)]); NOTE['»'] = (3.7, [[(3.7 - x, y) for x, y in a] for a in (v(0), v(2.1))])
+    if '°' not in NOTE: NOTE['°'] = (2.2, [arc(1.1, 6.4, 1.1, 1.1, 0, 360, 12)])
+
+
+cut_accents(); note_accents()
 
 
 def area(p): return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) / 2

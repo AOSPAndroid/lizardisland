@@ -129,7 +129,7 @@ ui.board = (at) => {
 const how = () => {
   const t = I.touch, tap = t ? 'Tap' : 'Click';
   return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and join any two of them up on the BOARD. It’ll be true. There’ll be another thread.</div>
-  <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to turn the view.' : 'WASD or arrows. Drag to turn the view.'} ${t ? 'HOP' : 'Space'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up. You can swim. ${t ? 'HOP' : 'Space'} dives, and gets you out at an edge.</div>
+  <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to turn the view.' : 'WASD or arrows. Drag to turn the view.'} ${t ? 'HOP' : 'SPACE'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up. You can swim. ${t ? 'HOP' : 'SPACE'} dives, and gets you out at an edge.</div>
   <div><b>Get in</b>Locks want a hairpin, safes want an ear, terminals want asking nicely. What’s inside is yours.</div>
   <div><b>Fight</b>They keep their guard up, so bashing away gets you hit. Wait for the “!”. When it turns yellow, ${t ? 'HIT' : 'click'}: that stops them, and they’re open. If it’s red, ${t ? 'ROLL (it’s where HOP was)' : 'press Space to roll'}, and they’re open when they miss. Then hit in time, one after the other, for the big one. From behind always works. Hearts only come halfway back on their own; tea does the rest. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
   <div><b>Look</b>${t ? 'Hold LOOK' : 'Hold Shift'} to see what’s really there. It goes straight through masks, and it slows them down. It opens the eye.</div>
@@ -176,6 +176,7 @@ ui.menu = () => {
   const draw = () => {
     sc.innerHTML = how() + '<div class="in"></div>'; const b = (t, f) => { const w = el('button', 'opt', t); w.onclick = () => f(w); sc.lastChild.append(w); };
     b('Sound: ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
+    b(RH.french ? 'English' : 'Français', () => RH.speak(RH.french ? 'en' : 'fr'));
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
     if (RH.in.touch && navigator.vibrate) b('Vibration: ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Go home', () => { ui.close(); RH.go('home', 'bed'); });
@@ -193,6 +194,7 @@ ui.title = (cont) => {
   if (cont) b('Keep digging', () => start(() => RH.go(back(), 'in')));
   b(cont ? 'Forget everything' : 'It’s 2:07. Get up', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));
   b('Admin mode', () => start(() => RH.admin.enter()));
+  { const w = el('button', 'key', RH.french ? 'English' : 'Français'); w.id = 'lang'; w.onclick = () => RH.speak(RH.french ? 'en' : 'fr'); e.append(w); }
   b('How to play', () => { const s = el('div', 'sheet', `<header><h1>How to play</h1><button class="key x">BACK</button></header><div class="scroll">${how()}</div>`); root.append(s); s.querySelector('.x').onclick = () => s.remove(); });
 };
 })();

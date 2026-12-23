@@ -50,7 +50,7 @@ A.open = () => {
       const k = RH.jobs.active(); if (k) { head(RH.JOBS[k].n); b('Take me there', run(async () => { const j = RH.JOBS[k], q = j.steps[S().jobs[k].i]; await area(q.area || j.area); await idle(); A.next(); })); b('Skip this step', run(() => RH.jobs.next(k))); }
       const by = { city: [] }; for (const id in RH.JOBS) (by[RH.JOBS[id].area || 'city'] ||= []).push(id); for (const a in by) { head(a === 'city' ? 'New Avalon' : NAME[a] || a); for (const id of by[a]) b(RH.JOBS[id].n, run(() => job(id)), 0, RH.jobs.done(id) ? 'done' : ''); }
     } else if (A.tab === 'you') {
-      head('You'); sw('Can’t be hurt', 'god'); sw('Fly through walls', 'fly', I.touch ? 'HOP up, HIT down' : 'Space up, click down'); sw('Run fast', 'fast'); sw('One-hit knockouts', 'ko');
+      head('You'); sw('Can’t be hurt', 'god'); sw('Fly through walls', 'fly', I.touch ? 'HOP up, HIT down' : 'Space goes up, click goes down'); sw('Run fast', 'fast'); sw('One-hit knockouts', 'ko');
       b('Fill my hearts', () => { S().hp = RH.hpMax(); RH.audio.fx('coin'); }); b('500 more buttons', () => { RH.coins(500); }); 
       head('What’s after you'); b('No police', () => { A.cops = A.cops ? 0 : 1; if (!A.cops) { S().heat = 0; RH.police.calm(RH.W); } draw(); }, !A.cops); for (const n of [1, 3, 5]) b('Wanted: ' + n, run(() => { A.cops = 1; S().heat = Math.min(5.9, n + .8); RH.ui.toast('They’re after you.'); }), A.cops && Math.floor(S().heat || 0) === n);
       head('What you can see'); b('Never see things', () => { A.calm = A.calm ? 0 : 1; draw(); }, A.calm); b('Open the eye right up', run(() => { A.calm = 0; S().ob = 88; RH.ui.toast('You start seeing things.'); }));

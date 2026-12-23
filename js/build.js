@@ -5,6 +5,7 @@ const L = (c) => Array.isArray(c) ? c : (cache[c] ||= lin(c));
 const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14, ink: 15 };
 
 const NONE = {}, ONES = [1, 1, 1, 1], at = (e, p) => new T.Vector3(e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]);
+const fitted = new Set();
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
@@ -62,11 +63,15 @@ class Builder {
     return this;
   }
   // cut lettering facing south (+z). s: about a seventh of the height. Lit letters get a hard black shadow so they read on any wall
-  measure(str) { let w = -.75; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; w += (g ? g[0] : 2.4) + .75; } return w * .84; }
+  measure(str) { if (RH.EN) fitted.add(str); return this.wide(str); }
+  wide(str) { let w = -.75; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; w += (g ? g[0] : 2.4) + .75; } return w * .84; }
   text(str, x, y, z, s, col, o = {}) {
-    const k = s * .84, gap = .75, gl = []; let w = 0; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
-    const X = x - (o.left ? 0 : w * k / 2), Y = o.top ? y - 7 * k : y - s * .7, emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
-    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (v) => [X + (gx + v[0] + dx) * k, Y + (v[1] + dy) * k, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
+    let k = s * .84, v = k; const gap = .75, gl = []; let w = 0;
+    // a translated sign that nobody measured keeps about the room the English one had: narrower letters first, then smaller ones
+    if (RH.EN && !fitted.delete(str) && RH.EN[str]) { const q = this.wide(RH.EN[str]) * 1.1 / this.wide(str); if (q < 1) { k *= q; if (q < .66) v *= q / .66; } }
+    for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
+    const X = x - (o.left ? 0 : w * k / 2), Y = (o.top ? y - 7 * s * .84 : y - s * .7) + (s * .84 - v) * (o.top ? 7 : 4), emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
+    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
     if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
   }
   // fine: small things in lots of their own, so they needn't be drawn from across the city

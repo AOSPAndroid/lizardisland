@@ -19,51 +19,13 @@
 <canvas id="marks"></canvas>
 <div id="ui"></div>
 <div id="boot">2:07</div>
-<script src="js/three.min.js"></script>
-<script src="js/font.js"></script>
-<script src="js/fontdata.js"></script>
-<script src="js/core.js"></script>
-<script src="js/gfx.js"></script>
-<script src="js/build.js"></script>
-<script src="js/people.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/theories.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/world.js"></script>
-<script src="js/body.js"></script>
-<script src="js/mini.js"></script>
-<script src="js/places.js"></script>
-<script src="js/sets.js"></script>
-<script src="js/evidence.js"></script>
-<script src="js/deeper.js"></script>
-<script src="js/warren.js"></script>
-<script src="js/jobs.js"></script>
-<script src="js/phone.js"></script>
-<script src="js/burrow.js"></script>
-<script src="js/areas/home.js"></script>
-<script src="js/areas/city.js"></script>
-<script src="js/areas/districts.js"></script>
-<script src="js/areas/roofs.js"></script>
-<script src="js/areas/grid.js"></script>
-<script src="js/areas/below.js"></script>
-<script src="js/loose.js"></script>
-<script src="js/shut.js"></script>
-<script src="js/swim.js"></script>
-<script src="js/dread.js"></script>
-<script src="js/police.js"></script>
-<script src="js/lands/cairo.js"></script>
-<script src="js/lands/nevada.js"></script>
-<script src="js/lands/edge.js"></script>
-<script src="js/lands/sea.js"></script>
-<script src="js/lands/woods.js"></script>
-<script src="js/lands/city40.js"></script>
-<script src="js/lands/citywork.js"></script>
-<script src="js/lands/rooms.js"></script>
-<script src="js/dress.js"></script>
-<script src="js/admin.js"></script>
-<script src="js/main.js"></script>
-<script>RH.boot();</script>
+<script>
+// every file of the game, in order. The ones with a star have a French twin in fr/, written by tools/french.js
+const FILES = 'three.min font fontdata core gfx *build people motion *audio *theories *ui *world *body *mini *places *sets *evidence *deeper *warren *jobs *phone *burrow *areas/home *areas/city *areas/districts *areas/roofs *areas/grid *areas/below loose *shut *swim *dread *police *lands/cairo *lands/nevada *lands/edge *lands/sea *lands/woods *lands/city40 *lands/citywork *lands/rooms *dress *admin *main';
+const FRENCH = (() => { let l = location.hash.slice(1); if (l !== 'fr' && l !== 'en') try { l = localStorage.getItem('rh207lang'); } catch (e) { } return l ? l === 'fr' : /^fr/i.test(navigator.language || ''); })();
+document.documentElement.lang = FRENCH ? 'fr' : 'en';
+{ let left = 0; for (const f of FILES.split(' ')) { const s = document.createElement('script'), n = f.replace('*', ''); left++; s.async = false; s.src = (FRENCH && f !== n ? 'fr/' : 'js/') + n + '.js'; s.onload = () => { if (!--left) RH.boot(); }; document.body.append(s); } }
+</script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { } });</script>
 </body>
 </html>
