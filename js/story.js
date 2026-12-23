@@ -37,7 +37,7 @@ RH.story = {
     times: { t: 'The timetable', d: 'Every service has been painted out. Below the last one, in pencil: 2:07. It’s underlined twice.' },
     poster: { t: 'Opening soon', d: 'THE HARBOR LINE. OPENING WINTER 1999. Someone scratched the family’s eyes out. Someone else has drawn them back in, very carefully.' },
     drawing: { t: 'A child’s drawing', d: 'A man in a yellow hat, and a small person with rabbit ears. FOR DAD IN CASE ITS DARK. You drew this. You were six.' },
-    skin: { t: 'Shed skin', d: 'Green, scaly and hollow. Size large. There’s a zip.' },
+    skin: { t: 'Shed skin', d: 'Scaly and hollow. Size large. There’s a zip.' },
     lamps: { t: 'Forty heat lamps', d: 'Forty lamps over a dozen deckchairs. It’s thirty-four degrees in here. The sand is real.' },
     scripts: { t: 'Prescriptions', d: 'VITAMIN D, HIGH DOSE, REPEAT MONTHLY. Twelve patients. The first one is dated December 1999.' },
     panel: { t: 'The lift buttons', d: '1, 2, 3, 33. The last one has been pressed so often that the number’s worn off.' },

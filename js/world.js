@@ -7,11 +7,11 @@ RH.areas = {};
 class Area {
   constructor(id, spawn) {
     const d = this.def = RH.areas[id]; Object.assign(this, { id, t: 0, L: [], pins: [], npcs: [], doors: [], triggers: [], foes: [], ties: [], ticks: [], zones: [], spawns: {}, haunts: [], cams: [], group: new Array(24).fill(1), root: new T.Group(), calm: [] });
-    const e = this.env = Object.assign({ fog: 0x0b1220, near: 24, den: .028, deep: -99, deepK: .1, hemi: [0x7f92c8, 0x2a2230, .34], moon: [0xa8bcff, .62], dir: [-14, 26, 13], rain: 1, sky: 1, wet: 1, ssr: 1, floor: 0, tone: [1, 1, 1], music: 'street', cam: {} }, d.env);
+    const e = this.env = Object.assign({ fog: 0x0b1220, near: 24, den: .028, deep: -99, deepK: .1, hemi: [0x7f92c8, 0x2a2230, .34], moon: [0xa8bcff, .62], dir: [-14, 26, 13], rain: 1, sky: 1, wet: 1, ssr: 1, floor: 0, inks: [0x17130f, 0xf2b417], music: 'street', cam: {} }, d.env);
     this.cam = Object.assign({ yaw: 0, pitch: .44, dist: 14.5, h: 1.25 }, e.cam); this.B = new RH.Builder(); this.V = new RH.Builder();
     d.build(this.B, this, RH.S); this.root.add(this.B.mesh()); if (this.V.tris.length) this.root.add(this.V.mesh(G.matVeil)); this.solids = this.B.solids; this.B = this.V = null;
     for (const l of this.L) l.rgb = G.lin(l.col); G.scene.add(this.root);
-    U.uFogCol.value.set(...G.lin(e.fog)); U.uFog.value.set(e.near, e.den, e.deep, e.deepK); U.uWet.value = e.wet; G.hemi.color.set(e.hemi[0]); G.hemi.groundColor.set(e.hemi[1]); G.hemi.intensity = e.hemi[2]; G.moon.color.set(e.moon[0]); G.moon.intensity = e.moon[1]; G.moon.visible = e.moon[1] > 0; G.rain.visible = !!e.rain; G.rain.material.uniforms.dry.value.set(...(e.dry || [0, 0, 0, 0])); G.pOut.u.ssr.value = e.ssr; G.pOut.u.tone.value.set(...e.tone); RH.sky.visible = !!e.sky; U.uGroup.value = this.group.slice();
+    U.uFog.value.set(e.near, e.den, e.deep, e.deepK); U.uWet.value = e.wet; G.hemi.color.set(e.hemi[0]); G.hemi.groundColor.set(e.hemi[1]); G.hemi.intensity = e.hemi[2]; G.moon.color.set(e.moon[0]); G.moon.intensity = e.moon[1]; G.moon.visible = e.moon[1] > 0; G.rain.visible = !!e.rain; G.rain.material.uniforms.dry.value.set(...(e.dry || [0, 0, 0, 0])); G.pPlate.u.ssr.value = G.noWet ? 0 : e.ssr; G.inks(e.inks); RH.sky.visible = !!e.sky; U.uGroup.value = this.group.slice();
     const s = this.spawns[spawn] || Object.values(this.spawns)[0]; RH.me.place(s); this.safe = { ...s }; const c = this.view = { yaw: this.cam.yaw, pitch: this.cam.pitch, dist: this.cam.dist, h: this.cam.h, off: 0, at: new V3(s.x, s.y + this.cam.h, s.z) };
     this.camZone(1); Object.assign(c, this.want); this.rabbit = RH.cast.rabbit(); this.rabbit.root.visible = false; this.root.add(this.rabbit.root);
   }
@@ -107,14 +107,18 @@ class Area {
 }
 RH.Area = Area;
 
-// ---- the sky: moon, stars, and what the moon turns into when you stare
+// ---- the sky: flat colour that hatches over towards the top, cut-out stars, and a moon that looks back when you stare
 RH.makeSky = () => {
-  const m = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { c: U.uFogCol, b: U.uBelief, uTime: U.uTime, dawn: { value: 0 }, stars: { value: 0 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 c;uniform float b,uTime,dawn,stars;float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.2)))*43758.5);}
-void main(){vec3 n=normalize(d);float y=n.y;vec3 k=mix(c*1.7,vec3(.004,.008,.022),smoothstep(-.02,.5,y));k+=vec3(.10,.045,.02)*exp(-abs(y)*11.)*.55;vec2 s=floor(vec2(atan(n.x,-n.z)*130.,y*160.));if(h(s)>.9965-stars*.022&&y>.06-stars*.05)k+=vec3(.5,.6,.8)*(.4+.6*h(s+floor(uTime*2.)*.01)+stars*.9*h(s+3.))*(1.-dawn);if(stars>0.){float mw=exp(-pow((n.x*.55+y-.42)*5.,2.));k+=vec3(.07,.075,.13)*mw*stars*(.8+.2*sin(n.x*21.+y*13.));}
-vec3 md=normalize(vec3(-.32,.30,-1.));float a=acos(clamp(dot(n,md),-1.,1.));vec3 mx=normalize(cross(md,vec3(0,1,0)));vec2 q=vec2(dot(n,mx),dot(n,cross(mx,md)))/.085;float disc=smoothstep(1.03,.97,length(q));float cr=.82+.18*sin(q.x*5.+sin(q.y*4.)*2.);vec3 moon=vec3(1.05,1.,.86)*cr*1.25;
-float lid=smoothstep(.0,.06,.62-abs(q.y)-q.x*q.x*.55);float iris=smoothstep(.40,.36,length(q));float pup=smoothstep(.17,.13,length(q*vec2(1.6,.8)));vec3 eye=mix(vec3(1.1,1.05,.95),vec3(1.6,.10,.05),iris);eye=mix(eye,vec3(0.),pup)*lid;moon=mix(moon,eye,b);
-k+=vec3(.35,.4,.5)*exp(-a*7.)*.35*(1.-dawn);k=mix(k,moon,disc*(1.-dawn));vec3 dn=mix(vec3(1.0,.50,.24),vec3(.20,.34,.55),smoothstep(-.02,.42,y));dn+=vec3(1.3,.8,.4)*exp(-length(n-normalize(vec3(.25,.03,-1.)))*5.);k=mix(k,dn,dawn);gl_FragColor=vec4(k,0.);}` }));
+  const m = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { key: U.uKey, b: U.uBelief, uTime: U.uTime, dawn: { value: 0 }, stars: { value: 0 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
+    fragmentShader: `varying vec3 d;uniform float key,b,uTime,dawn,stars;float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+void main(){vec3 n=normalize(d);float y=n.y,t=.46-.27*smoothstep(.10,.62,y)*(1.-dawn)-.40*stars*smoothstep(.0,.16,y);t*=smoothstep(-.12,-.09,y);
+vec2 g=vec2(atan(n.x,-n.z)*22.,y*26.),i=floor(g),f=fract(g)-.5;f-=(vec2(h(i),h(i+7.))-.5)*.6;float s=h(i+3.),r=.03+.10*h(i+5.)*(1.+stars*.6),star=step(abs(f.x)+abs(f.y)+2.2*sqrt(abs(f.x*f.y)),r*(.85+.15*sin(uTime*2.+s*40.)));if(s>.80-stars*.45&&y>.08-stars*.05)t=mix(t,.97,star*(1.-dawn));
+vec3 md=normalize(vec3(-.32,.30,-1.)),mx=normalize(cross(md,vec3(0,1,0)));vec2 q=vec2(dot(n,mx),dot(n,cross(mx,md)))/.115;float l=length(q),a=atan(q.y,q.x),front=step(0.,dot(n,md));
+float ray=step(1.16,l)*step(l,1.34+.12*step(.5,fract(a*3.8197)))*step(.5,fract(a*7.6394+.25)),cr=step(length(q-vec2(.34,.28)),.24)+step(length(q-vec2(-.38,-.12)),.17)+step(length(q-vec2(.12,-.5)),.13),moon=.97-.27*min(cr,1.);
+float lid=step(abs(q.y)+q.x*q.x*.62,.62),iris=step(l,.44),pup=step(length(q*vec2(1.5,.8)),.19);float eye=mix(.02,mix(.97,mix(.46,.02,pup),iris),lid);moon=mix(moon,1.-eye,step(.5,b));
+t=mix(t,moon,step(l,1.)*front*(1.-dawn));t=mix(t,.97,ray*front*(1.-dawn));
+vec2 z=vec2(atan(n.x,-n.z)-.25,y-.03);float sr=length(z),sa=atan(z.y,z.x),sun=step(sr,.10)+step(.5,fract(sa*4.7746))*step(.125,sr)*step(sr,.8);t=mix(t,min(.97,t+.51*min(sun,1.)),dawn*step(0.,y+.03));
+gl_FragColor=vec4(vec3(-log(1.-t)/key),0.);}` }));
   m.frustumCulled = false; m.renderOrder = -1; RH.sky = m; G.scene.add(m);
 };
 
@@ -123,7 +127,7 @@ RH.me = {
   x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, air: 0, hopT: 0, hopCd: 0, throwT: 0, hurt: 0,
   init() { this.J = RH.cast.you(); G.scene.add(this.J.root); },
   place(s) { Object.assign(this, { x: s.x, y: s.y, z: s.z, face: s.face || 0, vx: 0, vy: 0, vz: 0, air: 0, zip: null, hopT: 0 }); this.J.root.position.set(s.x, s.y, s.z); },
-  hand() { const v = new V3(0, -.24, 0); this.J.fR.updateWorldMatrix(true, false); return v.applyMatrix4(this.J.fR.matrixWorld); },
+  hand() { const v = new V3(0, -this.J.d.arm, 0); this.J.fR.updateWorldMatrix(true, false); return v.applyMatrix4(this.J.fR.matrixWorld); },
   addOb(v) { const S = RH.S; S.ob = clamp(S.ob + v, 0, 100); if (S.ob >= 100 && !RH.busy()) RH.blackout(); },
   grabbed(f) { this.hurt = .5; RH.shock = 1; RH.shake(.7); RH.audio.fx('grab'); const a = Math.atan2(this.x - f.x, this.z - f.z); this.vx = Math.sin(a) * 9; this.vz = Math.cos(a) * 9; this.vy = 3.5; this.air = .1; this.addOb(f.bite || 20); if (!RH.S.f.grab) { RH.S.f.grab = 1; RH.ui.toast('It didn’t hurt. It just knew your name.'); } },
   tryZip(p) { const d = Math.hypot(p.x - this.x, p.y - this.y - 1, p.z - this.z); if (d > MAXLEN() + 2) return RH.ui.toast(`Out of reach. ${d.toFixed(0)} m away.`), RH.audio.fx('slack'); this.zip = { pin: p, t: 0, d: Math.max(.16, d / 21), a: { x: this.x, y: this.y, z: this.z } }; this.air = .2; RH.audio.fx('zip'); RH.S.f.zipped = (RH.S.f.zipped || 0) + 1; this.hopT = 0; this.flip = undefined; },

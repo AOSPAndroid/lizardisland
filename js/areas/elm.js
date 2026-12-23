@@ -1,7 +1,7 @@
 // Elm Street: the hub. Everything else in the game is reached from here, by door, by drain or over the roofs.
 RH.areas.elm = {
   name: 'ELM STREET', sub: 'every clock says 2:07',
-  env: { fog: 0x0e1626, near: 25, den: .021, hemi: [0x7e93cc, 0x2c2430, .36], moon: [0xa9bdff, .6], dir: [-13, 25, 15], music: 'street', cam: { yaw: 0, pitch: .30, dist: 16.5, h: 2.7 } },
+  env: { inks: [0x17130f, 0xf2b417, 0xf6eeda, 10], near: 25, den: .021, hemi: [0x7e93cc, 0x2c2430, .36], moon: [0xa9bdff, .6], dir: [-13, 25, 15], music: 'street', cam: { yaw: 0, pitch: .30, dist: 16.5, h: 2.7 } },
   goal(s, W) {
     if (W.goalOff) return null;
     const e = s.end, st = RH.ui.stage(), read = s.f.readTo === st, c = s.clues, y = RH.me.y;
@@ -59,7 +59,7 @@ RH.areas.elm = {
     W.pin({ kind: 'live', x: 22.7, y: 3.7, z: -4.7, id: 'yard', on: st >= 1 }); B.box(22.75, 3.4, -4.7, .34, .2, .34, 0xff8a2a, { emi: st >= 1 ? 3 : 0 }); if (st >= 1) W.light({ x: 22.7, y: 3.8, z: -3.8, col: 0xff8a2a, int: 1.1, range: 5 });
 
     // ---- the Galleria
-    B.box(31, 0, -11, 14.4, 9, 12, 0x8a7a88, { pat: 'tile', solid: 1, top: 0x343a46, topPat: 'conc', topWet: .6 }); B.box(31, 9, -5.2, 14.6, .5, .4, 0x5a4a5c); B.solid(23.8, 9, -5.4, 38.2, 9.4, -5); B.box(31, .15, -4.9, 6.4, 3.6, .2, 0x8a5a4a, { pat: 'brick' }); for (let i = 0; i < 3; i++) B.box(28.6 + i * 2.4, .3, -4.76, 1.9, 1.3, .05, [0xd8ccb0, 0xc8b890, 0xd0c8b8][i]); B.box(31, 4.6, -4.85, 9.6, 1.9, .3, 0x241c2c); B.text('GALLERIA', 31, 4.95, -4.66, .165, 0xe878b8, { emi: st >= 3 ? 2.6 : .12 }); if (st >= 3) W.light({ x: 31, y: 4.8, z: -2.6, col: 0xe870b0, int: 1.8, range: 9 }); for (const x of [25.6, 36.4]) { B.box(x, .15, -4.7, 1.2, 4.4, .5, 0xa898a4, { pat: 'tile' }); P.plant(B, x, .15, -3.6, 1.5, 0x3a4a38); }
+    B.box(31, 0, -11, 14.4, 9, 12, 0x8a7a88, { pat: 'tile', solid: 1, top: 0x343a46, topPat: 'conc', topWet: .6 }); B.box(31, 9, -5.2, 14.6, .5, .4, 0x5a4a5c); B.solid(23.8, 9, -5.4, 38.2, 9.4, -5); B.box(31, .15, -4.9, 6.4, 3.6, .2, 0x8a5a4a, { pat: 'brick' }); for (let i = 0; i < 3; i++) B.box(28.6 + i * 2.4, .3, -4.76, 1.9, 1.3, .05, [0xd8ccb0, 0xc8b890, 0xd0c8b8][i]); B.box(31, 4.6, -4.85, 9.6, 1.9, .3, 0x241c2c); B.text('GALLERIA', 31, 4.95, -4.66, .165, 0xfff0e0, { emi: st >= 3 ? 2.6 : .12 }); if (st >= 3) W.light({ x: 31, y: 4.8, z: -2.6, col: 0xe870b0, int: 1.8, range: 9 }); for (const x of [25.6, 36.4]) { B.box(x, .15, -4.7, 1.2, 4.4, .5, 0xa898a4, { pat: 'tile' }); P.plant(B, x, .15, -3.6, 1.5, 0x3a4a38); }
     hook(25.2, 7.4, -4.4, [26.6, 9, -7]); B.box(25.2, 7.2, -4.7, .1, .1, .8, 0x20242c); B.box(31, 9, -11, 5.2, .9, 5.2, 0x3a4048, { pat: 'metal' }); B.quad([28.6, 9.92, -8.6], [33.4, 9.92, -8.6], [33.4, 9.92, -13.4], [28.6, 9.92, -13.4], st >= 3 && !fin ? 0xffb070 : 0x1a2430, { emi: st >= 3 && !fin ? .9 : 0 }); B.solid(28.4, 9, -13.6, 33.6, 9.9, -8.4); if (st >= 3 && !fin) W.light({ x: 31, y: 11, z: -10, col: 0xffa060, int: 1.6, range: 9 }); P.ac(B, 25.6, 9, -13); W.door({ x: 31, y: 9, z: -7.8, r: 1.7, label: 'SKYLIGHT', locked: s => RH.ui.stage() < 3 ? 'Painted shut from the inside.' : RH.ui.stage() === 3 && s.f.readTo !== 3 ? 'Warm air’s coming out. See what the Burrow says first.' : '', to: ['mall', 'roof'] });
 
     // ---- WAVE 9
@@ -104,7 +104,7 @@ RH.areas.elm = {
   onClue(W, id) { const S = RH.S; if (id === 'pigeons' && !S.f.eye) { S.f.eye = 1; RH.ui.toast(RH.in.touch ? 'Hold LOOK to see what the Burrow sees.' : 'Hold Shift to see what the Burrow sees.', 5); } else if (id === 'frost' && !S.clues.pigeons && !S.f.eye) S.f.eye = 1; },
   onCase(W, c, k) {
     if (c !== 1) return; const S = RH.S; RH.scene(async () => {
-      await RH.wait(400); await RH.say(['YOU', k === 'truth' ? 'Somebody’s been paying the electric bill on a dead building for years.' : 'Drones. Obviously. I knew it.'], ['', 'The street has gone quiet. The rain is still coming down. It just isn’t making any noise.']); const m = RH.me, x = RH.clamp(m.x, -10, 40), far = m.z < -5 || m.y > 3; const a = W.foe('watcher', far ? 14 : x + 6, .02, 2.4, { state: 'walk', keep: 1 }), b = W.foe('watcher', far ? 19 : x - 6, .02, 3, { state: 'walk', keep: 1 }); void b; RH.shot = { pos: [a.x - 3, 1.7, a.z + 6.5], look: [a.x, 1.5, a.z], k: 3 }; await RH.wait(1500); await RH.say(['', 'Two men in hats, with nothing where the faces go. Paper, maybe. Newsprint.'], ['', 'Tie one to the other and see what they’re made of. Or go home by the roofs.']); S.f.watch = 1;
+      await RH.wait(400); await RH.say(['YOU', k === 'truth' ? 'Somebody’s been paying the electric bill on a dead building for years.' : 'Drones. Obviously. I knew it.'], ['', 'The street has gone quiet. The rain is still coming down. It just isn’t making any noise.']); const m = RH.me, x = RH.clamp(m.x, -10, 40), far = m.z < -5 || m.y > 3; const a = W.foe('watcher', far ? 14 : x + 6, .02, 2.4, { state: 'walk', keep: 1 }), b = W.foe('watcher', far ? 19 : x - 6, .02, 3, { state: 'walk', keep: 1 }); void b; RH.shot = { pos: [a.x - 3, 1.7, a.z + 6.5], look: [a.x, 1.5, a.z], k: 3 }; await RH.wait(1500); await RH.say(['', 'Two tall people made of paper. Every line of them has been struck out, and so have the eyes.'], ['', 'Tie one to the other and see what they’re made of. Or go home by the roofs.']); S.f.watch = 1;
     });
   },
   async okafor(W, S) {

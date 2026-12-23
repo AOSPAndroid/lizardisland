@@ -2,7 +2,7 @@
 (() => {
 const T = THREE, lin = RH.gfx.lin, cache = {};
 const L = (c) => Array.isArray(c) ? c : (cache[c] ||= lin(c));
-const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14 };
+const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14, ink: 15 };
 
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
@@ -50,11 +50,12 @@ class Builder {
     for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * W + i, b = a + 1, c = a + W + 1, g = a + W; this.tri(pt[a], pt[b], pt[c], [nn[a], nn[b], nn[c]], sh(a), sh(b), sh(c), f); this.tri(pt[a], pt[c], pt[g], [nn[a], nn[c], nn[g]], sh(a), sh(c), sh(g), f); }
     return this;
   }
-  // pixel lettering facing south (+z)
+  // cut lettering facing south (+z). s: about a seventh of the height. Lit letters get a hard black shadow so they read on any wall
   text(str, x, y, z, s, col, o = {}) {
-    let w = 0; const gl = [...str].map(c => { const g = (RH.GLYPHS[c] || '00').split('/'), r = { g, x: w }; w += (c === ' ' ? 3 : g[0].length) + 1; return r; }); w--; const X = x - (o.left ? 0 : w * s / 2), th = o.th || .05;
-    for (const { g, x: gx } of gl) g.forEach((row, r) => { let c = 0; while (c < row.length) { if (row[c] !== '1') { c++; continue; } let e = c; while (row[e] === '1') e++; this.box(X + (gx + (c + e) / 2) * s, y + (6 - r) * s, z, (e - c) * s * .97, s * .97, th, col, { emi: o.emi ?? 1.6, group: o.group || 0, no: 'n' }); c = e; } });
-    return w * s;
+    const k = s * .84, gap = .75, gl = []; let w = 0; for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
+    const X = x - (o.left ? 0 : w * k / 2), Y = y - s * .7, emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
+    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (v) => [X + (gx + v[0] + dx) * k, Y + (v[1] + dy) * k, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
+    if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
   }
   mesh(mat = RH.gfx.mat, chunk = 26) {
     const by = {}, g = new T.Group();

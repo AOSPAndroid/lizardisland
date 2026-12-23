@@ -8,7 +8,7 @@ ui.truths = () => [1, 2, 3, 4].filter(i => S().end[i] === 'truth').length;
 
 ui.init = () => {
   root = $('#ui');
-  root.innerHTML = `<div id="hud" class="off"><div class="clock"><svg id="lid" width="60" height="34" viewBox="0 0 30 17" shape-rendering="crispEdges"><path id="lidw" fill="#efe6d2"/><g id="iris"></g></svg><span>2:07</span></div><div class="goal"></div><div class="spool"></div></div>
+  root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="goal"></div><div class="spool"></div></div>
   <div id="corner" class="off"><button class="key" id="bBoard"><i></i>BOARD</button><button class="key" id="bMenu" aria-label="Menu">=</button></div>
   <div id="pads" class="off"><button id="reel" class="off">REEL</button><button id="eye">LOOK</button><button id="hop">HOP</button></div>
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
@@ -35,12 +35,9 @@ ui.tick = (dt) => {
   const h = `${s.f.tied ? '' : '<b>Drag</b> from one mark to another: string<br>'}<b>Click</b> a ring: swing to it<br><b>Space</b> hop  <b>E</b> use${s.f.eye ? '  <b>Shift</b> look' : ''}${W.ties.length ? '  <b>R</b> reel in' : ''}${s.f.phone ? '  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
-  const o = Math.round(3.6 + s.ob / 100 * 11);
+  const o = Math.round(3.6 + s.ob / 100 * 11.4);
   if (ui.lid !== o) {
-    ui.lid = o; let p = '';
-    for (let x = 0; x < 15; x++) { const k = Math.round(o / 2 * Math.sqrt(Math.max(0, 1 - ((x - 7) / 8) ** 2))); p += `M${x * 2} ${8.5 - k}h2v${Math.max(1, k * 2)}h-2z`; }
-    $('#lidw').setAttribute('d', p); const a = Math.max(1, Math.min(9, o - 1)), b = Math.min(5, a);
-    $('#iris').innerHTML = `<rect x="11" y="${8.5 - a / 2}" width="8" height="${a}" fill="#e8352b"/><rect x="13" y="${8.5 - b / 2}" width="4" height="${b}" fill="#0a0d16"/>`;
+    ui.lid = o; const k = o * 2.3 - 5, p = `M-30 0Q-6 ${-k} 4 ${-k * .52}Q16 ${-k * .5} 30 1Q8 ${k * .9} -30 0Z`; $('#lidw').setAttribute('d', p); $('#lidc path').setAttribute('d', p);
   }
 };
 ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
@@ -97,15 +94,15 @@ ui.board = () => {
   const card = (id) => pins.querySelector(`[data-id="${id}"]`), box = () => pins.getBoundingClientRect();
   const mid = (p) => { const a = p.getBoundingClientRect(), b = box(); return [a.left + a.width / 2 - b.left, a.top - b.top + 2 + pins.scrollTop]; };
   const curve = (a, b, s) => `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 + s} ${b[0]} ${b[1]}`;
-  const link = (a, b, col = '#e8352b') => { const A = card(a), B = card(b); if (A && B) pins.querySelector('.k').innerHTML += `<path d="${curve(mid(A), mid(B), 14)}" fill="none" stroke="${col}" stroke-width="5"/>`; };
+  const link = (a, b, how = '') => { const A = card(a), B = card(b); if (A && B) pins.querySelector('.k').innerHTML += `<path class="${how}" d="${curve(mid(A), mid(B), 14)}"/>`; };
   const draw = () => {
     const c = st.cases[cur], end = S().end[cur]; S().f.seenAt = cur + '_' + got(cur); tabs.innerHTML = '';
     for (let i = 1; i <= top; i++) { const b = el('button', `${i === cur ? 'on ' : ''}${S().end[i] || ''}`, `<span>${i}</span>`); b.onclick = () => { cur = i; draw(); RH.audio.fx('tap'); }; tabs.append(b); }
-    q.textContent = c.q; pins.innerHTML = '<svg><g class="k"></g><path class="d" fill="none" stroke="#e8352b" stroke-width="5"/></svg>';
+    q.textContent = c.q; pins.innerHTML = '<svg><g class="k"></g><path class="d"/></svg>';
     c.all.forEach((id, i) => { const g = S().clues[id], p = el('div', 'pol' + (g ? '' : ' blank'), g ? `<img src="${g}" alt=""><span>${st.clues[id].t}</span>` : '?'); p.style.transform = `translate(${((RH.rnd(i * 5 + cur * 3) - .5) * 14).toFixed(0)}px, ${((RH.rnd(i * 3 + cur) - .5) * 20).toFixed(0)}px) rotate(${((RH.rnd(i * 7 + cur) - .5) * 7).toFixed(1)}deg)`; p.dataset.id = g ? id : ''; pins.append(p); });
     foot.innerHTML = end ? `<p><span class="stamp ${end}">${end === 'truth' ? 'TRUE' : 'THEORY'}</span>${esc(c[end === 'truth' ? 'T' : 'F'][0])}</p>` : `<p>${got(cur) < 2 ? 'Photograph more evidence, then tie two pictures together here.' : 'Drag string between the two photographs that answer the question.'}</p>`;
     if (end === 'theory') { const b = el('button', 'key', 'LOOK AGAIN'); b.style.marginTop = '10px'; b.onclick = () => { S().f['was' + cur] = 1; S().f.redo = cur; delete S().end[cur]; draw(); }; foot.append(b); }
-    requestAnimationFrame(() => { if (end) link(...c[end], end === 'truth' ? '#6fe0cf' : '#ffb454'); });
+    requestAnimationFrame(() => { if (end) link(...c[end], end); });
   };
   const at = (x, y) => { const p = document.elementFromPoint(x, y), w = p && p.closest('.pol'); return w && w.dataset.id ? w : null; };
   pins.onpointerdown = (ev) => { const p = at(ev.clientX, ev.clientY); if (!p) return; ev.preventDefault(); from = p; mv = 0; x0 = ev.clientX; y0 = ev.clientY; try { pins.setPointerCapture(ev.pointerId); } catch (_) { } p.classList.add('lit'); };

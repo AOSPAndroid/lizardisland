@@ -1,6 +1,6 @@
 // Flat 4B. A bed, a computer, a wall. It fills up with string as the night goes on.
 RH.areas.home = {
-  name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 1, fog: 0x0a0f1c, near: 40, den: .02, hemi: [0x6a78b0, 0x2a1c22, .26], moon: [0x9fb4ff, .55], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
+  name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 1, inks: [0x14141a, 0x55b0a6, 0xf5ecd9, 13], near: 40, den: .02, hemi: [0x6a78b0, 0x2a1c22, .26], moon: [0x9fb4ff, .55], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
   goal: (s) => { const st = RH.ui.stage(); if (!s.f.burrow || s.f.readTo !== st) return { x: -2.6, z: -1.1, quiet: 1 }; return { x: 4.2, z: 1.2, quiet: 1 }; },
   task: (s) => { const st = RH.ui.stage(); if (!s.f.burrow) return 'Check the Burrow.'; if (s.f.readTo !== st) return 'New posts. Read them.'; return ['Go and look at the pigeons.', 'Get into WAVE 9.', 'Find a way down to Platform 0.', 'Get inside the Galleria.', 'Press 33 and hold.'][st]; },
   build(B, W, S) {
@@ -46,7 +46,7 @@ RH.areas.home = {
   async computer(W, S) {
     RH.me.x = -2.9; RH.me.z = -1.34; RH.me.face = Math.PI; RH.me.pose = 'type'; RH.me.sitH = .92; RH.shot = { pos: [-1.2, 1.9, .5], look: [-2.8, 1.05, -2.2], k: 5 }; RH.locked = true; await RH.wait(750); RH.locked = false; await RH.ui.burrow(); RH.me.pose = null; RH.shot = null; RH.me.z = -.95;
     const st = RH.ui.stage(), first = S.f.readTo !== st; S.f.readTo = st;
-    if (!S.f.burrow) { S.f.burrow = 1; RH.scene(async () => { RH.shot = { pos: [.1, 1.75, 1.6], look: [-.2, 1.85, -3], k: 2.5 }; await RH.say(['YOU', 'Eleven pigeons.'], ['', 'You take your phone, for the camera. You take the ball of red string, for the wall. You put your hood up.'], ['YOU', 'I’m only going to look.']); S.f.phone = 1; RH.ui.toast('Photograph what matters. Tie it together on the BOARD.', 4); }); }
+    if (!S.f.burrow) { S.f.burrow = 1; RH.scene(async () => { RH.shot = { pos: [.1, 1.75, 1.6], look: [-.2, 1.85, -3], k: 2.5 }; await RH.say(['YOU', 'Eleven pigeons.'], ['', 'You take your phone, for the camera. You take the ball of red string, for the wall. You put the ears on.'], ['YOU', 'I’m only going to look.']); S.f.phone = 1; RH.ui.toast('Photograph what matters. Tie it together on the BOARD.', 4); }); }
     else if (first && st === 1) RH.scene(async () => { RH.audio.fx('ring'); await RH.wait(500); await RH.say(['', 'The answering machine is blinking.'], ['DANA', 'Hey. It’s me. It’s two in the morning, so I know you’re up. I’m on shift till six.'], ['DANA', 'I’m not going to tell you there’s nothing out there. Just ring me from the box if it gets loud, all right?'], ['DANA', 'And eat something that isn’t cereal.']); S.f.dana1 = 1; });
     else if (first && st === 3) RH.scene(async () => { await RH.say(['YOU', '2003. 2004. 2005. 2006. Same night, every year since.'], ['', 'The nineteenth of November is your birthday. You’ve never told the Burrow that.'], ['YOU', 'Pigeons. Numbers. Train. Lift.'], ['YOU', 'He’s giving me directions.']); });
     RH.save();

@@ -13,7 +13,7 @@ const train = (W, cars, o = {}) => W.part(b => {
 
 RH.areas.metro = {
   name: 'PLATFORM 0', sub: 'opening winter 1999',
-  env: { rain: 0, sky: 0, floor: null, kill: -8, fog: 0x060b10, near: 25, den: .03, deep: -1.6, deepK: .30, hemi: [0x5f8a86, 0x1c1f28, .28], moon: [0x9fd0d0, .30], dir: [-9, 24, 12], music: 'metro', cam: { yaw: 0, pitch: .40, dist: 14.4, h: 1.4 } },
+  env: { rain: 0, sky: 0, floor: null, kill: -8, inks: [0x0f1714, 0x4fb477, 0xf3eedd, 14, .2], near: 25, den: .03, deep: -1.6, deepK: .30, hemi: [0x5f8a86, 0x1c1f28, .28], moon: [0x9fd0d0, .30], dir: [-9, 24, 12], music: 'metro', cam: { yaw: 0, pitch: .40, dist: 14.4, h: 1.4 } },
   goal(s, W) { const c = s.clues; if (s.end[3]) return s.f.signal ? { x: 62.5, z: -1.2 } : { x: 74.6, z: -1.2 }; if (!c.times && RH.me.x < 34) return { x: 27.4, y: -.4, z: 0 }; if (!s.f.signal) return RH.me.x < 40 ? { x: 41, z: .5 } : { x: 74.6, z: -1.2 }; if (!c.lunches) return { x: 60.2, z: -.9 }; if (!c.rails) return { x: 54, z: -1.4 }; return null; },
   task(s) { const c = s.clues; if (s.end[3]) return s.f.signal ? 'Get on.' : 'The signal’s dead. Nothing stops at a dead signal.'; if (RH.me.x < 38) return 'Get across. ' + (RH.in.touch ? 'Tap' : 'Click') + ' the next ring while you’re in the air.'; if (!s.f.signal) return 'Power the signal at the far end. The trains cut anything they can reach.'; return c.rails && c.lunches ? 'Open the BOARD.' : 'Something stopped. See what it brought.'; },
   build(B, W, S) {
@@ -73,7 +73,7 @@ RH.areas.metro = {
 
 // ---- the ride: one carriage, a lot of tunnel, and company
 RH.areas.train = {
-  name: '', noSafe: 0, env: { rain: 0, sky: 0, floor: 0, fog: 0x06090e, near: 30, den: .03, hemi: [0x9a9a8a, 0x2a2830, .34], moon: [0xffe8c0, .28], dir: [-6, 20, 9], music: 'metro', cam: { yaw: 0, pitch: .36, dist: 12.6, h: 1.1 } },
+  name: '', noSafe: 0, env: { rain: 0, sky: 0, floor: 0, inks: [0x0f1714, 0x4fb477, 0xf3eedd, 12, .1], near: 30, den: .03, hemi: [0x9a9a8a, 0x2a2830, .34], moon: [0xffe8c0, .28], dir: [-6, 20, 9], music: 'metro', cam: { yaw: 0, pitch: .36, dist: 12.6, h: 1.1 } },
   task: (s, W) => W.ridden ? '' : W.foes.length ? 'Tie them to each other.' : 'Hold on.',
   build(B, W, S) {
     const P = RH.props; B.box(0, -.3, 0, 22, .3, 4.4, 0x3a4a48, { pat: 'tile', topWet: .5 }); B.box(0, 0, -2.3, 22, 3.4, .2, 0xb8a878, { pat: 'metal', top: 0x07090e, topPat: 'x' }); for (const s of [-1, 1]) { B.box(s * 11, 0, 0, .2, 3.4, 4.6, 0xa89868, { pat: 'metal', top: 0x07090e, topPat: 'x' }); B.box(s * 10.86, .1, 0, .06, 2.3, 1.1, 0x3a4440); B.box(s * 10.82, 1.2, 0, .04, .8, .7, 0x0a0f14); }
