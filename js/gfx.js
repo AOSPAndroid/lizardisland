@@ -10,7 +10,7 @@ G.lin = (hex) => { const c = new T.Color(hex); return [c.r, c.g, c.b].map(v => M
 const U = G.u = {
   uTime: { value: 0 }, uGroup: { value: new Array(GROUPS).fill(1) }, uEye: { value: new T.Vector3() }, uMe: { value: new T.Vector3() },
   uFogCol: { value: new T.Vector3(.02, .03, .05) }, uFog: { value: new T.Vector4(20, .03, 0, 0) }, uCut: { value: 1 },
-  uBelief: { value: 0 }, uWet: { value: 1 }, uKey: { value: 9 }, uR: { value: 0 }
+  uBelief: { value: 0 }, uWet: { value: 1 }, uKey: { value: 9 }, uR: { value: 0 }, uCutR: { value: new T.Vector2(1.7, 2.9) }, uCutH: { value: new T.Vector2(0, 1) }
 };
 // A ring is written flat (x along the wall, z towards the hole) and rolled up into a circle of radius R on its way to the screen.
 G.R = 0;
@@ -34,7 +34,7 @@ attribute vec4 fx; varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying
 vFx=fx; vLp=position; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=mat3(modelMatrix)*normal; vLn=normal;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; varying vec3 vLn;
-uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
+uniform vec2 uCutR,uCutH; uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
 ${PATTERN}
 float gWet,gE; vec3 gGlow,fp,fn;
 // a cut line: distance d to its middle, w its half width, both in metres; it melts to an even tone far away
@@ -61,7 +61,7 @@ void pat(inout vec3 c,vec3 n){
     .replace('#include <color_fragment>', `#include <color_fragment>
 gWet=${flat ? '0.' : 'vFx.y'}; gGlow=vec3(0.); vec3 wn=normalize(vWn); fp=vWp; fn=wn; if(abs(uR)>.5){ float sg=sign(uR),a=atan(sg*vWp.x,sg*(uR-vWp.z)); a+=step(a*sg,-.02)*6.28318*sg; float c=cos(a),s=sin(a); fp=vec3(a*uR,vWp.y,uR-sg*length(vec2(vWp.x,uR-vWp.z))); fn=vec3(c*wn.x+s*wn.z,wn.y,c*wn.z-s*wn.x); } pat(diffuseColor.rgb,fn);
 { vec3 ab=uMe-uEye; float L=length(ab); vec3 d=ab/L; float t=dot(vWp-uEye,d); vec3 q=uEye+d*t; float rad=length(vWp-q);
-  float k=smoothstep(2.9,1.7,rad)*step(t,L-1.1)*step(uMe.y-.55,vWp.y)*uCut; if(k>bayer(gl_FragCoord.xy*.5)) discard; }
+  float k=smoothstep(uCutR.y,uCutR.x,rad)*step(t,L-1.1)*step(uMe.y-.55,vWp.y)*uCut; ${flat ? '' : 'if(uCutH.x>0.){ vec2 e=normalize(ab.xz); float n=dot(vWp.xz-uMe.xz,e); k=max(k,step(n,-1.5)*step(uMe.y+uCutH.y,vWp.y)*(1.-smoothstep(uCutH.x*.86,uCutH.x,length(vWp.xz-uMe.xz)))*uCut); }'} if(k>bayer(gl_FragCoord.xy*.5)) discard; }
 ${veil ? 'float vv=uBelief*1.25-.1; if(vv<bayer(floor(vLp.xy*14.)+floor(vLp.z*14.))) discard;' : ''}`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 int gi=int(vFx.z+.5); totalEmissiveRadiance+=vColor.rgb*vFx.x*uGroup[gi]+gGlow;`)
@@ -88,6 +88,18 @@ G.coneMat = (col, k = 1, group = 0) => new T.ShaderMaterial({
   fragmentShader: `varying vec2 vu;varying vec3 nn,vv,vw;uniform vec3 col;uniform float k,uTime;uniform float uGroup[${GROUPS}];uniform float gi;${PATTERN}
 void main(){float f=pow(abs(dot(nn,vv)),1.6);float a=f*pow(vu.y,1.7)*k*uGroup[int(gi+.5)];a*=.75+.5*vn_(vw);gl_FragColor=vec4(col*a,0.);}`.replace('void main', 'float vn_(vec3 p){return vn(p.xz*.9+vec2(uTime*.25,p.y*.7-uTime*.12));}\nvoid main')
 });
+
+// the ones who aren't there any more: all edge and no middle, and they don't quite reach the floor
+G.ghostMat = (col = 0x9fd8ff, k = 1) => new T.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
+  uniforms: { col: { value: new T.Vector3(...G.lin(col)) }, k: { value: k }, uTime: U.uTime, foot: { value: 0 }, b: U.uBelief },
+  vertexShader: 'varying vec3 nn,vv,vw;uniform float uTime;void main(){vec4 w=modelMatrix*vec4(position,1.);w.x+=sin(w.y*3.+uTime*2.1)*.035;vw=w.xyz;vec4 p=viewMatrix*w;nn=normalize(normalMatrix*normal);vv=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+  fragmentShader: 'varying vec3 nn,vv,vw;uniform vec3 col;uniform float k,uTime,foot,b;void main(){float f=1.-abs(dot(nn,vv));float a=(.10+.9*pow(f,1.8))*k*(1.+b*.8)*smoothstep(-.05,1.0,vw.y-foot)*(.82+.18*sin(vw.y*26.-uTime*5.));gl_FragColor=vec4(col*a*.34,0.);}'
+});
+G.ghost = (J, col, k) => { const m = G.ghostMat(col, k); J.root.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = o.receiveShadow = false; } }); J.gm = m; return J; };
+
+// a bare bulb
+G.glowMat = (col) => new T.ShaderMaterial({ uniforms: { c: { value: new T.Vector3(...G.lin(col)).multiplyScalar(3) } }, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=vec4(c,0.);}' });
 
 // red string: every strand is made of short instanced rods, never thinner than a pixel and a half
 class Strands {
@@ -188,7 +200,7 @@ void main(){
   float L=lum(c+texture2D(b,v).rgb*.55*(1.-cut)); gl_FragColor=vec4(L,red,cut*step(code,59.5),max(e,cr*.75)*(1.-red));
 }`, { t: { value: null }, z: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, pi: { value: new T.Matrix4() }, pj: { value: new T.Matrix4() }, up: { value: new T.Vector3() }, sky: { value: new T.Vector3() }, ssr: { value: 1 }, uTime: U.uTime });
   // the press
-  G.pOut = pass(`varying vec2 v;uniform sampler2D t,col;uniform vec2 px,res,scr,hole;uniform float uTime,ob,bel,fade,dawn,shock,wake,dot_,expo;uniform vec3 ink,spot,paper,redc;
+  G.pOut = pass(`varying vec2 v;uniform sampler2D t,col;uniform vec2 px,res,scr,hole;uniform float uTime,ob,bel,fade,dawn,shock,wake,dot_,expo,dr;uniform vec3 ink,spot,paper,redc;
 ${PATTERN}
 float ton(vec2 u){return 1.-exp(-max(0.,texture2D(t,u).r)*expo);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
@@ -206,17 +218,17 @@ void main(){
   float aa=1.6/dn; float K=scr_(1.-smoothstep(.07,.21,tk),hatch(g*.92,.72),aa),S=scr_(1.-smoothstep(.50,.80,ts),dots(g,.26),aa);
   vec3 gr=vec3(vn(f*.9),vn(f*.23+9.),vn(f*.021+3.)); vec3 pap=paper*(1.-.035*gr.x-.03*gr.z); float wear=smoothstep(.80,.93,h21(floor(f*.62))*.45+gr.y*.62);
   // the colour of the thing itself, a little off its edges like cheap print
-  vec3 rc=texture2D(col,u+mis*.8).rgb; float mx=max(max(rc.r,rc.g),max(rc.b,1e-4)); vec3 H=pow(rc/mx,vec3(.4545)); float gy=dot(H,vec3(.3,.55,.15)); H=clamp(mix(vec3(gy),H,1.18),0.,1.); H=mix(H,spot,.13); vec3 lite=mix(H,paper,.38),deep=H*mix(vec3(.60),spot,.10);
+  vec3 rc=texture2D(col,u+mis*.8).rgb; float mx=max(max(rc.r,rc.g),max(rc.b,1e-4)); vec3 H=pow(rc/mx,vec3(.4545)); float gy=dot(H,vec3(.3,.55,.15)); H=clamp(mix(vec3(gy),H,1.18-.62*dr),0.,1.); H=mix(H,spot,.13+.10*dr); vec3 lite=mix(H,paper,.38-.24*dr)*(1.-.20*dr),deep=H*mix(vec3(.60-.16*dr),spot,.10);
   float mid=scr_(1.-smoothstep(.34,.60,ts),dots(g+.5,1.1),aa); vec3 c=lite*(1.-.03*gr.x); c=mix(c,H*.93,S*(1.-.35*wear)); c=mix(c,deep,mid); c=mix(c,ink,K*(1.-.10*wear)); c=mix(c,1.-c.brg*.9,neg*(1.-K));
   float fl=step(.5,texture2D(t,u).b); if(fl>.5){ vec3 pc=pow(clamp(texture2D(col,u+mis*.25).rgb*expo,0.,1.),vec3(.4545)); c=mix(pc*(1.-.03*gr.x),1.-pc.brg*.9,neg); K=step(dot(pc,vec3(.33)),.2); }
   float e=smoothstep(.28,.62,sb.a); c=mix(c,mix(ink,mix(H,paper,.12),step(.5,K)*(1.-fl)),e*mix(.95,.62,K*(1.-fl)));
   float rd=smoothstep(.42,.60,texture2D(t,u+mis*.35).g); c=mix(c,redc*(1.-.05*gr.x),rd);
-  vec2 q=v-.5; float vg=dot(q,q)*(.55+ob*.9); c=mix(c,ink,scr_(clamp(vg*1.5-.36,0.,1.),hatch(g*.92,.72),aa));
+  vec2 q=v-.5; float vg=dot(q,q)*(.55+ob*.9+dr*1.1); c=mix(c,ink,scr_(clamp(vg*1.5-.36,0.,1.),hatch(g*.92,.72),aa));
   c=mix(c,paper,dawn);
   // sleep is a hole that closes over you
   if(wake<1.){ vec2 o=(v-hole)*res/res.y; float a=atan(o.y,o.x),R=wake*wake*(.62+.62*max(1.,res.x/res.y)),r=length(o)+.012*sin(a*7.+2.)+.008*sin(a*13.); c=mix(c,ink,smoothstep(-.002,.002,r-R)); if(wake>.001) c=mix(c,paper,(1.-smoothstep(.003,.006,abs(r-R-.022)))*.9); if(wake<=.001) c=ink; }
   gl_FragColor=vec4(c*fade,1.);
-}`, { t: { value: null }, col: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
+}`, { t: { value: null }, col: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, expo: { value: 1 }, dr: { value: 0 }, ink: { value: new T.Vector3(.08, .07, .10) }, spot: { value: new T.Vector3(.2, .4, .8) }, paper: { value: new T.Vector3(.95, .92, .84) }, redc: { value: new T.Vector3(.90, .13, .10) } });
   G.canvas = canvas; G.q = 1; G.resize();
 };
 // scene and plate are drawn at one size, the press at the size of the screen, so dots and edges stay sharp
@@ -249,7 +261,7 @@ G.draw = () => {
 };
 // light the nearest lamps with a fixed pool, fading as they change hands
 G.lights = (list, at, dt) => {
-  for (const l of list) l.d = Math.hypot(l.x - at.x, (l.y - at.y) * .7, l.z - at.z) - l.range * .5; const near = [...list].filter(l => l.now !== 0 || l.lvl > .01 || l.on !== 0).sort((a, b) => a.d - b.d).slice(0, LIGHTS);
+  for (const l of list) l.d = Math.hypot(l.x - at.x, (l.y - at.y) * .7, l.z - at.z) - l.range * .5; const near = list.filter(l => !l.off && l.d < 60).sort((a, b) => a.d - b.d).slice(0, LIGHTS);
   for (const l of list) if (l.slot >= 0 && !near.includes(l)) { G.points[l.slot].intensity = 0; l.slot = -1; }
   const used = new Set(near.filter(l => l.slot >= 0).map(l => l.slot));
   for (const l of near) { if (!(l.slot >= 0)) { let i = 0; while (used.has(i)) i++; used.add(i); l.slot = i; l.fade = 0; } l.fade = Math.min(1, l.fade + dt * 3); const p = G.points[l.slot], g = U.uGroup.value[l.group || 0]; G.at(l.x, l.y, l.z, p.position); p.color.setRGB(...l.rgb); p.distance = l.range; let f = 1; if (l.flick) f = Math.sin(U.uTime.value * 31 + l.x * 7) + Math.sin(U.uTime.value * 17.3 + l.x) > 1.15 - l.flick ? .25 : 1; p.intensity = l.int * l.fade * g * f; }

@@ -6,13 +6,14 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), S = (
 
 ui.init = () => {
   root = $('#ui');
-  root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="bel">Believed by: 0</div><div class="goal"></div><div class="spool"></div></div>
-  <div id="corner" class="off"><button class="key" id="bPhone"><i></i>BURROW</button><button class="key" id="bBoard"><i></i>BOARD</button><button class="key" id="bMenu" aria-label="Menu">=</button></div>
-  <div id="pads" class="off"><button id="reel" class="off">REEL</button><button id="eye">LOOK</button><button id="hop">HOP</button></div>
+  root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="bel">Believed by: 0</div><div class="goal"></div></div>
+  <div id="vit" class="off"><div id="heat"></div><div id="hp"></div><button id="wep"></button></div>
+  <div id="corner" class="off"><button class="key" id="bPhone"><i></i>BURROW</button><button class="key" id="bBoard"><i></i>BOARD</button><button class="key" id="bMap">MAP</button><button class="key" id="bMenu" aria-label="Menu">=</button></div>
+  <div id="pads" class="off"><button id="hit">HIT</button><button id="eye">LOOK</button><button id="hop">HOP</button></div>
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
-  $('#bBoard').onclick = () => ui.board(); $('#bMenu').onclick = () => ui.menu(); $('#bPhone').onclick = () => ui.phone();
+  $('#bBoard').onclick = () => ui.board(); $('#bMenu').onclick = () => ui.menu(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
   const press = (id, fn) => { $(id).onpointerdown = (e) => { e.preventDefault(); RH.audio.wake(); fn(e); }; };
-  press('#use', () => { I.use = 1; }); press('#hop', () => { I.hop = 1; }); press('#reel', () => { I.reel = 1; });
+  press('#use', () => { I.use = 1; }); press('#hop', () => { I.hop = 1; }); press('#hit', () => { I.hit = 1; }); press('#wep', () => { I.swap = 1; });
   const ey = $('#eye'); press('#eye', (e) => { I.eyeBtn = true; ey.classList.add('on'); try { ey.setPointerCapture(e.pointerId); } catch (_) { } });
   ey.onpointerup = ey.onpointercancel = () => { I.eyeBtn = false; ey.classList.remove('on'); };
   root.addEventListener('pointerdown', () => RH.audio.wake()); root.addEventListener('contextmenu', e => e.preventDefault());
@@ -26,18 +27,23 @@ ui.tick = (dt) => {
   const n = RH.near, u = $('#use'); cls(u, 'off', !play || !n || fly);
   if (n) text(u, I.touch ? n.label : 'E  ' + n.label);
   if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true);
-  cls($('#reel'), 'off', !W.ties.length && !RH.carry); cls($('#eye'), 'off', fly || W.id === 'home'); cls($('#hud .bel'), 'off', !RH.truths());
+  const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'off', W.id !== 'city');
+  if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
-  text($('#hud .bel'), `${RH.truths()} true. Believed by: 0`);
-  text($('#hud .goal'), W.def.task ? W.def.task(s, W) : '');
-  text($('#hud .spool'), W.ties.length ? `String: ${(W.spool() - W.used()).toFixed(0)} m left` : '');
-  const h = `${s.f.tied ? '' : '<b>Drag</b> from one mark to another: string<br>'}<b>Click</b> a ring: swing to it<br><b>Space</b> somersault  <b>E</b> use  <b>Shift</b> look${W.ties.length ? '  <b>R</b> reel in' : ''}${s.f.phone ? '<br><b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
+  const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
+  text($('#hud .goal'), L.goal || (W.def.task ? W.def.task(s, W) : ''));
+  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap weapon${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
   if (ui.lid !== o) { ui.lid = o; const k = o * 2.3 - 5, p = `M-30 0Q-6 ${-k} 4 ${-k * .52}Q16 ${-k * .5} 30 1Q8 ${k * .9} -30 0Z`; $('#lidw').setAttribute('d', p); $('#lidc path').setAttribute('d', p); }
 };
-ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
+// what you've got left, what you're holding, and how badly they want a word
+const HRT = 'M12 21C4 14.5 1.5 11 1.5 7.2 1.5 3.8 4 1.8 6.9 1.8 9 1.8 11 3 12 5c1-2 3-3.2 5.1-3.2 2.9 0 5.4 2 5.4 5.4C22.5 11 20 14.5 12 21Z', vit = (s) => {
+  const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
+  const w = $('#wep'), t = `${RH.WEP[RH.me.wep].n}|${s.btn || 0}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `${RH.WEP[RH.me.wep].n}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
+  const h = $('#heat'), l = RH.police.level(), q = l + (RH.police.hunting() ? 'x' : ''); if (h.dataset.k !== q) { h.dataset.k = q; h.innerHTML = l ? Array.from({ length: 5 }, (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`).join('') : ''; cls(h, 'hot', RH.police.hunting()); }
+};
 ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
 ui.toast = (s, t = 2.8) => { const e = $('#toast'); e.textContent = s; cls(e, 'off', false); tT = t + s.length * .03; };
 ui.place = (n, s) => { const o = $('#place'); if (o) o.remove(); const e = el('div', '', `<h2>${esc(n)}</h2><p>${esc(s || '')}</p>`); e.id = 'place'; root.append(e); setTimeout(() => { e.style.transition = 'opacity .8s'; e.style.opacity = 0; setTimeout(() => e.remove(), 900); }, 3200); };
@@ -52,7 +58,7 @@ RH.keyUI = (e) => {
   if (k === 'Escape') { if (ui.open) { if (ui.close) ui.close(); } else if (!RH.busy()) ui.menu(); return true; }
   if (['Space', 'Enter', 'KeyE'].includes(k) && advance) { advance(); return true; }
   if (/^Digit[1-4]$/.test(k)) { const b = document.querySelectorAll('.opt')[+k.slice(5) - 1]; if (b) { b.click(); return true; } }
-  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow')) { ui.close(); return true; }
+  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map')) { ui.close(); return true; }
   return RH.busy();
 };
 ui.say = (who, words) => {
@@ -69,6 +75,8 @@ ui.say = (who, words) => {
     advance = go; e.onpointerdown = (ev) => { ev.stopPropagation(); go(); };
   });
 };
+// ask('WHO', 'words', ['one', 'two']) gives back which one
+ui.ask = (who, words, l) => new Promise(res => { let e = $('#say'); if (e) e.remove(); clearInterval(stepper); cls($('#toast'), 'off', true); e = el('div'); e.id = 'say'; root.append(e); e.innerHTML = `${who ? `<div class="who">${esc(who)}</div>` : ''}<div class="txt"></div><div class="opts"></div>`; e.querySelector('.txt').textContent = words; advance = null; if (who) RH.audio.voice(who); l.forEach((t, i) => { const b = el('button', 'opt', esc(t)); b.onclick = (ev) => { ev.stopPropagation(); RH.audio.fx('tap'); e.remove(); res(i); }; e.querySelector('.opts').append(b); }); });
 RH.say = async (...l) => { for (const s of l) await ui.say(s[0], s[1]); };
 ui.photo = async (url, c) => { const e = el('div', '', `<div class="pol"><img src="${url}" alt=""><b>${esc(c.t)}</b></div><p>${esc(c.d)}</p>`); e.id = 'photo'; root.append(e); await wait(350); await new Promise(r => { advance = r; e.onpointerdown = r; }); advance = null; RH.audio.fx('tap'); e.remove(); };
 
@@ -110,7 +118,7 @@ ui.board = (at) => {
     if (!d || ev.pointerId !== d.id) return; const q = d; d = null; web.querySelectorAll('.lit').forEach(w => w.classList.remove('lit')); line.setAttribute('d', ''); if (ev.type === 'pointercancel') return;
     if (q.mv < 9) { RH.audio.fx('tap'); if (q.p) tip.textContent = RH.clue(q.p.dataset.id).d; else if (q.t) { const n = q.t.dataset.n; ui.close(); ui.burrow(n); } return; } if (!q.p) return; const b = hit(ev.clientX, ev.clientY, '.pol[data-id]'); if (!b || b === q.p) return;
     const [n0, i] = q.p.dataset.id.split(':'), [n1, j] = b.dataset.id.split(':'), n = S().nodes[n0], pr = [i, j].sort().join(''); RH.audio.pluck(6); if (n0 !== n1) { RH.audio.fx('snap'); tip.textContent = WRONG[Math.floor(Math.random() * WRONG.length)]; return; } if (n.l[pr]) { tip.textContent = RH.theory(n).l[pr][0]; return; }
-    busy = true; svg.innerHTML += `<path class="hot" d="${curve(ph(n, +pr[0]), ph(n, +pr[1]), 18)}"/>`; await wait(620); if (ui.open !== 'board') return; const kid = RH.prove(n, pr); n.news = pr; S().ob = Math.min(80, S().ob + 6); RH.save(); ui.close(); await RH.reveal(RH.W, n, pr); void kid; RH.save(); await wait(250); if (!RH.busy()) ui.burrow(n.id);
+    busy = true; svg.innerHTML += `<path class="hot" d="${curve(ph(n, +pr[0]), ph(n, +pr[1]), 18)}"/>`; await wait(620); if (ui.open !== 'board') return; const kid = RH.prove(n, pr); RH.police.add(.35); n.news = pr; S().ob = Math.min(80, S().ob + 6); RH.save(); ui.close(); await RH.reveal(RH.W, n, pr); void kid; RH.save(); await wait(250); if (!RH.busy()) ui.burrow(n.id);
   };
   v.onwheel = (ev) => { ty -= ev.deltaY; tx -= ev.deltaX; place(); };
   return e.done;
@@ -119,13 +127,30 @@ ui.board = (at) => {
 // ---- title, menu, how to play
 const how = () => {
   const t = I.touch, tap = t ? 'Tap' : 'Click';
-  return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and tie any two of them together on the BOARD. It’ll be true. There’ll be another thread.</div>
-  <div><b>Walk</b>${t ? 'Drag on the left side. Drag on the right side to turn the view.' : 'WASD or arrows. Drag empty space to turn the view.'} ${t ? 'HOP' : 'Space'} is a somersault.</div>
-  <div><b>Swing</b>${tap} a ring. You can ${tap.toLowerCase()} the next one while you’re in the air.</div>
-  <div><b>Tie</b>Drag from one mark to another. Or ${tap.toLowerCase()} a box, walk, and ${tap.toLowerCase()} the next thing. Live boxes power dead ones, through as many rings as you like.</div>
-  <div><b>Them</b>Tie one to a ring to hold it. Tie two together to be rid of both. Live string finishes them.</div>
-  <div><b>Look</b>${t ? 'Hold LOOK' : 'Hold Shift'} to see what’s really there. It goes straight through masks, and they stop while you’re looking at them. It opens the eye.</div>
-  <div><b>The eye</b>It opens as you get obsessed. All the way open, and you wake up a little way back. Lamps, tea and Dana close it.</div></div>`;
+  return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and join any two of them up on the BOARD. It’ll be true. There’ll be another thread.</div>
+  <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to turn the view.' : 'WASD or arrows. Drag to turn the view.'} ${t ? 'HOP' : 'Space'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up.</div>
+  <div><b>Fight</b>${t ? 'HIT' : 'Click'}, three times for the big one. When you see the “!”, somersault. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
+  <div><b>Look</b>${t ? 'Hold LOOK' : 'Hold Shift'} to see what’s really there. It goes straight through masks, and it slows them down. It opens the eye.</div>
+  <div><b>The eye</b>It opens as you get obsessed, and you start seeing things. All the way open, and you wake up somewhere else. Lamps, tea and Dana close it.</div>
+  <div><b>The police</b>The more you know, the more they’d like to talk to you. Get out of sight, get up high, change your coat, or hit them. Hitting them doesn’t help for long.</div></div>`;
+};
+// a paper map of New Avalon. It only has on it what you've walked past
+ui.map = () => {
+  if (ui.open === 'map') return ui.close(); if (ui.open || RH.busy() || RH.W.id !== 'city') return; const e = sheet('map', 'New Avalon'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), s = S(), W = RH.W, C = RH.CITY, g = RH.GRID, m = RH.me; v.append(c); e.append(v, foot);
+  const n = (o) => Object.keys(o || {}).length, sp = Object.keys(C.SPOT).filter(k => C.SPOT[k].t); foot.innerHTML = [[n(s.found), sp.length, 'places'], [n(s.chalk), RH.dread.CH.length, 'chalk rabbits'], [RH.dread.bits(), RH.dread.GH.length, 'bits of the photograph'], [n(s.weps) || 1, n(RH.WEP), 'weapons'], [RH.truths(), '∞', 'true']].map(([a, b, t]) => `<span><b>${a}/${b}</b> ${t}</span>`).join('');
+  const X0 = -140, X1 = 122, Z0 = -244, Z1 = 114, draw = () => {
+    const bw = v.clientWidth, bh = v.clientHeight, r = Math.min(3, devicePixelRatio || 1), k = Math.min(bw / (X1 - X0), bh / (Z1 - Z0)), w = (X1 - X0) * k, h = (Z1 - Z0) * k; c.width = w * r; c.height = h * r; c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'), I = '#17130f'; x.setTransform(k * r, 0, 0, k * r, -X0 * k * r, -Z0 * k * r); const R = (a, b, c2, d, f) => { x.fillStyle = f; x.fillRect(a, b, c2 - a, d - b); };
+    R(X0, Z0, X1, Z1, '#c9c0a4'); x.save(); x.beginPath(); for (const q of Object.keys(s.map || {})) { const [i, j] = q.split('_').map(Number); x.rect(i * 14 - 140 - 7, j * 14 - 252 - 7, 28, 28); } x.clip();
+    R(X0, Z0, X1, Z1, '#e6dcc0'); R(X0, Z0, -97, Z1, '#a9bd8c'); R(-97, -118, 118, -97, '#c4c79a'); R(118, Z0, X1, Z1, '#8fb4c4'); x.fillStyle = '#8f98ae'; for (const a of C.V) x.fillRect(a - 4.5, -80, 9, 160); for (const a of C.H) x.fillRect(-97, a - 4.5, 194, 9); x.fillRect(-4.5, -72, 9, 36); x.fillRect(-4.5, 36, 9, 36); x.fillRect(g.X0, g.Z0, g.X1 - g.X0, g.Z1 - g.Z0); x.fillRect(-50.5, -119, 9, 39);
+    for (const b of C.BLOCKS) R(...b, '#efe6cc'); for (const b of g.blocks) R(b.x0, b.z0, b.x1, b.z1, '#efe6cc'); R(-84.5, -24.5, -53.5, 24.5, '#a9bd8c'); x.strokeStyle = I; x.lineWidth = .5; x.setLineDash([2, 1.4]); x.beginPath(); x.moveTo(-97, -91); x.lineTo(118, -91); x.stroke(); x.setLineDash([]);
+    for (const b of W.blds) { x.fillStyle = b.h > 30 ? '#5a6488' : b.h > 14 ? '#8a7a86' : '#b89a80'; x.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); x.lineWidth = .7; x.strokeRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); } x.fillStyle = I; x.beginPath(); x.arc(0, 0, 13, 0, 7); x.fill();
+    for (const [a, b] of RH.MANHOLES) { x.fillStyle = '#e6dcc0'; x.strokeStyle = I; x.lineWidth = .8; x.beginPath(); x.arc(a, b, 1.7, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(a - 1.2, b); x.lineTo(a + 1.2, b); x.stroke(); } for (const q of W.phones) R(q.bx - 1, q.bz - 1, q.bx + 1, q.bz + 1, '#2f8a80'); x.restore();
+    // names, last, and bigger than they need to be
+    const fs = Math.max(11, Math.min(17, w / 27)) / k, L = []; x.textAlign = 'center'; x.lineJoin = 'round'; for (const q of sp) { if (!(s.found || {})[q]) continue; const a = C.SPOT[q]; x.font = `${fs}px Cut`; const tw = x.measureText(a.t).width; let ty = a.z - fs * .5, tx = Math.max(X0 + tw / 2 + 2, Math.min(X1 - tw / 2 - 2, a.x)); for (let i = 0; i < 8 && L.some(l => Math.abs(l[0] - tx) < (l[2] + tw) / 2 + 1 && Math.abs(l[1] - ty) < fs * 1.02); i++) ty += fs * 1.04 * (i % 2 ? -(i + 1) : i + 1); L.push([tx, ty, tw]); x.fillStyle = I; x.beginPath(); x.arc(a.x, a.z, .3 * fs * .6, 0, 7); x.fill(); x.lineWidth = fs * .32; x.strokeStyle = '#f6eeda'; x.strokeText(a.t, tx, ty); x.fillText(a.t, tx, ty); }
+    const mark = (a, b, t, f) => { x.font = `${fs * 1.3}px Cut`; x.lineWidth = fs * .34; x.strokeStyle = I; x.strokeText(t, a, b + fs * .45); x.fillStyle = f; x.fillText(t, a, b + fs * .45); }; for (const q of RH.dread.GH) if ((s.gh || {})[q.id] === 1) q.at && mark(q.at[0], q.at[2], '?', '#9fd8ff'); else if ((s.gh || {})[q.id] === 2) mark(q.x, q.z, '!', '#9fd8ff');
+    const gl = W.def.goal(s); if (gl) { x.strokeStyle = '#e0241b'; x.lineWidth = fs * .26; x.beginPath(); x.arc(gl.x, gl.z, fs * .85, 0, 7); x.stroke(); }
+    x.save(); x.translate(m.x, m.z); x.rotate(-m.face); x.scale(fs * .11, fs * .11); x.beginPath(); x.moveTo(0, 8); x.lineTo(-5.5, -6); x.lineTo(0, -3); x.lineTo(5.5, -6); x.closePath(); x.strokeStyle = I; x.lineWidth = 3.6; x.stroke(); x.fillStyle = '#f2c230'; x.fill(); x.restore();
+  }; requestAnimationFrame(draw);
 };
 ui.menu = () => {
   if (ui.open || RH.busy()) return; const e = sheet('menu', '2:07 AM'), sc = el('div', 'scroll'); e.append(sc); RH.save();

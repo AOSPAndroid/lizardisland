@@ -2,7 +2,7 @@
 RH.areas.home = {
   name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 0, inks: [0x16141e, 0xe8944a, 0xf7edd9, 10, .34], near: 40, den: .02, hemi: [0xa0a8e0, 0x5a3a40, .52], moon: [0x9fb4ff, .6], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
   goal: (s) => s.f.phone ? { x: -.2, z: -2, quiet: 1 } : { x: -2.6, z: -1.1, quiet: 1 },
-  task: (s) => s.f.phone ? 'Go and look. Use the window.' : 'Check the Burrow.',
+  task: (s) => s.f.phone ? 'Go out and look. There’s the window.' : 'Check the Burrow.',
   build(B, W, S) {
     const deep = Math.min(6, RH.truths()), P = RH.props, wall = 0x4f8a86, trim = 0x5a3426;
     B.box(0, -.2, 0, 10, .2, 7, 0xa8703f, { pat: 'wood' }); B.quad([-2.9, .02, 1.9], [1.7, .02, 1.9], [1.7, .02, -1.1], [-2.9, .02, -1.1], 0xb8464a, { pat: 'carpet' });
@@ -25,14 +25,14 @@ RH.areas.home = {
     B.box(-4.55, 0, .7, .8, .9, 2.4, 0xe8b04a, { pat: 'plank', top: 0xf5ecd9, solid: 1 }); B.box(-4.55, .9, 1.3, .5, .05, .5, 0x20242c); B.blob(-4.55, 1.07, 1.3, .34, .28, .34, 0x4a9a9a, { e: .8 }); B.rod([-4.55, 1.1, 1.42], [-4.55, 1.2, 1.58], .03, 0x4a9a9a); B.box(-4.75, 1.7, .7, .5, .7, 2.2, 0xe8b04a, { pat: 'plank' }); W.light({ x: -3.6, y: 2, z: 1, col: 0xffd8a0, int: 1, range: 6 });
     P.shelf(B, -4.35, 0, -.95, 1.05, 2.0, .34, 0x7a4a30, [0xd05a4a, 0x4a6ab0, 0xe8b04a, 0x4a9a6a, 0x8a5aa0, 0xf5ecd9]); B.blob(1.6, .1, 1.9, .7, .22, .6, 0x5a7ab0, { e: .8 }); B.blob(1.9, .12, 2.1, .4, .2, .4, 0xe08a9a, { e: .8 }); B.box(-.2, 0, -2.55, 1.2, .5, .5, 0xa8703f, { pat: 'plank' }); B.solid(-.8, 0, -2.8, .4, .5, -2.3);
     // the picture by the bed: you, with somebody cut out of it
-    B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); for (const s of [-1, 1]) B.blob(4.42 + s * .025, 1.6, -2.89, .03, .11, .02, 0xffffff, { e: .8 });
-    W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
+    B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); B.box(4.42, 1.44, -2.885, .1, .03, .01, 0xf2c230);
+    W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
 
-    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'OUT OF THE WINDOW', locked: (s) => !s.f.phone ? 'Check the Burrow first. It’s 2:07. There’ll be something.' : '', fn: () => { const c = RH.cur(), l = Object.values(S.nodes).reverse(); if (!c.seen) RH.travel(c.id); else RH.ui.burrow((l.find(q => !q.seen) || c).id); } });
+    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'OUT OF THE WINDOW', locked: (s) => !s.f.phone ? 'Check the Burrow first. It’s 2:07. There’ll be something.' : '', fn: async () => { await RH.areas.home.leave(W); RH.go('city', 'sill'); } });
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: 'THE BURROW', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'THE BOARD', when: (s) => s.f.phone, fn: () => RH.ui.board() });
-    W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LOOK AT IT', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.say(['', 'You, aged seven, with ears.'], ['', 'There was somebody else in the picture. They’ve been cut out with scissors, very neatly.'], ['', 'On the back it says: “It’s true. All of it. Love,” and then there’s a hole.']); }) });
-    W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'MAKE TEA', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.audio.fx('reel'); RH.ui.toast('Tea. The eye closes a little.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });
+    W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LOOK AT IT', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });
+    W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'MAKE TEA', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.S.hp = RH.hpMax(); RH.audio.fx('take'); RH.ui.toast('Tea. The eye closes a little.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });
 
     W.extra = []; const nail = (i) => { const r = RH.rnd(i * 9.7), q = RH.rnd(i * 4.3); return i % 3 === 0 ? { x: -4.9, y: 1.2 + r * 1.7, z: -2.6 + q * 4 } : i % 3 === 1 ? { x: -4.6 + r * 9.2, y: 2.72 + q * .35, z: -2.93 } : { x: 4.9, y: 1.4 + r * 1.6, z: -2.6 + q * 3 }; };
     for (let i = 0; i < deep * 5; i++) W.extra.push({ a: nail(i), b: nail(i + 1), sag: .12, w: .022, glow: 1 });
@@ -40,9 +40,9 @@ RH.areas.home = {
   },
   async computer(W, S) {
     RH.me.x = -2.9; RH.me.z = -1.34; RH.me.face = Math.PI; RH.me.pose = 'type'; RH.me.sitH = .92; RH.shot = { pos: [-1.2, 1.9, .5], look: [-2.8, 1.05, -2.2], k: 5 }; RH.locked = true; await RH.wait(650); RH.locked = false; const go = await RH.ui.burrow(); if (RH.going) return; RH.me.pose = null; RH.shot = null; RH.me.z = -.95; void go;
-    if (!S.f.phone && S.read[S.cur]) { S.f.phone = 1; RH.save(); RH.scene(async () => { RH.shot = { pos: [.1, 1.75, 1.6], look: [-.2, 1.85, -3], k: 2.5 }; await RH.say(['YOU', 'Eleven pigeons.'], ['', 'You take your phone, for the photographs. You take the red string, for the board. You put the ears on.'], ['YOU', 'I’m only going to look.']); }); }
+    if (!S.f.phone && S.read[S.cur]) { S.f.phone = 1; RH.save(); RH.scene(async () => { RH.shot = { pos: [.1, 1.75, 1.6], look: [-.2, 1.85, -3], k: 2.5 }; await RH.say(['YOU', 'Eleven pigeons.'], ['', 'You take your phone, for the photographs. You take the red string, for the board. You put your big coat on.'], ['YOU', 'I’m only going to look.']); }); }
   },
-  // out of the window. It's further down than it used to be.
-  async leave(W) { const S = RH.S, m = RH.me, one = !S.f.out; S.f.out = 1; S.f.phone = 1; RH.locked = true; try { m.pose = null; m.place({ x: -.2, y: 0, z: -1.4, face: Math.PI }); RH.shot = { pos: [2.4, 2.3, 2.2], look: [-.2, 1.3, -3], k: 5 }; m.jump = { a: { x: -.2, y: 0, z: -1.4 }, b: { x: -.2, y: 1.2, z: -2.75 }, t: 0 }; await RH.wait(430); if (one) await RH.say(['', 'You live on the fourth floor.'], ['', 'You look down, and there are more than four.']); RH.audio.fx('hop'); m.jump = { a: { x: -.2, y: 1.2, z: -2.75 }, b: { x: -.2, y: -4, z: -8 }, t: 0 }; await RH.wait(220); } finally { RH.shot = null; RH.locked = false; RH.ui.say(null); } },
+  // out of the window, onto the fire escape
+  async leave(W) { const S = RH.S, m = RH.me, one = !S.f.out; S.f.out = 1; S.f.phone = 1; RH.locked = true; try { m.pose = null; m.place({ x: -.2, y: 0, z: -1.4, face: Math.PI }); RH.shot = { pos: [2.4, 2.3, 2.2], look: [-.2, 1.3, -3], k: 5 }; m.jump = { a: { x: -.2, y: 0, z: -1.4 }, b: { x: -.2, y: 1.2, z: -2.75 }, t: 0 }; await RH.wait(430); if (one) await RH.say(['', 'You live on the fourth floor. There’s a fire escape.'], ['', 'There’s a whole city out there, and it’s all awake, and it’s pretending it isn’t.']); RH.audio.fx('hop'); m.jump = { a: { x: -.2, y: 1.2, z: -2.75 }, b: { x: -.2, y: .8, z: -4.4 }, t: 0 }; await RH.wait(220); } finally { RH.shot = null; RH.locked = false; RH.ui.say(null); } },
   enter(W, S) { if (S.f.start && !S.f.up) { S.f.up = 1; S.ob = 10; RH.scene(async () => { await RH.wait(900); await RH.say(['', 'It’s 2:07 AM. The computer’s awake, so you are too.']); }); } }
 };

@@ -11,15 +11,21 @@ html, body { height: 100%; overflow: hidden; background: #17130f; color: var(--i
 #boot { position: fixed; inset: 0; display: grid; place-items: center; background: #17130f; font-size: 40px; color: var(--paper); text-align: center; padding: 30px; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
-h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock, #hud .spool { font-family: Cut, sans-serif; font-weight: 400; text-transform: uppercase; }
+h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock { font-family: Cut, sans-serif; font-weight: 400; text-transform: uppercase; }
 .off { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
 
 /* while playing */
 #hud { position: absolute; left: var(--sl); top: var(--st); pointer-events: none !important; transition: opacity .25s; }
 #hud .clock { display: inline-flex; gap: 12px; align-items: center; background: var(--ink); color: var(--paper); font-size: 44px; line-height: 1; padding: 5px 14px 3px 13px; transform: rotate(-1.6deg); clip-path: polygon(0 4%, 98% 0, 100% 95%, 1.5% 100%); }
 #lidw { fill: var(--paper); } #lid circle { fill: var(--spot); } #lid ellipse { fill: var(--ink); }
-#hud .goal { width: fit-content; max-width: min(330px, 56vw); margin-top: 7px; background: var(--paper); padding: 8px 14px 9px 12px; line-height: 1.24; clip-path: var(--torn); } #hud .goal:empty, #hud .spool:empty { display: none; }
-#hud .bel { width: fit-content; background: var(--paper); font-size: 16px; line-height: 1; padding: 6px 11px 7px; margin: 6px 0 0 4px; border: 2px solid var(--ink); } #hud .spool { width: fit-content; background: var(--red); color: #fff; margin-top: 7px; font-size: 21px; line-height: 1; padding: 6px 11px 4px; transform: rotate(.8deg); }
+#hud .goal { width: fit-content; max-width: min(330px, 56vw); margin-top: 7px; background: var(--paper); padding: 8px 14px 9px 12px; line-height: 1.24; clip-path: var(--torn); } #hud .goal:empty { display: none; }
+#hud .bel { width: fit-content; background: var(--paper); font-size: 16px; line-height: 1; padding: 6px 11px 7px; margin: 6px 0 0 4px; border: 2px solid var(--ink); }
+#vit { position: absolute; right: var(--sr); top: calc(var(--st) + 60px); display: grid; justify-items: end; gap: 7px; pointer-events: none !important; }
+#hp { display: flex; gap: 2px; } #hp svg { width: 23px; height: 22px; overflow: visible; } #hp path { fill: #e0241b; stroke: var(--ink); stroke-width: 2.6; paint-order: stroke; } #hp .no path { fill: #4a4048; } #hp.hurt { animation: hurt .3s both; }
+@keyframes hurt { from { transform: translateX(-9px) rotate(-4deg); } to { transform: none; } }
+#wep { pointer-events: auto; font: 21px/1 Cut; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 8px 11px 5px; transform: rotate(-1deg); } #wep em { font-style: normal; color: var(--spot); margin-left: 10px; } #wep em::before { content: ''; display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 50%, var(--ink) 1.6px, transparent 2px), radial-gradient(circle at 65% 50%, var(--ink) 1.6px, transparent 2px), var(--spot); margin-right: 5px; }
+#heat { display: flex; gap: 4px; } #heat:empty { display: none; } #heat i { width: 21px; height: 15px; background: #2a2c38; border: 2.5px solid var(--ink); border-radius: 8px 8px 2px 2px; } #heat i.on { background: #4a90ff; } #heat.hot i.on { animation: blue .5s infinite steps(2, jump-none); } #heat.hot i.on:nth-child(even) { animation-delay: -.25s; }
+@keyframes blue { from { background: #4a90ff; } to { background: #ff3a2a; } }
 #corner { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 10px; transition: opacity .25s; }
 .key { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); font-size: 23px; padding: 8px 13px 5px; line-height: 1; min-height: 44px; min-width: 44px; text-align: center; position: relative; box-shadow: 4px 4px 0 var(--ink); }
 .key:active, .key.on { background: var(--ink); color: var(--paper); transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
@@ -28,9 +34,9 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock, 
 #pads { position: absolute; right: var(--sr); bottom: var(--sb); width: 214px; height: 190px; pointer-events: none !important; transition: opacity .25s; }
 #pads button { position: absolute; pointer-events: auto; border-radius: 50%; display: grid; place-items: center; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); touch-action: none; font-size: 24px; line-height: 1; padding-top: 4px; }
 #pads button:active, #pads button.on { background: var(--ink); color: var(--paper); transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
-#hop { right: 4px; bottom: 4px; width: 88px; height: 88px; font-size: 30px !important; }
-#eye { right: 104px; bottom: 8px; width: 72px; height: 72px; }
-#reel { right: 10px; bottom: 106px; width: 66px; height: 66px; background: var(--red) !important; color: #fff !important; }
+#hop { right: 2px; bottom: 44px; width: 92px; height: 92px; font-size: 30px !important; }
+#eye { right: 104px; bottom: 6px; width: 70px; height: 70px; }
+#hit { right: 106px; bottom: 96px; width: 78px; height: 78px; background: var(--red) !important; color: #fff !important; font-size: 28px !important; }
 #use { position: absolute; left: 50%; bottom: calc(var(--sb) + 4px); transform: translateX(-50%) rotate(-1deg); background: var(--ink); color: var(--paper); font-size: 27px; padding: 13px 22px 9px; line-height: 1; min-height: 50px; white-space: nowrap; box-shadow: 0 0 0 3px var(--paper); }
 #use:active { background: var(--paper); color: var(--ink); }
 #help { position: absolute; right: var(--sr); bottom: var(--sb); font-size: 17px; line-height: 1.3; text-align: right; background: var(--paper); padding: 10px 16px 11px; clip-path: var(--torn); pointer-events: none !important; }
@@ -121,3 +127,6 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock, 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 @media (orientation: portrait) { #place { bottom: calc(var(--sb) + 112px); } #use { bottom: calc(var(--sb) + 116px); left: auto; right: var(--sr); transform: rotate(-1deg); } #toast { bottom: calc(var(--sb) + 188px); }  #corner .key { font-size: 20px; padding: 8px 10px 5px; } #corner { gap: 7px; } #hud { top: calc(var(--st) + 54px); } #hud .clock { font-size: 34px; padding: 4px 11px 2px; } #hud .goal { max-width: 66vw; }  #burrow .post img { width: 150px; } .ct { width: 46vw; max-width: 168px; } .ct img { width: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { body { font-size: 17px; line-height: 1.3; } #hud .clock { font-size: 34px; padding: 4px 11px 2px; } #lid { width: 52px; height: 32px; } #board header { padding-top: 7px; } #board header h1 { font-size: 27px; } #board .pol span { font-size: 14px; min-height: 28px; } #truth > div { padding: 12px 26px 13px 22px; display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-items: center; } #truth .stamp { grid-row: 1 / 3; } #truth p { margin: 0; } #truth .stamp { font-size: 34px; } #truth h2 { margin: 9px 0 4px; font-size: 25px; } #say .txt { font-size: 18px; padding: 15px 36px 13px 20px; min-height: 74px; } #title nav { gap: 9px; } #title nav button { font-size: 23px; min-height: 44px; padding: 11px 14px 6px; } #title h1 { font-size: min(21vw, 34vh); } #photo .pol { width: min(38vw, 66vh); } }
+
+#map { background: var(--ink); color: var(--paper); } #map header h1 { font-size: 36px; } #map .key { box-shadow: none; } #map .view { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 10px; } #map canvas { display: block; }
+#map .foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; padding: 10px var(--sr) max(12px, env(safe-area-inset-bottom)) var(--sl); font-size: 17px; } #map .foot b { font: 21px/1 Cut; color: var(--spot); margin-right: 3px; }

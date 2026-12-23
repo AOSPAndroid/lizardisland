@@ -16,28 +16,24 @@ RH.save = () => { for (let i = 0; i < 40; i++) { try { return localStorage.setIt
 RH.load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 2) { RH.S = Object.assign(RH.fresh(), s); return true; } } catch (e) { } return false; };
 RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; RH.begin(); try { localStorage.removeItem(KEY); } catch (e) { } };
 
-// ---- input. A touch that starts on a pin draws string; elsewhere the left of the screen walks and the right turns the camera.
-const I = RH.in = { mx: 0, my: 0, turn: 0, eye: false, keys: {}, stick: null, drag: null, use: 0, hop: 0, reel: 0, touch: matchMedia('(pointer:coarse)').matches };
+// ---- input. The left of the screen walks, the right turns the camera, and a quick tap hits whatever's in front of you.
+const I = RH.in = { mx: 0, my: 0, turn: 0, tilt: 0, eye: false, keys: {}, stick: null, use: 0, hop: 0, hit: 0, swap: 0, touch: matchMedia('(pointer:coarse)').matches };
 const ptr = {};
 I.init = (el) => {
   const down = (e) => { if (e.target !== el) return; e.preventDefault(); RH.audio && RH.audio.wake(); const p = ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mode: '' }; I.touch = e.pointerType !== 'mouse';
     try { el.setPointerCapture(e.pointerId); } catch (_) { }
     if (!RH.ready || RH.busy()) { p.mode = 'ui'; RH.tapUI && RH.tapUI(); return; }
-    const pin = e.button === 2 ? null : RH.pinAt(p.x, p.y, I.touch ? 40 : 26);
-    if (pin) { p.mode = 'pin'; I.drag = { from: pin, x: p.x, y: p.y, x0: p.x, y0: p.y, moved: false, id: e.pointerId }; }
-    else if (I.touch && p.x < innerWidth * .52 && !I.stick) { p.mode = 'stick'; I.stick = { x: p.x, y: p.y, dx: 0, dy: 0 }; }
+    if (I.touch && p.x < innerWidth * .52 && !I.stick) { p.mode = 'stick'; I.stick = { x: p.x, y: p.y, dx: 0, dy: 0 }; }
     else p.mode = 'turn'; };
   const move = (e) => { const p = ptr[e.pointerId]; I.hx = e.clientX; I.hy = e.clientY; if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (p.mode === 'pin' && I.drag) { I.drag.x = p.x; I.drag.y = p.y; if (Math.hypot(p.x - p.x0, p.y - p.y0) > 14) I.drag.moved = true; }
-    else if (p.mode === 'stick') { const s = I.stick, R = 46; s.dx += dx; s.dy += dy; const l = Math.hypot(s.dx, s.dy); if (l > R) { s.x += s.dx * (1 - R / l); s.y += s.dy * (1 - R / l); s.dx *= R / l; s.dy *= R / l; } }
-    else if (p.mode === 'turn') I.turn += dx * (I.touch ? .0075 : .005); };
+    if (p.mode === 'stick') { const s = I.stick, R = 46; s.dx += dx; s.dy += dy; const l = Math.hypot(s.dx, s.dy); if (l > R) { s.x += s.dx * (1 - R / l); s.y += s.dy * (1 - R / l); s.dx *= R / l; s.dy *= R / l; } }
+    else if (p.mode === 'turn') { I.turn += dx * (I.touch ? .0075 : .005); I.tilt += dy * (I.touch ? .005 : .0035); } };
   const up = (e) => { const p = ptr[e.pointerId]; if (!p) return; delete ptr[e.pointerId];
-    if (p.mode === 'pin' && I.drag) { const d = I.drag; I.drag = null; if (e.type === 'pointercancel') return; if (!d.moved) RH.tapPin(d.from); else RH.dropString(d.from, p.x, p.y); }
     if (p.mode === 'stick') I.stick = null;
-    if (p.mode === 'turn' && performance.now() - p.t < 240 && Math.hypot(p.x - p.x0, p.y - p.y0) < 8) RH.tapWorld && RH.tapWorld(p.x, p.y); };
+    if (p.mode !== 'ui' && e.type !== 'pointercancel' && performance.now() - p.t < 260 && Math.hypot(p.x - p.x0, p.y - p.y0) < 10) RH.tapWorld(p.x, p.y, p.mode); };
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; I.touch = false; RH.audio && RH.audio.wake(); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); if (RH.keyUI && RH.keyUI(e)) return; if (e.code === 'KeyE' || e.code === 'Enter') I.use = 1; if (e.code === 'Space') I.hop = 1; if (e.code === 'KeyR') I.reel = 1; if (e.code === 'KeyB' || e.code === 'Tab') RH.ui.board(); if (e.code === 'KeyF') RH.ui.phone(); });
-  addEventListener('keyup', e => { I.keys[e.code] = 0; }); addEventListener('blur', () => { I.keys = {}; I.stick = null; I.drag = null; I.eyeBtn = false; });
+  addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; I.touch = false; RH.audio && RH.audio.wake(); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); if (RH.keyUI && RH.keyUI(e)) return; if (e.code === 'KeyE' || e.code === 'Enter') I.use = 1; if (e.code === 'Space') I.hop = 1; if (e.code === 'KeyJ' || e.code === 'KeyX') I.hit = 1; if (e.code === 'KeyR') I.swap = 1; if (e.code === 'KeyM') RH.ui.map(); if (e.code === 'KeyB' || e.code === 'Tab') RH.ui.board(); if (e.code === 'KeyF') RH.ui.phone(); });
+  addEventListener('keyup', e => { I.keys[e.code] = 0; }); addEventListener('blur', () => { I.keys = {}; I.stick = null; I.eyeBtn = false; });
 };
 I.read = () => { const k = I.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (I.stick) { x = I.stick.dx / 46; y = I.stick.dy / 46; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } else if (l < .16) x = y = 0; I.mx = x; I.my = y; I.eye = !!(k.ShiftLeft || k.ShiftRight || k.KeyQ || I.eyeBtn); };
 })();
