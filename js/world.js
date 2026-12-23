@@ -25,7 +25,7 @@ class Area {
   hook(x, y, z, land) { return this.pin({ kind: 'hook', x, y, z, land }); }
   clue(id, x, y, z, o = {}) { return this.pin({ kind: 'clue', id, x, y, z, ...o }); }
   spawn(n, x, y, z, face = 0) { this.spawns[n] = { x, y, z, face }; }
-  npc(who, x, y, z, face, o = {}) { const J = o.mask ? RH.masked(who, o.i) : RH.cast[who](o.i); J.root.position.set(x, y, z); J.root.rotation.y = face; this.root.add(J.root); const n = { who, J, x, y, z, hgt: (J.d ? J.d.s : 1.4 * (J.head ? .8 : 1)), face, base: face, pose: 'idle', r: 2.1, on: true, ...o }; this.npcs.push(n); return n; }
+  npc(who, x, y, z, face, o = {}) { if (this.allyou) { who = 'you'; o = { ...o, mask: 0 }; } const J = o.mask ? RH.masked(who, o.i) : RH.cast[who](o.i); J.root.position.set(x, y, z); J.root.rotation.y = face; this.root.add(J.root); const n = { who, J, x, y, z, hgt: (J.d ? J.d.s : 1.4 * (J.head ? .8 : 1)), face, base: face, pose: 'idle', r: 2.1, on: true, ...o }; this.npcs.push(n); return n; }
   door(o) { const d = Object.assign({ r: 1.7, y: 0, label: 'ENTER' }, o); this.doors.push(d); return d; }
   zone(x0, z0, x1, z1, o) { this.zones.push({ x0, z0, x1, z1, y0: -99, y1: 99, ...o }); }
   trigger(x0, z0, x1, z1, fn, o = {}) { this.triggers.push({ x0, z0, x1, z1, y0: -99, y1: 99, fn, ...o }); }
@@ -150,7 +150,7 @@ RH.me = {
       if (il > .05) this.face += ang(this.face, Math.atan2(wx, wz)) * Math.min(1, dt * 13);
       if (I.hop && !busy && this.hopCd <= 0 && this.air < .14) { const a = il > .1 ? Math.atan2(wx, wz) : this.face; this.face = a; this.vx = Math.sin(a) * 9.2; this.vz = Math.cos(a) * 9.2; this.vy = 5.2; this.hopT = .42; this.hopCd = .5; this.flip = 0; this.air = .15; RH.audio.fx('hop'); G.bits.burst({ x: this.x, y: this.y + .1, z: this.z }, 7, { c: [.3, .36, .45], sp: 2.4, up: 1.5, s: .07, life: .4 }); }
       this.hopT -= dt; if (this.flip !== undefined) { this.flip += dt / .46; if (this.flip >= 1) this.flip = undefined; }
-      this.vy -= 19 * dt; if (this.vy < -22) this.vy = -22; const n = Math.max(1, Math.ceil(Math.hypot(this.vx, this.vz) * dt / .2)); for (let i = 0; i < n; i++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; W.push(this, .27); }
+      this.vy -= 19 * (W.grav || 1) * dt; if (this.vy < -22) this.vy = -22; const n = Math.max(1, Math.ceil(Math.hypot(this.vx, this.vz) * dt / .2)); for (let i = 0; i < n; i++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; W.push(this, .27); }
       const g = W.ground(this.x, Math.max(this.y, prev), this.z); this.y += this.vy * dt; if (this.y <= g + .001) { if (this.air > .12) this.land(-this.vy); this.y = g; this.vy = 0; this.air = 0; this.flip = undefined; if (g > -50) this.okT = (this.okT || 0) + dt; } else if (this.air < .05 && g > this.y - .42 && this.vy <= 0) { this.y = g; this.vy = 0; } else this.air += dt;
       if (this.air === 0 && this.okT > .6 && !W.def.noSafe) { this.okT = 0; W.safe = { x: this.x, y: this.y, z: this.z, face: this.face }; }
       if (this.y < (W.env.kill ?? -30)) { this.place(W.safe); RH.shock = .8; this.addOb(8); RH.audio.fx('grab'); }
