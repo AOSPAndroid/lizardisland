@@ -5,7 +5,9 @@ const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH,
 // what it's all made of
 const CO = 0xcfc8c0, CD = 0x8f8b98, ST = 0x9d97a6, SD = 0x6f6a7c, WD = 0x9a6438, DK = 0x2a2c3a, GR = 0x2e5a46, GD = 0x24493a, LF = 0x35704a, GL = 0xffa04a, PO = 0x2fd0cc, BR = 0xc89a48, MB = 0xe6e2ee;
 const NT = RH.NORTH = { L: [8, 13, 19], turn: [], pools: [] };
-RH.town('north', {
+// the board sticks out over the sea, and you're allowed to walk along it
+const dry = RH.TOWNS.north.floor;
+RH.town('north', { b: [33.9, -240, 119.2, -115.4], floor: (x, z) => x > 117.9 ? -999 : dry(x, z),
   s: 'Residents only. You can look, briefly', s2: 'They know you’re here. They’ve put a plate out',
   plan: { b: [[70, -141, 19, 12, 4.4, 0xb8b2b8], [72, -141, 13, 10, 7.6, 0xb8b2b8], [109, -147, 13, 8, 7, 0xb8b2b8], [55, -178.5, 26, 17, 11.4, 0x8a7a86], [108, -170, 16, 11, 7.4, 0xb8b2b8], [68, -207, 23, 12, 4, 0xb8b2b8], [71, -208, 14, 9, 7.2, 0xb8b2b8], [73, -227, 22, .6, 8, 0xb8b2b8], [50, -227, 11, 11, 9, 0x6a7a94]],
     road: [[92, -119, 92, -208], [56, -166, 88, -166], [60, -219, 92, -219]], green: [[41, -240, 86, -131], [98, -240, 118, -131]], water: [[64, -129.4, 80, -121.5], [52, -161, 66, -152.8], [99, -161, 114, -153], [56, -197, 80, -189]] },
@@ -13,7 +15,9 @@ RH.town('north', {
   spots: { nt_gate: { x: 92, z: -127, f: PI }, nt_gal: { x: 70, z: -133, f: PI }, nt_old: { x: 55, z: -163.6, f: PI }, nt_hall: { x: 55, z: -173, y: 16.45, f: PI }, nt_down: { x: 62, z: -179, y: 13.15, f: -PI / 2 }, nt_top: { x: 70, z: -199, f: PI }, nt_obs: { x: 50, z: -222.6, y: 21.4, f: PI }, nt_pad: { x: 104, z: -218, f: 0 } }
 });
 // nobody's allowed to put a poster up. (rough: they are on this one)
-const piece = (f, rough) => RH.piece('north', (C, W, B, S) => { f(C, W, B, S); if (!rough) for (const s of B.solids) s.tag = s.tag || 'nt'; });
+// what stands still goes over four pieces at a time, or a phone has two hundred things to draw
+const GA = []; RH.piece('north', () => { for (const q of GA) { q.k = 0; q.t = []; } });
+let GQ = null; const piece = NT.piece = (f, rough) => { if (!GQ || GQ.n >= 4) GA.push(GQ = { n: 0, k: 0, t: [] }); const q = GQ; q.n++; RH.piece('north', (C, W, B, S) => { if (!q.k) q.t = []; try { f(C, W, B, S); } finally { if (!rough) for (const s of B.solids) s.tag = s.tag || 'nt'; for (const t of B.tris) q.t.push(t); B.tris.length = 0; if (++q.k >= q.n) { q.k = 0; const b = new RH.Builder(); b.lod = 1; b.tris = q.t; q.t = []; if (b.tris.length) { const m = b.mesh(undefined, 44, 1); m.userData.still = 1; W.root.add(m); for (const c of m.children) { c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } } } } }); };
 
 // ================= kit
 // a wall along x or z, with holes in it. holes: [from, to, bottom, top, 'g' glass | 'd' way through | 'w' lit window]
@@ -186,7 +190,7 @@ moved(2, (C, W, B) => { // downstairs: the kitchen, the hall where they eat, the
   // servants' hall
   B.box(59, y, -173.6, 5, .78, 1.2, 0x7a5234, { pat: 'plank', solid: 1 }); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) chair(B, 57.2 + i * 1.2, y, -173.6 + s * 1, s > 0 ? PI : 0, 0x4a3a34); for (let i = 0; i < 12; i++) { B.push(54 + i * .92, y + 2.5, -170.34, PI); B.box(0, 0, 0, .4, .07, .06, K); B.blob(0, -.14, .06, .17, .2, .17, BR, { e: 1, u: 7, v: 5, pinch: .4 }); B.pop(); } frame(B, 65.84, y + 1.7, -174, -PI / 2, 1.6, 1.1, (w, h) => { ['STAFF ARE REMINDED', 'NOT TO COUNT', 'THE GUESTS'].forEach((t, i) => B.text(t, 0, .3 - i * .27, .01, Math.min(.024, 1.4 / B.measure(t)), K, { emi: 0, th: .01 })); }, { c: WH, f: WD }); C.light(59, y + 2.6, -173.6, 0xffc890, 1.5, 8); B.box(59, y + 2.86, -173.6, 1.2, .06, .3, 0xffe0b0, { emi: 1.5 });
   // laundry
-  for (const z of [-175.4, -172.8]) B.rod([46.4, y + 2.4, z], [52, y + 2.4, z], .02, WH, { n: 4 }); for (let i = 0; i < 5; i++) { B.box(47.2 + i * 1.02, y + 1.35, -175.4, .72, 1.05, .03, [WH, 0xe0d8e8][i % 2]); } B.box(49.2, y, -171, 4.6, .9, 1, 0x8a94a0, { solid: 1, top: WH }); for (let i = 0; i < 3; i++) B.cyl(47.8 + i * 1.4, y + .92, -171, .36, .04, 0x4a5a6a, { n: 12 }); C.light(49, y + 2.7, -174, 0xc8dcff, 1.3, 7);
+  B.rod([46.4, y + 2.4, -172.5], [52, y + 2.4, -172.5], .02, WH, { n: 4 }); for (let i = 0; i < 5; i++) { B.box(47.2 + i * 1.02, y + 1.35, -172.5, .72, 1.05, .03, [WH, 0xe0d8e8][i % 2]); } B.box(49.2, y, -171, 4.6, .9, 1, 0x8a94a0, { solid: 1, top: WH }); for (let i = 0; i < 3; i++) B.cyl(47.8 + i * 1.4, y + .92, -171, .36, .04, 0x4a5a6a, { n: 12 }); C.light(49, y + 2.7, -174, 0xc8dcff, 1.3, 7);
   B.box(53, y + 2.98, -179, 22, .05, .16, 0xffd8a0, { emi: 1.2 }); C.light(47, y + 2.5, -179, 0xffc080, 1.3, 8);
 });
 moved(2, (C, W, B) => { // the cellar

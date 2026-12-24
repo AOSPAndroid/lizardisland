@@ -23,31 +23,29 @@ RH.town('south', {
 });
 
 // ================= the water. It's always got the lights in it, wet night or dry
-const NL = RH.in.touch ? 7 : 10, WM = Z.mat = new T.ShaderMaterial({
+const NL = RH.in.touch ? 8 : 12, WM = Z.mat = new T.ShaderMaterial({
   uniforms: { uTime: U.uTime, uEye: U.uEye, uFogCol: U.uFogCol, uFog: U.uFog, uNz: U.uNz, uBelief: U.uBelief, uTor: U.uTor, uTorD: U.uTorD, uTorK: U.uTorK, L: { value: Array.from({ length: NL }, () => new T.Vector4(0, 0, 0, 1)) }, C: { value: Array.from({ length: NL }, () => new T.Vector3()) }, still: { value: 0 } },
   vertexShader: 'varying vec3 vWp;void main(){vWp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWp,1.);}',
   fragmentShader: `varying vec3 vWp;uniform float uTime,uBelief,still;uniform vec3 uEye,uFogCol,uTor,uTorD;uniform vec4 uFog,uTorK;uniform sampler2D uNz;uniform vec4 L[${NL}];uniform vec3 C[${NL}];
 float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(uNz,(i+f+.5)/256.,0.).r;}
+float ht(vec2 v,float t){vec2 r=textureLod(uNz,(v+.5)/256.,0.).rg;return sin(t*(1.1+r.y*1.5)+r.x*25.);}
+// it's cut in facets, like everything else round here, and every one of them's got its own idea of level
+vec3 fac(vec2 p,float s,float t,float A){vec2 q=p/s;q.x+=q.y*.5;q+=(vec2(vn(q*.37+3.),vn(q*.37+9.))-.5)*1.5;vec2 i=floor(q),f=q-i;float u=step(1.,f.x+f.y);vec2 a=i+u;float k=1.-2.*u,h=ht(a,t),x=(ht(a+vec2(k,0.),t)-h)*k,z=(ht(a+vec2(0.,k),t)-h)*k;return normalize(vec3(-x*A,1.,-(z-.5*x)*A));}
 void main(){
-  vec3 V=vWp-uEye;float d=length(V);vec3 v=V/d;vec2 p=vWp.xz,q=V.xz;float t=uTime,sl=length(q);
-  float a=vn(p*.9+vec2(t*.32,t*.17)),b=vn(p*2.3+vec2(-t*.41,t*.36)),big=vn(p*.16+vec2(t*.05,-t*.03)),nr=smoothstep(60.,8.,d);
-  // it's cut in facets, like everything else round here
-  float w=mix(a,b,.42),f=floor(w*7.)/7.;
-  float fr=pow(1.-clamp(-v.y,0.,1.),3.2);
-  vec3 deep=mix(vec3(.0016,.0080,.0135),vec3(.0030,.0170,.0240),big),sky=uFogCol*vec3(1.05,1.25,1.15)+vec3(.0,.003,.004);
-  vec3 c=mix(deep,sky,(.14+.86*fr)*(.52+1.05*f*nr+.45*(1.-nr)));
-  c+=(sky+vec3(.004,.016,.022))*.85*smoothstep(.16,.02,abs(fract(w*7.)-.5)*.5)*nr*(.12+.6*fr)*smoothstep(.45,.62,b);
+  vec3 V=vWp-uEye;float d=length(V);vec3 v=V/d;vec2 p=vWp.xz;float t=uTime,big=vn(p*.10+vec2(t*.05,-t*.03)),a=vn(p*.9+vec2(t*.32,t*.17));
+  float lod=max(0.,log2(d/11.)),l0=floor(lod),s=.62*exp2(l0),bl=smoothstep(.75,1.,lod-l0);
+  float A=.060+.045*big;vec3 N=fac(p+vec2(t*.10,t*.05),s,t,A);if(bl>.01) N=normalize(mix(N,fac(p+vec2(t*.10,t*.05),s*2.,t,A),bl));
+  vec3 R=reflect(v,N);R.y=abs(R.y);float fr=.05+.95*pow(1.-clamp(-dot(v,N),0.,1.),3.6),up=clamp(R.y,0.,1.);
+  vec3 hz=uFogCol*vec3(1.35,1.1,1.0)+vec3(.004,.001,.004),zn=uFogCol*vec3(.30,.34,.42),sky=mix(hz,zn,smoothstep(.0,.42,up)),deep=mix(vec3(.0012,.0030,.0085),vec3(.0022,.0085,.0150),big);
+  vec3 c=deep+sky*(fr*1.15+.10)+uFogCol*.55*smoothstep(.02,.09,N.x*.8+N.z*.6)*(.35+.65*fr);
   // every lamp has a long one underneath it, coming towards you, in bits
-  float jag=(a-.5)*1.5+(b-.5)*.7,sb=sl*(1.5-.7*smoothstep(4.,30.,sl)),band=smoothstep(.34,.56,vn(vec2(dot(p,vec2(.21,.17)),sb-t*.6))+.22*(b-.5));
-  for(int i=0;i<${NL};i++){ if(L[i].w<=0.) continue; vec2 l=L[i].xz-uEye.xz;float D=max(length(l),.4);vec2 u=l/D;float s=dot(q,u);if(s<.1) continue;
-    float h1=max(uEye.y-vWp.y,.3),h2=max(L[i].y-vWp.y,.2),m=D*h1/(h1+h2),o=(q.x*u.y-q.y*u.x)+jag*(.10+.022*s),W=(.13+.014*s)*(1.+.05*h2);
-    float k=exp(-o*o/(W*W))*smoothstep(m*.30,m*.85,s)*(1.-.72*smoothstep(m,D,s))*smoothstep(D*1.04+.6,D*.9,s),k2=exp(-o*o/(W*W*14.))*.16*smoothstep(m*.3,m,s)*smoothstep(D*1.3,D*.6,s);
-    c+=C[i]*(k*(.10+1.15*band)+k2*(.4+.6*f))*L[i].w; }
+  for(int i=0;i<${NL};i++){ if(L[i].w<=0.) continue; vec3 l=L[i].xyz-vWp;float D=length(l);l/=D;float e=1.-dot(R,l);vec3 fl=reflect(v,vec3(0.,1.,0.));float g=1.-dot(fl,l);
+    c+=C[i]*L[i].w*(exp(-e*170.)*(1.7+1.3*fr)+exp(-g*34.)*.05)*(.35+.65*fr)/(1.+D*.012); }
   // your torch goes in a little way, and then it's had enough
   if(uTorK.x>0.){ vec3 e=vWp-uTor;float l=length(e);c+=vec3(.010,.026,.026)*uTorK.x*smoothstep(uTorK.y-.06,uTorK.z,dot(e/max(l,.01),uTorD))*smoothstep(uTorK.w,2.,l)*(.5+a); }
   c+=vec3(.0,.012,.010)*uBelief*smoothstep(.55,.75,vn(p*.5+t*.1));
   float ff=1.-exp(-max(0.,d-uFog.x)*uFog.y);c=mix(c,uFogCol,clamp(ff,0.,.97));
-  gl_FragColor=vec4(c,17.+.9*clamp((.62+.38*fr)*(1.-ff)*(1.-.5*still),0.,1.));
+  gl_FragColor=vec4(c,17.+.9*clamp((.30+.45*fr)*(1.-ff)*(1.-.5*still),0.,1.));
 }`
 });
 // the surface is one sheet with the dry holes left out of it, and one more for Coffin Row, which has its own ideas
@@ -128,13 +126,15 @@ const thru = Z.thru = (C, x0, y0, z0, x1, y1, z1, draw) => { const { B, W } = C,
 RH.piece('south', (C, W, B) => {
   Z.glow.length = 0; Z.folk.length = 0; Z.want = F().ct_low ? LOW : S0; Z.lv = Z.want; Z.gate = F().ct_low ? 1 : 0; Z.W = W;
   W.water(surf, { lim: [-258, 116, -100, 232], say: 'Something turns you round. It’s firm, but it’s got soft hands.' });
+  // there's an old field under all this, from before. It goes down with everything else
+  W.root.traverse(o => { const q = o.geometry && o.geometry.attributes.position; if (!q || q.count > 6 || o.userData.sunk) return; for (let i = 0; i < q.count; i++) if (Math.abs(q.getY(i) + .06) > .001 || q.getX(i) > -95 || q.getZ(i) < 111) return; o.userData.sunk = 1; for (let i = 0; i < q.count; i++) q.setY(i, -7); q.needsUpdate = true; o.geometry.computeBoundingSphere(); o.geometry.computeBoundingBox(); });
   const xs = [-640, -262, -222, -197, -194, -122, -102, -98], zs = [117, 132, 173, 181, 182, 187, 198, 216, 236, 620], qs = []; for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const x = (xs[i] + xs[i + 1]) / 2, z = (zs[j] + zs[j + 1]) / 2; if (x < -262 && z < 132 || low(x, z) || inn(CUT[2], x, z)) continue; qs.push([xs[i], zs[j], xs[i + 1], zs[j + 1]]); } qs.push([-98, 240, 60, 620]);
   Z.sea = sheet(W, S0, qs); const r = Z.row; Z.low = sheet(W, Z.lv, [[r.x0, r.z0, r.x1, r.z1], [-197, 181, -194, 187]]);
   // which lamps are worth reflecting, from where you're looking
   const LV = WM.uniforms.L.value, CV = WM.uniforms.C.value, l = []; let q = 0; W.tick((dt) => {
     const e = U.uEye.value; if (Z.lv !== Z.want) { Z.lv += clamp(Z.want - Z.lv, -dt * .42, dt * .42); if ((Z.gu = (Z.gu || 0) - dt) < 0) { Z.gu = .5; if (hyp(RH.me.x + 209, RH.me.z - 186) < 40) { RH.audio.fx('stroke'); RH.shake(.05); } } } Z.low.position.y = Z.lv;
-    if ((q -= dt) < 0) { q = .2; l.length = 0; for (const g of Z.glow) { const d = hyp(g.x - e.x, g.z - e.z); if (d < 110) { g.d = d; l.push(g); } } l.sort((a, b) => a.d - b.d); l.length = Math.min(l.length, NL); }
-    const far = l.length === NL ? l[NL - 1].d : 110, on = W.group[0]; for (let i = 0; i < NL; i++) { const g = l[i]; if (!g || g.l && g.l.off || g.off) { LV[i].w = 0; continue; } LV[i].set(g.x, g.y, g.z, g.k * on * clamp((far - g.d) / 12 + .06) * (g.f ? .6 + .4 * Math.sin(W.t * g.f) : 1)); CV[i].set(...g.c).multiplyScalar(.5); }
+    if ((q -= dt) < 0) { q = .2; l.length = 0; const fx = -Math.sin(W.view.yaw), fz = -Math.cos(W.view.yaw); for (const g of Z.glow) { if (g.off || g.l && g.l.off) continue; const x = g.x - e.x, z = g.z - e.z, d = hyp(x, z), k = (x * fx + z * fz) / (d + .1); g.d = (d + 3) * (k > .5 ? 1 : 1 + (.5 - k) * 7) / (.35 + .65 * Math.min(1, g.k)); if (g.d < 130) l.push(g); } l.sort((a, b) => a.d - b.d); l.length = Math.min(l.length, NL); }
+    const far = l.length === NL ? l[NL - 1].d : 130, on = W.group[0]; for (let i = 0; i < NL; i++) { const g = l[i]; if (!g || g.l && g.l.off || g.off) { LV[i].w = 0; continue; } LV[i].set(g.x, g.y, g.z, g.k * on * clamp((far - g.d) / 12 + .06) * (g.f ? .6 + .4 * Math.sin(W.t * g.f) : 1)); CV[i].set(...g.c).multiplyScalar(.5); }
     // reflections cost something, so on a dry night they're only for when there's water in the picture
     if (!(S().wx || {}).p) G.pPlate.u.ssr.value = 0;
   });
@@ -189,7 +189,7 @@ RH.piece('south', (C, W, B) => { // the long plank
   const x = -184; walk(B, x, 136, x, 146, .1, 2.4, { rail: 1 }); C.deck([x, .1, 146], [x, 1.7, 149.4], 2.2, PL); C.deck([x, 1.7, 149.4], [x, 1.7, 154.6], 2.2, PL); C.deck([x, 1.7, 154.6], [x, .1, 158], 2.2, PL); walk(B, x, 158, x, 169.2, .1, 2.4, { rail: -1 });
   for (const z of [149.4, 154.6]) for (const s of [-1, 1]) B.cyl(x + s * 1.2, -1.4, z, .13, 4.1, 0x4e3c2e, { n: 6 }); lamp(C, x + 1.3, 143, PI / 2, { col: WARM, y: .1 }); lamp(C, x - 1.3, 163, -PI / 2, { col: PINK, y: .1 }); B.box(x + 1.18, 1.3, 152, .06, .5, 2.6, 0x24485a); C.sign(['MIND THE GAP', 'IT’S MINDING YOU'], x + 1.24, 1.55, 152, PI / 2, .05, WH, { w: 2.4, emi: .5 });
   // out to the church
-  walk(B, -182, 178.5, -173.5, 178.5, .1, 2, { rail: 1 }); walk(B, -174.4, 177.6, -174.4, 184.4, .1, 1.8); walk(B, -174.4, 183.6, -163.6, 183.6, .1, 1.8);
+  walk(B, -182, 178.5, -173.5, 178.5, .1, 2, { rail: 1 }); walk(B, -174.4, 177.6, -174.4, 184.4, .1, 1.8); walk(B, -174.4, 182.75, -163.6, 182.75, .1, 1.8);
 });
 RH.piece('south', (C) => { terrace(C, -252, 129.5, 6, { n0: 1 }); }); // Tallow Street. You could wade it, if you'd got the socks
 RH.piece('south', (C, W, B) => { terrace(C, -222, 129.5, 6, { n0: 13, skip: [3] });
@@ -203,7 +203,7 @@ RH.piece('south', (C, W, B) => { terrace(C, -227, 144.5, 5, { r: PI, n0: 12 }); 
   // the washing
   wire(B, [-243, 5.2, 133.1], [-243, 5.2, 140.9], .4, 0xc8b88a, .02); wire(B, [-211, 5, 133.1], [-211, 5, 140.9], .5, 0xc8b88a, .02); for (let i = 0; i < 5; i++) { const z = 134.2 + i * 1.3, u = (z - 133.1) / 7.8, y = 5 - 2 * u * (1 - u); B.box(-211, y - 1.1 - (i % 2) * .3, z, .04, 1.1 + (i % 2) * .3, .8, [0xc0503a, WH, 0x3a7a9a, 0xd8a83a, 0x7a5a8a][i]); } });
 RH.piece('south', (C, W, B) => { // the back row, which has started to go
-  terrace(C, -247, 160, 7, { n0: 3, skip: [5] }); for (const [x, c] of [[-240, WARM], [-222, TEAL], [-200, WARM]]) lamp(C, x, 155.4, PI, { y: WADE, col: c, flick: x === -222 ? .6 : 0 }); C.car(-233, 152, PI / 2 - .2, 0x3a5a4a); B.push(-219.6, -1.6, 160, .2, 1, .3, -.24); B.box(0, 0, 0, 4.6, 5, 5, 0x6a4654, { pat: 'brick' }); B.quad([-2.4, 5, 2.8], [2.4, 5, 2.8], [2.4, 6.8, 0], [-2.4, 6.8, 0], 0x3a3a3c, { pat: 'wood' }); B.quad([2.4, 5, -2.8], [-2.4, 5, -2.8], [-2.4, 6.8, 0], [2.4, 6.8, 0], 0x3a3a3c, { pat: 'wood' }); B.box(-1, 1.6, 2.52, 1.2, 1.4, .05, 0xffc070, { emi: .8 }); B.pop(); B.solid(-222, -3, 157.4, -217.2, 3.6, 162.6);
+  terrace(C, -247, 160, 7, { n0: 3, skip: [5] }); for (const [x, c] of [[-240, WARM], [-222, TEAL], [-200, WARM]]) lamp(C, x, 155.4, PI, { y: WADE, col: c, flick: x === -222 ? .6 : 0 }); C.car(-233, 149.7, PI / 2 - .06, 0x3a5a4a); B.push(-219.6, -1.6, 160, .2, 1, .3, -.24); B.box(0, 0, 0, 4.6, 5, 5, 0x6a4654, { pat: 'brick' }); B.quad([-2.4, 5, 2.8], [2.4, 5, 2.8], [2.4, 6.8, 0], [-2.4, 6.8, 0], 0x3a3a3c, { pat: 'wood' }); B.quad([2.4, 5, -2.8], [-2.4, 5, -2.8], [-2.4, 6.8, 0], [2.4, 6.8, 0], 0x3a3a3c, { pat: 'wood' }); B.box(-1, 1.6, 2.52, 1.2, 1.4, .05, 0xffc070, { emi: .8 }); B.pop(); B.solid(-222, -3, 157.4, -217.2, 3.6, 162.6);
   B.box(-229, 2.8, 163.56, 3.4, .7, .06, WH); C.sign(['LOW STREET', 'LOWER STREET', 'LOWEST'], -229, 3.2, 163.62, 0, .07, K, { w: 3, emi: 0 }); });
 
 // ================= Coffin Row, which is the one at the bottom
@@ -215,6 +215,8 @@ RH.piece('south', (C, W, B) => {
   B.quad([r.x0, b, r.z1], [r.x1, b, r.z1], [r.x1, b, r.z0], [r.x0, b, r.z0], 0x3c4a4c, { pat: 'slab', wet: 1 }); B.box(-211.5, b, 188.4, 16, .12, 1.8, 0x6a7270, { pat: 'conc', solid: 1 }); terrace(C, -219, 183.6, 3, { y: b, h: b + 5.6, line: S0, f0: b + .12, n0: 7, lit: 127 });
   for (const x of [-216.5, -202]) lamp(C, x, 190.4, PI, { y: b, col: TEAL }); C.car(-200.4, 193.4, .1, 0x2f6a7a); { const x = -209.6, z = 193.6; B.box(x, b + .72, z, 2.6, .06, 1.2, WH); B.box(x, b + .5, z, 2.62, .24, 1.22, 0xe8e0d0, { no: 'ud' }); for (const s of [-1, 1]) B.box(x + s * 1.1, b, z, .1, .5, .9, 0x6a4a34); B.solid(x - 1.3, b, z - .6, x + 1.3, b + .78, z + .6); for (let i = 0; i < 4; i++) { const X = x - .9 + i * .6; B.cyl(X, b + .78, z + (i % 2 ? .3 : -.3), .16, .02, 0xb8d8e0, { n: 10 }); B.cyl(X + .24, b + .78, z + (i % 2 ? .3 : -.3), .04, .16, 0x9fd8e0, { n: 6 }); } B.cyl(x, b + .78, z, .16, .22, 0xc0503a, { n: 8 }); for (const a of [-1.7, 1.7]) { B.box(x + a, b + .42, z, .46, .05, .46, 0x7a5434, { solid: 1 }); B.box(x + a * 1.12, b, z, .06, 1, .46, 0x7a5434); } } for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) B.cyl(-217.4 + i * 5 + k * .2, b + .12, 187.4, .055, .26, WH, { n: 7, emi: .1 });
   B.box(-206.4, b, 196.8, .5, 1.25, .5, 0xb0302a); B.box(-206.4, b + 1.25, 196.8, .6, .12, .6, 0xb0302a); B.box(-206.4, b + .95, 196.52, .3, .05, .03, K);
+  // somebody's kept the lights going down here. They're on a different bill
+  for (const [x, c] of [[-215, WARM], [-208.6, PINK], [-202.4, TEAL]]) light(C, x, b + 2.7, 190.6, c, 2.1, 10, 0); light(C, -209.6, b + 2.4, 194.6, 0xffd090, 2, 8, 0); light(C, -199, b + 2.4, 184, WARM, 1.8, 8, 0); for (const [x0, z0, x1, z1] of [[-219, 187.5, -216.5, 190.4], [-216.5, 190.4, -209, 187.5], [-209, 187.5, -202, 190.4], [-216.5, 190.4, -209.6, 197.9], [-202, 190.4, -209.6, 197.9]]) { wire(B, [x0, b + 3.6, z0], [x1, b + 3.6, z1], .16, K, .014); for (let i = 1; i < 8; i++) { const u = i / 8; B.blob(x0 + (x1 - x0) * u, b + 3.52 - .64 * u * (1 - u), z0 + (z1 - z0) * u, .13, .15, .13, [WARM, PINK, TEAL, 0xffe0a0][i % 4], { e: 1, u: 5, v: 4, emi: 2.6 }); } } for (const x of [-214, -209, -204]) { B.box(x, b + 2.3, 187.3, .2, .3, .2, WARM, { emi: 2.4 }); B.box(x, b + 2.6, 187.3, .26, .05, .26, K); }
   C.deck([-220.9, b, 195.8], [-220.9, 0, 188.4], 1.8, { neat: 1, pat: 'conc', col: 0x6a7270, c2: 0x5a625f, rail: 0 }); for (const [x, z] of [[-224, 176], [-224, 194], [-205, 171], [-212, 200]]) bollard(B, x, z); lamp(C, -210, 170, PI, { col: WARM }); lamp(C, -223.4, 199.6, PI / 2, { col: WARM }); B.box(-203.5, 1.1, 170.3, 4, .8, .08, WH); C.sign(['COFFIN ROW', 'COFFINS, IN A ROW', 'NOT YET'], -203.5, 1.52, 170.36, 0, .08, K, { w: 3.6, emi: 0 }); for (const s of [-1, 1]) B.box(-203.5 + s * 1.7, 0, 170.3, .1, 1.1, .1, IR); C.bench(-216, 171, 0);
 });
 // the lock. Two gates, two beams, and somebody who's been waiting for you to ask
@@ -223,15 +225,15 @@ RH.piece('south', (C, W, B) => {
   const leaf = (b, s) => { b.box(0, -3.2, 1.55, .24, 3.5, 3.1, 0x3a2c22, { pat: 'plank' }); b.box(.02, .3, 1.55, .5, .08, 3.1, 0x6c5038, { pat: 'plank' }); for (const y of [-.2, .1]) b.box(0, y, 1.55, .32, .1, 3.1, IR); b.cyl(0, -3.2, 0, .2, 4.2, 0x3a2c22, { n: 8 }); b.box(0, .78, -2.1, .36, .4, 5.6, 0x4a3426, { pat: 'plank' }); b.box(0, .76, -4.75, .4, .44, .5, WH); for (let i = 0; i < 3; i++) b.rod([.2 * s, .3, .3 + i * 1.2], [.2 * s, 1.2, .3 + i * 1.2], .03, 0xb8bcc8, { n: 4 }); b.rod([.2 * s, 1.2, .2], [.2 * s, 1.2, 2.9], .03, 0xb8bcc8, { n: 4 }); }, gs = [W.part(b => leaf(b, 1)), W.part(b => leaf(b, -1))]; gs[0].position.set(x, 0, 180.75); gs[1].position.set(x, 0, 187.25);
   // k: 0 open, 1 shut. The far end of a beam is where you'd put your shoulder
   const s = B.solid(x - .3, -8, 180.8, x + .3, .38, 187.2), L = Z.lock = { x, g: gs, s, k: [Z.gate, Z.gate], turn: (i) => i ? PI * 1.5 - PI / 2 * L.k[i] : -PI / 2 + PI / 2 * L.k[i], end: (i) => { const a = L.turn(i); return [x - Math.sin(a) * 4.6, (i ? 187.25 : 180.75) - Math.cos(a) * 4.6]; } };
-  W.tick((dt) => { for (let i = 0; i < 2; i++) { if (!L.hand) L.k[i] += clamp(Z.gate - L.k[i], -dt * .3, dt * .3); gs[i].rotation.y = L.turn(i); } s.off = Math.min(L.k[0], L.k[1]) < .9; });
+  W.tick((dt) => { if (!L.hand) Z.gate = Z.want < S0 - .03 || Z.lv < S0 - .03 ? 1 : 0; if (Z.wheel) Z.wheel.rotation.z = damp(Z.wheel.rotation.z, Z.wa || 0, 4, dt); for (let i = 0; i < 2; i++) { if (!L.hand) L.k[i] += clamp(Z.gate - L.k[i], -dt * .3, dt * .3); gs[i].rotation.y = L.turn(i); } s.off = Math.min(L.k[0], L.k[1]) < .9; });
   C.deck([-184.2, 0, 178.4], [-184.2, 1.7, 181.6], 1.8, ME); C.deck([-184.2, 1.7, 181.6], [-184.2, 1.7, 186.4], 1.8, ME); C.deck([-184.2, 1.7, 186.4], [-184.2, 0, 189.6], 1.8, ME);
   // the winding gear, the keeper's hut, and everything she's painted white
   { const X = -196, ZZ = 189.4; B.box(X, 0, ZZ, .8, 1, .6, 0x2f5a5a, { solid: 1 }); B.box(X, 1, ZZ, .5, .3, .4, IR); Z.wheel = W.part(b => { for (let i = 0; i < 12; i++) { const a = i * PI / 6, c = a + PI / 6; b.rod([Math.sin(a) * .5, Math.cos(a) * .5, 0], [Math.sin(c) * .5, Math.cos(c) * .5, 0], .05, 0xc0402e, { n: 5 }); if (i % 3 === 0) b.rod([0, 0, 0], [Math.sin(a) * .5, Math.cos(a) * .5, 0], .035, 0xc0402e, { n: 4 }); } b.rod([.5, 0, 0], [.5, 0, .22], .04, WH, { n: 5 }); }); Z.wheel.position.set(X, 1.15, ZZ + .36); }
-  room(C, -194.6, 191.4, -188.6, 196.6, .08, 2.9, 0xe8e0cc, { ci: 0x8aa89a, holes: [['n', -190.2, 1.4, 2.4]], win: [['n', -192.9, 1.5, .9, 1.1, 0xffd890], ['w', 194, 1.5, .9, 1.1, 0xffd890], ['e', 194, 1.5, .9, 1.1, 0xffd890]], f: 0x6a4a34, rc: 0x4a4048, rp: 'wood' }); B.box(-191.6, 3.1, 194, 6.6, .5, 1.2, 0x4a4048, { pat: 'wood' }); B.box(-189.2, 2.98, 195.4, .6, 1.8, .6, 0x7e4a44, { pat: 'brick' }); B.box(-192.9, 2.42, 191.28, 1.6, .4, .05, WH); C.sign(['LOCK 1', 'LOCK 1 OF 1', 'UNLOCK'], -192.9, 2.64, 191.24, PI, .05, K, { w: 1.4, emi: 0 }); light(C, -191.6, 2.6, 194, 0xffd890, 1.7, 7, 0); light(C, -191, 2.6, 189.6, 0xffe0b0, 1.6, 7, .4); lamp(C, -187, 177, 0, { col: WARM });
-  B.box(-193.9, .08, 195.6, 1, .5, 1.6, 0x6a4a5a, { solid: 1 }); B.box(-193.9, .58, 195.9, .9, .14, .5, WH); B.box(-189.6, .08, 195.6, 1.2, .8, .6, 0x3a3e4a, { solid: 1 }); B.box(-189.6, .5, 195.29, .5, .24, .04, 0xff8a3a, { emi: 1.6 }); B.cyl(-189.8, .88, 195.6, .14, .2, 0xc0503a, { n: 8 }); B.box(-184.8, 0, 199.6, 2, .6, .5, 0x4a8a4a, { pat: 'leaf' }); for (let i = 0; i < 5; i++) B.blob(-185.6 + i * .4, .72, 199.6, .22, .22, .22, [0xe06a7a, 0xf2c230, WH][i % 3], { e: 1 });
+  room(C, -193.2, 193, -187.2, 198.2, .08, 2.9, 0xe8e0cc, { ci: 0x8aa89a, holes: [['n', -188.8, 1.4, 2.4]], win: [['n', -191.5, 1.5, .9, 1.1, 0xffd890], ['w', 195.6, 1.5, .9, 1.1, 0xffd890], ['e', 195.6, 1.5, .9, 1.1, 0xffd890]], f: 0x6a4a34, rc: 0x4a4048, rp: 'wood' }); B.box(-190.2, 3.1, 195.6, 6.6, .5, 1.2, 0x4a4048, { pat: 'wood' }); B.box(-187.8, 2.98, 197, .6, 1.8, .6, 0x7e4a44, { pat: 'brick' }); B.box(-191.5, 2.42, 192.88, 1.6, .4, .05, WH); C.sign(['LOCK 1', 'LOCK 1 OF 1', 'UNLOCK'], -191.5, 2.64, 192.84, PI, .05, K, { w: 1.4, emi: 0 }); light(C, -190.2, 2.6, 195.6, 0xffd890, 1.7, 7, 0); light(C, -189.6, 2.6, 191.2, 0xffe0b0, 1.6, 7, .4); lamp(C, -187, 177, 0, { col: WARM });
+  B.box(-192.5, .08, 197.2, 1, .5, 1.6, 0x6a4a5a, { solid: 1 }); B.box(-192.5, .58, 197.5, .9, .14, .5, WH); B.box(-188.2, .08, 197.2, 1.2, .8, .6, 0x3a3e4a, { solid: 1 }); B.box(-188.2, .5, 196.89, .5, .24, .04, 0xff8a3a, { emi: 1.6 }); B.cyl(-188.4, .88, 197.2, .14, .2, 0xc0503a, { n: 8 }); B.box(-184.8, 0, 199.6, 2, .6, .5, 0x4a8a4a, { pat: 'leaf' }); for (let i = 0; i < 5; i++) B.blob(-185.6 + i * .4, .72, 199.6, .22, .22, .22, [0xe06a7a, 0xf2c230, WH][i % 3], { e: 1 });
 });
 RH.piece('south', (C, W, B) => { // planks to the other side, and a bit where there aren't any
-  walk(B, -182, 194, -168, 194, .1, 2.2, { rail: 1 }); C.deck([-168, .1, 194], [-164.6, 1.7, 194], 2, PL); C.deck([-164.6, 1.7, 194], [-159.4, 1.7, 194], 2, PL); C.deck([-159.4, 1.7, 194], [-156, .1, 194], 2, PL); walk(B, -156, 194, -150.6, 194, .1, 2.2); walk(B, -147.4, 194, -140, 194, .1, 2.2); for (const x of [-164.6, -159.4]) for (const s of [-1, 1]) B.cyl(x, -1.4, 194 + s * 1.1, .13, 4.1, 0x4e3c2e, { n: 6 }); lamp(C, -174, 195.2, 0, { y: .1, col: WARM }); lamp(C, -153, 195.2, 0, { y: .1, col: PINK, flick: .4 }); B.push(-149, -.62, 194.4, .3, 1, .2, .3); B.box(0, 0, 0, 2, .1, .4, 0x7c5e42, { pat: 'plank' }); B.pop(); walk(B, -169.4, 184.5, -169.4, 192.9, .1, 1.8);
+  walk(B, -182, 194, -168, 194, .1, 2.2, { rail: 1 }); C.deck([-168, .1, 194], [-164.6, 1.7, 194], 2, PL); C.deck([-164.6, 1.7, 194], [-159.4, 1.7, 194], 2, PL); C.deck([-159.4, 1.7, 194], [-156, .1, 194], 2, PL); walk(B, -156, 194, -150.6, 194, .1, 2.2); walk(B, -147.4, 194, -140, 194, .1, 2.2); for (const x of [-164.6, -159.4]) for (const s of [-1, 1]) B.cyl(x, -1.4, 194 + s * 1.1, .13, 4.1, 0x4e3c2e, { n: 6 }); lamp(C, -174, 195.2, 0, { y: .1, col: WARM }); lamp(C, -153, 195.2, 0, { y: .1, col: PINK, flick: .4 }); B.push(-149, -.62, 194.4, .3, 1, .2, .3); B.box(0, 0, 0, 2, .1, .4, 0x7c5e42, { pat: 'plank' }); B.pop(); walk(B, -169.4, 183.7, -169.4, 192.9, .1, 1.8);
   // and from Coffin Row down to the eels
   walk(B, -223.6, 201, -223.6, 212, .1, 2.2, { rail: 1 }); walk(B, -224.7, 210.9, -228, 210.9, .1, 2.2); lamp(C, -222.4, 207, PI / 2, { y: .1, col: WARM });
 });
@@ -239,7 +241,7 @@ RH.piece('south', (C, W, B) => { // planks to the other side, and a bit where th
 RH.piece('south', (C, W, B) => {
   for (const [a, b, c, d] of [[-140, 135, -98, 160], [-140, 160, -98, 182], [-140, 182, -122, 219], [-102, 182, -98, 236], [-122, 216, -102, 219]]) top(B, a, b, c, d, 0x484c5c); quay(B, -140, 135, -98, 219, 'w'); quay(B, -140, 200, -102, 219, 's'); quay(B, -102, 219, -98, 236, 'sw'); for (const z of [138, 158, 172, 190, 208]) bollard(B, -139.3, z);
   // a wall between here and the airport. Somebody keeps leaving a gap in it
-  for (const [a, b] of [[135, 150], [153, 178], [181, 236]]) { B.box(-98.3, 0, (a + b) / 2, .4, 2.6, b - a, 0x6a6e7a, { pat: 'conc', solid: 1 }); B.box(-98.3, 2.6, (a + b) / 2, .5, .14, b - a, 0x8a8e98); }
+  for (const [a, b] of [[135, 176.4], [179.6, 236]]) { B.box(-98.3, 0, (a + b) / 2, .4, 2.6, b - a, 0x6a6e7a, { pat: 'conc', solid: 1 }); B.box(-98.3, 2.6, (a + b) / 2, .5, .14, b - a, 0x8a8e98); }
   lamp(C, -138.6, 141, PI / 2, { col: WARM }); lamp(C, -138.6, 168, PI / 2, { col: WARM }); lamp(C, -100, 146, -PI / 2, { col: ICE }); lamp(C, -100, 176, -PI / 2, { col: ICE, flick: .4 }); lamp(C, -124.4, 190, PI / 2, { col: 0xffd8a0 }); lamp(C, -124.4, 212, PI / 2, { col: 0xffd8a0 });
 });
 // a box. They've been here so long there's a word for them, and the word's neighbours
@@ -321,7 +323,7 @@ RH.piece('south', (C, W, B) => {
   // what's solid: the skin, less the way in
   for (const [a, b] of [[zs[0], D - .75], [D + .75, zs[1]]]) B.solid(X - 2.9, DOCK, a, wl, 1.3, b); B.solid(X - 2.9, DOCK, D - .75, wl, fy, D + .75); B.solid(X - 2.9, fy + 2.3, D - .75, wl, 1.3, D + .75); B.solid(wr, DOCK, zs[0], X + 2.9, 1.3, zs[1]); B.solid(X - 2.6, DOCK, 184.6, X + 2.6, 1.1, zs[0]); B.solid(X - 2.4, DOCK, zs[1], X + 2.4, 1.1, 213.6); B.solid(wl, DOCK, zs[0], wr, fy, zs[1]); B.solid(wl, fy + h, zs[0], wr, 1.34, zs[1]); for (const e of [-1, 1]) B.box(X - 2.4, fy - .1, D + e * .83, 1.1, 2.5, .16, 0x4a4e5a, { pat: 'metal' }); B.box(X - 2.4, fy + 2.3, D, 1.1, .18, 1.7, 0x4a4e5a); B.box(X - 2.4, fy - .1, D, 1.1, .1, 1.6, 0x4a4e5a);
   // the inside. It's lit for working in
-  const c = 0x6a7a72, q = { pat: 'metal' }, f = (a, b, e, g, col, o = q) => B.quad(a, b, e, g, col, o); f([wl, fy, zs[1]], [wr, fy, zs[1]], [wr, fy, zs[0]], [wl, fy, zs[0]], 0x3a4248, { pat: 'metal', wet: .7 }); f([wl, fy + h - .01, zs[0]], [wr, fy + h - .01, zs[0]], [wr, fy + h - .01, zs[1]], [wl, fy + h - .01, zs[1]], 0x4a5650); f([wr, fy, zs[1]], [wr, fy, zs[0]], [wr, fy + h, zs[0]], [wr, fy + h, zs[1]], c); f([wl, fy, zs[0]], [wr, fy, zs[0]], [wr, fy + h, zs[0]], [wl, fy + h, zs[0]], c); f([wr, fy, zs[1]], [wl, fy, zs[1]], [wl, fy + h, zs[1]], [wr, fy + h, zs[1]], c); for (const [a, b] of [[zs[0], D - .75], [D + .75, zs[1]]]) f([wl, fy, a], [wl, fy, b], [wl, fy + h, b], [wl, fy + h, a], c); f([wl, fy + 2.3, D - .75], [wl, fy + 2.3, D + .75], [wl, fy + h, D + .75], [wl, fy + h, D - .75], c);
+  const c = 0x6a7a72, q = { pat: 'metal' }, f = (a, b, e, g, col, o = q) => B.quad(a, b, e, g, col, o); f([wl, fy, zs[1]], [wr, fy, zs[1]], [wr, fy, zs[0]], [wl, fy, zs[0]], 0x3a4248, { pat: 'metal', wet: .7 }); f([wl, fy + h - .01, zs[0]], [wr, fy + h - .01, zs[0]], [wr, fy + h - .01, zs[1]], [wl, fy + h - .01, zs[1]], 0x4a5650); f([wr, fy, zs[0]], [wr, fy, zs[1]], [wr, fy + h, zs[1]], [wr, fy + h, zs[0]], c); f([wl, fy, zs[0]], [wr, fy, zs[0]], [wr, fy + h, zs[0]], [wl, fy + h, zs[0]], c); f([wr, fy, zs[1]], [wl, fy, zs[1]], [wl, fy + h, zs[1]], [wr, fy + h, zs[1]], c); for (const [a, b] of [[zs[0], D - .75], [D + .75, zs[1]]]) f([wl, fy, b], [wl, fy, a], [wl, fy + h, a], [wl, fy + h, b], c); f([wl, fy + 2.3, D + .75], [wl, fy + 2.3, D - .75], [wl, fy + h, D - .75], [wl, fy + h, D + .75], c);
   for (const z of [192.6, 204.4]) { for (const s of [-1, 1]) { B.box(X + s * 1.4, fy, z, 1, h, .2, 0x55645c, { pat: 'metal', solid: 1 }); } B.box(X, fy + 2.35, z, 1.9, .55, .2, 0x55645c, q); B.box(X, fy, z, 1.8, .1, .24, IR); } for (let i = 0; i < 4; i++) { const y = fy + 2.6 - i * .16; B.rod([wr - .12, y, zs[0]], [wr - .12, y, zs[1]], .05, [0xb0503a, 0x3a7a8a, 0xc8a03a, 0x8a8e94][i], { n: 5 }); }
   for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) { const z = 206 + i * 1.5; B.box(X + 1.45, fy + .4 + k * 1.05, z, .85, .1, 1.35, 0x5a4a3a, k ? {} : { solid: 1 }); B.box(X + 1.45, fy + .5 + k * 1.05, z, .8, .1, 1.3, [0x4a6a7a, 0x7a4a4a][(i + k) % 2], { pat: 'carpet' }); B.box(X + 1.45, fy + .58 + k * 1.05, z - .5, .5, .1, .28, WH); } B.solid(X + 1.02, fy, 205.2, wr, fy + 1.7, 209.7);
   for (let i = 0; i < 4; i++) { const z = 189 + i * .82; B.cyl(X + 1.35, fy + .5 + (i % 2) * .1, z, .24, .5, 0xb08a3a, { n: 8 }); } B.box(X + 1.35, fy, 190.3, 1, .9, 3.6, 0x3a4a4a, { pat: 'metal', solid: 1 }); for (let i = 0; i < 6; i++) { B.push(wr - .06, fy + 1.5, 189 + i * .5, -PI / 2); B.push(0, 0, 0, 0, 1, PI / 2); B.cyl(0, 0, 0, .17, .05, WH, { n: 12, emi: .5 }); B.pop(); B.box(0, 0, .07, .02, .13, .01, 0xc0402e); B.pop(); }
@@ -372,7 +374,7 @@ const BT = RH.boat = {
   // into it, from wherever you were
   in(W, q) {
     wire1(); const m = me; if (m.punt) return; if (m.swim) RH.swim.leave(m); unstop(W, q); Object.assign(m, { atk: null, roll: null, flip: undefined, flipT: 0, back: 0, skid: 0, cover: 0, hopT: 0, vx: 0, vz: 0, vy: 0, air: 0, sq: 0, sqv: 0, lean: [0, 0], pose: 'sit', sitH: .56, sat: 1, big: 1.2, drip: 0 }); RH.hold(m.J, null); m.punt = { W, q, t: 0, from: [m.x, m.y, m.z, m.face], ph: 0, w: 0, go: 0, kick: 0, kt: 0, tip: 0, tv: 0, far: 0, was: 0, k: 0 };
-    RH.audio.fx('tock'); RH.audio.fx('stroke'); RH.ripple(q.x, q.w, q.z, 2.4, 1.2); if (RH.police.calm) RH.police.calm(); if (!F().boat1) { F().boat1 = 1; RH.ui.toast(RH.in.touch ? 'Lean where you want to go. PULL for a big one.' : 'You row it facing forwards. It’s more honest.', 3.6); }
+    RH.audio.fx('tock'); RH.audio.fx('stroke'); RH.ripple(q.x, q.w, q.z, 2.4, 1.2); if (!F().boat1) { F().boat1 = 1; RH.ui.toast(RH.in.touch ? 'Lean where you want to go. PULL for a big one.' : 'You row it facing forwards. It’s more honest.', 3.6); }
   },
   // out: onto something, if there's something. stay: something else is moving me, just let go
   off(o = {}) {
@@ -384,7 +386,7 @@ const BT = RH.boat = {
   // the nearest one to somewhere
   near(W, x, z) { let b = null, d = 1e9; for (const q of W.boats || []) { const e = hyp(q.x - x, q.z - z); if (e < d) { d = e; b = q; } } return b; }
 };
-const sit1 = (q) => { const n = q.pass; if (!n) return; const s = Math.sin(q.face), c = Math.cos(q.face); n.x = q.x - s * 1.22; n.z = q.z - c * 1.22; n.y = q.w + .06; n.face = n.base = q.face; n.pose = 'sit'; n.J.root.position.set(n.x, n.y + (q.g.position.y - q.w), n.z); n.J.root.rotation.y = n.face; };
+const sit1 = (q) => { const n = q.pass; if (!n) return; const s = Math.sin(q.face), c = Math.cos(q.face); n.x = q.x - s * 1.22; n.z = q.z - c * 1.22; n.y = q.w + .06; n.face = n.base = q.face; n.pose = 'sit'; n.h = .56; n.J.root.position.set(n.x, n.y + (q.g.position.y - q.w), n.z); n.J.root.rotation.y = n.face; };
 // they move about a bit when there's nobody in them. Nobody you can see
 const bobs = (W, dt, t) => { const e = U.uEye.value; for (const q of W.boats) { const w = W.wet(q.x, q.z), d = hyp(q.x - e.x, q.z - e.z); if (w !== null) q.w = damp(q.w, w, 8, dt); q.g.visible = d < 95; if (me.punt && me.punt.q === q) { sit1(q); continue; } if (d > 60 && hyp(q.x - q.home[0], q.z - q.home[1]) > 3 && !q.keep) { unstop(W, q); [q.x, q.z, q.face] = q.home; q.w = W.wet(q.x, q.z) ?? q.w; stop(W, q); } if (d > 95) continue; if (q.s) { q.s.y0 = q.w - .6; q.s.y1 = q.w + .2; } q.d.x = q.x; q.d.y = q.w; q.d.z = q.z; if (q.gl) { q.gl.x = q.x + Math.sin(q.face) * 1.8; q.gl.y = q.w + .9; q.gl.z = q.z + Math.cos(q.face) * 1.8; } q.g.position.set(q.x, q.w + Math.sin(t * 1.3 + q.x) * .035, q.z); q.g.rotation.set(Math.sin(t * .9 + q.z) * .02, q.face + Math.sin(t * .4 + q.x) * .03, Math.sin(t * 1.1 + q.x) * .035, 'YXZ'); q.oar.forEach((o, i) => { const s = i ? 1 : -1; o.rotation.set(0, damp(o.rotation.y, -s * 1.2, 4, dt), damp(o.rotation.z, -s * .1, 4, dt)); }); sit1(q); } };
 const e1 = new T.Euler(), q1 = new T.Quaternion(), bone = (J, n, x, y, z, k) => J[n].quaternion.slerp(q1.setFromEuler(e1.set(x, y, z)), k);
