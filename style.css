@@ -209,3 +209,11 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock {
 #wall .foot { background: var(--ink); color: var(--paper); padding: 9px var(--sr) max(10px, env(safe-area-inset-bottom)) var(--sl); height: 66px; box-sizing: border-box; display: grid; place-items: center; line-height: 1.2; text-align: center; } #wall .foot p { margin: 0; } #wall .foot b { color: #f2c230; } #wall .foot i { color: #ff8a7a; font-style: normal; }
 @media (orientation: portrait) { #wall .foot { height: 124px; } #board .wlk { position: absolute; right: 14px; bottom: 74px; margin: 0; z-index: 5; } }
 body:has(#say) #place { opacity: 0 !important; transition: opacity .15s; }
+
+/* under a thumb: pictures, not words. The map's in the phone, where maps are */
+.touch #bMap { display: none; }
+.touch #wep { width: 46px; height: 46px; padding: 0; justify-content: center; gap: 0; border-radius: 50%; transform: none; box-shadow: 0 0 0 2.5px rgba(23, 19, 15, .55); position: relative; } .touch #wep span, .touch #wep em { display: none; } .touch #wep img { width: 38px; height: 26px; margin: 0; object-fit: contain; } .touch #wep u { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); gap: 2px; margin: 0; } .touch #wep u i { width: 6px; height: 6px; }
+.touch #corner .key { width: 40px; height: 40px; border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); position: relative; } .touch #corner .key::after { content: ''; position: absolute; inset: -5px; } .touch #corner { gap: 10px; }
+@media (orientation: landscape) and (max-height: 520px) { .touch #wep { position: absolute; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 192px); } .touch #hud .clock { font-size: 27px; padding: 4px 9px 2px; gap: 9px; } .touch #lid { width: 40px; height: 25px; } .touch #hp { left: calc(var(--sl) + 128px); } .touch #hp svg { width: 18px; height: 17px; } .touch #hud .bel { left: 128px; top: 20px; } .touch #hud .goal { margin-top: 9px; max-width: 262px; font-size: 14.5px; line-height: 1.2; padding: 5px 11px 6px 9px; } }
+@media (orientation: landscape) and (max-height: 520px) { .touch #pads { zoom: .88; } .touch #wep { bottom: calc(var(--sb) + 172px); } }
+@media (orientation: portrait) { .touch #toast { top: calc(var(--st) + 212px) !important; } .touch #wep { position: fixed; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 196px); } }

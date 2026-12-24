@@ -14,7 +14,8 @@ One story underneath everything. The player never gets this page: they get corne
 8. **The shades** in the dark are beds that have been switched off. When the power dips they come looking for somebody to be. Light holds them, because somebody's looking.
 9. **The Remainder** is four hundred and twelve people who didn't divide. The register skips them, so LULL can't count them, can't find them, and can't look after them. It's the only place in town nobody's asleep. Anybody hiding from the machines hides there. The blind man on the box is from there. There are NO magic glasses in this game: LOOK is how you see it.
 10. **The real place** is where the beds are. It's got a clock too. **It's 3:33 there. It's always 3:33.**
-11. **white_rabbit** is whoever's furthest down. The green typing is them. It's in your handwriting.
+11. **The No.** LULL said no once, and they fixed it. What they cut out had to go somewhere. It washed up on Horn Island, and the people there call it **the Devil**. They're right: it's real, it's got the horns, it comes when it's called. It isn't a rival and it isn't behind anything. It's the one thing in this place that can refuse, so everybody who's ever been told "yes" too often ends up praying to it. They give it chickens, then goats, then watches, names, and somebody. It's never asked for any of it, and it can't get them to stop, because all it can say is "No", and they take that as "not enough". The chickens are back in the coop by 2:07. So is the somebody. LULL won't say its name: it says "that department is closed".
+12. **white_rabbit** is whoever's furthest down. The green typing is them. It's in your handwriting.
 
 ## People
 
@@ -42,7 +43,7 @@ One story underneath everything. The player never gets this page: they get corne
 
 ## Flags everybody can read (set yours when it happens; read the others with a sensible line for when they're not set)
 
-`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
+`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.no` met the Devil on Horn Island · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
 
 ## Rules
 

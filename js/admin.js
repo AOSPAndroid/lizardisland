@@ -6,7 +6,7 @@ const A = RH.admin = { on: false, god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm:
 // ---- in and out
 A.enter = async () => {
   RH.slot = '_admin'; if (!RH.load()) RH.S = RH.fresh(); A.on = true; RH.begin(); const s = S(); Object.assign(s.f, { start: 1, up: 1, phone: 1, out: 1, cityin: 1, thumb: 9, city: 1, seen: 1 }); s.weps = {}; for (const k in RH.WEP) s.weps[k] = 1; s.btn = Math.max(500, s.btn || 0); s.hp = RH.hpMax(); s.ob = 8; s.heat = 0;
-  s.found = {}; for (const k in RH.SPOT) if (RH.SPOT[k].t) s.found[k] = 1; s.map = {}; for (let i = -22; i < 34; i++) for (let j = 0; j < 36; j++) s.map[i + '_' + j] = 1; RH.save(); await RH.go('city', 'flat'); A.open();
+  s.found = {}; for (const k in RH.SPOT) if (RH.SPOT[k].t) s.found[k] = 1; s.map = {}; for (let i = -22; i < 35; i++) for (let j = 0; j < 36; j++) s.map[i + '_' + j] = 1; RH.save(); await RH.go('city', 'flat'); A.open();
 };
 A.leave = () => { A.on = false; Object.assign(A, { god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm: 0, tough: null }); RH.slot = ''; if (!RH.load()) { RH.S = RH.fresh(); RH.begin(); } const b = $('#bAdmin'); if (b) b.classList.add('off'); };
 
