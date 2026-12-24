@@ -5,7 +5,7 @@ const G = RH.gfx, PI = Math.PI, hyp = Math.hypot, IN = 100, off = (b, x, z) => h
 const NB = 180, STEP = PI * 2 / NB, SX = new Float32Array(NB + 1), SZ = new Float32Array(NB + 1), PC = new Uint8Array(NB), PT = new Float32Array(NB * 6), PE = new Float32Array(NB * 6), OFF = [], MK = [], RG = [], SH = [], LT = []; for (let i = 0; i <= NB; i++) { SX[i] = Math.sin(i * STEP - PI); SZ[i] = Math.cos(i * STEP - PI); }
 const BX = new THREE.Box3(), GV = new THREE.Vector3(); let GP = [];
 // what's worked out about a thing is kept on it (o.thr, o.thg, o.cov), and not in its userData, or a copy of it would try to take all that along
-const TH = RH.thrift = { on: 1, lit: 1, hid: 0, small: 80, occ: () => OC }; let IT = [], OC = [], tw0 = null, tl = 0, ns = -1, nr = -1, lx = 1e9, ly = 0, lz = 0, stamp = 1, IN0 = 0, IN1 = 0;
+const TH = RH.thrift = { on: 0, lit: 1, hid: 0, small: 80, occ: () => OC }; let IT = [], OC = [], tw0 = null, tl = 0, ns = -1, nr = -1, lx = 1e9, ly = 0, lz = 0, stamp = 1, IN0 = 0, IN1 = 0;
 // where a line from the eye goes into a box, seen from above, and where it comes out
 const slab2 = (cx, cz, j, b) => { let a = 0, e = 1e9, s = SX[j], p, q, t; if (Math.abs(s) < 1e-6) { if (cx < b.x0 || cx > b.x1) return false; } else { p = (b.x0 - cx) / s; q = (b.x1 - cx) / s; if (p > q) { t = p; p = q; q = t; } if (p > a) a = p; if (q < e) e = q; } s = SZ[j]; if (Math.abs(s) < 1e-6) { if (cz < b.z0 || cz > b.z1) return false; } else { p = (b.z0 - cz) / s; q = (b.z1 - cz) / s; if (p > q) { t = p; p = q; q = t; } if (p > a) a = p; if (q < e) e = q; } IN0 = a; IN1 = e; return a <= e; };
 // the first and last slice of the horizon a box takes up
