@@ -11,7 +11,7 @@ RH.cast.inspector = () => RH.person({ skin: RH.SKIN.a, hair: 0x9a9490, do: 'shor
 const FLOOR = [2, 5, 10, 18, 30], SAY = ['', 'Ils ont un dossier sur toi, maintenant.', 'Ils ont affiché ta tête partout.', 'Ils te cherchent en voiture.', 'Il y a un hélicoptère. C’est pour toi.', 'Tout le monde te poursuit. Même ceux qui n’existent pas.'];
 const PO = RH.police = {}, least = () => { const t = RH.truths(); return FLOOR.filter(n => t >= n).length; }, heat = () => Math.max(S().heat || 0, least());
 PO.level = () => Math.min(5, Math.floor(heat() + .001)); PO.add = (v) => { const a = PO.level(); S().heat = clamp(heat() + v, 0, 5.9); if (PO.level() > a && RH.W && RH.W.id !== 'home') RH.ui.toast(SAY[PO.level()], 3.6); };
-PO.hunting = () => !!(RH.W && RH.W.hunt && RH.W.hunt.on); PO.calm = (W) => { if (W.hunt) end(W); };
+PO.hunting = () => !!(RH.W && RH.W.hunt && RH.W.hunt.on); PO.calm = (W = RH.W) => { if (W && W.hunt) end(W); };
 const hunt = (W) => W.hunt ||= { on: 0, lost: 0, t: 0, sp: 6, trail: [], x: 0, z: 0 };
 
 // ---- how far their torch goes, drawn on the ground so you can see where not to be

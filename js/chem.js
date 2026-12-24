@@ -383,7 +383,7 @@ const hollow = (n) => { const J = n && n.J; if (!J || !J.head || J.chsk) return 
 // lines off a list, one after the other. S.f first, for somebody who's got news
 const L8 = (n, l, first) => { let k = 0; return async () => { const f = first && first(S().f); if (f) return RH.chat(IN.say(f, n)); await RH.chat(IN.say(l[k++ % l.length], n)); }; };
 // somebody with one of the jobs: they ask, they nag, and after that they just talk
-const jt = (id, name, l) => async () => { const d = RH.JOBS[id], j = RH.jobs; if (!d || j.done(id)) return l(); if (j.live(id)) { S().job = id; const q = d.steps[S().jobs[id].i]; return RH.chat(IN.say(q.hint || q.t, name)); } if (d.need && !RH.admin.on && !d.need(S())) return l(); await RH.chat(d.ask); const q = await ask(name, d.q, [d.yes, d.no]); RH.ui.say(null); if (q === 0) j.start(id); };
+const jt = (id, name, l) => async () => { const d = RH.JOBS[id], j = RH.jobs; if (!d || j.done(id)) return l(); if (j.live(id)) { S().job = id; const q = d.steps[S().jobs[id].i]; return RH.chat(IN.say(q.hint || j.text(id), name)); } if (d.need && !RH.admin.on && !d.need(S())) return l(); await RH.chat(d.ask); const q = await ask(name, d.q, [d.yes, d.no]); RH.ui.say(null); if (q === 0) j.start(id); };
 const cam = (pos, look, o = NIL) => { RH.shot = { pos, look, k: 4, fov: 50, ...o }; }, goto = (x, y, z, f) => { me.place({ x, y, z, face: f }); RH.cut(true); };
 const env = (ink, fog, sky, hem = .18) => ({ ink, fog, sky, hem });
 

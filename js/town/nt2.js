@@ -6,16 +6,12 @@ const inT = () => { const m = me(); return RH.W && RH.W.id === 'city' && m.x > -
 
 // ================= what you can't see from here isn't there. That's true of everything, but here it's done on purpose
 const OPEN = [[-188.5, -243, -171.5, -243], [-61, -341.4, -61, -328.6]];
-const joined = (l) => { // several bits of wall, as one bit of wall
-  let n = 0, k = 0; for (const g of l) { n += g.attributes.position.count; k += g.index.count; } const A = ['position', 'normal', 'color', 'fx'].map(a => { const q = l[0].attributes[a]; return [a, q, new q.array.constructor(n * q.itemSize)]; }), X = new (n > 65535 ? Uint32Array : Uint16Array)(k); let i = 0, j = 0;
-  for (const g of l) { for (const [a, q, d] of A) d.set(g.attributes[a].array, i * q.itemSize); const x = g.index.array; for (let c = 0; c < x.length; c++) X[j++] = x[c] + i; i += g.attributes.position.count; }
-  const o = new T.BufferGeometry(); for (const [a, q, d] of A) o.setAttribute(a, new q.constructor(d, q.itemSize, q.normalized)); o.setIndex(new T.BufferAttribute(X, 1)); return o; };
 const JO = 27;
 RH.piece('nt', (C, W, B) => {
   let step = 0, cells = null, list = [], ct = 0, g = null; const hid = new Set(); void B;
   // once it's all up, neighbours are stuck together: a few big pieces, and not three hundred small ones
   const gather = () => { cells = new Map(); for (const r of W.root.children) if (r.userData.tw === 'nt' && r.userData.still && r.isGroup) for (const c of r.children) { if (!c.isMesh || !c.geometry.index || !c.geometry.attributes.fx || c.geometry.attributes.fx.array.constructor !== Uint16Array) continue; if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); const s = c.geometry.boundingSphere, f = c.userData.fine ? 1 : 0, z = f ? 22 : JO, k = [f, c.material === G.mat ? 0 : c.material.uuid, s.radius > 60 ? 'b' + Math.floor(s.center.x / 70) + '_' + Math.floor(s.center.z / 70) : Math.floor(s.center.x / z) + '_' + Math.floor(s.center.z / z)].join('|'), l = cells.get(k); l ? l.push(c) : cells.set(k, [c]); } list = [...cells.values()].filter(l => l.length > 1); g = new T.Group(); g.userData.still = 1; g.userData.tw = 'nt'; W.root.add(g); };
-  const glue = (l) => { const m = new T.Mesh(joined(l.map(c => c.geometry)), l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; if (l[0].userData.fine) m.userData.fine = 1; m.geometry.computeBoundingSphere(); g.add(m); const s = new Set(l); for (const c of l) { c.removeFromParent(); c.geometry.dispose(); } if (W.chunks) { W.chunks = W.chunks.filter(c => !s.has(c)); W.chunks.push(m); } };
+  const glue = (l) => { const m = RH.glue(l); g.add(m); const s = new Set(l); for (const c of l) { c.removeFromParent(); c.geometry.dispose(); } if (W.chunks) { W.chunks = W.chunks.filter(c => !s.has(c)); W.chunks.push(m); } };
   const span = (x, z, r, e) => { const dx = x - e.x, dz = z - e.z, d = hyp(dx, dz); if (d < r + 2) return true; const a = Math.atan2(dx, dz), w = Math.asin(Math.min(1, r / d)); for (const o of OPEN) { const p = Math.atan2(o[0] - e.x, o[1] - e.z), q = Math.atan2(o[2] - e.x, o[3] - e.z), m = p + ang(p, q) / 2, h = Math.abs(ang(p, q)) / 2; if (Math.abs(ang(a, m)) < h + w && Math.abs(a - a) < 1) return true; } return false; };
   const mask = (o, v) => o.traverse(c => { c.layers.mask = v; }), c3 = new T.Vector3();
   // is there a building in the way? A look at each of its corners, low, middling and high

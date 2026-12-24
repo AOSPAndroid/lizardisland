@@ -93,7 +93,7 @@ piece((C, W, B) => { // Water Lane
 });
 piece((C, W, B) => { // First Street, the near half, and the square
   [['PAIN', 0x8a5a2a], 0, ['CHAPEAUX, SANS DOUTE', 0x3a4a6a]].forEach((s, i) => house(B, -83.9 + i * 0 - 7.3 + i * 5.4 + 1, -24, 0, 5.4, 7, { i: i + 1, n: 3 + i * 2, shop: s })); house(B, -76, -16, PI, 4, 7, { i: 2, n: 8 }); fronts(2, i => house(B, -69 - i * 4.4, -8, PI, 4.4, 3.8, { i, n: 20 + i, h: 4.8 })); fronts(2, i => house(B, -56 + i * 3.72, -8, PI, 3.7, 3.8, { i: i + 1, n: 24 + i, h: 4.8 })); house(B, -37, -16, PI, 5.6, 7, { i: 0, shop: ['FLEURS EN PAPIER', 0x6a3a5a] }); house(B, -35.2, -24, 0, 4.4, 7, { i: 3, n: 11 });
-  for (const [x, z] of [[-86, -17], [-74.5, -25], [-51.2, -25], [-36, -23.2], [-70, -12], [-54, -12]]) gas(C, W, B, x, z); C.words('FIRST STREET', -78, Y + 3.2, -15.94 - .1, PI, .04, WH, .8); C.words('LA SEULE AUTRE', -78, Y + 2.85, -16.04, PI, .018, WH, .5);
+  for (const [x, z] of [[-86, -17], [-74.5, -25], [-51.2, -25], [-36, -23.2], [-70, -12], [-54, -12]]) gas(C, W, B, x, z); C.words('PREMIÈRE RUE', -78, Y + 3.2, -15.94 - .1, PI, .04, WH, .8); C.words('LA SEULE AUTRE', -78, Y + 2.85, -16.04, PI, .018, WH, .5);
 });
 piece((C, W, B) => { // the street going north. Some of it's only the front
   fronts(7, i => house(B, -66, -79.4 + i * 5.1, Q, 5.1, 6, { i: i + 1, n: 40 + i, shop: i === 3 ? ['ÉCHANTILLONS', 0x5a5a2a] : i === 6 ? ['UN THÉ, ALORS', 0x2f5a4a] : 0 })); fronts(4, i => house(B, -58, -79.4 + i * 5.1, -Q, 5.1, 1.7, { i: i + 2, n: 41 + i, h: 5.4 })); house(B, -58, -55.1, -Q, 5, 7, { i: 1, n: 45 }); house(B, -58, -40.1, -Q, 4.6, 7, { i: 3, n: 47 }); for (const z of [-78, -66, -54, -40]) gas(C, W, B, z === -66 || z === -40 ? -59.2 : -64.8, z);

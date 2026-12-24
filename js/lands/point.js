@@ -31,7 +31,7 @@ const offs = (B, l) => { l.push(B.solids[B.solids.length - 1]); };
 
 // ================= the sea. It's black, and it's nearer than it was
 const sea = (s, o) => {
-  const { W } = s, N = 40, S = o.size || 320, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Q); const p = g.attributes.position, n = p.count, C = new Float32Array(n * 3), X = new Float32Array(n * 4), c = G.lin(o.col), A = new Float32Array(n); for (let i = 0; i < n; i++) { for (const k of ['X', 'Z']) { const v = p['get' + k](i), e = Math.abs(v) / (S / 2); if (e > .72) p['set' + k](i, v * (1 + ((e - .72) / .28) ** 2 * 3.4)); } const x = p.getX(i) + (o.x || 0), z = p.getZ(i) + (o.z || 0); C.set(c, i * 3); X.set([0, 1, 0, 0], i * 4); A[i] = o.amp(x, z); }
+  const { W } = s, N = o.n || 40, S = o.size || 320, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Q); const p = g.attributes.position, n = p.count, C = new Float32Array(n * 3), X = new Float32Array(n * 4), c = G.lin(o.col), A = new Float32Array(n); for (let i = 0; i < n; i++) { for (const k of ['X', 'Z']) { const v = p['get' + k](i), e = Math.abs(v) / (S / 2); if (e > .72) p['set' + k](i, v * (1 + ((e - .72) / .28) ** 2 * 3.4)); } const x = p.getX(i) + (o.x || 0), z = p.getZ(i) + (o.z || 0); C.set(c, i * 3); X.set([0, 1, 0, 0], i * 4); A[i] = o.amp(x, z); }
   g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('fx', new T.BufferAttribute(X, 4)); const m = new T.Mesh(g, G.mat); m.frustumCulled = false; m.receiveShadow = true; m.position.set(o.x || 0, o.y, o.z || 0); m.userData.still = 1; W.root.add(m); let k = 0; W.tick((dt, t) => { if (++k % 2) return; const a = p.array; for (let i = 0; i < n; i++) if (A[i]) a[i * 3 + 1] = A[i] * (Math.sin(a[i * 3] * .13 + t * .9) + Math.sin(a[i * 3 + 2] * .17 - t * .7 + a[i * 3] * .06)); p.needsUpdate = true; }); return m;
 };
 
@@ -263,11 +263,11 @@ SET.point = { ...base,
   ],
   map: (s) => {
     const { B, W } = s; s.crowd.length = 0; W.calm ||= [];
-    sea(s, { col: 0x0b2024, y: SEA - .1, z: 0, amp: (x, z) => { const d = Math.max(0, Math.max(Math.abs(x + 4) - 36, Math.abs(z + 2) - 46)); return d < 8 ? .05 : d < 40 ? .2 : .42; } });
-    W.water(() => SEA, { lim: [-64, -72, 64, 62], say: 'It’s all the same sea, after this. You go back to the bit you know.' });
+    const P2 = RH.PT2; sea(s, { col: 0x0b2024, y: SEA - .1, ...(P2 ? { x: -80, z: 60, size: 460, n: 54 } : { z: 0 }), amp: (x, z) => { if (P2 && P2.H(x, z) > -4) return .03; const d = Math.max(0, Math.max(Math.abs(x + 4) - 36, Math.abs(z + 2) - 46)); return d < 8 ? .05 : d < 40 ? .2 : .42; } });
+    if (P2) W.env.floor = P2.floor; W.water(P2 ? (x, z) => P2.floor(x, z) > SEA ? null : SEA : () => SEA, { lim: P2 ? [-246, -72, 64, 150] : [-64, -72, 64, 62], say: 'It’s all the same sea, after this. You go back to the bit you know.' });
     for (const k of ['land', 'lid', 'ways', 'dish', 'rooms', 'top', 'quay', 'ship', 'odds']) if (MAP[k]) MAP[k](s);
-    s.city(() => 0);
-    s.spawn(-6, 0, 50, PI); s.evidence([[-6.2, 0, 18.4, 0], [-35, H, -14, .3], [-22.4, H, -53, .2], [8.6, H, -8.4, -.2], [-30, L, 7, .4], [18.4, L, -6.6, -.5], [-10.4, L, -9, .9], [21.6, 0, 20.4, -.3], [-20.6, L, -7, -.5], [2.4, H, -52, .3], [-38.4, H, -53, .5]]);
+    s.city(() => 0); if (P2) P2.build(s);
+    s.spawn(-6, 0, 50, PI); s.evidence(P2?.ev(s) || [[-6.2, 0, 18.4, 0], [-35, H, -14, .3], [-22.4, H, -53, .2], [8.6, H, -8.4, -.2], [-30, L, 7, .4], [18.4, L, -6.6, -.5], [-10.4, L, -9, .9], [21.6, 0, 20.4, -.3], [-20.6, L, -7, -.5], [2.4, H, -52, .3], [-38.4, H, -53, .5]]);
     if (MAP.folk) MAP.folk(s);
     s.phone(-.6, 0, 17.6, .2); s.home(-7.3, 0, 52.8, { label: 'THE NIGHT FERRY', r: 2 }); W.doors[W.doors.length - 1].fn = () => RH.go('city', 'ptf');
     s.exit(-36.2, 0, 31.4, { r: 1.9 }); { const x = -36.2, z = 31.4; B.box(x, .01, z, 2.6, .03, 2.6, K); for (let i = 0; i < 4; i++) B.box(x, .03 - i * .001, z - .9 + i * .55, 2.1 - i * .25, .02, .4, [0x5e645c, 0x40463f, 0x282c28, 0x161916][i]); for (const [a, b, w, d] of [[0, -1.35, 2.9, .2], [-1.35, 0, .2, 2.6], [1.35, 0, .2, 2.6]]) B.box(x + a, 0, z + b, w, .5, d, CN, { pat: 'conc' }); B.push(x + 1.9, 0, z - 1.6, -.4); B.box(0, 0, 0, .1, 1.7, .1, WD); B.box(0, 1.3, .06, 1.5, .5, .06, WH); tf(B, 'DOWN AGAIN', 0, 1.68, .11, 1.3, 0xa83a28, .1); B.pop(); }
@@ -691,7 +691,7 @@ RH.job('ptdish', {
   ask: [['DOREEN', 'I’m Doreen. I do the dish.'], ['YOU', 'It’s switched OFF.'], ['DOREEN', 'That’s what I do. I keep it off. It’s hard work, it’s ever so keen.'], ['DOREEN', 'There’s something up there I want on tape. I steer from the top, on the plates. Stand on whichever’s lit.']],
   q: 'Only things climb up. They like the warm. Will you?', yes: 'I’ll steer', no: 'I’ll watch', pay: 9,
   steps: [
-    { t: 'Up the steps, to the top of the dish.', at: [DX + 4, DTOP, DZ + 5], r: 2.6, auto: 1, hint: 'Steps are round the front. Hold on to your scarf.' },
+    { t: 'Up the steps, to the top of the dish.', at: [DX + 4, DTOP, DZ + 5], r: 2.6, auto: 1, hint: 'Steps are round the front. Hold on to your hat. You haven’t got a hat.' },
     { get t() { const q = RH.W && RH.W.ptj; return q ? q.jam ? 'Knock them off. They’re holding it.' : `Stand on the lit plate. ${Math.floor(q.s)} of ${HOLD}.` : 'Stand on the lit plate.'; }, hint: 'The LIT one, love.',
       goal: (W) => { const q = W.ptj; return !q || q.side === 0 ? null : q.side < 0 ? [PLL[0], DTOP, PLL[1]] : [PLR[0], DTOP, PLR[1]]; },
       setup(W, J) {
@@ -796,4 +796,6 @@ RH.CITY.D.push(function point(C) {
   for (const q of [-1, 1]) B.box(x - 5 + q * 1.1, 0, 32.75, .1, 2.2, .1, WD); B.box(x - 5, 1.4, 32.8, 2.8, .9, .08, K); tf(B, 'NIGHT FERRY', x - 5, 2.2, 32.86, 2.5, SU, .13, 1.1); tf(B, '2:07', x - 5, 1.7, 32.86, 1, WH, .07, 1.1); W.spawn('ptf', x, 0, 34.4, -Q);
   const n = W.npc('ptferry', x - 1.6, 0, 33.3, .3, { name: 'FERRYMAN', fresh: () => !F().ptin, talk: () => go() }), go = async () => { const f = F(); await RH.chat(f.ptin ? [['FERRYMAN', 'Back again? I’ve not been back yet.']] : [['FERRYMAN', 'Hare Point. Crabs. Fresh air. A very good ear.'], ['YOU', 'There’s no crossing on the timetable.'], ['FERRYMAN', 'There’s no timetable, love. There’s just the time.']]); if (await RH.ui.ask('FERRYMAN', 'Are you getting on?', ['Get on', 'Not tonight']) !== 0) return; RH.audio.fx('bell'); await RH.scene(async () => { RH.shot = { pos: [x + 8, 4.4, z + 10], look: [x, .4, z], k: 1.6, fov: 44 }; me().place({ x: x + .2, y: y + .5, z, face: Q }); await wait(900); RH.audio.fx('splash'); await RH.say(['FERRYMAN', 'Sit in the middle. Don’t count the oars.']); await RH.lids(0, 600); await wait(500); }); RH.goDown('point'); setTimeout(() => RH.lids(1, 500), 200); }; void n; W.door({ x: x + 1.2, y: 0, z: 33.2, r: 1.5, label: 'THE NIGHT FERRY', fn: () => go() });
 });
+// for the rest of the point
+RH.PT = { tf, turf, steps, rail, lad, wall, post, scrawl, glint, foot, sea };
 })();

@@ -39,7 +39,7 @@ const SW = RH.swim = {
     const q = W.wetIn.lim; if (q) { const ox = m.x < q[0] ? q[0] - m.x : m.x > q[2] ? q[2] - m.x : 0, oz = m.z < q[1] ? q[1] - m.z : m.z > q[3] ? q[3] - m.z : 0, o = Math.hypot(ox, oz); if (o > .1) { m.vx += ox / o * Math.min(o, 5) * 4 * dt; m.vz += oz / o * Math.min(o, 5) * 4 * dt; if (o > 1.6 && !s.told) { s.told = 1; RH.ui.toast(W.wetIn.say || 'The sea’s going the other way. It’s very firm about it.', 3); } } }
     if (il > .1) m.face += ang(m.face, Math.atan2(wx, wz)) * Math.min(1, dt * 5);
     const n = Math.max(1, Math.ceil(v * dt / .15)), wall = (x, z) => W.ground(x, m.y + .3, z, .2) > w + .15; m.hit = false; for (let i = 0; i < n; i++) {
-      const x = m.x, z = m.z; m.x += m.vx * dt / n; m.z += m.vz * dt / n; W.push(m, .32, 1.25);
+      const x = m.x, z = m.z; m.x += m.vx * dt / n; m.z += m.vz * dt / n; W.push(m, .32, 1.25, down ? .42 : .95);
       if (wall(m.x, m.z)) { m.hit = true; if (!wall(m.x, z)) { m.z = z; m.vz = 0; } else if (!wall(x, m.z)) { m.x = x; m.vx = 0; } else { m.x = x; m.z = z; m.vx = m.vz = 0; } }
     }
     // out: hands on the edge, if there's an edge
@@ -54,7 +54,7 @@ const SW = RH.swim = {
     if (go && !down && (s.kt = (s.kt || 0) - dt) < 0) { s.kt = .15; const e = Math.random() - .5; G.bits.burst({ x: m.x - Math.sin(m.face) * 1.0 + e * .3, y: w + .03, z: m.z - Math.cos(m.face) * 1.0 + e * .2 }, 2, { c: BLUE, sp: .7, up: 1.5, s: .055, g: 11, life: .34 }); }
     lab(down || m.under ? 'UP' : s.edge ? 'OUT' : 'DIVE');
     // far enough in to put your feet down
-    if (!down && bed > w - STAND) { const y = bed; SW.leave(m); m.y = Math.max(m.y, y - .02); if (y > m.y) m.y = y; }
+    const foot = down ? bed : Math.max(bed, W.ground(m.x, w - .9, m.z)); if (!down && foot > w - STAND) { const y = foot; SW.leave(m); m.y = Math.max(m.y, y - .02); if (y > m.y) m.y = y; }
   },
   kind: (m) => m.swim.under > 0 || m.under ? 'under' : Math.hypot(m.vx, m.vz) > .75 ? 'crawl' : 'tread',
   // you can't see through the top of it, so when you're under it's the shape of you, going by

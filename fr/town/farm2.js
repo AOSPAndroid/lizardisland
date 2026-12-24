@@ -114,9 +114,10 @@ const zone = (x, z) => Math.abs(z - 32) < 2.2 && x > -424 ? [0x7a6248, 0x6e5840]
 for (const [z0, z1] of [[-10, 20], [20, 50], [50, 78], [78, 106], [106, 132]]) piece((C, W, B) => { for (let x = -431; x < -345.1; x += 2) for (let z = z0; z < z1 - .1; z += 2) { const X = x + 2, Z = z + 2, c = zone(x + 1, z + 1), p = (a, b) => [a, fl(a, b), b]; B.quad(p(x, Z), p(X, Z), p(X, z), p(x, z), c[Math.abs(Math.round(x * 3 + z * 5)) % 2], { pat: 'leaf' }); } });
 // what's on the other side of the last wall. You can't go there. Nobody's put it up yet
 piece((C, W, B) => {
-  B.quad([-500, -.06, 200], [-345, -.06, 200], [-345, -.06, 131], [-500, -.06, 131], 0x2f4634, { pat: 'leaf' }); B.quad([-500, -.06, 131], [-430, -.06, 131], [-430, -.06, -12], [-500, -.06, -12], 0x2f4634, { pat: 'leaf' });
+  B.quad([-500, -.06, 200], [-430, -.06, 200], [-430, -.06, 131], [-500, -.06, 131], 0x2f4634, { pat: 'leaf' }); B.quad([-500, -.06, 131], [-430, -.06, 131], [-430, -.06, -12], [-500, -.06, -12], 0x2f4634, { pat: 'leaf' });
   const ridge = (l, col, up) => { for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, d] = l[i], h = (k) => up * (.62 + .24 * Math.sin(k * .8) + .16 * Math.sin(k * 1.9 + 1)); for (let j = 0; j < 4; j++) { const u = j / 4, v = u + .25, p = (q) => [a + (c - a) * q, h(i - 1 + q) + 1, b + (d - b) * q], A = p(u), Z = p(v); B.quad([A[0], -1, A[2]], [Z[0], -1, Z[2]], Z, A, col); } } };
-  const W1 = [], W2 = []; for (let i = 0; i <= 14; i++) W1.push([-462 - 6 * Math.sin(i), 168 - i * 13]); for (let i = 0; i <= 13; i++) W2.push([-345 - i * 10, 166 + 5 * Math.sin(i * 2)]); ridge(W2, 0x2a3048, 9); ridge(W1, 0x2a3048, 11);
+  // south of here it's the shops' car park, so the hills stop at the edge of it
+  const W1 = [], W2 = []; for (let i = 0; i <= 14; i++) W1.push([-462 - 6 * Math.sin(i), 168 - i * 13]); for (let i = 9; i <= 13; i++) W2.push([-345 - i * 10, 166 + 5 * Math.sin(i * 2)]); ridge(W2, 0x2a3048, 9); ridge(W1, 0x2a3048, 11);
   ridge(W2.map(([a, b]) => [a, b + 24]), 0x383a60, 17); ridge(W1.map(([a, b]) => [a - 26, b]), 0x383a60, 20);
   stones(B, -346, 130.6, -386, 130.6); stones(B, -394, 130.6, -423, 130.6); stones(B, -423.4, 130, -423.4, 21); 
   for (const [x, z, h, s] of [[-347, 127, 6, 1.2], [-426.5, 34, 7, 1.4], [-427, 50, 6, 1.2], [-428, 80, 7, 1.3], [-427, 104, 6, 1.1]]) C.tree(x, z, h, s);

@@ -177,7 +177,7 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock {
 #hp.low svg { animation: hplow .55s infinite alternate ease-in; }
 @keyframes hplow { from { transform: scale(1); } to { transform: scale(1.16); } }
 /* admin mode */
-#bAdmin { position: absolute; right: var(--sr); top: calc(var(--st) + 80px); font-size: 17px; min-height: 36px; padding: 7px 11px 4px; background: #f2c230; z-index: 3; } #bAdmin.off { display: none; }
+#bAdmin { position: absolute; right: calc(var(--sr) + 164px); top: calc(var(--st) + 6px); font-size: 17px; min-height: 36px; padding: 7px 11px 4px; background: #f2c230; z-index: 3; } #bAdmin.off { display: none; }
 #admin nav { display: flex; gap: 9px; } #admin header h1 { font-size: 30px; } #admin header .key { box-shadow: none; font-size: 18px; } #admin h2 { font-size: 24px; margin: 20px 0 9px; } #admin h2:first-child { margin-top: 4px; }
 #admin .gr { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 9px; } #admin .opt { min-height: 46px; padding: 8px 11px; font-size: 16px; text-align: left; box-shadow: 3px 3px 0 var(--ink); } #admin .opt small { font-size: 13px; opacity: .7; } #admin .opt.on { background: #f2c230; color: var(--ink); }
 @media (orientation: portrait) { #admin header { flex-wrap: wrap; } #admin nav { order: 3; width: 100%; } #admin header .key { padding: 8px 9px 5px; font-size: 16px; } #admin .gr { grid-template-columns: 1fr 1fr; } #bAdmin { top: calc(var(--st) + 152px); } }

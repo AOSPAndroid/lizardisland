@@ -11,8 +11,12 @@ const N = RH.torch = {
   // is this in the beam?
   lit(x, y, z, W = RH.W) { const m = RH.me; if (k < .4) return false; const dx = x - m.x, dz = z - m.z, d = hyp(dx, dz); return d < REACH * .8 && Math.abs(y - m.y) < 4 && (d < .8 || Math.abs(wrap(Math.atan2(dx, dz) - aim)) < .52) && W.sees({ x: m.x, y: m.y + 1.3, z: m.z }, { x, y, z }); }
 };
+// how much of a lamp you're stood in. It's only worked out a few times a second
+let lt = 0, lx = 1e9, lz = 0, lw = null; const lamplight = (W, m) => { if (W === lw && hyp(m.x - lx, m.z - lz) < .5) return lt; lw = W; lx = m.x; lz = m.z; lt = 0; for (const l of W.L) if (!l.off) lt = Math.max(lt, clamp((l.range * 1.5 - hyp(l.x - m.x, (l.y - m.y) * .7, l.z - m.z)) / (l.range * .9))); return lt; };
+// out in the country, and in the woods between town and Pleasant Hill, there's only the lamps. A street's a street. A district can say for itself with `night`
+const COUNTRY = { farm: .7, off: .7 }, wild = (m) => { if (m.x < -97 && m.x > -134 && m.z > -115 && m.z < 110) return clamp(Math.min(-97 - m.x, m.x + 134) / 8) * .85; const t = RH.townAt && RH.townAt(m.x, m.z); if (t) return t.night === undefined ? COUNTRY[t.id] || 0 : typeof t.night === 'function' ? t.night(m) : t.night; return m.x > -97 && m.z < -97 && m.z > -118 ? .4 : 0; };
 // places that have always been dark, and by how much
-const ALWAYS = { city: (m) => m.x < -97 ? clamp((-97 - m.x) / 8) * .85 : m.z < -97 && m.z > -118 ? .4 : 0, sewer: () => .72, under: (m) => { const t = RH.underAt && RH.underAt(m.x, m.z); return t && t.night !== undefined ? (typeof t.night === 'function' ? t.night(m) : t.night) : .55; } };
+const ALWAYS = { city: (m) => { const w = wild(m); return w && w * (1 - .9 * lamplight(RH.W, m)); }, sewer: () => .72, under: (m) => { const t = RH.underAt && RH.underAt(m.x, m.z); return t && t.night !== undefined ? (typeof t.night === 'function' ? t.night(m) : t.night) : .55; } };
 // about one hole in three hasn't paid its bill
 const hole = (W) => { if (!W.nodeId || W.def.fly) return 0; const i = [...W.nodeId].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, S().salt | 0); return RH.truths() > 0 && Math.abs(i) % 3 === 1 ? .8 : 0; };
 const want = (W) => { if (W.id === 'home' || W.id === 'title' || W.def.fly) return W.env.night || 0; if (W.nt === undefined) W.nt = Math.max(W.env.night || 0, hole(W)); const a = ALWAYS[W.id]; return Math.max(W.nt, cut, a ? a(RH.me) : 0); };
@@ -60,7 +64,7 @@ const ink = (dt, W) => {
 
 // ---- somebody's switched it off
 RH.dread.EV.cut = { l: .1, w: 3, any: 1, on: (W) => {
-  if (W.nodeId && W.nt > .3 || W.foes.some(f => f.state === 'walk') || RH.jobs.active() && !W.free) return null; const long = W.id === 'city' ? 80 : 40, g0 = W.group.slice(); let t = 0, a = 0; RH.audio.fx('bulb'); setTimeout(() => RH.audio.fx('power'), 260);
+  if (!W || W.nodeId && (W.nt ?? Math.max(W.env.night || 0, hole(W))) > .3 || W.foes.some(f => f.state === 'walk') || RH.jobs.active() && !W.free) return null; const long = W.id === 'city' ? 80 : 40, g0 = W.group.slice(); let t = 0, a = 0; RH.audio.fx('bulb'); setTimeout(() => RH.audio.fx('power'), 260);
   const off = () => { for (let i = 0; i < 22; i++) W.group[i] = g0[i] * .03; }; return (dt) => {
     t += dt; if (t < .5) { W.group[0] = g0[0] * (Math.sin(t * 60) > 0 ? .2 : 1); return; } if (!a) { a = 1; off(); cut = 1; next = 7; RH.ui.toast(S().f.phone ? RH.in.touch ? 'The power’s gone. Torch.' : 'The power’s gone. L for the torch.' : 'The power’s gone.', 3); }
     if (t < long && !RH.going) return; if (a === 1) { a = 2; for (let i = 0; i < 22; i++) W.group[i] = g0[i]; cut = 0; RH.audio.fx('go'); if (!S().f.cut1) { S().f.cut1 = 1; RH.ui.toast('It’s back. There’s one more street lamp than there was.', 3.6); } } return true;
