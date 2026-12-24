@@ -192,8 +192,8 @@ ui.title = (cont) => {
   const sew = () => { const h = e.querySelector('h1'); if (h) h.querySelector('path').setAttribute('d', 'M' + [2, 22, 17, 6, 31, 38, 46, 8, 62, 40, 78, 6, 97, 24, 60, 58, 4, 72, 22, 94, 38, 60, 55, 92, 70, 62].map((v, i) => (v / 100 * (i % 2 ? h.offsetHeight : h.offsetWidth)).toFixed(1)).join(' ')); }; sew(); addEventListener('resize', sew);
   const b = (t, f) => { const w = el('button', '', t); w.onclick = () => { RH.audio.wake(); RH.audio.fx('tap'); f(); }; e.querySelector('nav').append(w); };
   const start = async (go) => { if (e.gone) return; e.gone = true; RH.fill(); RH.awake(); e.style.transition = 'opacity .5s'; e.style.opacity = 0; await RH.lids(0, 800); e.remove(); ui.open = null; RH.locked = false; RH.shot = null; RH.cut(); go(); };
-  const back = () => { const a = S().area; return S().nodes[a] || a === 'home' ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
-  if (cont) b('Continuer à creuser', () => start(() => RH.go(back(), 'in')));
+  const back = () => { const a = S().area; return S().nodes[a] || ['home', 'city', 'remainder', 'awake'].includes(a) ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
+  if (cont) b('Continuer à creuser', () => start(() => { const a = back(); return RH.go(a, a === S().area && !S().nodes[a] ? S().spawn : 'in'); }));
   b(cont ? 'Tout oublier' : 'Il est 2:07. Debout', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));
   b('Mode admin', () => start(() => RH.admin.enter()));
   { const w = el('button', 'key', RH.french ? 'English' : 'Français'); w.id = 'lang'; w.onclick = () => RH.speak(RH.french ? 'en' : 'fr'); e.append(w); }
