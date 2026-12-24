@@ -135,7 +135,7 @@ const GK = ['gg', 'gm', 'gb', 'bm'], one = (W, t, fn) => {
   const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V1 = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V1; const C = new (AGES[W.id].under ? Duct : Age)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of GK) C[k] = g[k]; const t0 = performance.now();
   try { fn(C, W, B, RH.S); } catch (e) { console.warn('age', t.a, t.id, e.stack || e); } W.B = b0; W.V = v0; if (g) for (const k of GK) g[k] = C[k];
   for (const k of CAP) { const l = W[k]; if (l) for (let i = n[k]; i < l.length; i++) l[i].tw = t.id; } for (const q of W.root.children.slice(r0)) q.userData.tw = t.id;
-  if (TM.cost) (TM.cost[t.a + ' ' + t.id] ||= []).push([Math.round((performance.now() - t0) * 10) / 10, B.tris.length]); if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V1.tris.length) keep(W, V1.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); } if (AGES[W.id].under && RH.reveal.more) RH.reveal.more(W, B.solids); // nobody's put any posters up yet, or any more
+  if (TM.cost) (TM.cost[t.a + ' ' + t.id] ||= []).push([Math.round((performance.now() - t0) * 10) / 10, B.tris.length]); if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V1.tris.length) keep(W, V1.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); } if (RH.reveal.more) RH.reveal.more(W, B.solids);
 };
 const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
 const down = (W, t) => {
