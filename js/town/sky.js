@@ -187,7 +187,7 @@ piece('i', (C, W, B) => {
   for (const x of [-64, 0, 40]) wall(B, x - .12, 322, x + .12, 340, h, c, { pat: 'metal' }); for (const [a, b] of [[X0, -95], [-85, -51.4], [-48.6, 14], [18, 44], [48, 57.6], [59.4, X1]]) B.box((a + b) / 2, 1, 321.84, b - a, .12, .05, COR, { no: 'ewnd' });
   way(B, -90, 3.62, 321.7, PI, 'YOUR THINGS', { s: .075, bg: 0x2a6aa8, c: WH }); way(B, 16, 3.55, 321.7, PI, 'BAGS ONLY', { s: .07 }); way(B, 46, 3.5, 321.7, PI, 'LIFT', { s: .07 }); words(B, 'STAFF', -50, 3.05, 321.84, PI, .05, K, 0, INK); words(B, 'CLEANER', 58.5, 3.05, 321.84, PI, .045, K, 0, INK);
   // what the walls say
-  for (const [x, t, k] of [[-74, 'YOU’RE GOING TO LOVE IT', COR], [-34, 'IT’S LOVELY THERE', BL], [28, 'NEARLY AWAY', 0x3a8a6a], [-105, 'DID YOU HAVE A NICE TIME?', BL]]) words(B, t, x, 2.7, 321.84, PI, .11, k, 13, { emi: .2, th: .02 });
+  for (const [x, t, k] of [[-74, 'YOU’RE GOING TO LOVE IT', COR], [-27.2, 'IT’S LOVELY THERE', BL], [28, 'NEARLY AWAY', 0x3a8a6a], [-105, 'DID YOU HAVE A NICE TIME?', BL]]) words(B, t, x, 2.7, 321.84, PI, .11, k, 13, { emi: .2, th: .02 });
 });
 // ---- the lift. It's got a G and a 1, and a bit of brass where there's been another one
 piece('i', (C, W, B) => {
@@ -234,7 +234,7 @@ piece('i', (C, W, B) => {
   B.box(16, .03, 339.5, 3.4, 2.7, .5, IR); B.box(16, .6, 339.2, 2, 1.6, .04, 0x050508); for (let i = 0; i < 7; i++) B.box(15.1 + i * .3, .6, 339.16, .26, 1.6, .02, 0x3a3e48); words(B, 'EVERYWHERE', 16, 2.5, 339.2, PI, .06, Y, 0, { emi: 1 }); B.solid(14.2, 0, 339.2, 17.8, 3, 339.8);
 });
 // ---- where they keep abroad
-const DOCK = Z.DOCK = [-64, 0]; void DOCK; piece('i', (C, W, B) => {
+const i4 = (x) => x < -30 ? COR : BL; const DOCK = Z.DOCK = [-64, 0]; void DOCK; piece('i', (C, W, B) => {
   const fl = (x, z, r, w, h, fn, lean = -.1) => { B.push(x, .03, z, r + PI, 1, lean); B.box(0, 0, -.06, w, h, .06, 0xb08a58, { pat: 'plank' }); fn(w, h); for (const q of [-1, 1]) B.rod([q * w * .3, h * .7, -.08], [q * w * .3, .02, -.9], .03, 0xb08a58, { n: 4 }); B.pop(); };
   const rect = (x, y, w, h, c, z = 0, e = .15) => B.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], c, { emi: e }), tri = (a, b, c, k, e = .15) => { B.quad(a, b, c, c, k, { emi: e }); };
   fl(-60, 335.6, .5, 4.4, 3, (w, h) => { rect(0, 0, w, h, 0x7fc8f0, .01); rect(0, 0, w, .9, 0xf0d890, .02); rect(0, .9, w, .5, 0x3a9ac8, .02); rect(1.2, 2, .6, .6, Y, .03, .6); });
@@ -248,6 +248,13 @@ const DOCK = Z.DOCK = [-64, 0]; void DOCK; piece('i', (C, W, B) => {
   // a rack of ways to say hello, and the hats
   const HI = ['HOLA', 'ALOHA', 'HULLO', 'YODEL', 'BONJ', 'HI', 'HOWDY', 'CIAO', 'WOTCHA', 'AHOY', 'MOO', 'NO']; B.box(-63.6, .03, 327, .2, 2.4, 3.4, IR); for (let i = 0; i < 12; i++) { B.push(-63.46, .3 + Math.floor(i / 4) * .66, 328.2 - (i % 4) * .78, Q); B.box(0, 0, 0, .7, .54, .05, [BL, COR, 0x3a8a6a, Y][i % 4], { emi: .2 }); B.text(HI[i], 0, .38, .04, Math.min(.05, .56 / B.measure(HI[i])), WH, INK); B.pop(); }
   B.rod([-30, 1.9, 325], [-20, 1.9, 325], .04, 0xc8d0d8, { n: 5 }); for (const x of [-30, -25, -20]) B.rod([x, 0, 325], [x, 1.9, 325], .04, 0xc8d0d8, { n: 5 }); for (let i = 0; i < 14; i++) { const x = -29.6 + i * .7; B.box(x, .7, 325, .12, 1.1, .7, [0xe8602a, 0x3a9a8a, 0xf0c040, 0xd05a8a, 0x5a7ad0, 0xf0ece0][i % 6], { pat: i % 3 ? undefined : 'carpet' }); } B.solid(-30.2, 0, 324.7, -19.8, 1.9, 325.3);
+  // hung up, laid out, and not put away: some clouds, a moon, and whoever's been painting
+  for (const [x, z, k] of [[-57, 329, 1], [-51.4, 326.6, .7], [-34, 332.6, 1.1], [-29.4, 329.4, .8], [-8, 326.8, .9]]) { for (const [a, b, c] of [[0, 0, 1], [.9, -.12, .7], [-.85, -.1, .75], [.3, .28, .6]]) B.blob(x + a * k, 3.1 + b * k, z, 1.7 * k * c, .8 * k * c, .5, 0xf4f8ff, { e: .9, emi: .12, u: 8, v: 6 }); for (const s of [-1, 1]) B.rod([x + s * .7 * k, 3.3, z], [x + s * .7 * k, 4.3, z], .012, K, { n: 3 }); }
+  B.push(-36.6, .03, 328.4, 2.2); B.cyl(0, 1.5, 0, .01, .01, WH); for (let i = 0; i < 18; i++) { const a = i * PI / 9, e = a + PI / 9; B.quad([0, 1.5, .04], [Math.sin(a) * 1.4, 1.5 + Math.cos(a) * 1.4, .04], [Math.sin(e) * 1.4, 1.5 + Math.cos(e) * 1.4, .04], [0, 1.5, .04], 0xfff2c8, { emi: .7 }); B.quad([0, 1.5, .04], [Math.sin(e) * 1.4, 1.5 + Math.cos(e) * 1.4, .04], [Math.sin(a) * 1.4, 1.5 + Math.cos(a) * 1.4, .04], [0, 1.5, .04], 0xfff2c8, { emi: .7 }); } for (const [a, b, r] of [[-.5, 1.9, .3], [.4, 1.2, .4], [-.2, .8, .22]]) B.blob(a, b, .05, r, r, .03, 0xe0cc98, { e: 1 }); B.box(0, .02, -.1, 1.6, .2, .7, 0x6a4a34); B.text('MOON (SPARE)', 0, .1, .27, .06, WH); B.pop(); B.solid(-37.4, 0, 327.6, -35.8, 2.6, 329.2);
+  for (const [x, z, r] of [[-47, 327.6, .3], [-26.6, 332, 1.2]]) { B.push(x, .03, z, r); for (const s of [-1, 1]) { B.rod([s * .4, 0, .6], [s * .25, 2.1, 0], .04, Y, { n: 4 }); B.rod([s * .4, 0, -.6], [s * .25, 2.1, 0], .04, Y, { n: 4 }); } for (let i = 1; i < 6; i++) B.box(0, i * .36, .6 - i * .1, .74 - i * .05, .05, .14, 0xc8a030); B.box(0, 2.1, 0, .6, .06, .3, Y); B.cyl(0, 2.16, 0, .13, .24, 0x3a9ac8, { n: 8, top: 0x7fc8f0 }); B.pop(); B.solid(x - .5, 0, z - .5, x + .5, 2.2, z + .5); }
+  for (let i = 0; i < 12; i++) { const x = -48.6 + (i % 3) * .5 + (i > 5 ? 21 : 0), z = 328.6 + Math.floor((i % 6) / 3) * .5 + (i > 5 ? 2.2 : 0), c = [0x7fc8f0, 0xf0d890, COR, WH, 0x3a8a6a, 0x3a2a5a][i % 6]; B.cyl(x, .03, z, .15, .26, 0xc8ccd0, { n: 8, top: c }); if (i % 2) B.quad([x - .5, .035, z + .8], [x + .3, .035, z + .9], [x + .4, .035, z + .3], [x - .3, .035, z + .24], c); }
+  for (const [x, z] of [[-56, 326], [-32, 325.8], [-12, 328], [-7, 331]]) for (const s of [-1, 1]) { B.push(x, .04, z, s * .78); B.box(0, 0, 0, .9, .006, .1, i4(x)); B.pop(); }
+  B.box(-3.4, .03, 334, 1.6, .5, 3, 0x6a5a48, { pat: 'plank', solid: 1 }); for (let i = 0; i < 7; i++) B.rod([-4 + (i % 4) * .4, .68 + (i > 3 ? .32 : 0), 332.4], [-4 + (i % 4) * .4, .68 + (i > 3 ? .32 : 0), 335.7], .16, [0x7fc8f0, 0xf0c890, 0x3a3a6a, 0xb8d0e8][i % 4], { n: 7 });
   C.light(-54, 3, 332, 0xffd8a0, 1.7, 10); C.light(-36, 3, 331, 0xffd8a0, 1.7, 10); C.light(-16, 3, 331, 0xffb890, 1.7, 10);
 });
 // ================= upstairs. A great many seats, all facing the thing you're waiting for

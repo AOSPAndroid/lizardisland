@@ -72,7 +72,7 @@ const seg = (l, a, b, A, Z) => {
       for (let x = a + 1.5; x < b; x += 4) for (const v of [TV0 + .07, TV1 - .06]) B.box(x, -1, v, .34, 3.3, .13, u.id === 'uf' ? 0x5a4030 : 0x2e3038, { pat: u.id === 'uf' ? 'plank' : 'conc', no: 'du' });
       for (let x = Math.ceil((a + 3) / 8) * 8; x < b - 1; x += 8) { B.box(x, 2.45, TV0 + .1, .5, .16, .16, IR); B.box(x, 2.36, TV0 + .13, .42, .09, .13, n % 5 === 3 && x % 16 ? 0x3a3028 : 0xffb866, { emi: n % 5 === 3 && x % 16 ? .05 : 2.2 }); }
       if (rf !== null) { B.box(rf, 1.62, TV1 - .04, 1.9, .16, .08, WH, { emi: .35 }); B.box(rf - 1.0, -1, TV1 - .04, .14, 2.62, .08, WH, { emi: .35 }); B.box(rf + 1.0, -1, TV1 - .04, .14, 2.62, .08, WH, { emi: .35 }); }
-      if (n % 2 === 0 && b - a > 12) { B.push(a + 5, .55 + rnd(n) * .5, TV1 - .03, PI); B.text(SC[(n >> 1) % SC.length], 0, 0, 0, .075 + rnd(n * 3) * .03, [0xe8d8a0, 0x7fd0c0, 0xe88a7a][n % 3], { emi: .3, th: .01 }); B.pop(); }
+      if (n % 2 === 0 && b - a > 12) { B.push(a + 5, .55 + rnd(n) * .5, TV1 - .14, PI); B.text(SC[(n >> 1) % SC.length], 0, 0, 0, .075 + rnd(n * 3) * .03, [0xe8d8a0, 0x7fd0c0, 0xe88a7a][n % 3], { emi: .3, th: .01 }); B.pop(); }
       if (e0 || e1) { const x = e0 ? a + 1.6 : b - 1.6, q = e0 ? 1 : -1; for (const v of [-.9, .9]) { B.rod([x - q * 1.2, -1, v], [x, .1, v], .1, RD); B.box(x, -1, v, .24, 1.2, .24, RD); } B.box(x + q * .1, -.12, 0, .24, .42, 2.5, 0xe8dcc0, { solid: 1 }); for (const v of [-.9, 0, .9]) B.box(x + q * .23, -.1, v, .03, .38, .4, RD); B.blob(x, .55, 0, .3, .3, .3, 0xff4030, { emi: 3 }); B.solid(x - .3, -1, -1.4, x + .3, .6, 1.4); }
     });
     for (const q of b - a > 15 ? [.25, .75] : [.5]) S.light(a + (b - a) * q, 1.9, .2, 0xffb060, 2, 12);
@@ -188,11 +188,30 @@ class Train {
 }
 const U0 = RH.areas.under, build0 = U0.build;
 const M = RH.metro = { T: TT, LN, STN, pt, onLine, bay: {} };
+// the rats. They live between the rails, they've got a ticket between them, and they know when it's coming before you do
+const rats = (W) => {
+  const L = [0, 1, 2, 3, 4].map(i => { const m = W.part(b => { const c = [0xa89486, 0xc0b4a6, 0x8a7a70][i % 3], w = 1.65 + rnd(i) * .4; b.blob(0, .1 * w, 0, .4 * w, .2 * w, .18 * w, c, { u: 8, v: 5 }); b.blob(.22 * w, .12 * w, 0, .19 * w, .13 * w, .13 * w, c, { u: 7, v: 4 }); for (const s of [-1, 1]) { b.blob(.17 * w, .2 * w, s * .055, .07, .13, .11, 0xd89a90, { u: 5, v: 4 }); b.blob(.27 * w, .15 * w, s * .045, .045, .045, .045, 0xffd040, { u: 4, v: 3, emi: .9 }); } b.rod([-.18 * w, .08, 0], [-.36 * w, .03, .05], .024, 0xd89a90, { n: 4 }); b.rod([-.36 * w, .03, .05], [-.52 * w, .07, -.02], .018, 0xd89a90, { n: 4 }); if (!i) b.box(.33 * w, .14, 0, .03, .14, .24, 0xf2d23a, { emi: .3 }); }); m.visible = false; return { m, i, l: null, s: 0, v: 0, d: 1, go: 0, t: i }; });
+  W.tick((dt) => {
+    const l = Object.values(LN).find(l => { const [a, v] = onLine(l, me.x, me.z); return a > l.a && a < l.b && v > -7 && v < 4.2 && me.y > l.y - 1.6 && me.y < l.y + 1.5; });
+    if (!l) { for (const r of L) if (r.l) { r.l = null; r.m.visible = false; } return; }
+    const [ms, mv] = onLine(l, me.x, me.z), T = TT[l.id];
+    for (const r of L) {
+      if (r.l !== l || Math.abs(r.s - ms) > 32) { if ((r.t -= dt) > 0 && r.l === l) continue; r.t = 2; const d = Math.random() < .5 ? -1 : 1, s = ms + d * (19 + r.i * 2 + Math.random() * 5); if (s < l.a + 2 || s > l.b - 2) { r.m.visible = false; r.l = null; continue; } r.l = l; r.s = s; r.v = r.i % 2 ? 2.3 : -1.15; r.d = -d; r.go = 0; r.m.visible = true; }
+      const tr = T && T.mode !== 'gone' && T.v > 1 && Math.abs(r.s - T.s) < 48, dx = r.s - ms, nr = hyp(dx, r.v - mv) < 5;
+      if (tr || nr) { if (!r.go && nr && me.y < l.y - .5) fx('squeak'); r.d = tr && !nr ? Math.sign(r.s - T.s) || 1 : Math.sign(dx) || 1; r.go = 1.1 + rnd(r.i) * .5; } else if ((r.t -= dt) < 0) { r.t = 1.5 + Math.random() * 3; if (Math.random() < .5) { r.d = Math.random() < .5 ? -1 : 1; r.go = .25 + Math.random() * .4; } }
+      if (r.go > 0) { r.go -= dt; r.s += r.d * (tr || nr ? 6.4 : 2.2) * dt; if (r.s < l.a + 1 || r.s > l.b - 1) { r.m.visible = false; r.l = null; continue; } }
+      if (T && T.mode !== 'gone' && Math.abs(r.s - T.s) < HALF + 1) { r.m.visible = false; r.l = null; r.t = 3; continue; }
+      const [x, z] = pt(l, r.s, r.v), [x2, z2] = pt(l, r.s + r.d, r.v), tm = r.t * 9; r.m.position.set(x, l.y - 1 + (r.go > 0 ? Math.abs(Math.sin(r.go * 34)) * .05 : 0), z); r.m.rotation.set(0, Math.atan2(-(z2 - z), x2 - x), r.go > 0 ? 0 : Math.sin(tm) * .06);
+    }
+  });
+  M.rats = L;
+};
 U0.build = function (B, W, S) {
   build0.call(this, B, W, S); if (W.def !== U0 && W.id !== 'under') return; W.npc0 ||= (J, x, y, z, name) => { const n = { who: 'kid', J, x, y, z, hgt: J.d.s * .8, face: J.root.rotation.y, base: J.root.rotation.y, pose: 'idle', r: 2.4, on: true, name }; W.npcs.push(n); return n; }; { // stood on a platform there's a floor under you and a roof on top: what's above and below doesn't need drawing
     const by = (c) => c.userData.yb ||= (() => { c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox; return [b.min.y, b.max.y, b.min.x, b.max.x, b.min.z, b.max.z]; })(); let had = 0; W.tick(() => { if (W.ct !== .25) return; const q = Object.values(STN).find(q => { const [a, v] = onLine(q.l, me.x, me.z); return Math.abs(a - q.s) < 17.8 && v < 2.8 && v > -20.3 && Math.abs(me.y - q.l.y) < 2.4; }); const tl = q ? q.l : Object.values(LN).find(l => { const [a, v] = onLine(l, me.x, me.z); return v > -3 && v < 2.9 && a > l.a && a < l.b && Math.abs(me.y - l.y) < 2.4; }); if (!tl && !had) return; had = !!tl; const open = q ? q.id === 'cr' || q.id === 'cb' : tl && hyp(me.x - 60, me.z - 40) < 40;
-      for (const g of W.root.children) if (g.userData.still && g.userData.tw) for (const c of g.children) { let hide = false; if (tl && c.isMesh) { const [a, b, x0, x1, z0, z1] = by(c), l = tl, on = l.r0 ? x0 < l.c + 4 && x1 > l.c - 4 : z0 < l.c + 4 && z1 > l.c - 4; hide = !open && (a > l.y + 6.4 || b < l.y - 1.6) || hyp(Math.max(x0 - me.x, 0, me.x - x1), Math.max(z0 - me.z, 0, me.z - z1)) > (on ? 75 : q ? 34 : 50); } if (hide) { c.visible = false; c.userData.mh = 1; } else if (c.userData.mh) { c.userData.mh = 0; c.visible = true; } } }); }
+      for (const g of W.root.children) if (g.userData.still && g.userData.tw) for (const c of g.children) { let hide = false; if (tl && c.isMesh) { const [a, b, x0, x1, z0, z1] = by(c), l = tl, on = l.r0 ? x0 < l.c + 4 && x1 > l.c - 4 : z0 < l.c + 4 && z1 > l.c - 4; hide = (open ? a > LN.red.y + 6.4 || b < LN.blue.y - 1.6 : a > l.y + 6.4 || b < l.y - 1.6) || hyp(Math.max(x0 - me.x, 0, me.x - x1), Math.max(z0 - me.z, 0, me.z - z1)) > (on ? 75 : q ? 34 : 50); } if (hide) { c.visible = false; c.userData.mh = 1; } else if (c.userData.mh) { c.userData.mh = 0; c.visible = true; } } }); }
   for (const k in TT) delete TT[k]; for (const l of Object.values(LN)) TT[l.id] = new Train(W, B, l); for (const q of Object.values(STN)) { const [x, z] = pt(q.l, q.s, -6); W.spawn('stn_' + q.id, x, q.l.y, z, q.l.r0); }
+  rats(W);
   let q = 0; W.tick((dt) => { for (const k in TT) TT[k].step(dt); if ((q -= dt) > 0) return; q = .5; const f = F().stn ||= {}; for (const s of Object.values(STN)) { const [a, v] = onLine(s.l, me.x, me.z); if (!f[s.id] && Math.abs(a - s.s) < 16 && v < -1.7 && v > -20 && Math.abs(me.y - s.l.y) < 2) { f[s.id] = 1; fx('ting'); RH.ui.place(s.n.toUpperCase(), s.id === 'dd' ? 'This station is closed. It’s never been open' : `${s.l.n} line. ${Object.keys(f).length} of 14. Change here if you can`); RH.save(); } } });
 };
 
