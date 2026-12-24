@@ -790,5 +790,9 @@
  "times/horse.js|first": "en tête",
  "times/horse.js|second": "deuxième",
  "times/horse.js|third": "troisième",
- "times/horse.js|last": "dernier"
+ "times/horse.js|last": "dernier",
+ "He’s still down there. Back down the trapdoor, at the Palace.": "Il est toujours en bas. Retourne à la trappe, au Palace.",
+ "The book’s still open. Back down into the vault, at St Agnes.": "Le livre est resté ouvert. Retourne au caveau, à Ste-Agnès.",
+ "It’s in 1887. Take the train, from the Halt.": "C’est en 1887. Prends le train, à la Halte.",
+ "It’s in your own year. Take the train, from the Halt.": "C’est à ton époque. Prends le train, à la Halte."
 }

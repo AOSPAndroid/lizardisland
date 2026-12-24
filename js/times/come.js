@@ -115,9 +115,9 @@ const X = (fn) => { const f = (a, b) => fn(((b || a) || {}).data || {}); f.toStr
 // ---- a step of a job with one of them in it. Leave the job alone in your phone and it leaves you alone too
 const SAFE = (W) => !!(W.def.fly || W.nodeId || /^(home|title|cell|yellow|dive|plane|ti_ride|a\d|remainder)/.test(W.id));
 const chase = CM.chase = (o) => ({ ...o, goal: o.goal || (() => null),
-  setup(W, J) { const m = RH.me; W.cmc = { wait: W.id === 'city' ? o.first ?? 2 : o.inn ?? 9, sp: { x: m.x, y: m.y, z: m.z } }; if (o.setup) o.setup(W, J); RH.jobs.clean(W, () => { for (const q of [...(W.cms || [])]) if (q.o.job === J.id) drop(q); lie(0); }); },
+  setup(W, J) { W.cmc = { wait: W.id === 'city' ? o.first ?? 2 : o.inn ?? 9, sp: null }; if (o.setup) o.setup(W, J); RH.jobs.clean(W, () => { for (const q of [...(W.cms || [])]) if (q.o.job === J.id) drop(q); lie(0); }); },
   tick(dt, W, J, t) {
-    const c = W.cmc; if (!c) return; const on = RH.jobs.active() === J.id, mine = (W.cms || []).filter(q => q.o.job === J.id), q = mine.find(p => !p.bye); if (!on) { for (const p of mine) p.bye = 1; lie(0); return; }
+    const c = W.cmc; if (!c) return; c.sp ||= { x: RH.me.x, y: RH.me.y, z: RH.me.z }; const on = RH.jobs.active() === J.id, mine = (W.cms || []).filter(q => q.o.job === J.id), q = mine.find(p => !p.bye); if (!on) { for (const p of mine) p.bye = 1; lie(0); return; }
     if (SAFE(W) || W.def.age) { lie(0); if (!c.said && W.id === 'home') { c.said = 1; setTimeout(() => { fx('knock'); toast('It’s at the door. It’s knocked. It’ll stand there all night. It’s only polite.', 4.4); }, 2600); } return; } lie(1);
     if (!mine.length && (c.wait -= dt) < 0) { let p = o.from ? o.from(W, J, c) : null; if (!p) { if (W.id === 'city') p = ahead(W, 22, 40); else p = { ...c.sp }; } if (p && W.id !== 'city') { fx('door'); toast(o.cameIn || 'The door goes. It’s wiping its feet.', 3); } c.wait = p ? 14 : 1.5; if (p) { const n = hunt(W, p.x, p.y, p.z, { job: J.id, tr: p.tr, ...(typeof o.o === 'function' ? o.o(W, J) : o.o) }); if (o.born) o.born(n, W, J); if (J.data.waits) { J.data.waits = 0; toast('It’s waited. It said it would.', 3.4); } } }
     for (const p of mine) if (p.waits && !p.w0) { p.w0 = 1; J.data.waits = 1; c.wait = 42; } if (q) J.data.s = (J.data.s || 0) + dt; if (o.tick) o.tick(dt, W, J, q, t); if (o.done && RH.jobs.live(J.id) && o.done(W, J, q, dt)) J.next();
@@ -143,7 +143,9 @@ const giver = (W, id, [cast, name, i], [x, y, z, f], o = {}) => { let k = 0; con
   if (RH.jobs.live(c)) { const t = J.steps[s.i].t; if (S().job !== c) { S().job = c; RH.save(); } return tell(typeof t === 'function' ? t({ data: s.d || {} }) : t, name); } return tell(J.after[k++ % J.after.length], name); } }); };
 // somebody else's door, shut for now
 const mute = (W, label, x, z, r = 5) => { const l = W.doors.filter(d => d.label === label && hyp(d.x - x, d.z - z) < r).map(d => [d, d.when]); for (const [d] of l) d.when = () => false; RH.jobs.clean(W, () => { for (const [d, w] of l) d.when = w; }); };
-const JOB = (id, d) => { for (const s of d.steps) if (!s.area) Object.defineProperty(s, 'area', { enumerable: true, configurable: true, get: () => RH.W ? RH.W.id : 'city' }); RH.job(id, { area: 'city', ask: L(d.askl), ...d }); }, prop = (W, l, fn) => { const m = W.part(fn); m.position.set(...l); RH.jobs.clean(W, () => W.root.remove(m)); return m; };
+// a step's put down while you're still between places, so ask the place it's being put in
+let inW = null; { const f = RH.jobs.into; RH.jobs.into = function (W, ...l) { const w = inW; inW = W; try { return f.call(this, W, ...l); } finally { inW = w; } }; }
+const JOB = (id, d) => { for (const s of d.steps) if (!s.area) Object.defineProperty(s, 'area', { enumerable: true, configurable: true, get: () => inW ? inW.id : RH.W ? RH.W.id : 'city' }); RH.job(id, { area: 'city', ask: L(d.askl), ...d }); }, prop = (W, l, fn) => { const m = W.part(fn); m.position.set(...l); RH.jobs.clean(W, () => W.root.remove(m)); return m; };
 // 1. ---- the 2:08
 JOB('cm1', { n: 'The 2:08', need: () => tr() >= 5, askl: 'Sit down, love. You’re making the stop look untidy.|YOU: There isn’t a 2:08.|There is if you wait. I’ve waited every night since my Raymond got on it.|YOU: Did he come back?|He did. Ever so nice, he was. I sent him to live with his sister.|Only it’s not me it’s stopping for tonight. It’s got your name on the front.', q: 'Will you wait with me?', yes: 'I’ll wait', no: 'I’ll walk',
   steps: [
