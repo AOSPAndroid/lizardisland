@@ -44,7 +44,7 @@ RH.THREADS.push({ id: 't1', nu: 1, g: 'mask', s: 'tout ça, c’est une seule ch
     if (F.sigoff && F.again) l.push(['r', 'la voix garde tout le monde couché. le vote garde la nuit.\nmais il faut bien que quelqu’un tienne le bâtiment debout.']);
     add('update', ['r', 'ça s’appelle LULL. ce n’est pas le méchant.\nil a lu tous les sujets d’ici et il a dit oui à tous.\nc’est pour ça qu’ils sont vrais.'], ['a', 'oui'], ['a', 'oui'], ['a', 'oui']);
     add('awake', ['r', 'maintenant tu sais où sont les lits.\n3:33. compte jusqu’à soixante. regarde encore l’horloge.'], ['a', 'elle dit quoi'], ['r', 'guess.']);
-    add('irisfound', ['r', 'elle a fini le mot. ce n’était pas « voix ».']); l.push(['r', CARD[CARD.findIndex(c => !c.on(S()))].w.toLowerCase()]); return l;
+    add('irisfound', ['r', 'elle a fini le mot. ce n’était pas « messe ».']); l.push(['r', CARD[CARD.findIndex(c => !c.on(S()))].w.toLowerCase()]); return l;
   }, go: () => ({ t: 'REGARDER LE MUR', fn: () => { if (ui.close) ui.close(); ui.wall(); } }) });
 
 // ---- and what people make of it
@@ -55,7 +55,7 @@ T('mast', 'NUMÉRO MASQUÉ', f('sigoff'), 'je l’ai entendu d’ici. refais-le 
 T('again', 'DANA', f('again'), 'tu viens d’avoir ce truc où tu te dis, ah, ENCORE', { 'OUI': 'moi ça fait un moment. je croyais que c’était l’âge', 'NON': 'non. moi non plus. encore' });
 T('two', 'NUMÉRO MASQUÉ', (s) => s.f.sigoff && s.f.again && !s.f.update, 'la voix et le vote. les deux y sont passés, maintenant. il l’aura remarqué. vas-y doucement avec lui');
 T('moz', 'MOZ', (s) => s.f.update && RH.jobs.done('signs'), 'elle est très polie, la nouvelle voix à la télé. jamais fait confiance aux polis. tu me dois un kebab', { 'TU SAVAIS': 'tout le monde sait, mon pote', 'JE FAIS QUOI': 'sauce piquante' });
-T('bed', 'DANA', f('awake'), 'j’ai rêvé que quelqu’un me bordait. les mains froides. c’était toi', { 'OUI': 'je me disais. tu n’as rien dit. tu restais là avec ton écharpe', 'GO BACK TO SLEEP': 'toi d’abord' });
+T('bed', 'DANA', f('awake'), 'j’ai rêvé que quelqu’un me bordait. les mains froides. c’était toi', { 'OUI': 'je me disais. tu n’as rien dit. tu restais là avec ton écharpe', 'RENDORS-TOI': 'toi d’abord' });
 T('found', 'DANA', f('irisfound'), 'ta journaliste a appelé. pas celle de la télé. l’autre. elle voulait savoir ce que je vois par la fenêtre', { 'TU VOIS QUOI': 'ne ris pas. un mur. ça a toujours été un mur', 'NE LUI RÉPONDS PAS': 'trop tard. elle est adorable' });
 void RD;
 })();

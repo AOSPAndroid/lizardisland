@@ -2,7 +2,7 @@
 // Walls are found once a place is built, so everywhere has some: a flat bit of wall with a floor in front of it is a poster, a hatch, or a way through.
 (() => {
 const T = THREE, G = RH.gfx, { clamp, damp, rnd, ang } = RH, PI = Math.PI, K = 0x0b0a10, WH = 0xf5ecd9, GR = 0x4aff9a, S = () => RH.S, pick = (l) => l[Math.floor(Math.random() * l.length)], hyp = Math.hypot, wait = (ms) => RH.wait(ms);
-const V = RH.reveal = {}, ray = new T.Raycaster(), o3 = new T.Vector3(), d3 = new T.Vector3();
+const V = RH.reveal, ray = new T.Raycaster(), o3 = new T.Vector3(), d3 = new T.Vector3();
 
 // what it says, and what it says
 const PO = V.PO = [

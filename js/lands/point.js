@@ -748,7 +748,7 @@ RH.job('ptfollow', {
   steps: [
     { get t() { const q = RH.W && RH.W.ptq; return q ? q.st === 1 ? 'He’s checking his watch.' : q.st === 2 ? 'STAND STILL.' : q.far ? 'He’s waiting for you to catch up.' : 'Follow him. Not too close.' : 'Follow the man with the case.'; }, hint: 'He’s gone up the steps. Slowly. For you.', goal: (W) => W.ptq ? [W.ptq.n.x, W.ptq.n.y, W.ptq.n.z] : null,
       setup(W, J) {
-        const n = W.npc('ptcase', ...TRAIL[0], .8, { name: '', stay: 1, r: .01 }), q = W.ptq = { n, st: 0, i: 1, t: 5, bad: 0, far: 0, k: 0 }; J_.clean(W, () => { if (!q.keep) drop_(W, n); W.ptq = null; }); const e = me(); let s0 = 0, px = e.x, pz = e.z, grace = 0, lx = 0;
+        const n = W.npc('ptcase', ...TRAIL[0], .8, { name: '', stay: 1, r: .01 }), q = W.ptq = { n, st: 0, i: 1, t: 5, bad: 0, far: 0, k: 0 }; J_.clean(W, () => { if (!q.keep) drop_(W, n); W.ptq = null; }); const seen = W.foes.map(f => [f, f.sight]); for (const [f] of seen) f.sight = 1.4; J_.clean(W, () => { for (const [f, v] of seen) f.sight = v; }); const e = me(); let s0 = 0, px = e.x, pz = e.z, grace = 0, lx = 0;
         tick_(W, (dt) => {
           if (RH.busy()) { px = e.x; pz = e.z; return; } const v = hyp(e.x - px, e.z - pz) / Math.max(dt, .001); px = e.x; pz = e.z; const d = hyp(e.x - n.x, e.z - n.z), p = TRAIL[q.i]; q.far = 0; q.t -= dt; grace -= dt;
           if (q.st === 0) {

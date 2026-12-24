@@ -355,5 +355,13 @@
 "main.js|photographs": "photos",
 "Space goes up, click goes down": "Espace monte, clic descend",
 "SPACE": "ESPACE",
-"ui.js|2:07 AM": "2:07 du matin"
+"ui.js|2:07 AM": "2:07 du matin",
+"admin.js|Hare Point": "Le cap du Lièvre",
+"admin.js|The night ship": "Le bateau de nuit",
+"admin.js|Old Avalon": "Le Vieil Avalon",
+"admin.js|Under the museum": "Sous le musée",
+"admin.js|Quiet Acres": "Champs calmes",
+"admin.js|The Ring": "L’Anneau",
+"admin.js|Inside the cabinet": "Dans la borne",
+"admin.js|The Far Office": "Le bureau lointain"
 }
