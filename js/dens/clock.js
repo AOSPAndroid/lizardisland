@@ -178,7 +178,7 @@ const map = (s) => {
   // ================= the weight. It goes down all day, and somebody winds it up again
   const [wx, wz] = pt(112, 17.7), KEY = [0, 0, 0, 2.6, 5.2, 7.8, 10.4, 13, 13, 13, 15.25, 17.5, 19.75, 22, 22, 22, 19.75, 17.5, 15.25, 13, 13, 13, 10.4, 7.8, 5.2, 2.6], KN = KEY.length, wt = B.solid(wx - 1.25, -.5, wz - 1.25, wx + 1.25, .1, wz + 1.25); wt.move = 1; let wy = 0;
   const wm = W.part(q => { q.shut = 1; q.cyl(0, -.3, 0, 1.45, .3, BR, { n: 20, top: 0x5a4632, pat: 'metal' }); q.cyl(0, -2.6, 0, 1.15, 2.3, IR, { n: 20, pat: 'metal' }); for (const y of [-2.4, -1.5, -.6]) q.cyl(0, y, 0, 1.2, .16, BR, { n: 20 }); q.cyl(0, -3, 0, .5, .4, BR, { n: 12, taper: 1.8 }); for (const a of [0, 120, 240]) { const [x, z] = pt(a, 1.3); q.rod([x, 0, z], [0, 3.2, 0], .035, BL, { n: 4 }); } q.blob(0, 3.2, 0, .4, .4, .4, BL, { e: 1 }); q.rod([0, 3.2, 0], [0, 40, 0], .04, IL, { n: 3 }); }); wm.position.set(wx, .1, wz); B.cyl(wx, .005, wz, 1.7, .02, BL, { n: 20 });
-  W.tick(() => { const y = lerp(KEY[(clk.n + KN - 1) % KN], KEY[clk.n % KN], ease(clk.u / (clk.rush ? .26 : MV))) + .1, m = M(), i = Math.abs(m.x - wx) < 1.4 && Math.abs(m.z - wz) < 1.4; if (i && m.air < .1 && Math.abs(m.y - wy) < .3) { m.y = y; m.okT = 0; } else if (i && y < wy && m.y < y - .4 && m.y > y - 2.4) { const t = Math.atan2(m.x, m.z); m.x = Math.sin(t) * 15.4; m.z = Math.cos(t) * 15.4; } wy = y; wt.y1 = y; wt.y0 = y - .4; wm.position.y = y; });
+  W.tick(() => { const y = lerp(KEY[(clk.n + KN - 1) % KN], KEY[clk.n % KN], ease(clk.u / (clk.rush ? .26 : MV))) + .1, m = M(), i = Math.abs(m.x - wx) < 1.4 && Math.abs(m.z - wz) < 1.4; if (i && m.air < .1 && Math.abs(m.y - wy) < .3) { m.y = y; m.okT = 0; } else if (i && y < wy && m.y < y - .4 && m.y > y - 2.4) { const t = Math.atan2(m.x, m.z); m.x = Math.sin(t) * 15.4; m.z = Math.cos(t) * 15.4; } for (const f of W.foes) if (f.kind === 'clkeep' && f.state !== 'down') { const dx = f.x - wx, dz = f.z - wz, d = hyp(dx, dz); if (d < 3.3) { const o = Math.min(3.3, d + .12), nx = dx / (d || 1) - wx / 17.7 * .6, nz = dz / (d || 1) - wz / 17.7 * .6, l = hyp(nx, nz) || 1; f.x = wx + nx / l * o; f.z = wz + nz / l * o; } } wy = y; wt.y1 = y; wt.y0 = y - .4; wm.position.y = y; });
   // the ladder, for people who can't wait
   { const [x, z] = pt(-123.6, 17.6), f = -33.6 * DG, [tx, tz] = pt(-116, 17.6); B.push(x, 0, z, f); for (const q of [-1, 1]) B.rod([q * .3, 0, .3], [q * .3, 14.1, .3], .05, BL, { n: 5 }); for (let i = 1; i < 35; i++) B.box(0, i * .38, .3, .6, .05, .06, BR); B.pop(); W.ladder({ x, z, face: f, y0: 0, y1: 13, r: 1.3, to: [tx, 13, tz] }); }
 
@@ -306,8 +306,9 @@ const HC0 = new T.Color(0x8fb0d8), HC1 = new T.Color(0xffd890);
 Object.assign(RH.SET.clock, {
   env: { inks: [0x10131c, 0x1f8a6c, 0xf8eed4, 9, .2], hemi: [0x9ab4d8, 0x3a4a40, .5], moon: [0xbcd4ff, .75], dir: [7, 20, 30], sky: 1, rain: 0, wet: .4, ssr: 0, near: 46, den: .012, kill: -6, music: 'hollow' }, inside: 0, big: 160, fl: [0x8a5a34, 'plank', 0], wl: [0x1f5a4a, 'tile'], lamp: 0xffc070, folk: [], map,
   intro: (W, n) => RH.scene(async () => {
-    const m = RH.me; if (n.k === 'mcmorn') { RH.shot = { pos: [-3, 31, 7], look: [2, 0, -4], cut: true, k: 1, fov: 62 }; await RH.wait(1300); RH.shot = { pos: [m.x + 5, 3.4, m.z + 1], look: [0, 30, 14], k: 1.5, fov: 64 }; await RH.wait(2000); }
+    const m = RH.me; if (n.k === 'mcmorn') { RH.shot = { pos: [-3, 31, 7], look: [2, 0, -4], cut: true, k: 1, fov: 62 }; await RH.wait(1300); RH.shot = { pos: [0, 24, -15], look: [0, 29, 16], k: 1.6, fov: 64 }; await RH.wait(2200); RH.cut(); }
     else { RH.shot = { pos: [9, 41, 4], look: [-2, 8, -5], cut: true, k: 1, fov: 62 }; await RH.wait(1400); RH.shot = { pos: [6, 26, -12], look: [-4, 25, 16], k: 1.3, fov: 62 }; await RH.wait(1900); }
+    W.view.yaw = m.face + Math.PI; W.view.pitch = .16;
   })
 });
 })();

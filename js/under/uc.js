@@ -2,7 +2,7 @@
 const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH, { at } = RH.CITY, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, me = RH.me, F = () => RH.S.f, fx = (k) => RH.audio.fx(k), toast = (s, t = 3.2) => RH.ui.toast(s, t), wait = (ms) => RH.wait(ms), done = (id) => RH.jobs.done(id), live = (id) => RH.jobs.live(id), ask = (w, q, l) => RH.ui.ask(w, q, l), clean = (W, f) => RH.jobs.clean(W, f), step = (id) => { const j = (RH.S.jobs || {})[id]; return j && j.i >= 0 ? j.i : -1; };
 const K = 0x17151c, WH = 0xf5ecd9, IR = 0x2a2e3a, YE = 0xf2c230, RD = 0xc8402e, WD = 0x6a4a34, WD2 = 0x8a6440, LAMP = 0xffc070, BR = 0xd8b45a, GN = 0x5affa8, TK = 'uc';
 let CW = null; const piece = (fn) => RH.piece('uc', (C, W, B, S) => { CW = W; fn(C, W, B, S); });
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.8), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.8), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
 const pick = (l) => l[Math.floor(Math.random() * l.length)], burst = (x, y, z, n, o) => G.bits.burst({ x, y, z }, n, { c: [.75, .9, 1], sp: 1.6, up: 2, s: .09, g: 9, life: .8, ...o });
 // a room's insides: only there when you're near enough to see them, and on the same floor
 const sub = (C, W, x, y, z, fn, r = 30, dy = 7) => { const b = new RH.Builder(), o = C.B, w = W.B; b.lod = 1; C.B = b; W.B = b; try { fn(b); } finally { C.B = o; W.B = w; } o.solids.push(...b.solids); const g = b.mesh(undefined, 0); g.userData.own = 1; W.root.add(g); let q = 0; W.tick((dt) => { if ((q -= dt) > 0) return; q = .24; g.visible = hyp(me.x - x, me.z - z) < r && Math.abs(me.y - y) < dy; }); return g; };
@@ -230,7 +230,7 @@ piece((C, W, B) => {
 });
 
 // ================= what they'd like doing
-const byName = (W, n) => W.npcs.find(q => q.name === n && q.tw === TK), mus = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .’-]*): (.*)$/s); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
+const byName = (W, n) => W.npcs.find(q => q.name === n && q.tw === TK), mus = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.’-]*): (.*)$/s); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
 // ---- the long one: the town breathes in when she does
 job('ucpump', { n: 'Nobody’s on tonight', pay: 16, who: ['marg', 'HENRIETTA', 0], at: [-181.4, U, 127.6, Q], npc: { pose: 'work', stay: 1, mask: 0 }, q: 'Will you take the lever?', yes: 'Go on, then', no: 'I’d only stop',
   ask: mus('HENRIETTA: In. And out. In. Hello. And out.|YOU: Are you all right?|HENRIETTA: I’m fine. In. I’ve been fine since 1999. And out.|HENRIETTA: They breathe when she breathes. Everybody up there. They think it’s them.|YOU: What happens if you stop?|HENRIETTA: I’ve never liked to ask. In.|HENRIETTA: Would you do eight for me? Only I’ve an itch. I’ve had it since the spring.'),

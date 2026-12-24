@@ -428,5 +428,9 @@
 "The pen, Gull Island": "Le hangar, Gull Island",
 "THE CAPTAIN: HELLO! Sorry. Hello. I’m still finding the knob.": "LE CAPITAINE: BONJOUR ! Pardon. Bonjour. Je cherche encore le bouton.",
 "THE CAPTAIN: We’ve surfaced. We were already surfaced. It was in a shed.": "LE CAPITAINE: On a fait surface. On était déjà en surface. Dans un hangar.",
-"You can see lights out there, off Gull Island. Under the water.|Boats.|They’re in ROWS.": "On voit des lumières, au large de Gull Island. Sous l’eau.|Des bateaux.|Elles sont en RANGÉES."
+"You can see lights out there, off Gull Island. Under the water.|Boats.|They’re in ROWS.": "On voit des lumières, au large de Gull Island. Sous l’eau.|Des bateaux.|Elles sont en RANGÉES.",
+"under/ui.js|TONIGHT:": "CE SOIR :",
+"under/ui.js|BREATHE IN": "INSPIRER",
+"under/ui.js|THE POSTMAN": "LE FACTEUR",
+"under/ui.js|GULL ISLAND": "-"
 }

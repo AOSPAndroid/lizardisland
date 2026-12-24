@@ -2,7 +2,7 @@
 const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH, { at } = RH.CITY, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, me = RH.me, F = () => RH.S.f, fx = (k) => RH.audio.fx(k), toast = (s, t = 3.2) => RH.ui.toast(s, t), wait = (ms) => RH.wait(ms), done = (id) => RH.jobs.done(id), live = (id) => RH.jobs.live(id), ask = (w, q, l) => RH.ui.ask(w, q, l), clean = (W, f) => RH.jobs.clean(W, f), step = (id) => { const j = (RH.S.jobs || {})[id]; return j && j.i >= 0 ? j.i : -1; };
 const K = 0x17151c, WH = 0xf5ecd9, IR = 0x2a2e3a, YE = 0xf2c230, RD = 0xc8402e, WD = 0x6a4a34, WD2 = 0x8a6440, LAMP = 0xffc070, BR = 0xd8b45a, GN = 0x5affa8, TK = 'ui';
 let CW = null; const piece = (fn) => RH.piece('ui', (C, W, B, S) => { CW = W; fn(C, W, B, S); });
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.8), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.8), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
 const pick = (l) => l[Math.floor(Math.random() * l.length)], burst = (x, y, z, n, o) => G.bits.burst({ x, y, z }, n, { c: [.75, .9, 1], sp: 1.6, up: 2, s: .09, g: 9, life: .8, ...o });
 // a room's insides: only there when you're near enough to see them, and on the same floor
 const sub = (C, W, x, y, z, fn, r = 30, dy = 7) => { const b = new RH.Builder(), o = C.B, w = W.B; b.lod = 1; C.B = b; W.B = b; try { fn(b); } finally { C.B = o; W.B = w; } o.solids.push(...b.solids); const g = b.mesh(undefined, 0); g.userData.own = 1; W.root.add(g); let q = 0; W.tick((dt) => { if ((q -= dt) > 0) return; q = .24; g.visible = hyp(me.x - x, me.z - z) < r && Math.abs(me.y - y) < dy; }); return g; };
@@ -196,7 +196,7 @@ piece((C, W, B) => {
 });
 
 // ================= what they'd like doing
-const byName = (W, n) => W.npcs.find(q => q.name === n && (!q.tw || q.tw === TK)), mus = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .’-]*): (.*)$/s); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
+const byName = (W, n) => W.npcs.find(q => q.name === n && (!q.tw || q.tw === TK)), mus = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.’-]*): (.*)$/s); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
 const helmet = (on) => { if (UI.hm) { UI.hm.parent && UI.hm.parent.remove(UI.hm); UI.hm = null; } if (!on || !me.J || !me.J.head) return; const b = new RH.Builder(); b.flat = 1; b.shut = 1; brass(b, { headS: .34 }); UI.hm = b.one(G.matFlat); me.J.head.add(UI.hm); };
 const hop2 = async (x, y, z, f, s) => { await RH.lids(0, 260); if (s) fx(s); if (me.swim) RH.swim.leave(me); me.place({ x, y, z, face: f }); RH.cut(); await wait(260); await RH.lids(1, 320); };
 

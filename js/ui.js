@@ -186,7 +186,7 @@ ui.menu = () => {
     b('Sound: ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b(RH.french ? 'English' : 'Français', () => RH.speak(RH.french ? 'en' : 'fr'));
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
-    { const nm = ['slow', 'normal', 'quick', 'very quick'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b('Looking round: ' + nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
+    { const nm = ['Looking round: slow', 'Looking round: normal', 'Looking round: quick', 'Looking round: very quick'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b(nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
     if (RH.in.touch && navigator.vibrate) b('Vibration: ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Go home', () => { ui.close(); RH.go('home', 'bed'); });
     b('Back to the title', () => { ui.close(); RH.toTitle(); });

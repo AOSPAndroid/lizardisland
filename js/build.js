@@ -6,6 +6,8 @@ const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7,
 
 const NONE = {}, ONES = [1, 1, 1, 1], at = (e, p) => new T.Vector3(e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]);
 const fitted = new Set();
+// a letter's edge without the points that hardly turn it
+const few = (p) => { if (p.length < 6) return p; const q = p.slice(); for (let i = 0; i < q.length && q.length > 4;) { const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < .16) q.splice(i, 1); else i++; } return q; };
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
@@ -55,7 +57,7 @@ class Builder {
   }
   // a rounded box: e near 0 is square, 1 is a ball
   blob(x, y, z, w, h, d, col, o = {}) {
-    const e = o.e ?? .55, big = this.lod ? this.size(Math.max(w, h, d)) : 9, U = Math.min(o.u || 12, big < .24 ? 6 : big < .6 ? 8 : 99), V = Math.min(o.v || 8, big < .24 ? 4 : big < .6 ? 5 : 99), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
+    const e = o.e ?? .55, big = this.lod ? this.size(Math.max(w, h, d)) : 9, flat = this.lod && big < 2.6 && d < Math.min(w, h) * .15, U = Math.min(o.u || 12, flat ? 10 : 99, big < .24 ? 6 : big < .6 ? 8 : big < 1.3 ? 9 : big < 2.6 ? 10 : 99), V = Math.min(o.v || 8, flat ? 6 : 99, big < .24 ? 4 : big < .6 ? 5 : big < 2.6 ? 6 : 99), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
     for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = -Math.PI / 2 + Math.PI * j / V, b = -Math.PI + 2 * Math.PI * (i + .5) / U, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), k = 1 - (o.pinch || 0) * (sa * .5 + .5);
       pt.push(new T.Vector3(x + w / 2 * sp(ca, e) * sp(sb, e) * k, y + h / 2 * sp(sa, e), z + d / 2 * sp(ca, e) * sp(cb, e) * k).applyMatrix4(this.m)); nn.push(new T.Vector3(sp(ca, 2 - e) * sp(sb, 2 - e) / w, sp(sa, 2 - e) / h, sp(ca, 2 - e) * sp(cb, 2 - e) / d).normalize().applyMatrix3(this.nm).normalize()); }
     const W = U + 1, sh = (i) => { const k = o.emi ? 1 : .8 + .2 * (nn[i].y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; };
@@ -71,8 +73,10 @@ class Builder {
     if (RH.EN && !fitted.delete(str) && RH.EN[str]) { const q = this.wide(RH.EN[str]) * 1.1 / this.wide(str); if (q < 1) { k *= q; if (q < .66) v *= q / .66; } }
     for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
     const X = x - (o.left ? 0 : w * k / 2), Y = (o.top ? y - 7 * s * .84 : y - s * .7) + (s * .84 - v) * (o.top ? 7 : 4), emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
-    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
-    if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
+    // small print has fewer corners, one shadow instead of two, and isn't there at all from across the city
+    const H = this.lod && !this.R ? this.size(7 * v) : 9, own = this.lod && this.sz === undefined; if (own) this.sz = Math.max(H, this.size(w * k) * .12);
+    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of H < 1.5 ? g.few ||= g[1].map(few) : g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
+    if (emi > .3) for (const d of H < .4 ? [.8] : [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); if (own) this.sz = undefined; return w * k;
   }
   // fine: small things in lots of their own, so they needn't be drawn from across the city
   mesh(mat = RH.gfx.mat, chunk = 26, fine = 0) {
@@ -82,11 +86,13 @@ class Builder {
   }
   // the world itself: two triangles side by side share their corners, and directions are kept in a quarter of the room. A phone has to hold all of this
   packed(l, mat) {
+    // the big things first, so that from a way off the rest needn't be drawn (js/thrift.js). br: how small it's got by then, and how many corners in
+    const BR = [2.6, 1.8, 1.3, .9, .6, .4, .27, .18, .12, 0], lots = BR.map(() => []); for (const t of l) { const s = t[8]; lots[s >= 0 ? BR.findIndex(b => s >= b) : 0].push(t); } l = lots.flat(); let bn = 0; const br = lots.map((a, i) => [BR[i], bn += a.length * 3]);
     const H = T.DataUtils.toHalfFloat, same = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]), two = new Uint8Array(l.length); let n = 0; for (let q = 0; q < l.length; q++) { const t = l[q], u = l[q + 1]; if (u && u[0] === t[0] && u[1] === t[2] && u[7] === t[7] && u[3][0] === t[3][0] && u[3][1] === t[3][2] && same(u[4], t[4]) && same(u[5], t[6])) { two[q] = 1; n += 4; q++; } else n += 3; }
     const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), F = new Uint16Array(n * 4), X = new (n > 65535 ? Uint32Array : Uint16Array)(l.length * 3), hf = new Map(), h = (v) => { let r = hf.get(v); if (r === undefined) hf.set(v, r = H(v)); return r; }; let i = 0, k = 0;
     const put = (t, v) => { const p = t[v], m = t[3][v], c = t[4 + v], f = t[7], a = i * 3, b = i * 4; P[a] = p.x; P[a + 1] = p.y; P[a + 2] = p.z; N[b] = Math.round(m.x * 127); N[b + 1] = Math.round(m.y * 127); N[b + 2] = Math.round(m.z * 127); C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; for (let j = 0; j < 4; j++) F[b + j] = h(f[j]); return i++; };
     for (let q = 0; q < l.length; q++) { const t = l[q], a = put(t, 0), b = put(t, 1), c = put(t, 2); X[k++] = a; X[k++] = b; X[k++] = c; if (two[q]) { const d = put(l[++q], 2); X[k++] = a; X[k++] = c; X[k++] = d; } }
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.Float16BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(X, 1)); const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.Float16BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(X, 1)); G.br = br; const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
   }
   pack(l, mat, R) {
     if (this.lod && !R) return this.packed(l, mat);
