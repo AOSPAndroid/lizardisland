@@ -30,6 +30,10 @@ class Site {
   haunt(x, y, z) { this.W.haunts.push([x, y, z]); }
   // through here to somewhere else: a set of your own, or one of the city's
   way(x, y, z, set, label, o = {}) { this.W.door({ x, y, z, r: o.r || 1.8, label, fn: () => o.fn && o.fn() || RH.goDown(set) }); }
+  // floor with nothing on it: three metres clear all round. Give it eight or so, spread about. People with errands turn up on them
+  nooks(l) { this.W.nooks = l.map(([x, y, z]) => ({ x0: x - 10, x1: x + 10, z0: z - 12, z1: z - 3.2, y, c: 'C', kind: 'nook' })); for (const [x, y, z] of l) this.haunt(x, y, z); }
+  // one of the odd rooms (RH.ROOMS), twelve to twenty wide and nine and a half deep, open to the south. x, y, z is the bottom left of it and its middle
+  odd(name, x, y, z, o = {}) { const q = RH.ROOMS.find(r => r.name === name), b = new Bay(this.B, this.W, x, q.w, { look: { ...this.t, rail: 0, h: 5.6, ...o }, depth: this.n.d }, this.r, y, z); b.n = this.n; b.th = this.th; b.plan = 1; b.C = this.city(); b.H = o.h || 5.6; b.fx0 = 0; b.fx1 = q.w; b.open(); q.f(b); b.shut(); this.B.solid(x, y - .6, z - 6, x + q.w, y + b.H, z - 4.8); return q.w; }
   // the tools the city was built with, for anywhere that wants streets and roofs. fl(x, z) is the height of the ground
   city(fl) { return this.C ||= new RH.CITY.City(this.B, this.W, this.S, fl || (() => 0)); }
 }

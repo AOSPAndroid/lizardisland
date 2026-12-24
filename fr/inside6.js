@@ -98,23 +98,24 @@ class Bld {
 }
 RI.Bld = Bld; RI.KIND = KIND; 
 
-L.forEach((b, i) => {
+const reg = (b, i) => {
   const [kd, name] = b, T = KIND[kd], q = seedOf(i + 500), ink = T.ink[i % T.ink.length];
   RI.add('b' + i, { n: name, s: T.s, task: T.t[i % T.t.length], in: '', pal: { wc: T.w[i % T.w.length], wp: T.wp, fc: T.h[0], fp: T.h[1], lc: T.lc, tr: 0x1e1a1e }, env: { hem: .24, moon: .08, fog: 0x060609, ink, sky: 0x98a0c0, music: 'hollow' }, lens: (m) => [T.p === 'core' ? 16 : 17, .36, 1.2, 41, 0] }, (k, B, W, S) => {
     const g = new Bld(i, k, B, W, S), h = near0[i], n = kd === 'shop' ? 2 : h > 24 ? 4 : h > 12 ? 3 : 2, c = q() < (T.p === 'hall' ? .5 : .4) ? 1 : 0, X = T.p === 'core' ? 8.6 + q() * 1.8 : 8.8 + q() * 1.8; T.hc = T.p === 'core' ? T.w[(i + 1) % T.w.length] : 0; if (T.p === 'core') g.core(n, c, X); else g.well(T.p === 'hall' ? Math.min(3, n) : n, c, X, T.p === 'hall'); RI.fill(g);
   }); RH.areas['in_b' + i].env.night = 1;
-});
+}; L.forEach(reg);
+// another one, for a building in one of the districts: the same row as up there, and how tall it is
+RI.house = (...b) => { L.push(b); near0.push(b[8]); reg(b, L.length - 1); return L.length - 1; };
 
 // ---- in the street. A step, a door, a lamp and a number, forty times over, all in with the walls
-D.push(function doors(C) {
-  const { B, W } = C; L.forEach(([kd, , , x, z, r, rx, rz], i) => {
-    const b = near(x, z) || W.blds.find(q => Math.abs(q.x - rx) < q.w / 2 && Math.abs(q.z - rz) < q.d / 2), grid = i > 15, o = grid ? .2 : 0, c = [0x2f6a78, 0x7a2a34, 0x3a5a3a, 0x8a6a2a, 0x4a3a6a, 0x3a3a44][i * 7 % 6], no = String(grid ? 100 + i * 3 : 3 + i * 4), p = at(x, z, r), [dx, dz] = p(0, .8);
-    B.push(x, PV, z, r); B.solid(-.86, 0, 0, .86, 2.9, .2 + o); B.box(0, 0, .1 + o / 2, 1.72, 2.78, .2 + o, 0x2a2830, { pat: 'plank' }); B.box(0, 0, .22 + o, 1.16, 2.16, .06, c, { pat: 'plank' }); B.box(0, 2.24, .22 + o, 1.16, .36, .05, 0xffd890, { emi: 1 }); B.box(0, .98, .26 + o, .34, .06, .02, Y); B.blob(.42, 1.06, .29 + o, .1, .1, .1, Y, { e: 1, u: 6, v: 4 }); B.box(0, 0, .55 + o, 1.7, .1, .7, 0x9a94a0, { pat: 'conc' }); B.box(0, 2.78, .34 + o, 2, .1, .68, 0x3a3640); B.blob(0, 2.7, .5 + o, .26, .2, .26, 0xffe0a0, { e: 1, emi: 2.6, u: 7, v: 5 }); B.box(0, 1.5, .26 + o, .4, .26, .02, WH); B.text(no, 0, 1.63, .28 + o, Math.min(.032, .32 / B.measure(no)), K); B.pop();
-    { const [e, f] = p(0, 1.1); C.light(e, 2.5, f, 0xffd8a0, 1.05, 4.6); } W.spawn('bd_' + i, dx, PV, dz, r); W.door({ x: dx, z: dz, y: PV, r: 1.25, label: 'ENTRER', fn: () => { fx('door'); RH.go('in_b' + i, 'in'); } });
+D.push(function doors(C) { L.forEach((b, i) => { if (!RH.townAt(b[3], b[4])) RI.step(C, b, i); else { const W = C.W, [dx, dz] = at(b[3], b[4], b[5])(0, .8), y = Math.max(0, RH.CITY.floor(b[3], b[4])); W.spawn('bd_' + i, dx, y, dz, b[5]); W.spawn('bt_' + i, b[6], y + b[8], b[7] + .7, 0); } }); });
+RI.step = (C, [kd, , , x, z, r, rx, rz], i) => {
+    const { B, W } = C, Y0 = C.town ? Math.max(0, C.fl(x, z)) : PV, b = near(x, z) || W.blds.find(q => Math.abs(q.x - rx) < q.w / 2 && Math.abs(q.z - rz) < q.d / 2), grid = i > 15, o = grid ? .2 : 0, c = [0x2f6a78, 0x7a2a34, 0x3a5a3a, 0x8a6a2a, 0x4a3a6a, 0x3a3a44][i * 7 % 6], no = String(grid ? 100 + i * 3 : 3 + i * 4), p = at(x, z, r), [dx, dz] = p(0, .8);
+    B.push(x, Y0, z, r); B.solid(-.86, 0, 0, .86, 2.9, .2 + o); B.box(0, 0, .1 + o / 2, 1.72, 2.78, .2 + o, 0x2a2830, { pat: 'plank' }); B.box(0, 0, .22 + o, 1.16, 2.16, .06, c, { pat: 'plank' }); B.box(0, 2.24, .22 + o, 1.16, .36, .05, 0xffd890, { emi: 1 }); B.box(0, .98, .26 + o, .34, .06, .02, Y); B.blob(.42, 1.06, .29 + o, .1, .1, .1, Y, { e: 1, u: 6, v: 4 }); B.box(0, 0, .55 + o, 1.7, .1, .7, 0x9a94a0, { pat: 'conc' }); B.box(0, 2.78, .34 + o, 2, .1, .68, 0x3a3640); B.blob(0, 2.7, .5 + o, .26, .2, .26, 0xffe0a0, { e: 1, emi: 2.6, u: 7, v: 5 }); B.box(0, 1.5, .26 + o, .4, .26, .02, WH); B.text(no, 0, 1.63, .28 + o, Math.min(.032, .32 / B.measure(no)), K); B.pop();
+    { const [e, f] = p(0, 1.1); C.light(e, Y0 + 2.4, f, 0xffd8a0, 1.05, 4.6); } W.spawn('bd_' + i, dx, Y0, dz, r); W.door({ x: dx, z: dz, y: Y0, r: 1.25, label: 'ENTRER', fn: () => { fx('door'); RH.go('in_b' + i, 'in'); } });
     // and on the roof, a hut with a door in it. They never lock that one
-    if (!b) return; const y = PV + b.h; B.push(rx, y, rz - .62); B.box(0, 0, 0, 1.5, 2.2, .9, 0x55525e, { pat: 'conc', solid: 1 }); B.box(0, 0, .46, 1, 1.95, .05, c, { pat: 'plank' }); B.box(0, 2.2, .1, 1.7, .1, 1.2, 0x3a3640); B.blob(0, 2.08, .56, .2, .16, .2, 0xffc890, { e: 1, emi: 2.4, u: 6, v: 4 }); B.pop(); C.light(rx + .3, y + 2.4, rz + 1.5, 0xffc890, 2.4, 9); W.spawn('bt_' + i, rx, y, rz + .7, 0); W.door({ x: rx, z: rz + .55, y, r: 1.2, label: 'REDESCENDRE', fn: () => { fx('door'); RH.go('in_b' + i, 'roof'); } });
-  });
-});
+    if (!b) return; const y = PV + (b.y || 0) + b.h; B.push(rx, y, rz - .62); B.box(0, 0, 0, 1.5, 2.2, .9, 0x55525e, { pat: 'conc', solid: 1 }); B.box(0, 0, .46, 1, 1.95, .05, c, { pat: 'plank' }); B.box(0, 2.2, .1, 1.7, .1, 1.2, 0x3a3640); B.blob(0, 2.08, .56, .2, .16, .2, 0xffc890, { e: 1, emi: 2.4, u: 6, v: 4 }); B.pop(); C.light(rx + .3, y + 2.4, rz + 1.5, 0xffc890, 2.4, 9); W.spawn('bt_' + i, rx, y, rz + .7, 0); W.door({ x: rx, z: rz + .55, y, r: 1.2, label: 'REDESCENDRE', fn: () => { fx('door'); RH.go('in_b' + i, 'roof'); } });
+};
 // how many you've been in
 RI.been = () => L.reduce((a, _, i) => a + (RH.S.f['in_b' + i] ? 1 : 0), 0);
 { const m = RH.ui.map; RH.ui.map = (...a) => { const r = m(...a), f = document.querySelector('#map .foot, .map .foot, .foot'); if (f && RH.W && RH.W.id === 'city' && RH.ui.open === 'map' && !f.querySelector('.blds')) f.insertAdjacentHTML('beforeend', `<span class="blds"><b>${RI.been()}/${L.length}</b> immeubles</span>`); return r; }; }

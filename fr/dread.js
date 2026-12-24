@@ -4,7 +4,7 @@ const T = THREE, G = RH.gfx, P = RH.props, { clamp, damp, lerp, ang, rnd } = RH,
 const D = RH.dread = { spike: 0, dr: 0, lie: null }, B0 = 0x050509;
 
 // ---- how bad it is, nought to one
-D.level = () => { const W = RH.W, s = S(), m = RH.me; if (!W) return 0; const t = Math.min(1, RH.truths() / 16), k = W.id === 'home' ? .3 : W.id === 'yellow' ? 1 : W.id === 'sewer' ? 1.15 : W.id === 'city' ? (m.x < -97 ? 1.25 : 1) : .7; return clamp((.10 + t * .42 + s.ob / 100 * .5) * k + D.spike); };
+D.level = () => { const W = RH.W, s = S(), m = RH.me; if (!W) return 0; const t = Math.min(1, RH.truths() / 16), k = W.id === 'home' ? .3 : W.id === 'yellow' ? 1 : W.id === 'sewer' || W.id === 'under' ? 1.15 : W.id === 'city' ? (m.x < -97 ? 1.25 : 1) : .7; return clamp((.10 + t * .42 + s.ob / 100 * .5) * k + D.spike); };
 
 // ---- the ones who aren't people
 const C = RH.cast, blank = (c) => (B, d) => { const h = d.headS; B.blob(0, h * .5, 0, h * 1.04, h * 1.12, h * 1.06, c, { e: .9, u: 12, v: 8 }); };
@@ -133,7 +133,7 @@ D.home = (W, dt) => { const s = S(), lv = D.level(); W.kt = (W.kt ?? 18) - dt; i
 // ---- every step
 const SAW = { hat: 'hat', kids: 'kids', moth: 'moth', cop: 'cop' }, LOOK = { hat: 3.6, twin: 6, kids: 5, giant: 9, eyes: 5, moth: 4 };
 D.tick = (dt, W) => {
-  if (!W) return; if (W.show && (W.showT -= dt) < 0) W.show = null; const o = G.pOut.u, lv = D.level(), big = W.id === 'city' || W.id === 'sewer' || W.id === 'yellow' || W.id === 'cell'; D.spike = Math.max(0, D.spike - dt * .06); D.dr = damp(D.dr, W.def.fly || W.id === 'title' ? (W.id === 'title' ? .35 : 0) : big ? .52 + .48 * lv : Math.min(1, .36 + (W.def.look && W.def.look.drk || 0) * .6 + .5 * lv), 1.2, dt); if (!RH.ui.open) o.dr.value = D.dr; if (W.id === 'title' || W.def.fly) return; if (W.id === 'home') return D.home(W, dt);
+  if (!W) return; if (W.show && (W.showT -= dt) < 0) W.show = null; const o = G.pOut.u, lv = D.level(), big = W.id === 'city' || W.id === 'sewer' || W.id === 'under' || W.id === 'yellow' || W.id === 'cell'; D.spike = Math.max(0, D.spike - dt * .06); D.dr = damp(D.dr, W.def.fly || W.id === 'title' ? (W.id === 'title' ? .35 : 0) : big ? .52 + .48 * lv : Math.min(1, .36 + (W.def.look && W.def.look.drk || 0) * .6 + .5 * lv), 1.2, dt); if (!RH.ui.open) o.dr.value = D.dr; if (W.id === 'title' || W.def.fly) return; if (W.id === 'home') return D.home(W, dt);
   if (RH.busy() && !(W.evs && W.evs.length)) return; const l = W.evs ||= []; for (let i = l.length - 1; i >= 0; i--) if (l[i].f(dt)) { l.splice(i, 1); }
   if (RH.busy() || RH.police.hunting() || W.nodeId && !RH.proved(S().nodes[W.nodeId] || { l: {} }) && lv < .16) return; W.et = (W.et ?? 11) - dt; if (W.et > 0 || l.length > 1) return; const ks = Object.entries(EV).filter(([k, e]) => e.l <= lv && (!e.city || W.id === 'city') && !l.some(q => q.k === k) && k !== W.le && (big || e.any)); if (!ks.length) { W.et = 6; return; } let r = Math.random() * ks.reduce((a, [, e]) => a + e.w, 0), p = ks[0]; for (const q of ks) if ((r -= q[1].w) <= 0) { p = q; break; } W.et = D.start(W, p[0]) ? lerp(27, 10, lv) * (.7 + Math.random() * .6) : 2.5;
 };

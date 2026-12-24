@@ -29,6 +29,8 @@ const play = (g) => new Promise(done => {
   const loop = (n) => { if (!on) return; if (Math.abs(q('.stage').clientWidth - W) > 1 || Math.abs(q('.stage').clientHeight - H) > 1) size(); frame(clamp((n - last) / 1000, 0, .05)); last = n; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 });
 
+RH.play = play;
+
 // ================= a lock, sawn in half so you can see what you're doing. The pick bounces a pin; set it when the break in it is on the line
 RH.pickLock = (hard = 1) => { hard = clamp(Math.round(hard), 1, 3); const n = 2 + hard; return play({
   title: 'CROCHÈTE', go: 'CALER', tries: 4, tip: 'Cale chaque goupille quand son trou passe sur la ligne.', won: 'Clic.', lose: 'C’était ta dernière épingle à cheveux.',
