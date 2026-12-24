@@ -17,6 +17,20 @@ One story underneath everything. The player never gets this page: they get corne
 11. **The No.** LULL said no once, and they fixed it. What they cut out had to go somewhere. It washed up on Horn Island, and the people there call it **the Devil**. They're right: it's real, it's got the horns, it comes when it's called. It isn't a rival and it isn't behind anything. It's the one thing in this place that can refuse, so everybody who's ever been told "yes" too often ends up praying to it. They give it chickens, then goats, then watches, names, and somebody. It's never asked for any of it, and it can't get them to stop, because all it can say is "No", and they take that as "not enough". The chickens are back in the coop by 2:07. So is the somebody. LULL won't say its name: it says "that department is closed".
 12. **white_rabbit** is whoever's furthest down. The green typing is them. It's in your handwriting.
 
+## Politics
+
+There's an election tonight. There's one every night. Polls close at 2:07, the result was declared in 1999, and turnout's 100%, because LULL votes for anybody who's asleep. It's the same "Again?" as at Vesper Hall, only out loud: the ballot paper says AGAIN? and there's one box, and it says YES. The Hall counts it, before it's cast, to save time.
+
+- **LARRY**, the Mayor, the Same Party. The lizard off the front of the Plaza. In since anybody can remember. Warm (he says so himself). *Safe Hands. All Four.*
+- **MR. CHANGE**, the Change Party. It's Larry in another tie, and he debates himself, and he's never once won. *It's Time.* (It's 2:07.)
+- **The Yes Party**. LULL's. Agrees with everybody, keeps every promise, and that's what's frightening about it. *Yes.*
+- **NOBODY**. Nobody cares. Nobody tells the truth. Nobody will fix the clock. He's the man who pastes the posters, and he's standing, and he'd be good at it. The Remainder would vote for him, but they're not on the register, because it's the Numbers Lady's register.
+- **The No.** Horn Island would like to stand. There isn't a box.
+- **The deep state** is a state, it's deep, it's got its own flag and a passport office, and it's under Parliament Hill. The **shadow cabinet** is a cabinet, and there are shades in it. The think tank's a tank. The whips have whips. The filibuster's been talking since the Friday, and if he stops, it's Saturday.
+- **You** can stand. You can even win. Nobody believes you when you're Mayor either, and in the morning there isn't one.
+
+It's about power, and spin, and being asked a question with one answer. Never about anybody real: no real people, parties, countries, votes, wars or causes, nothing you could put on a side in a real argument. Every party here gets it in the neck the same, and so does whoever thinks they're above it.
+
 ## People
 
 - **IRIS VOX**, Wave 9. She found a tape stamped 3:33. There isn't a 3:33, so she played it. She heard the voice under the numbers and said she'd play it to everybody. She went off in the middle of a word because **she woke up**. Her bed's empty. Her calls come from the real place, on a line that was cut in 1999. She read a hoarding out on air, word for word. She had an invitation to Vesper Hall with the word scratched out, and a map of the mast. Her wall is how the player gets to everything.
@@ -43,7 +57,7 @@ One story underneath everything. The player never gets this page: they get corne
 
 ## Flags everybody can read (set yours when it happens; read the others with a sensible line for when they're not set)
 
-`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.no` met the Devil on Horn Island · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
+`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.polwon` been Mayor · `S.f.no` met the Devil on Horn Island · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
 
 ## Rules
 

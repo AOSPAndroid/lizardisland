@@ -11,7 +11,7 @@ const land = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 4) 
 const SINK = [22, 32, 2.5];
 // the districts round the outside, in towns.js
 RH.TOWNS = {};
-const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && x > 33.9) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR || Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
+const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR || Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
 // where each theory's way down is. n: in a sentence, t: on the map
 const SPOT = RH.SPOT = {
   street: { n: 'the sinkhole on Elm Street', t: 'THE SINKHOLE', x: 22, z: 32 }, wave: { n: 'the mast on the hill', t: 'THE MAST', x: 60, z: -103.4 }, metro: { n: 'Hollow Halt', t: 'HOLLOW HALT', x: 9, z: -85, y: .95 }, mall: { n: 'Avalon Plaza', t: 'AVALON PLAZA', x: 69, z: -46.4 }, airport: { n: 'Arrivals, at the airport', t: 'THE AIRPORT', x: 6, z: 87.4 }, fly: { n: 'Departures, at the airport', x: -8, z: 87.4 },

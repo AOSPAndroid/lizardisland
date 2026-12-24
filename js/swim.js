@@ -65,7 +65,7 @@ const SW = RH.swim = {
 const WAIT = ['WAIT', 'WAIT', 'WAIT', 'STILL WAIT', 'WAIT. THANK YOU'];
 RH.CITY.D.push(function sea(C) {
   const { B, W } = C, P = RH.props, K = 0x17151c, WH = 0xf0ead8, Y = 0xf2c230, IR = 0x3a3e4c, S0 = -1.3; void P;
-  W.water((x, z) => x > 118 && z > -262 && z < 170 ? S0 : null, { lim: [100, -238, 336, 144] }); B.solid(122.6, -6, -28, 131.4, 0, 13);
+  W.water((x, z) => x > 118 && z > -440 && z < 170 ? S0 : null, { lim: [100, -426, 336, 144] }); B.solid(122.6, -6, -28, 131.4, 0, 13);
   // a traffic island. That's what it says on the map
   { const x = 158, z = -46, y = -.92; B.box(x, S0 - 2, z, 9, y - S0 + 2, 4.4, 0x8a8494, { pat: 'conc', top: 0x6e6a82, topPat: 'slab' }); B.solid(x - 4.5, -6, z - 2.2, x + 4.5, y, z + 2.2); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) B.box(x - 4 + i, S0, z + s * 2.2, .98, y - S0 + .06, .16, i % 2 ? K : WH);
     B.push(x - 3.6, y, z); B.cyl(0, 0, 0, .34, .5, IR, { n: 10 }); B.box(0, .5, 0, .62, 1.1, .5, Y, { emi: 1.1 }); B.cyl(0, .82, .27, .22, .02, 0x3a7ab0, { n: 14 }); B.push(0, .84, .3, 0, 1, PI / 2); B.pop(); B.pop(); B.solid(x - 4, y, z - .4, x - 3.2, y + 1.6, z + .4); C.sign(['KEEP LEFT', 'KEEP', 'LEFT'], x - 3.6, y + 1.9, z + .28, 0, .09, WH, { w: 1.6 });

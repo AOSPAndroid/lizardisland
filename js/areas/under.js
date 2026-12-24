@@ -122,8 +122,10 @@ R('us', 'Old Avalon', 'OLD AVALON', [-134, -118, -10, 110], { inks: [0x0d0a10, 0
 R('ue', 'The Middle', 'THE MIDDLE', [-10, -118, 118, 110], { inks: [0x0a0c12, 0x3a6a8a, 0xeee8d8, 9, .16], hemi: [0x8aa0c8, 0x24242e, .24] });
 R('uw', 'The Basements', 'THE BASEMENTS', [-262, -110, -134, 110], { inks: [0x120d0c, 0xa8743a, 0xf6ead0, 9, .2], hemi: [0xd8b890, 0x3a2a26, .26] });
 R('uf', 'Under the Fields', 'UNDER THE FIELDS', [-430, -240, -262, 132], { inks: [0x0e0b08, 0x8a6a34, 0xf0e6cc, 8.6, .14], hemi: [0xb8a080, 0x2a2018, .18] });
-R('un', 'The Shelter', 'THE SHELTER', [30, -240, 118, -118], { inks: [0x100e10, 0xb08a4a, 0xf6eedc, 9, .24], hemi: [0xe0d0b0, 0x3a3034, .32] });
+R('un', 'The Shelter', 'THE SHELTER', [30, -246, 118, -118], { inks: [0x100e10, 0xb08a4a, 0xf6eedc, 9, .24], hemi: [0xe0d0b0, 0x3a3034, .32] });
 R('ug', 'The Works', 'WHERE THE GRID COMES FROM', [-110, -246, 30, -118], { inks: [0x050a0a, 0x1f8a5a, 0xdcf0e0, 9, .12], hemi: [0x70d0a0, 0x101a16, .18] });
+R('uh', 'The Deep State', 'THE DEEP STATE', [-262, -246, -110, -110], { inks: [0x0c0a0a, 0x8a3a3a, 0xf4ead6, 9, .18], hemi: [0xd0b0a0, 0x2a2024, .24] });
+R('uv', 'The Lower City', 'THE LOWER CITY', [-262, -430, 118, -246], { inks: [0x08080e, 0xa83a8a, 0xf0e8e0, 9, .2], hemi: [0xb08ad0, 0x1e1c2c, .22] });
 R('ua', 'Lost Property', 'LOST PROPERTY', [-98, 110, 216, 240], { inks: [0x0a0c14, 0x4a5ab0, 0xf0eadc, 9, .18], hemi: [0x9aa8e0, 0x2a2834, .26] });
 R('uc', 'The Drains', 'THE DRAINS', [-262, 110, -98, 236], { inks: [0x070c0e, 0x2a7a7a, 0xe6eedc, 9, .14], hemi: [0x70a8a8, 0x162022, .2] });
 R('ui', 'Under the Sea', 'UNDER THE SEA', [118, -90, 330, 110], { inks: [0x060a14, 0x2a5a9a, 0xe8eee6, 9, .16], hemi: [0x7aa8e0, 0x141e2c, .22] });
