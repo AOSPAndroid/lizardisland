@@ -589,5 +589,6 @@
 "times/next4.js|ON": "MARCHE",
 "times/next4.js|OFF": "ARRÊT",
 "times/next4.js|CLOSED": "FERMÉE",
-"times/next4.js|WIND": "VENT"
+"times/next4.js|WIND": "VENT",
+"Pleasant Hill": "-"
 }
