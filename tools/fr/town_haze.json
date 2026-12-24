@@ -852,5 +852,8 @@
 "town/haze.js|nobody": "personne",
 "town/haze.js|help": "pitié",
 "town/haze.js|keys": "mes clés",
-"town/haze.js|*She’s still got hold of your hand.": "*Elle te tient toujours la main."
+"town/haze.js|*She’s still got hold of your hand.": "*Elle te tient toujours la main.",
+"town/haze.js|Back into 13. There’s a gap in the big doors, on the runway side.": "Retour au 13. Y a un jour entre les grandes portes, côté piste.",
+"town/haze.js|Back into 13. There’s a side door. It’s only locked.": "Retour au 13. Y a une porte sur le côté. Elle est juste fermée à clé.",
+"town/haze.js|Get back on plane two. It’s still ticking over.": "Remontez dans l’avion deux. Il tourne encore."
 }

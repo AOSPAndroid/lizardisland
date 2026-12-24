@@ -842,5 +842,7 @@
 "Your window. You’re in it. You’re about six. You wave, and then you remember being waved at.": "Ta fenêtre. Tu y es. Tu as six ans, à peu près. Tu fais signe, et tu te souviens qu’on t’a fait signe.",
 "times/lab.js|HELLO": "BONJOUR",
 "OUI": "-",
-"times/lab.js|ARE YOU SURE?": "TU ES SÛRE ?"
+"times/lab.js|ARE YOU SURE?": "TU ES SÛRE ?",
+"radial-gradient(circle at ${0}% ${1}%, #fff 0, #fff ${2}px, #6a6a9a ${3}px, #1c2148 ${4}px, #12163a 100%)": "-",
+"position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply": "-"
 }

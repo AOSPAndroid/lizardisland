@@ -204,7 +204,7 @@ put('village', 74, 44, (C, W, B) => {
   B.push(74, 0, 45, PI); B.box(-4.4, y, -3.7, 1.3, 2.2, .7, WD, { pat: 'plank', solid: 1 }); for (let i = 0; i < 3; i++) for (let k = 0; k < 7; k++) B.box(-1.6 + k * .24, 1.5 + i * .4, -4.12, .16, .3, .2, [0x5a2a28, 0x2c4a3c, 0x4a3a2c, 0x3a3a5a][(k + i) % 4]); for (let i = 0; i < 3; i++) B.box(-.9, 1.46 + i * .4, -4.1, 1.9, .05, .3, OAK); for (let i = 0; i < 9; i++) { B.push(.9 + (i % 3) * .6, 1.4 + Math.floor(i / 3) * .5, -4.18, 0, 1, 0, rnd(i) * .2 - .1); B.box(0, 0, 0, .42, .42, .02, WH); B.blob(0, .24, .02, .2, .26, .01, 0x4a4650, { e: 1, u: 6, v: 4 }); B.pop(); } B.pop();
   read(C, ...L(1.4, -3.1), 'THE DRAWINGS', '*Nine drawings of the same person. He’s been getting better at it.|*The last one’s you, reading this, from behind.', { y, r: 1.2 });
   C.light(...((q) => [q[0], 2.5, q[1]])(L(-1, 0)), 0xffc070, 1.8, 8); { const [a, b] = L(-4.4, -2.9); RH.locked1(W, { kind: 'lock', id: 'ol_cup', hard: 2, x: a, z: b, y, r: 1.3, label: 'HIS CUPBOARD', fn: () => RH.scene(async () => { RH.coins(12); await tell('*Forty name badges, and a box of pencils with CASTELLAN on them.|*He hasn’t been made up yet. The pencils have.'); }) }); }
-  stool(B, 78.6, 39.4, 0); C.lamp(80.6, 38, PI); C.lamp(70, 36.4, PI); barrel(B, 79.2, 0, 41.6);
+  stool(B, 78.6, 39.4, 0); C.lamp(80.6, 38, PI); C.lamp(66.6, 36.4, PI); barrel(B, 79.2, 0, 41.6);
   B.push(70, y, 48.4, PI); B.box(0, 0, 0, 1.9, .9, 1, WD, { pat: 'plank', solid: 1 }); B.box(0, .92, 0, 2, .14, 1.08, OAK, { pat: 'plank' }); for (const s of [-.6, .6]) B.box(s, .1, .52, .1, .9, .03, IR); B.pop(); B.push(70, y, 48.4, PI); B.text('HATS', 0, .62, .54, .03, WH, { emi: 0 }); B.pop(); C.hide(70, 47.2, 'GET IN THE CHEST', { in: [70, 48.4], y });
   ghost(W, 71, 48.5, 16, 12, 9, { c: 0x6a9aff }); vtext(W, 'POLICE', 71, 4.6, 42.2, PI, .12, 0x6a9aff);
 });
@@ -311,20 +311,27 @@ put('village', 108, 0, (C, W, B) => {
 });
 
 // ---- the near woods, and the front door of a house that's not been built
-put('village', -114, -30, (C, W, B) => {
-  for (let i = 0; i < 34; i++) { const x = -130 + rnd(i * 3.7) * 32, z = -112 + i * 6.4 + rnd(i) * 3; if (Math.abs(z - 32) < 7 || hyp(x + 117, z + 14) < 11 || hyp(x + 126, z + 92) < 9 || hyp(x + 115, z - 44) < 6 || hyp(x + 108, z + 56) < 6) continue; C.oak(x, z, .8 + rnd(i * 2) * .7, { bare: i % 7 === 3 }); }
+for (const k of [0, 17]) put('village', -114, k ? 50 : -58, (C, W, B) => {
+  for (let i = k; i < k + 17; i++) { const x = -130 + rnd(i * 3.7) * 32, z = -112 + i * 6.4 + rnd(i) * 3; if (Math.abs(z - 32) < 7 || hyp(x + 117, z + 14) < 11 || hyp(x + 118, z + 82) < 10 || hyp(x + 115, z - 44) < 6 || hyp(x + 108, z + 56) < 6) continue; C.oak(x, z, .8 + rnd(i * 2) * .7, { bare: i % 7 === 3 }); }
+  if (!k) W.haunts.push([-124, 0, -60], [-104, 0, 60], [-126, 0, 74]);
+});
+put('village', -112, -22, (C, W, B) => {
   // the owl's clearing: they've put stones round it, and left it something to eat
   for (let i = 0; i < 9; i++) { const a = i * .7; B.blob(-117 + Math.sin(a) * 7, .1, -14 + Math.cos(a) * 7, .8, .7, .7, STN, { e: .7, u: 7, v: 4 }); } B.cyl(-114.6, 0, -12.6, .3, .06, 0xc8b898, { n: 10 }); for (let i = 0; i < 3; i++) B.blob(-114.7 + i * .12, .08, -12.6, .1, .08, .16, 0x5a4a40, { u: 6, v: 4 }); C.folk('ti1707/5', 'WOMAN ON HER KNEES', -112.4, -10.6, -2.3, ['We leave it a mouse.|YOU: Does it eat them?|It’s a stone, dear.|*The plate’s empty.', 'It turned round on Sunday. Nobody saw. That’s how it does it.'], { mask: 0, i: 5, pose: 'gawp' });
   // straw people. One of them's got a phone
   for (const [x, z, s] of [[-104, -30, 1], [-108, -33, .8], [-101, -36, .9], [-110, -28, .7]]) { B.rod([x, 0, z], [x, 2.6 * s + .4, z], .04, OAK, { n: 4 }); B.push(x, .7, z, rnd(x) * 2 - 1, s); B.cyl(0, .4, 0, .24, .8, 0xb09448, { n: 7, taper: .6, pat: 'leaf' }); B.rod([-.7, 1.05, 0], [.7, 1.05, 0], .09, 0xb09448, { n: 6 }); B.blob(0, 1.5, 0, .42, .46, .4, 0xc8a858, { e: .9, u: 8, v: 6, pat: 'leaf' }); for (const q of [-1, 1]) B.box(q * .09, 1.52, .2, .06, .06, .02, K); if (x === -108) B.box(.7, 1.06, .1, .12, .22, .03, K, { emi: 0 }), B.box(.7, 1.09, .12, .1, .16, .01, GH, { emi: 1.6 }); B.pop(); } read(C, -107, -31.4, 'THE LITTLE ONE', ['*It’s made of straw and a bit of string. It’s holding a small black slate that glows.|*They’ve got your posture right.', '*You move your arm. You don’t look to see if it does.'], { r: 1.6 });
+});
+put('village', -115, 42, (C, W, B) => {
   // three steps in the trees
   for (let i = 0; i < 4; i++) B.box(-115, 0, 42.6 + i * .6, 2, .3 + i * .3, .6, STN, { pat: 'conc', solid: 1 }); read(C, -115, 41.4, 'STAIRS?', '*Four steps. The council of elders built one a year. They stopped when somebody asked what for.|*You stand on the top one. It’s quieter up there. Quite a lot quieter.', { r: 1.4 });
-  C.cottage(-108, -56, 6, 5, H2, { dark: 1 }); C.lamp(-128, 27, 0); C.lamp(-104, 37, PI);
+  C.lamp(-128, 27, 0); C.lamp(-104, 37, PI);
+});
+put('village', -118, -80, (C, W, B) => {
   // Vesper Hall
-  { const x = -127, z = -93; for (const s of [-1, 1]) B.box(x + s * 1.15, 0, z, .5, 3.6, .5, 0x9a94a8, { pat: 'conc', solid: 1 }); B.box(x, 3.5, z, 3.2, .5, .7, 0x9a94a8, { pat: 'conc' }); B.box(x, .02, z, 3, .1, 1.6, 0x9a94a8); const dr = W.part(q => { q.box(.9, .1, 0, 1.8, 3.4, .1, 0x3a2440, { pat: 'plank' }); q.blob(1.5, 1.6, .1, .14, .14, .14, 0xd8b050, { emi: .3 }); q.box(.9, 2, .06, .5, .5, .03, 0xd8b050); }); dr.position.set(x - .9, 0, z); W.tick((dt) => { if (!far(x, z)) dr.rotation.y += ((near(x, z) < 4 ? -1.9 : 0) - dr.rotation.y) * Math.min(1, dt * 2); });
+  C.cottage(-108, -56, 6, 5, H2, { dark: 1 });
+  { const x = -118, z = -77; for (const s of [-1, 1]) B.box(x + s * 1.15, 0, z, .5, 3.6, .5, 0x9a94a8, { pat: 'conc', solid: 1 }); B.box(x, 3.5, z, 3.2, .5, .7, 0x9a94a8, { pat: 'conc' }); B.box(x, .02, z, 3, .1, 1.6, 0x9a94a8); const dr = W.part(q => { q.box(.9, .1, 0, 1.8, 3.4, .1, 0x3a2440, { pat: 'plank' }); q.blob(1.5, 1.6, .1, .14, .14, .14, 0xd8b050, { emi: .3 }); q.box(.9, 2, .06, .5, .5, .03, 0xd8b050); }); dr.position.set(x - .9, 0, z); W.tick((dt) => { if (!far(x, z)) dr.rotation.y += ((near(x, z) < 4 ? -1.9 : 0) - dr.rotation.y) * Math.min(1, dt * 2); });
     C.folk('olbutler', 'BUTLER', x + 2.4, z + 1.2, .3, ['Good evening. The family’s not been born yet.|YOU: Can I come in?|You are in.|*You look round. There’s a tree.', 'Dinner’s at eight. It’s always been going to be at eight.|YOU: It’s seven past two.|Then you’re early.'], { mask: 0 });
     table(B, x, z - 7, 9, 1.4, 0); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { chair(B, x - 4 + i, 0, z - 7 + s * 1.2, s > 0 ? PI : 0, 0x3a2440); B.cyl(x - 4 + i, .8, z - 7 + s * .42, .2, .02, WH, { n: 10 }); if (i % 2 && s > 0) candle(B, x - 4 + i, .8, z - 7); } C.light(x, 2, z - 6, 0xffc070, 2.2, 10); read(C, x - 1, z - 5, 'WHOSE PLACE IS THIS?', '*There’s a card at every place. They say BORN 1840, BORN 1861, BORN LATE.|*Yours says GUEST. It’s got gravy on it.', { r: 1.6 }); vtext(W, 'VESPER HALL', x, 12, z - 2, 0, .3, 0xc88aff); ghost(W, x, z - 8, 24, 14, 11, { c: 0xc88aff, f: [1] }); }
-  W.haunts.push([-124, 0, -60], [-104, 0, 60], [-126, 0, 74]);
 });
 put('village', -112, 70, (C, W, B) => { for (let i = 0; i < 16; i++) { const x = -130 + rnd(i * 5.1) * 30, z = 48 + i * 3.8; if (hyp(x + 115, z - 44) < 7) continue; C.oak(x, z, .8 + rnd(i * 2) * .6, { bare: i % 5 === 2 }); } for (let i = 0; i < 6; i++) B.blob(-126 + i * 4.6, .1, 58 + rnd(i) * 30, 1.6, .8, 1.3, 0x4a5a40, { e: .9, u: 7, v: 4, pat: 'leaf' }); RH.horses.unseen && RH.horses.unseen(W, -112, 78, { r: 6 }); });
 
@@ -615,7 +622,7 @@ RH.lead('grave', 'olwell'); RH.lead('num', 'olwell', 'olreg'); RH.lead('hiisle',
 const said = (get, l) => { let k = 0; return async () => { const v = get(); if (!v || k >= 1) { k = (k + 1) % 3; return false; } k++; await tell(l); return true; }; };
 put('village', 4, -8, (C) => {
   C.folk('ti1707/2', 'MAN WITH A DREAM', 10.6, -9.6, -.8, ['I dreamt I was a number.|YOU: Which one?|It didn’t suit me.', 'Do you ever feel somebody’s already made up their mind about you?|YOU: Every night.|What do you do?|YOU: I go out.'], { mask: 0, i: 2, fn: said(() => F().awake || F().sigoff, 'MAN WITH A DREAM: I dreamt it stopped. The voice. Just for a minute.|YOU: What was it like?|MAN WITH A DREAM: Like when you’ve been carrying something, and you’d thought it was your arm.') });
-  C.folk('ti1707/1', 'WOMAN WITH A VOTE', -13.6, -9.4, .9, ['We’d a vote about the well. Hands up.|YOU: What did you decide?|It was thirty-nine all. There’s forty of us.', 'They let us vote for which way the road goes.|YOU: Which way?|Round.'], { mask: 0, i: 1, fn: said(() => F().polwon, 'WOMAN WITH A VOTE: You’re the one who’s going to win it.|YOU: Win what?|WOMAN WITH A VOTE: It’s all right. We won’t tell anybody. It says in the book you’re quite good.|*She thinks.|WOMAN WITH A VOTE: At first.') });
+  C.folk('ti1707/1', 'WOMAN WITH A VOTE', -15.4, -15.6, .9, ['We’d a vote about the well. Hands up.|YOU: What did you decide?|It was thirty-nine all. There’s forty of us.', 'They let us vote for which way the road goes.|YOU: Which way?|Round.'], { mask: 0, i: 1, fn: said(() => F().polwon, 'WOMAN WITH A VOTE: You’re the one who’s going to win it.|YOU: Win what?|WOMAN WITH A VOTE: It’s all right. We won’t tell anybody. It says in the book you’re quite good.|*She thinks.|WOMAN WITH A VOTE: At first.') });
   C.folk('ti1707/0', 'BOY WITH A HOOP', 13.4, 13.6, -1.6, ['It rolls to the well. It always rolls to the well. I’ve lost nine.|YOU: Do you get them back?|I got ten back.', 'My gran says you’ve come from after.|YOU: After what?|She didn’t say. She put her hat on.'], { mask: 0, i: 0, h: 1.2 });
 });
 
