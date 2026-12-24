@@ -46,11 +46,17 @@ const flat1 = (W, c) => {
   return q < -.2 || q > .6 ? null : { x: x + nx * q, y: g, z: z + nz * q };
 };
 const kit = (W) => { const n = W.cells; return n ? (x, z, y) => n.some(c => x > c.x0 && x < c.x1 && z > c.z0 - 1 && z < c.z1 + 7 && Math.abs(c.y - y) < 3) : () => true; };
-V.into = (W, s) => {
-  if (W.def.fly || !W.solids || G.R || ['title', 'home', 'cell', 'yellow', 'behind'].includes(W.id)) return; const l = [], ok = kit(W), big = W.id === 'city', deep = !!W.nodeId || !!(W.def && W.def.plan);
-  for (const q of W.solids) { const w = q.x1 - q.x0, h = q.y1 - q.y0; if (q.move || q.tag || h < 2.4 || w < 1.8 || q.y0 < -30) continue; const n = Math.max(1, Math.floor(w / 5)); for (let i = 0; i < n; i++) { const x = q.x0 + w * (i + .5) / n + (rnd(q.x0 + i * 7.7 + q.z1) - .5) * Math.min(3, w / n * .5), y0 = Math.max(q.y0, big && q.y0 < 1 ? 0 : -30); if (!ok(x, q.z1, y0)) continue; l.push({ x, z: q.z1, y0, y1: q.y1, r: rnd(x * 3.17 + q.z1 * 1.31 + y0 * .7) }); }
+const cand = (solids, l, ok, big) => {
+  for (const q of solids) { const w = q.x1 - q.x0, h = q.y1 - q.y0; if (q.move || q.tag || h < 2.4 || w < 1.8 || q.y0 < -30) continue; const n = Math.max(1, Math.floor(w / 5)); for (let i = 0; i < n; i++) { const x = q.x0 + w * (i + .5) / n + (rnd(q.x0 + i * 7.7 + q.z1) - .5) * Math.min(3, w / n * .5), y0 = Math.max(q.y0, big && q.y0 < 1 ? 0 : -30); if (!ok(x, q.z1, y0)) continue; l.push({ x, z: q.z1, y0, y1: q.y1, r: rnd(x * 3.17 + q.z1 * 1.31 + y0 * .7) }); }
     // and round the sides, for paper only
     const d = q.z1 - q.z0; if (d < 1.8) continue; const m = Math.max(1, Math.floor(d / 6)); for (const f of [-1, 1]) for (let i = 0; i < m; i++) { const z = q.z0 + d * (i + .5) / m, x = f > 0 ? q.x1 : q.x0, y0 = Math.max(q.y0, big && q.y0 < 1 ? 0 : -30); if (ok(x, z, y0)) l.push({ x, z, y0, y1: q.y1, f, r: rnd(x * 2.17 + z * 1.71 + y0 * .7) }); } }
+};
+// a district's gone up, or come down
+V.more = (W, solids) => { const R = W.rev; if (!R) return; W.stills = null; const l = []; cand(solids, l, () => true, true); for (const c of l) { c.tw = 1; R.l.push(c); } };
+V.less = (W, id) => { const R = W.rev; if (!R) return; W.stills = null; const t = RH.townOf(id).b, gone = (c) => c.tw && c.x > t[0] && c.x < t[2] && c.z > t[1] && c.z < t[3]; for (const c of R.on) if (gone(c)) for (const q of c.m || []) { W.root.remove(q); q.geometry.dispose(); } R.on = R.on.filter(c => !gone(c)); R.l = R.l.filter(c => !gone(c)); if (W.ink) W.ink = W.ink.filter(c => { if (c.x < t[0] || c.x > t[2] || c.z < t[1] || c.z > t[3]) return true; if (c.m) { W.root.remove(c.m); c.m.geometry.dispose(); } return false; }); };
+V.into = (W, s) => {
+  if (W.def.fly || !W.solids || G.R || ['title', 'home', 'cell', 'yellow', 'behind'].includes(W.id)) return; const l = [], ok = kit(W), big = W.id === 'city', deep = !!W.nodeId || !!(W.def && W.def.plan);
+  cand(W.solids, l, ok, big);
   l.sort((a, b) => a.r - b.r); W.rev = { l, doors: [], seek: l.filter(c => !c.f).slice(0, 260), want: big ? 12 : deep ? 4 : W.def.inside ? 1 : 4, on: [], t: 0, n: 0 }; void s;
   if (s.hid && s.hid.a === W.id) W.spawn('hid', s.hid.x, s.hid.y, s.hid.z, 0); W.tick((dt, t) => tick(W, dt, t));
 };

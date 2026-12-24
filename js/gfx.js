@@ -25,7 +25,7 @@ const PATTERN = `
 float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 uniform sampler2D uNz;
 // cloudy noise, read from a small picture of it, which costs a phone a sixth of what working it out does
-float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return texture2D(uNz,(i+f+.5)/256.).r;}
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(uNz,(i+f+.5)/256.,0.).r;}
 float vh(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float bayer(vec2 p){ivec2 q=ivec2(mod(p,4.));int i=q.x+q.y*4;float b[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (b[i]+.5)/16.;}
 `;
@@ -41,32 +41,31 @@ varying vec4 vFx; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; varying 
 uniform vec2 uCutR,uCutH; uniform float uTime,uCut,uBelief,uWet,uKey,uR; uniform float uGroup[${GROUPS}]; uniform vec3 uEye,uMe,uFogCol; uniform vec4 uFog;
 uniform vec3 uTor,uTorD; uniform vec4 uTorK; uniform float uTorS[9],uNite;
 ${PATTERN}
-float gWet,gE; vec3 gGlow,fp,fn;
+float gWet,gE; vec3 gGlow,fp,fn,fpw;
 // a cut line: distance d to its middle, w its half width, both in metres; it melts to an even tone far away
-float ln(float d,float w){float f=fwidth(d),q=max(w,f*.8);return (1.-smoothstep(q-f*.6,q+f*.6,abs(d)))*min(1.,w/q*1.25)*(1.-smoothstep(.05,.22,f));}
+// (f: how much of the wall one dot of the picture covers. Worked out once, outside, or the card has to draw every pattern to show one)
+float ln(float d,float w,float f){float q=max(w,f*.8);return (1.-smoothstep(q-f*.6,q+f*.6,abs(d)))*min(1.,w/q*1.25)*(1.-smoothstep(.05,.22,f));}
 float rep(float x,float p){return (fract(x/p+.5)-.5)*p;}
 void pat(inout vec3 c,vec3 n){
-  int id=int(vFx.w+.1); if(id==0) return;
-  vec3 an=abs(n); vec2 s=an.y>.6?fp.xz:(an.x>an.z?vec2(fp.z,fp.y):fp.xy); float big=vn(s*.42+7.);
-  if(id==1){ float row=floor(s.y/.3); float l=max(ln(rep(s.y,.3),.014),ln(rep(s.x+mod(row,2.)*.36,.72),.014)*step(.03,abs(rep(s.y,.3)))); float on=smoothstep(.50,.56,vn(s*vec2(.55,.9)+3.)+.14*(h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row))-.5)); c*=1.-(.18+.44*on)*l; c*=.86+.28*h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row)); }
-  else if(id==2){ float b=floor(s.y/.42); c*=.90+.2*h21(vec2(b,3.)); c*=1.-.8*max(ln(rep(s.y,.42),.014),ln(rep(s.x+h21(vec2(b,1.))*9.,3.1),.014)); }
-  else if(id==3){ c*=1.-.55*max(ln(rep(s.x,.62),.011),ln(rep(s.y,.62),.011)); }
-  else if(id==4){ float r=vn(s*vec2(.35,.8)+11.); c*=.84+.28*smoothstep(.3,.8,r); c*=1.-.3*ln((vh(s*.7+4.)-.5)*.6,.008)*step(.6,vn(s*.21+2.)); }
-  else if(id==5){ float w=vn(s*.30+9.)+.10*vn(s*1.4); gWet=max(gWet*smoothstep(.50,.53,w),vFx.y*.10); c*=.88+.22*smoothstep(.35,.65,vn(s*.22)); c*=.94+.12*vn(s*9.)*(1.-smoothstep(10.,34.,length(vWp-uEye))); c*=1.-.16*ln((vh(s*.9+4.)-.5)*.6,.006)*step(.72,vn(s*.17+2.)); }
-  else if(id==6){ c*=1.-.5*ln(rep(s.y,.30),.016); }
+  int id=int(vFx.w+.1); if(id==0) return; if((id<8||(id>9&&id!=11&&id!=12))&&distance(vWp,uEye)>62.){ gWet*=.5; return; } // a long way off nobody can see the bricks
+  vec3 an=abs(n); vec2 s=an.y>.6?fp.xz:(an.x>an.z?vec2(fp.z,fp.y):fp.xy); vec2 fs=an.y>.6?fpw.xz:(an.x>an.z?fpw.zy:fpw.xy); float big=vn(s*.42+7.);
+  if(id==1){ float row=floor(s.y/.3); float l=max(ln(rep(s.y,.3),.014,fs.y),ln(rep(s.x+mod(row,2.)*.36,.72),.014,fs.x)*step(.03,abs(rep(s.y,.3)))); float on=smoothstep(.50,.56,vn(s*vec2(.55,.9)+3.)+.14*(h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row))-.5)); c*=1.-(.18+.44*on)*l; c*=.86+.28*h21(vec2(floor((s.x+mod(row,2.)*.36)/.72),row)); }
+  else if(id==2){ float b=floor(s.y/.42); c*=.90+.2*h21(vec2(b,3.)); c*=1.-.8*max(ln(rep(s.y,.42),.014,fs.y),ln(rep(s.x+h21(vec2(b,1.))*9.,3.1),.014,fs.x)); }
+  else if(id==3){ c*=1.-.55*max(ln(rep(s.x,.62),.011,fs.x),ln(rep(s.y,.62),.011,fs.y)); }
+  else if(id==4){ float r=vn(s*vec2(.35,.8)+11.); c*=.84+.28*smoothstep(.3,.8,r); c*=1.-.3*ln((vh(s*.7+4.)-.5)*.6,.008,.6*max(fs.x,fs.y))*step(.6,vn(s*.21+2.)); }
+  else if(id==5){ float w=vn(s*.30+9.)+.10*vn(s*1.4); gWet=max(gWet*smoothstep(.50,.53,w),vFx.y*.10); c*=.88+.22*smoothstep(.35,.65,vn(s*.22)); c*=.94+.12*vn(s*9.)*(1.-smoothstep(10.,34.,length(vWp-uEye))); c*=1.-.16*ln((vh(s*.9+4.)-.5)*.6,.006,.6*max(fs.x,fs.y))*step(.72,vn(s*.17+2.)); }
+  else if(id==6){ c*=1.-.5*ln(rep(s.y,.30),.016,fs.y); }
   else if(id==7){ vec2 q=s/.95; vec2 i=floor(q),f=fract(q)-.5; if(mod(i.x+i.y,2.)<.5) f=vec2(f.y,-f.x); float d=min(abs(length(f-.5)-.5),abs(length(f+.5)-.5)); c*=mix(.42,1.25,smoothstep(.13,.15,d)); }
   else if(id==8){ c*=mix(.72,1.12,smoothstep(-.01,.01,abs(rep(s.x,.62))-.155)); }
   else if(id==9){ vec2 f=floor(s/.9); c*=mod(f.x+f.y,2.)>.5?.16:1.12; }
-  else if(id==10){ c*=.94+.12*h21(floor(s/vec2(1.9,1.3))); c*=1.-.65*max(ln(rep(s.x,1.9),.014),ln(rep(s.y,1.3),.014)); gWet=vFx.y*(.12+.88*smoothstep(.50,.53,vn(s*.34+2.)+.08*vn(s*1.7))); }
+  else if(id==10){ c*=.94+.12*h21(floor(s/vec2(1.9,1.3))); c*=1.-.65*max(ln(rep(s.x,1.9),.014,fs.x),ln(rep(s.y,1.3),.014,fs.y)); gWet=vFx.y*(.12+.88*smoothstep(.50,.53,vn(s*.34+2.)+.08*vn(s*1.7))); }
   else if(id==11||id==12){ vec2 q=s/vec2(1.7,2.3); vec2 f=fract(q),i=floor(q); if(f.x>.24&&f.x<.76&&f.y>.24&&f.y<.80&&an.y<.5){ float k=h21(i+floor(fp.xz.yx*.02)); float on=step(id==11?.76:.58,k)*uGroup[0];
       if(k>.965) on*=.3+.7*step(.5,h21(vec2(floor(uTime*7.),i.x))); if(abs(f.x-.5)<.035||abs(f.y-.52)<.022) on*=.0; float bl=step(f.y,.42+.5*h21(i+5.)); c=mix(c*.35,vec3(.8),on*bl); gGlow+=vec3(1.)*on*bl*.75; } }
   else if(id==13){ float a=vn(s*3.1),b=vn(s*vec2(31.,15.)+a*1.5),q=vn(s*.55+5.); c*=.66+.30*smoothstep(.25,.75,a)+.26*smoothstep(.35,.85,b)*(1.-smoothstep(10.,30.,length(vWp-uEye)))+.16*q; }
-  else if(id==14){ c*=1.-.6*ln(rep(s.x,.34),.014); }
+  else if(id==14){ c*=1.-.6*ln(rep(s.x,.34),.014,fs.x); }
 }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-gWet=${flat ? '0.' : 'vFx.y'}; gGlow=vec3(0.); vec3 wn=normalize(vWn); fp=vWp; fn=wn; if(abs(uR)>.5){ float sg=sign(uR),a=atan(sg*vWp.x,sg*(uR-vWp.z)); a+=step(a*sg,-.02)*6.28318*sg; float c=cos(a),s=sin(a); fp=vec3(a*uR,vWp.y,uR-sg*length(vec2(vWp.x,uR-vWp.z))); fn=vec3(c*wn.x+s*wn.z,wn.y,c*wn.z-s*wn.x); } pat(diffuseColor.rgb,fn);
-{ vec3 ab=uMe-uEye; float L=length(ab); vec3 d=ab/L; float t=dot(vWp-uEye,d); vec3 q=uEye+d*t; float rad=length(vWp-q);
-  float k=smoothstep(uCutR.y,uCutR.x,rad)*step(t,L-1.1)*step(uMe.y-.55,vWp.y)*uCut; ${flat ? '' : 'if(uCutH.x>0.){ vec2 e=normalize(ab.xz); float n=dot(vWp.xz-uMe.xz,e); k=max(k,step(n,-1.5)*step(uMe.y+uCutH.y,vWp.y)*(1.-smoothstep(uCutH.x*.86,uCutH.x,length(vWp.xz-uMe.xz)))*uCut); }'} if(smoothstep(.38,.62,k)>bayer(gl_FragCoord.xy)) discard; }
+gWet=${flat ? '0.' : 'vFx.y'}; gGlow=vec3(0.); vec3 wn=normalize(vWn); fp=vWp; fn=wn; if(abs(uR)>.5){ float sg=sign(uR),a=atan(sg*vWp.x,sg*(uR-vWp.z)); a+=step(a*sg,-.02)*6.28318*sg; float c=cos(a),s=sin(a); fp=vec3(a*uR,vWp.y,uR-sg*length(vec2(vWp.x,uR-vWp.z))); fn=vec3(c*wn.x+s*wn.z,wn.y,c*wn.z-s*wn.x); } fpw=min(fwidth(fp),vec3(1.)); pat(diffuseColor.rgb,fn);
 ${veil ? 'float vv=uBelief*1.25-.1; if(vv<bayer(floor(vLp.xy*14.)+floor(vLp.z*14.))) discard;' : ''}`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 int gi=int(vFx.z+.5); totalEmissiveRadiance+=vColor.rgb*vFx.x*uGroup[gi]+gGlow*uGroup[0];`)
@@ -180,6 +179,8 @@ const FS = 'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(posi
 const tri = new T.BufferGeometry(); tri.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 const pass = (fs, u) => { const m = new T.Mesh(tri, new T.ShaderMaterial({ vertexShader: FS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false })); m.frustumCulled = false; const s = new T.Scene(); s.add(m); return { s, u, m: m.material }; };
 
+// a lamp only costs something where it reaches
+{ const C = T.ShaderChunk, k = 'lights_fragment_begin', a = '\t\tgetPointLightInfo( pointLight, geometry, directLight );'; const i = C[k].indexOf(a), e = '\t\tRE_Direct( directLight, geometry, material, reflectedLight );', j = C[k].indexOf(e, i); if (i > 0 && j > i) C[k] = C[k].slice(0, i) + '{ vec3 lv=pointLight.position-geometry.position; if(dot(lv,lv)<pointLight.distance*pointLight.distance&&pointLight.color.r+pointLight.color.g+pointLight.color.b>0.){\n' + C[k].slice(i, j) + e + '\n} }' + C[k].slice(j + e.length); }
 // four taps for a shadow's edge where three.js takes seventeen
 { const C = T.ShaderChunk, k = 'shadowmap_pars_fragment', a = C[k].indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = C[k].indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a); if (a > 0 && b > a) C[k] = C[k].slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
 vec2 q=shadowCoord.xy*shadowMapSize-.5,i=floor(q),g=q-i,e=1./shadowMapSize;i=(i+.5)*e;
@@ -189,7 +190,10 @@ shadow=mix(mix(texture2DCompare(shadowMap,i,shadowCoord.z),texture2DCompare(shad
 G.init = (canvas) => {
   const R = G.r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: false });
   R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.autoClear = true; R.setPixelRatio(1);
-  G.scene = new T.Scene(); G.cam = new T.PerspectiveCamera(34, 1, .5, 260); G.dummy = new T.Camera();
+  // nearest first, so what's behind a wall is never painted
+  const near = (o) => { if (o.nf !== G.nf) { o.nf = G.nf; const b = o.geometry.boundingSphere; if (!b) o.nd = 0; else { N0.copy(b.center).applyMatrix4(o.matrixWorld); o.nd = Math.max(0, N0.distanceTo(G.cam.position) - b.radius); } } return o.nd; };
+  G.nf = 0; R.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || near(a.object) - near(b.object) || a.id - b.id);
+  G.scene = new T.Scene(); G.cam = new T.PerspectiveCamera(34, 1, .14, 260); G.dummy = new T.Camera();
   G.hemi = new T.HemisphereLight(0x8899cc, 0x221a22, .3); G.scene.add(G.hemi);
   const m = G.moon = new T.DirectionalLight(0x9fb8ff, .5); m.castShadow = true; m.shadow.mapSize.set(1024, 1024); Object.assign(m.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 80 }); m.shadow.bias = -.0016; m.shadow.normalBias = .035; G.scene.add(m, m.target);
   G.points = []; for (let i = 0; i < LIGHTS; i++) { const l = new T.PointLight(0xffffff, 0, 10, 1.6); G.points.push(l); G.scene.add(l); }
@@ -223,7 +227,7 @@ void main(){
   if(w>.05&&ssr>.5&&-P.z<90.){
     vec3 N=normalize(up+.004*vec3(vn(v/px*.11+uTime)-.5,0.,vn(v/px*.13-uTime)-.5)),V=normalize(P),R=reflect(V,N); float st=${PH ? .3 : .24},tt=.10+.1*h21(gl_FragCoord.xy); vec3 hit=sky; float ok=0.,at=-1.; vec2 hu=v;
     for(int i=0;i<${PH ? 12 : 20};i++){ tt+=st; st*=${PH ? 1.32 : 1.18}; vec3 o=P+R*tt; vec4 h=pj*vec4(o,1.); vec2 uv=h.xy/h.w*.5+.5; if(uv.x<0.||uv.x>1.||uv.y>1.||uv.y<0.) break; float zz=vd(uv),df=zz-o.z; if(df>0.&&df<st*1.7+.3){ at=float(i); hu=uv; break; } }
-    if(at>=0.){ float lo=tt-st,hi=tt; for(int j=0;j<${PH ? 3 : 4};j++){ float md=(lo+hi)*.5; vec3 a=P+R*md; vec4 h=pj*vec4(a,1.); vec2 w2=h.xy/h.w*.5+.5; if(vd(w2)>a.z){ hi=md; hu=w2; } else lo=md; } vec2 ed=smoothstep(vec2(0.),vec2(.06),min(hu,1.-hu)); ok=ed.x*ed.y*(1.-smoothstep(${PH ? '7.,12.' : '11.,16.'},at)); vec2 bl=px*vec2(1.5,3.5); vec3 h3=(min(texture2D(t,hu+bl).rgb,vec3(3.))+min(texture2D(t,hu-bl).rgb,vec3(3.))+min(texture2D(t,hu+bl*vec2(-1.,1.)).rgb,vec3(3.))+min(texture2D(t,hu-bl*vec2(-1.,1.)).rgb,vec3(3.)))*.25; hit=mix(sky,h3,ok); }
+    if(at>=0.){ float lo=tt-st,hi=tt; for(int j=0;j<${PH ? 3 : 4};j++){ float md=(lo+hi)*.5; vec3 a=P+R*md; vec4 h=pj*vec4(a,1.); vec2 w2=h.xy/h.w*.5+.5; if(vd(w2)>a.z){ hi=md; hu=w2; } else lo=md; } vec2 ed=smoothstep(vec2(0.),vec2(.06),min(hu,1.-hu)); ok=ed.x*ed.y*(1.-smoothstep(${PH ? '7.,12.' : '11.,16.'},at)); vec2 bl=px*vec2(1.5,3.5); vec3 h3=(min(textureLod(t,hu+bl,0.).rgb,vec3(3.))+min(textureLod(t,hu-bl,0.).rgb,vec3(3.))+min(textureLod(t,hu+bl*vec2(-1.,1.),0.).rgb,vec3(3.))+min(textureLod(t,hu-bl*vec2(-1.,1.),0.).rgb,vec3(3.)))*.25; hit=mix(sky,h3,ok); }
     float fr=mix(.30,1.,pow(1.-max(0.,dot(-V,N)),2.4)); c=mix(c,c*.55+hit*.85,clamp(w*fr*1.1,0.,1.));
   }
   // drawn lines: where depth breaks, and where one face meets another
@@ -277,9 +281,9 @@ G.inks = (k, to, u = 0) => {
   o.ink.value.set(...m[0]); o.spot.value.set(...m[1]); o.paper.value.set(...m[2]); const mx = (i, d) => { const p = k[i] ?? d; return to ? p + ((to[i] ?? d) - p) * u : p; }, e = mx(3, 9), f = mx(4, .46); U.uKey.value = o.expo.value = e; { const l = -Math.log(1 - f) / e, s = m[1].map(v => Math.pow(v, 2.2)), q = s[0] * .32 + s[1] * .46 + s[2] * .22; U.uFogCol.value.set(...s.map(v => l * v / q)); }
   ['--ink', '--spot', '--paper'].forEach((n, i) => r.setProperty(n, `rgb(${m[i].map(v => Math.round(v * 255)).join()})`));
 };
-const F0 = new T.Vector3(), F1 = new T.Vector3(), M0 = new T.Matrix4();
+const N0 = new T.Vector3(), F0 = new T.Vector3(), F1 = new T.Vector3(), M0 = new T.Matrix4();
 G.draw = () => {
-  const R = G.r, c = G.cam, o = G.pOut.u, q = G.pPlate.u; c.updateMatrixWorld(); G.strands.px = .0026 * Math.tan(c.fov * Math.PI / 360) / .3;
+  const R = G.r, c = G.cam, o = G.pOut.u, q = G.pPlate.u; c.updateMatrixWorld(); G.nf++; G.strands.px = .0026 * Math.tan(c.fov * Math.PI / 360) / .3;
   // the dots ride along with whatever the camera is looking at, so a moving picture doesn't swim behind its screen
   if (G.focus) { F0.copy(G.focus).applyMatrix4(M0); F1.copy(G.focus).applyMatrix4(c.matrixWorldInverse).applyMatrix4(c.projectionMatrix); const dx = (F1.x - F0.x) * .5 * G.cw, dy = (F1.y - F0.y) * .5 * G.ch; if (Math.hypot(dx, dy) < G.ch * .4) { o.scr.value.x = (o.scr.value.x + dx) % 1e5; o.scr.value.y = (o.scr.value.y + dy) % 1e5; } }
   M0.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);

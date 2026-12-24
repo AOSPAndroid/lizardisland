@@ -23,20 +23,29 @@ RH.wipe = () => { const o = RH.S.opt; RH.S = RH.fresh(); RH.S.opt = o; RH.begin(
 const I = RH.in = { mx: 0, my: 0, turn: 0, tilt: 0, eye: false, keys: {}, stick: null, use: 0, hop: 0, hit: 0, swap: 0, touch: matchMedia('(pointer:coarse)').matches };
 const ptr = {};
 I.init = (el) => {
-  const down = (e) => { if (e.target !== el) return; e.preventDefault(); RH.audio && RH.audio.wake(); const p = ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mode: '' }; I.touch = e.pointerType !== 'mouse';
+  // with a mouse: click into the picture and it's yours. Move to look, left hits, right LOOKs, the wheel changes hands, Esc lets go
+  const held = () => document.pointerLockElement === el, spin = (dx, dy, k) => { I.turn += dx * k; I.tilt += dy * k * .8; I.lookT = performance.now(); }; let mine = 0, no = 0, had = 0;
+  I.grab = () => { if (I.touch || I.nolock || held() || !el.requestPointerLock) return; try { const r = el.requestPointerLock(); if (r && r.catch) r.catch(() => { if (++no > 3) I.nolock = true; }); } catch (_) { I.nolock = true; } };
+  document.addEventListener('pointerlockchange', () => { I.lock = held(); if (I.lock) { no = 0; had = 1; return; } I.eyeBtn = false; if (!mine && RH.ready && !RH.busy() && document.hasFocus()) RH.ui.menu(); mine = 0; });
+  // a page that won't lend out the mouse still turns with it
+  I.poll = (dt) => { if (I.touch) return; const need = RH.busy() && (RH.ui.open || document.querySelector('#say .opts')); if (I.lock && need) { mine = 1; document.exitPointerLock(); } else if (!I.lock && had && !RH.busy() && !I.nolock && (I.gt = (I.gt || 0) - dt) < 0) { I.gt = 1.4; I.grab(); } if (I.nolock && !RH.busy() && I.hx !== undefined) { const u = I.hx / innerWidth, e = u < .04 ? u / .04 - 1 : u > .96 ? (u - .96) / .04 : 0; if (e && I.over) I.turn += e * 2.4 * dt; } };
+  document.addEventListener('mousemove', (e) => { if (I.touch || !RH.ready || RH.busy() || !(I.lock || I.nolock)) return; const q = Math.abs(e.movementX) > 260 ? 0 : 1; I.over = e.target === el || I.lock; if (I.over) spin(e.movementX * q, e.movementY * q, .0024 * (RH.S.opt.look || 1)); });
+  document.addEventListener('mouseup', (e) => { if (e.button === 2) I.eyeBtn = false; }); el.addEventListener('wheel', (e) => { e.preventDefault(); if (RH.busy() || Math.abs(e.deltaY) < 4 || performance.now() - (I.wh || 0) < 260) return; I.wh = performance.now(); I.swap = 1; }, { passive: false });
+  const down = (e) => { if (e.target !== el && !held()) return; e.preventDefault(); RH.audio && RH.audio.wake(); if (e.pointerType === 'mouse') { I.touch = false; if (!RH.ready || RH.busy()) { RH.tapUI && RH.tapUI(); return; } if (!held() && !I.nolock) return I.grab(); return; } const p = ptr[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mode: '' }; I.touch = e.pointerType !== 'mouse';
     try { el.setPointerCapture(e.pointerId); } catch (_) { }
     if (!RH.ready || RH.busy()) { p.mode = 'ui'; RH.tapUI && RH.tapUI(); return; }
     if (I.touch && p.x < innerWidth * .52 && !I.stick) { p.mode = 'stick'; I.stick = { x: p.x, y: p.y, dx: 0, dy: 0 }; }
     else p.mode = 'turn'; };
   const move = (e) => { const p = ptr[e.pointerId]; I.hx = e.clientX; I.hy = e.clientY; if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (p.mode === 'stick') { const s = I.stick, R = 46; s.dx += dx; s.dy += dy; const l = Math.hypot(s.dx, s.dy); if (l > R) { s.x += s.dx * (1 - R / l); s.y += s.dy * (1 - R / l); s.dx *= R / l; s.dy *= R / l; } }
-    else if (p.mode === 'turn') { I.turn += dx * (I.touch ? .0075 : .005); I.tilt += dy * (I.touch ? .005 : .0035); } };
+    else if (p.mode === 'turn') spin(dx, dy, 3.1 / Math.max(360, Math.min(innerWidth, 900)) * (RH.S.opt.look || 1)); };
   const up = (e) => { const p = ptr[e.pointerId]; if (!p) return; delete ptr[e.pointerId];
     if (p.mode === 'stick') I.stick = null;
     if (p.mode !== 'ui' && e.type !== 'pointercancel' && performance.now() - p.t < 260 && Math.hypot(p.x - p.x0, p.y - p.y0) < 10) RH.tapWorld(p.x, p.y, p.mode); };
+  el.addEventListener('mousedown', (e) => { if (I.touch || !RH.ready || RH.busy() || !(held() || I.nolock)) return; if (e.button === 2) I.eyeBtn = true; else if (e.button === 0 && !(performance.now() - (I.lt || 0) < 120)) { if (held()) RH.tapWorld(innerWidth / 2, innerHeight / 2, 'aim'); else RH.tapWorld(e.clientX, e.clientY, 'aim'); } });
   el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; I.touch = false; RH.audio && RH.audio.wake(); if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault(); if (RH.keyUI && RH.keyUI(e)) return; if (e.code === 'KeyE' || e.code === 'Enter') I.use = 1; if (e.code === 'Space') I.hop = 1; if (e.code === 'KeyJ' || e.code === 'KeyX') I.hit = 1; if (e.code === 'KeyR') I.swap = 1; if (e.code === 'KeyT') RH.ui.arms(); if (e.code === 'KeyH') RH.ui.keys = !(RH.ui.keys ?? RH.S.t < 45); if (e.code === 'KeyM') RH.ui.map(); if (e.code === 'KeyB' || e.code === 'Tab') RH.ui.board(); if (e.code === 'KeyF') RH.ui.phone(); if (e.code === 'KeyP') RH.phone.open(); });
   addEventListener('keyup', e => { I.keys[e.code] = 0; }); addEventListener('blur', () => { I.keys = {}; I.stick = null; I.eyeBtn = false; });
 };
-I.read = () => { const k = I.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (I.stick) { x = I.stick.dx / 46; y = I.stick.dy / 46; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } else if (l < .16) x = y = 0; I.mx = x; I.my = y; I.eye = !!(k.ShiftLeft || k.ShiftRight || k.KeyQ || I.eyeBtn); };
+I.read = (dt) => { if (I.poll) I.poll(dt); const k = I.keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (I.stick) { x = I.stick.dx / 46; y = I.stick.dy / 46; } const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } else if (l < .16) x = y = 0; I.mx = x; I.my = y; I.eye = !!(k.ShiftLeft || k.ShiftRight || k.KeyQ || I.eyeBtn); };
 })();

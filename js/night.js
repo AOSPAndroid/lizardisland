@@ -12,7 +12,7 @@ const N = RH.torch = {
   lit(x, y, z, W = RH.W) { const m = RH.me; if (k < .4) return false; const dx = x - m.x, dz = z - m.z, d = hyp(dx, dz); return d < REACH * .8 && Math.abs(y - m.y) < 4 && (d < .8 || Math.abs(wrap(Math.atan2(dx, dz) - aim)) < .52) && W.sees({ x: m.x, y: m.y + 1.3, z: m.z }, { x, y, z }); }
 };
 // places that have always been dark, and by how much
-const ALWAYS = { city: (m) => m.x < -97 ? clamp((-97 - m.x) / 8) * .85 : m.z < -97 && m.z > -118 ? .4 : 0, sewer: () => .72 };
+const ALWAYS = { city: (m) => m.x < -97 ? clamp((-97 - m.x) / 8) * .85 : m.z < -97 && m.z > -118 ? .4 : 0, sewer: () => .72, under: (m) => { const t = RH.underAt && RH.underAt(m.x, m.z); return t && t.night !== undefined ? (typeof t.night === 'function' ? t.night(m) : t.night) : .55; } };
 // about one hole in three hasn't paid its bill
 const hole = (W) => { if (!W.nodeId || W.def.fly) return 0; const i = [...W.nodeId].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, S().salt | 0); return RH.truths() > 0 && Math.abs(i) % 3 === 1 ? .8 : 0; };
 const want = (W) => { if (W.id === 'home' || W.id === 'title' || W.def.fly) return W.env.night || 0; if (W.nt === undefined) W.nt = Math.max(W.env.night || 0, hole(W)); const a = ALWAYS[W.id]; return Math.max(W.nt, cut, a ? a(RH.me) : 0); };

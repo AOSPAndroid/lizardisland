@@ -1,5 +1,6 @@
 // Flat 4B. A bed, a computer, a window. You start here, and you can always come back. It fills up with string.
 RH.areas.home = {
+  close: 1,
   name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 0, inks: [0x16141e, 0xe8944a, 0xf7edd9, 7.6, .30], near: 40, den: .02, hemi: [0xa0a8e0, 0x5a3a40, .52], moon: [0x9fb4ff, .6], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
   goal: (s) => s.f.phone ? { x: -.2, z: -2, quiet: 1 } : { x: -2.6, z: -1.1, quiet: 1 },
   task: (s) => s.f.phone ? 'Go out and look. There’s the window.' : 'Check 5chan.',

@@ -24,9 +24,13 @@ RH.jobs = {
   drop: (id) => { clean(RH.W); delete st()[id]; if (S().job === id) S().job = null; again(); }, start, next, fail, active, live, done: (id) => st()[id] && st()[id].i === -1, clean: (W, f) => { (W.jobOff ||= []).push(f); },
   // called when anywhere is built
   into(W) {
-    W.jobOff = []; for (const [id, d] of Object.entries(JOBS)) {
+    W.jobOff = []; for (const id in JOBS) if (!JOBS[id].town || !W.towns || (W.towns[JOBS[id].town] || {}).st === 2) this.put(W, id, JOBS[id]);
+  },
+  // the people with something to ask in one of the districts only turn up when it does: { area: 'city', town: 'west' }
+  town(W, t) { const n = W.npcs.length; for (const id in JOBS) if (JOBS[id].town === t) this.put(W, id, { ...JOBS[id], live: 1 }); for (let i = n; i < W.npcs.length; i++) W.npcs[i].tw = t; if (Object.keys(JOBS).some(id => JOBS[id].town === t && live(id))) { clean(W); again(); } },
+  put(W, id, d) { {
       if (d.who && here(W, d.area)) { const [c, name, i] = d.who, [x, y, z, f] = d.at; let k = 0; W.npc(c, x, y, z, f || 0, { i, name, ...(d.npc || {}), fresh: () => !st()[id] && (!d.need || RH.admin.on || d.need(S())), talk: async (W2, S2, n) => { if (d.need && !RH.admin.on && !st()[id] && !d.need(S())) return RH.chat([[name, d.not || 'Not now, love.']]); if (!st()[id]) { await RH.chat(d.ask); const q = await RH.ui.ask(name, d.q || 'Will you?', [d.yes || 'All right', d.no || 'Not now']); if (q === 0) { if (d.go) await d.go(W2, n); start(id); } return; } if (live(id)) { if (S().job !== id) { S().job = id; RH.save(); } const h = d.steps[st()[id].i].hint || tx(id, st()[id].i); return RH.chat([[name, h]]); } const a = d.after || ['Thanks for before.']; return RH.chat([[name, a[k++ % a.length]]]); } }); }
-      if (live(id)) into(W, id);
+      if (live(id) && !d.live) into(W, id);
     }
   },
   goal(W) { const k = active(); if (!k) return null; const q = J(k).step; if (!q) return null; if (!here(W, q.area || JOBS[k].area)) return null; const p = q.goal ? q.goal(W, J(k)) : q.at; return p ? { x: p[0], y: p[1], z: p[2], quiet: 1 } : null; },
