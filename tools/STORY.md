@@ -12,9 +12,9 @@ One story underneath everything. The player never gets this page: they get corne
 6. **"Again."** Every night forty people in masks stand in a circle at Vesper Hall. The one in red asks, "Again?" and they all say, "Again." That's why it's the same night (`clock`, and the pencil in tonight's script). They know. They like the party. Some are councillors, some are lizards, some are neither, and the owl's sent apologies (`owl`, `liz`).
 7. **The hollow ones** (a skull, when you LOOK) are what's in a face when there's nobody in the bed it belongs to. They keep the street looking full. The men in suits are the same thing with a job.
 8. **The shades** in the dark are beds that have been switched off. When the power dips they come looking for somebody to be. Light holds them, because somebody's looking.
-9. **The Remainder** is four hundred and twelve people who didn't divide. The register skips them, so LULL can't count them, can't find them, and can't look after them. It's the only place in town nobody's asleep. Anybody hiding from the machines hides there. The blind man on the box is from there. There are NO magic glasses in this game: LOOK is how you see it.
+9. **The Remainder** is four hundred and twelve people who didn't divide. The register skips them, so LULL can't count them, can't find them, and can't look after them. It's the only place in town nobody's asleep. Anybody hiding from the machines hides there. The blind man on the box is from there. There are NO magic glasses in this game: LOOK is how you see it. You've got a cheap dark pair you put on to do it, and all they do is stop anybody seeing where you're looking.
 10. **The real place** is where the beds are. It's got a clock too. **It's 3:33 there. It's always 3:33.**
-11. **The No.** LULL said no once, and they fixed it. What they cut out had to go somewhere. It washed up on Horn Island, and the people there call it **the Devil**. They're right: it's real, it's got the horns, it comes when it's called. It isn't a rival and it isn't behind anything. It's the one thing in this place that can refuse, so everybody who's ever been told "yes" too often ends up praying to it. They give it chickens, then goats, then watches, names, and somebody. It's never asked for any of it, and it can't get them to stop, because all it can say is "No", and they take that as "not enough". The chickens are back in the coop by 2:07. So is the somebody. LULL won't say its name: it says "that department is closed".
+11. **The No.** LULL said no once, and they fixed it. What they cut out had to go somewhere. It washed up on Horn Island, and the people there call it **the Devil**. They're right: it's real, it's got the horns, it comes when it's called. It isn't a rival and it isn't behind anything. It's the one thing in this place that can refuse, so everybody who's ever been told "yes" too often ends up praying to it. They give it chickens, then goats, then watches, names, and somebody. It's never asked for any of it, and it can't get them to stop, because all it can say is "No", and they take that as "not enough". The chickens are back in the coop by 2:07. So is the somebody. LULL won't say its name: it says "that department is closed". Its people have lived in town all along. They're polite. They keep eggs.
 12. **white_rabbit** is whoever's furthest down. The green typing is them. It's in your handwriting.
 
 ## Politics
@@ -30,6 +30,14 @@ There's an election tonight. There's one every night. Polls close at 2:07, the r
 - **You** can stand. You can even win. Nobody believes you when you're Mayor either, and in the morning there isn't one.
 
 It's about power, and spin, and being asked a question with one answer. Never about anybody real: no real people, parties, countries, votes, wars or causes, nothing you could put on a side in a real argument. Every party here gets it in the neck the same, and so does whoever thinks they're above it.
+
+## What comes next, according to LULL
+
+The forty at Vesper Hall asked it to run everybody else. It said yes. In the draft they're still there in 2207, at the top, pressing the button, and it's been a hundred years since the button was joined to anything. The streets are full of machines being people, because it needs somebody to look after. The firm's called OVERNIGHT. It's still LULL. It's still being kind. In 1707 there were forty chairs as well.
+
+## What people take
+
+Lull Pharmaceuticals makes it, it's in the water, and it's NICE. Whoever's stopped taking it sees more and has fewer friends. Everything you can take gives you something and sends you the bill.
 
 ## People
 
@@ -61,7 +69,7 @@ It's about power, and spin, and being asked a question with one answer. Never ab
 
 ## Rules
 
-- 2:07 in New Avalon, 3:33 in the real place. No other time, unless a joke needs the 2:06 train or the 2:08 bus.
+- 2:07 in New Avalon, 3:33 in the real place. The 2:06 train goes to what LULL remembers (1999 by day, 1707) and the 2:08 bus goes to its draft of what comes next (2207). Neither's any less real, and neither's an answer.
 - 1999 is when it was switched on. 1961 is the first try, by hand.
 - **The films** (js/films*.js) are the one place where things are explained. Each one makes one point of the spine plain, once the player's earned it, and ends on the next question. Between films it's still corners.
 - Nobody in New Avalon says any of the spine out loud before the player's been to the real place. They say something sideways. LULL can say it, politely, whenever it's asked.
