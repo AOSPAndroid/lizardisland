@@ -577,4 +577,7 @@ TM.text(A, 'n4t5', 'UNKNOWN NUMBER', 'blub', did1('n4sea'));
 TM.text(A, 'n4t6', 'JUNIOR', 'What is a SHEEP. Is it a cow. Is it a small cow in a coat. Please be quick it is looking at me', did1('n4cow'));
 TM.text(A, 'n4t7', 'LULL', 'Somebody has put a colour up. 41,207 of us stood and looked at it. Productivity was nil. When is the next one', did1('n4morn'));
 RH.call('n4_c1', 'THE SEA', null, [['THE SEA', '...'], ['YOU', 'Hello?'], ['THE SEA', 'Shhhhhhhhh.'], ['YOU', 'Who is this?'], ['THE SEA', 'Shhhhhhhhh. Shhhhhhhhh.'], ['YOU', 'Are you... all right, in there?'], ['THE SEA', '...What time is it?'], ['YOU', 'Seven minutes past two.'], ['THE SEA', 'Then I’m late.']], { area: A }); TM.call(A, 'n4_c1');
+
+// being put somewhere calls for the ground that's there: in 2207 that's 2207's, not tonight's
+{ const ST = RH.streamTowns; if (ST && ST.step && !ST.step.n4) { const s0 = ST.step; ST.step = (w) => w.id === A ? RH.streamTowns(w) : s0(w); ST.step.n4 = 1; } }
 })();

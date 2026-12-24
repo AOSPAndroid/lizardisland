@@ -9,13 +9,13 @@ RH.town('sky', { n: 'Terminal 2', t: 'TERMINAL 2', s: 'It isn’t on any of the 
   road: [[-260, 243, 316, 249], [-43, 240, -37, 284], [-230, 418, 150, 428], [-230, 439, 150, 461], [142, 319, 316, 326], [142, 326, 148, 468], [-260, 243, -254, 468]], green: [[-254, 249, -190, 296], [-230, 428, 150, 439], [-252, 296, -152, 414]] } });
 
 // ---- helpers, for both files. Everything that stands still is handed over a neighbourhood at a time
-const CELL = 92, lots = (b, t) => { const by = new Map(), g = new T.Group(); for (const q of t) { const f = q[8] < .7 ? 1 : 0, x = Math.floor((q[0].x + q[1].x + q[2].x) / 3 / CELL + .24), z = Math.floor((q[0].z + q[1].z + q[2].z) / 3 / CELL + .1), k = f + ',' + x + ',' + z, a = by.get(k); if (a) a.l.push(q); else by.set(k, { f, x, z, l: [q] }); }
+const CELL = 92, lots = (b, t) => { const by = new Map(), g = b.gr = new T.Group(); for (const q of t) { const f = q[8] < .7 ? 1 : 0, x = Math.floor((q[0].x + q[1].x + q[2].x) / 3 / CELL + .24), z = Math.floor((q[0].z + q[1].z + q[2].z) / 3 / CELL + .1), k = (f * 512 + x + 200) * 1024 + z + 200, a = by.get(k); if (a) a.l.push(q); else by.set(k, { f, x, z, l: [q] }); }
   const l = [...by.values()], big = l.filter(a => a.l.length > 200); for (const a of l) if (a.l.length <= 200) { let n = null, d = 9; for (const c of big) { const e = Math.abs(c.x - a.x) + Math.abs(c.z - a.z) + (c.f !== a.f ? .5 : 0); if (e < d && !(c.f && !a.f)) { d = e; n = c; } } if (n && d < 2) { n.l.push(...a.l); a.l = null; } }
-  for (const a of l) if (a.l) { const m = b.pack(a.l, G.mat); if (a.f) { m.userData.fine = 1; m.castShadow = false; } g.add(m); } return g; };
+  return l.filter(a => a.l).map(a => () => { const m = b.pack(a.l, G.mat); if (a.f) { m.userData.fine = 1; m.castShadow = false; } g.add(m); return m; }); };
 // k: which lot it goes in. o.close: how near you've got to be before it's worth drawing
-const GR = {}, OPT = {}, piece = Z.piece = (k, fn, o) => { const q = GR[k] ||= { n: 0, k: 0, t: [] }; if (o) OPT[k] = o; q.n++; RH.piece('sky', (C, W, B, S) => { if (q.k === 0) q.t = []; try { fn(C, W, B, S); } finally { for (const t of B.tris) q.t.push(t); B.tris.length = 0; if (++q.k >= q.n) { q.k = 0; const b = new RH.Builder(); b.lod = 1; b.tris = q.t; if (q.t.length) { const p = OPT[k] || {}, m = p.one ? (() => { const g = new T.Group(); g.add(b.pack(q.t, G.mat)); return g; })() : lots(b, q.t); m.userData.still = 1; W.root.add(m); for (const c of m.children) { if (p.close) { c.userData.close = p.close; c.castShadow = false; } if (p.in) c.userData.inn = p.in; if (p.lev) c.userData.lev = p.lev; c.geometry.computeBoundingSphere(); c.geometry.computeBoundingBox(); c.userData.lot = 1; if (W.chunks) W.chunks.push(c); } } q.t = []; } } }); };
+const GR = {}, OPT = {}, piece = Z.piece = (k, fn, o) => { const q = GR[k] ||= { n: 0, k: 0, t: [] }; if (o) OPT[k] = o; q.n++; RH.piece('sky', (C, W, B, S) => RH.slowly(q, C, W, B, S, fn, (all) => { if (!all.length) return []; const b = new RH.Builder(), p = OPT[k] || {}; b.lod = 1; const jobs = p.one ? [() => { b.gr = new T.Group(); b.gr.add(b.pack(all, G.mat)); }] : lots(b, all); jobs.push(() => { const m = b.gr; m.userData.still = 1; W.root.add(m); for (const c of m.children) { if (p.close) { c.userData.close = p.close; c.castShadow = false; } if (p.in) c.userData.inn = p.in; if (p.lev) c.userData.lev = p.lev; c.geometry.computeBoundingSphere(); c.geometry.computeBoundingBox(); c.userData.lot = 1; if (W.chunks) W.chunks.push(c); } }); return jobs; })); };
 const PN = [];
-RH.piece('sky', () => { for (const k in GR) GR[k].k = 0; PN.length = 0; });
+RH.piece('sky', () => { for (const k in GR) { GR[k].k = 0; GR[k].run = null; } PN.length = 0; });
 const still = Z.still = (W, fn, o = {}) => { const m = W.part(fn, o.mat); m.userData.still = 1; m.castShadow = !!o.sh; m.receiveShadow = !o.ns; if (o.close) m.userData.close = o.close; if (o.in) m.userData.inn = o.in; m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
 const { words, way, tube, bag, trolley, glassy } = A;
 const panes = (l) => { PN.push(...l); };
@@ -473,7 +473,9 @@ piece('q', (C, W, B) => { const str = (a, b, n = 9) => { P.wire(B, a, b, .9, K, 
 // and lamps, for the long dark bits in between
 piece('q', (C, W, B) => { for (const [x, z, r] of [[-184, 304, 0], [-140, 304, 0], [-214, 292, 0], [-160, 376, Q], [-186, 412, 0], [-222, 432, 0], [-236, 438, Q], [-200, 254, 0], [-146, 254, 0], [-222, 286, 0]]) C.lamp(x, z, r, { y: 0, col: 0xffb870 }); void B; C.light(Z.MOUND.x + 2, Z.MOUND.h + 2.4, Z.MOUND.z + 3, 0xffd8a0, 2, 12); C.light(-156, 4, 392, 0xff9a4a, 2.4, 14); });
 // a way in for wheels
-piece('q', (C, W, B) => { RH.bikes?.rack(C, -31, 253.4, -Q, 4); RH.bikes?.rack(C, 137, 330, Q, 4); RH.bikes?.rack(C, -248, 432, PI, 3); });
+piece('q', (C, W, B) => { RH.bikes?.rack(C, -31, 253.4, -Q, 4); });
+piece('q', (C) => { RH.bikes?.rack(C, 137, 330, Q, 4); });
+piece('q', (C) => { RH.bikes?.rack(C, -248, 432, PI, 3); });
 
 // all the glass there is
 RH.piece('sky', (C, W) => { const v = []; for (const [ax, az, bx, bz, y0, y1] of PN) v.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); PN.length = 0; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xa8d0f0, transparent: true, opacity: .02, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.userData.still = 1; m.renderOrder = 2; W.root.add(m); });

@@ -24,10 +24,10 @@ const cell = (W, s) => { s.big = s.y1 - s.y0 > 2.4 && Math.min(s.x1 - s.x0, s.z1
 const keep = (W, m, id) => { m.userData.still = 1; m.userData.tw = id; W.root.add(m); for (const c of m.children) { c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } };
 const one = (W, t, fn) => {
   const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V; const was = RH.solid.note(W.towns[t.id].seen ||= []); const C = new (t.w === 'under' ? RH.Dig : City)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) C[k] = g[k];
-  try { fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } RH.solid.note(was); W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
+  let more; try { more = fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } RH.solid.note(was); W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
   for (const k of CAP) { const l = W[k]; if (l) for (let i = n[k]; i < l.length; i++) l[i].tw = t.id; } const add = W.root.children.slice(r0); for (const q of add) q.userData.tw = t.id;
   if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V.tris.length) keep(W, V.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); }
-  if (RH.reveal.more) RH.reveal.more(W, B.solids);
+  if (RH.reveal.more) RH.reveal.more(W, B.solids); return more === RH.MORE; // it wants to be asked again
 };
 const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
 const down = (W, t) => {
@@ -43,7 +43,7 @@ const stream = (W) => {
     const t = TS[k], q = W.towns[k] ||= { st: 0, i: 0, far: skyline(W, t) }, d = off(t.core || t.b, m.x, m.z), l = [...t.p, t.w ? RH.waysIn : inside]; if (q.st === 2) { if (d > OUT) down(W, t); continue; } if (q.st === 1 && d > OUT) { down(W, t); continue; }
     if (d > (t.near || IN) || busy && d >= 14) continue; q.st = 1; busy = true;
     // stood in the middle of it already: all of it, now
-    if (d < 14) { while (q.i < l.length) one(W, t, l[q.i++]); } else { const t0 = performance.now(); do one(W, t, l[q.i++]); while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
+    if (d < 14) { while (q.i < l.length) if (!one(W, t, l[q.i])) q.i++; } else { const t0 = performance.now(); do { if (!one(W, t, l[q.i])) q.i++; } while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
   }
 };
 RH.streamTowns = (W) => { if (W.id === 'city' || W.id === 'under') { stream(W); W.index(); } }; RH.streamTowns.step = stream;

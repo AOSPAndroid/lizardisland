@@ -40,7 +40,7 @@ class Area {
   cone(x, y, z, h, r, col, k = .2, group = 0) { const g = new T.CylinderGeometry(.12, r, h, 20, 1, true); g.translate(0, h / 2, 0); const m = new T.Mesh(g, G.coneMat(col, k, group)); m.position.set(x, y, z); this.root.add(m); return m; }
   pin(o) { const p = Object.assign({ id: 'p' + this.pins.length, on: true, x: 0, y: 0, z: 0 }, o); this.pins.push(p); return p; }
   clue(id, x, y, z, o = {}) { return this.pin({ kind: 'clue', id, x, y, z, ...o }); }
-  spawn(n, x, y, z, face = 0) { this.spawns[n] = { x, y, z, face }; }
+  spawn(n, x, y, z, face = 0) { if (typeof face === 'string') [n, x, y, z, face] = [face, n, x, y, z]; this.spawns[n] = { x, y, z, face }; } // either way round
   npc(who, x, y, z, face, o = {}) { if (this.allyou) { who = 'you'; o = { ...o, mask: 0 }; } const J = o.mask ? RH.masked(who, o.i) : RH.cast[who](o.i); J.root.position.set(x, y, z); J.root.rotation.y = face; this.root.add(J.root); const n = { who, J, x, y, z, hgt: (J.d ? J.d.s : 1.4 * (J.head ? .8 : 1)), face, base: face, pose: 'idle', r: 2.1, on: true, ...o }; this.npcs.push(n); return n; }
   door(o) { const d = Object.assign({ r: 1.7, y: 0, label: 'ENTER' }, o); this.doors.push(d); return d; }
   zone(x0, z0, x1, z1, o) { this.zones.push({ x0, z0, x1, z1, y0: -99, y1: 99, ...o }); }

@@ -112,7 +112,7 @@ class Builder {
 }
 // everything in a world knows how big it is, so the small things can be left out from far away
 for (const [k, s] of [['box', (a) => Math.max(a[3], a[4], a[5])], ['cyl', (a) => Math.max(a[3] * 2 * Math.max(1, (a[6] || NONE).taper ?? 1), a[4])], ['blob', (a) => Math.max(a[3], a[4], a[5])], ['rod', (a) => Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2])]]) { const f = Builder.prototype[k]; Builder.prototype[k] = function (...a) { if (!this.lod || this.sz !== undefined) return f.apply(this, a); this.sz = this.size(s(a)); try { return f.apply(this, a); } finally { this.sz = undefined; } }; }
-RH.Builder = Builder;
+RH.Builder = Builder; Builder.fitted = fitted;
 
 // ---- props. Each takes the builder (B) and, when it glows or matters, the area (W).
 const P = RH.props = {};

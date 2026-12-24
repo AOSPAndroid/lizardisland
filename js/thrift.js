@@ -69,4 +69,23 @@ const trim = (W) => {
   TH.hid = OFF.length;
 };
 { const d0 = G.draw; G.draw = () => { OFF.length = MK.length = RG.length = 0; try { trim(RH.W); } catch (e) { if (!TH.bad) console.warn('thrift', e.stack || e); TH.bad = 1; } try { d0(); } finally { for (const o of OFF) o.visible = !o.visible; for (const o of MK) o.layers.mask = 0; for (const g of RG) g.setDrawRange(0, Infinity); } }; }
+
+// ---- putting things up without anybody feeling it. A piece says what it wants, which takes no time, and then it's made a few milliseconds' worth at a go. RH.MORE means it hasn't finished
+const MORE = RH.MORE = {}, now = () => performance.now(), KINDS = ['box', 'cyl', 'blob', 'rod', 'text', 'quad', 'tri'];
+class Note extends RH.Builder {
+  constructor(B) { super(); this.lod = 1; this.solids = B.solids; this.ops = []; this.m = B.m.clone(); }
+  push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m); this.m = this.m.clone().multiply(NM.compose(NP.set(x, y, z), NQ.setFromEuler(NE.set(rx, ry, rz)), NS.set(s, s, s))); return this; }
+  pop() { this.m = this.stack.pop(); return this; }
+}
+const NM = new THREE.Matrix4(), NP = new THREE.Vector3(), NS = new THREE.Vector3(), NQ = new THREE.Quaternion(), NE = new THREE.Euler();
+for (const k of KINDS) Note.prototype[k] = function (...a) { this.ops.push([k, this.m, a, this.shut, this.flat, k === 'text' && RH.Builder.fitted.delete(a[0])]); return k === 'text' ? this.wide(a[0]) * a[4] : this; };
+// q: { n: how many pieces to the lot, k, t }. pack(tris) hands back a list of jobs, one for each lump
+RH.slowly = (q, C, W, B, S, fn, pack) => {
+  const t0 = now(), late = () => now() - t0 > 3; if (!q.run) { if (q.k === 0) q.t = []; const N = new Note(B), c = C.B, w = W.B; C.B = W.B = N; try { fn(C, W, N, S); } catch (e) { console.warn('piece', e.stack || e); } finally { C.B = c; W.B = w; } q.run = { ops: N.ops, i: 0 }; if (late()) return MORE; }
+  const r = q.run; if (r.ops) {
+    const l = r.ops; let m = null; while (r.i < l.length) { const [k, M, a, sh, fl, fit] = l[r.i++]; if (!M) { k(); if (late()) break; continue; } if (M !== m) { m = M; B.m.copy(M); B.nm.getNormalMatrix(M); } B.shut = sh; B.flat = fl; if (fit) RH.Builder.fitted.add(a[0]); B[k](...a); if (late()) break; }
+    B.shut = B.flat = undefined; for (const t of B.tris) q.t.push(t); B.tris.length = 0; if (r.i < l.length) return MORE; r.ops = null; if (++q.k < q.n) { q.run = null; return; } q.k = 0; r.l = pack(q.t); q.t = []; if (late()) return MORE;
+  }
+  while (r.l.length) { r.l.shift()(); if (late() && r.l.length) return MORE; } q.run = null;
+};
 })();
