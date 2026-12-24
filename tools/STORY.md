@@ -63,6 +63,7 @@ It's about power, and spin, and being asked a question with one answer. Never ab
 
 - 2:07 in New Avalon, 3:33 in the real place. No other time, unless a joke needs the 2:06 train or the 2:08 bus.
 - 1999 is when it was switched on. 1961 is the first try, by hand.
+- **The films** (js/films*.js) are the one place where things are explained. Each one makes one point of the spine plain, once the player's earned it, and ends on the next question. Between films it's still corners.
 - Nobody in New Avalon says any of the spine out loud before the player's been to the real place. They say something sideways. LULL can say it, politely, whenever it's asked.
 - The real place is real. The pigeons are there as well. It's got a frame round it too, if you look. That's the next question, not the answer.
 - Don't invent a second big boss, a second "it was all…", or a second machine. If you need somebody to blame, it's one of the above.
