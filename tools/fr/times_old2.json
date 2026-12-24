@@ -537,5 +537,18 @@
 "*It goes ding. Under the grass, somebody pushes a chair back.|*Nobody comes. In three hundred years somebody will. They’ll have been told you rang.": "*Ça fait ding. Sous l’herbe, quelqu’un recule sa chaise.|*Personne ne vient. Dans trois cents ans, quelqu’un viendra. On lui aura dit que tu as sonné.",
 "*Ding.|*“Yes?”": "*Ding.|*« Oui ? »",
 "*Ding.|*There’s a queue behind you. You don’t look. You can hear them not minding.": "*Ding.|*Ça fait la queue derrière toi. Tu ne regardes pas. Tu les entends ne pas s’impatienter.",
-"times/old2.js|GO OUT": "SORTIR"
+"times/old2.js|GO OUT": "SORTIR",
+"attribute vec4 o2w;varying vec4 vO;": "-",
+"vO=o2w;": "-",
+"varying vec4 vO;": "-",
+"WHOSE BOOTS ARE THESE": "À QUI SONT CES BOTTES",
+"*Twenty pairs of boots, in a row. They’re all the same size.|*There’s one more on the end. It’s white. It’s got a tick on the side.": "*Vingt paires de bottes, bien alignées. Toutes de la même pointure.|*Il y en a une de plus, au bout. Elle est blanche. Avec une virgule sur le côté.",
+"*You try the white one on.|*It’s still warm. It’s yours. You’ve got it on already.": "*Tu essaies la blanche.|*Elle est encore chaude. C’est la tienne. Tu l’as déjà au pied.",
+"*They’ve all turned round to face the wall.": "*Elles se sont toutes retournées, face au mur.",
+"LODGE": "PAVILLON",
+"SHORE": "RIVAGE",
+"LOOK AT THE SEA": "REGARDER LA MER",
+"*There’s an island. There wasn’t, yesterday. The sheep are all stood with their backs to it.": "*Il y a une île. Hier, il n’y en avait pas. Les moutons lui tournent tous le dos.",
+"*It’s got a fire on it. Something’s sat in front of the fire, being a bit too big.": "*Il y a un feu dessus. Quelque chose est assis devant le feu, et c’est un peu trop grand.",
+"*It’s facing this way now.": "*Maintenant, c’est tourné par ici."
 }

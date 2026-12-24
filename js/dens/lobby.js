@@ -215,7 +215,10 @@ const map = (s) => {
   W.def.shut = 1; W.def.noLid = 1; W.ownCull = 1;
   // ---- five of them
   const R = [], RT = [], FINE = []; for (let i = 0; i < 5; i++) {
-    const q = new RH.Builder(); q.lod = 1; hall(q, PAL[i], i, { x: (q, p, i) => extra(q, p, i, s, TH) }); const t0 = q.tris.length; flip(q, i); for (const o of q.solids) { const [a, b, c] = at(i, o.x0, o.y0, o.z0), [d, e, f] = at(i, o.x1, o.y1, o.z1); B.solids.push({ x0: Math.min(a, d), x1: Math.max(a, d), y0: Math.min(b, e), y1: Math.max(b, e), z0: Math.min(c, f), z1: Math.max(c, f), tag: o.tag || 'lb' }); }
+    const q = new RH.Builder(); q.lod = 1; const own = [], was = RH.solid && RH.solid.note ? RH.solid.note(own) : null; hall(q, PAL[i], i, { x: (q, p, i) => extra(q, p, i, s, TH) }); if (RH.solid && RH.solid.note) RH.solid.note(was); const t0 = q.tris.length; flip(q, i);
+    // whatever's in the way in the room is in the way in the room it was turned into, and nowhere else
+    if (was) for (const o of own) { if (i) { if (o.o && o.o.sx !== undefined) continue; const [a, b, c] = at(i, o.x0, o.y0, o.z0), [d, e, f] = at(i, o.x1, o.y1, o.z1); o.x0 = Math.min(a, d); o.x1 = Math.max(a, d); o.y0 = Math.min(b, e); o.y1 = Math.max(b, e); o.z0 = Math.min(c, f); o.z1 = Math.max(c, f); if (o.o) { o.o.cx *= SX[i]; o.o.cz *= SZ[i]; o.o.ux *= SX[i]; o.o.uz *= SZ[i]; o.o.X = o.x0; o.o.Z = o.z1; } } was.push(o); }
+    for (const o of q.solids) { const [a, b, c] = at(i, o.x0, o.y0, o.z0), [d, e, f] = at(i, o.x1, o.y1, o.z1); B.solids.push({ x0: Math.min(a, d), x1: Math.max(a, d), y0: Math.min(b, e), y1: Math.max(b, e), z0: Math.min(c, f), z1: Math.max(c, f), tag: o.tag || 'lb' }); }
     const g = q.mesh(undefined, 26, 1); g.userData.still = 1; for (const m of g.children) { m.castShadow = false; if (m.userData.fine) { m.geometry.computeBoundingSphere(); FINE.push([i, m, m.geometry.boundingSphere]); } } W.root.add(g); R.push([g]); RT.push(t0);
   }
   W.lbT = RT;

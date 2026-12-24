@@ -610,6 +610,7 @@ GW.folk = (s) => {
   for (const [x, y, z, l] of [[-114, 0, 69, [[-114, 69], [-134, 69]]], [-44, 0, 5, [[-44, 5], [-80, 5]]], [40, 0, 34, [[40, 34], [70, 34]]], [-26, -12, 0, [[-44, 0], [-16, 0]]]]) s.foe('mdmuff', x, y, z, { sight: 7.5, idle: beat(l) }); for (const [x, z] of [[116, 64], [128, 66], [-88, 96]]) s.foe('mdmud', x, mudAt(x, z), z, { sight: 8 });
 };
 GW.extra = (s) => {
+  s.phone(9.4, 0, 70, -Q);
   const { B, V, W, C: C2 } = s, f = F(), tell = (...l) => RH.scene(async () => { await RH.say(...l.map(t => ['', t])); }), once = (k, n) => { if (!f[k]) { f[k] = 1; RH.coins(n); RH.save(); } };
   // ---- things to try
   W.door({ x: 118.4, y: .64, z: -3, r: 1.5, label: 'POST A YES', when: () => stepAt('mdcount') !== 2, fn: () => { fx('tap'); tell(f.mdyes ? 'It says thank you. It said thank you before you let go.' : 'It goes in ever so easily. It practically takes it off you.', 'You didn’t write anything on it.'); f.mdyes = 1; } });

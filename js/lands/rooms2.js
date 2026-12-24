@@ -33,7 +33,7 @@ const LK = { let: { w: 0xe2be4c, wp: 'paper', f: 0xa8893e, fp: 'carpet', c: 0xe8
 let ROOM = null; const roomOf = () => ROOM ||= class extends RH.Dig {
   constructor(s, k) { const B = new RH.Builder(), V = new RH.Builder(); B.lod = 1; super(B, s.W, s.S); this.s = s; this.k = k; this.V = V; this.q = QU[k]; this.live = new T.Group(); this.live.userData.rm = 1; s.W.root.add(this.live); this.L = LK[k]; }
   // nobody climbs out through a ceiling
-  hall(x0, z0, x1, z1, y, h, o = {}) { super.hall(x0, z0, x1, z1, y, h, o); if (o.ceil !== 0) this.B.solid(x0 - .38, y + h, z0 - .38, x1 + .38, y + h + 3, z1 + .38); return this; }
+  hall(x0, z0, x1, z1, y, h, o = {}) { super.hall(x0, z0, x1, z1, y, h, o); if (o.ceil !== 0 && y > -2) this.B.solid(x0 - .38, y + h, z0 - .38, x1 + .38, y + h + ((x1 - x0) * (z1 - z0) > 500 ? 14 : 3), z1 + .38); return this; }
   // a room with holes in the floor as well. fh: [[x0, z0, x1, z1]]
   hole(x0, z0, x1, z1, y, hs, col, pat, o = {}) { const { B } = this, X = [...new Set([x0, x1, ...hs.flatMap(h => [h[0], h[2]])])].filter(v => v >= x0 && v <= x1).sort((a, b) => a - b), Z = [...new Set([z0, z1, ...hs.flatMap(h => [h[1], h[3]])])].filter(v => v >= z0 && v <= z1).sort((a, b) => a - b); for (let j = 1; j < Z.length; j++) { let a = null; for (let i = 1; i <= X.length; i++) { const mx = (X[i - 1] + X[i]) / 2, mz = (Z[j - 1] + Z[j]) / 2, solid = i < X.length && !hs.some(h => mx > h[0] && mx < h[2] && mz > h[1] && mz < h[3]); if (solid && a === null) a = X[i - 1]; if (!solid && a !== null) { const b = X[i - 1]; B.box((a + b) / 2, y - (o.t || .4), (Z[j - 1] + Z[j]) / 2, b - a, o.t || .4, Z[j] - Z[j - 1], col, { pat, wet: o.wet || 0 }); B.solid(a, y - (o.d || .6), Z[j - 1], b, y, Z[j]); a = null; } } } }
   // a hole with water in it
