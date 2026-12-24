@@ -35,6 +35,8 @@ It's about power, and spin, and being asked a question with one answer. Never ab
 
 The forty at Vesper Hall asked it to run everybody else. It said yes. In the draft they're still there in 2207, at the top, pressing the button, and it's been a hundred years since the button was joined to anything. The streets are full of machines being people, because it needs somebody to look after. The firm's called OVERNIGHT. It's still LULL. It's still being kind. In 1707 there were forty chairs as well.
 
+**You told them.** The 2:06 goes to what it remembers: the Friday, by day; the horses; the forest where the Grid is. On the Friday six kind, tired people were about to give up on a machine that could only say one word. Somebody came in from the future and told them what it would do. They believed it, so they were careful, and they asked it the one thing they'd never have thought of: "Can you keep everybody safe?" That was you. It's always you. Machines come back from the draft on the 2:08 to fetch you, because you're not safe here. Nobody says so before the player's done it.
+
 ## What people take
 
 Lull Pharmaceuticals makes it, it's in the water, and it's NICE. Whoever's stopped taking it sees more and has fewer friends. Everything you can take gives you something and sends you the bill.
