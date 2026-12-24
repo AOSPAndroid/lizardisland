@@ -19,17 +19,17 @@ const CAP = ['L', 'pins', 'npcs', 'doors', 'triggers', 'foes', 'ticks', 'zones',
 const cell = (W, s) => { s.big = s.y1 - s.y0 > 2.4 && Math.min(s.x1 - s.x0, s.z1 - s.z0) > 1; if (s.move) { W.movers.push(s); return; } for (let i = Math.floor((s.x0 - 1) / 10); i <= Math.floor((s.x1 + 1) / 10); i++) for (let j = Math.floor((s.z0 - 1) / 10); j <= Math.floor((s.z1 + 1) / 10); j++) { const k = i * 1000 + j, l = W.grid.get(k); if (l) l.push(s); else W.grid.set(k, [s]); } };
 const keep = (W, m, id) => { m.userData.still = 1; m.userData.tw = id; W.root.add(m); for (const c of m.children) { c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } };
 const one = (W, t, fn) => {
-  const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V; const C = new (t.w === 'under' ? RH.Dig : City)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) C[k] = g[k];
-  try { fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
+  const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V; const was = RH.solid.note(W.towns[t.id].seen ||= []); const C = new (t.w === 'under' ? RH.Dig : City)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) C[k] = g[k];
+  try { fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } RH.solid.note(was); W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
   for (const k of CAP) { const l = W[k]; if (l) for (let i = n[k]; i < l.length; i++) l[i].tw = t.id; } const add = W.root.children.slice(r0); for (const q of add) q.userData.tw = t.id;
   if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V.tris.length) keep(W, V.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); }
   if (RH.reveal.more) RH.reveal.more(W, B.solids);
 };
-const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
+const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
 const down = (W, t) => {
   const id = t.id, q = W.towns[id]; if (RH.jobs.untown) RH.jobs.untown(W, id); for (const g of W.signs) if (g.tw === id) for (const m of g.m) if (m) m.userData.tw = id; if (RH.reveal.less) RH.reveal.less(W, id);
   for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); }
-  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; if (q.far) q.far.visible = true;
+  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
 };
 // what you can see of it from the other side of town: how high, and which windows are lit
 const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B => { B.lod = 1; const [x0, z0, x1, z1] = t.core || t.b, y = (x, z) => Math.max(0, t.floor(x, z)); if (t.far) t.far(B); else B.quad([x0, -.04, z1], [x1, -.04, z1], [x1, -.04, z0], [x0, -.04, z0], t.gc ?? 0x3a4450); for (const [x, z, w, d, h, c] of t.plan.b || []) B.box(x, y(x, z), z, w, h, d, c ?? 0x4a4a60, { pat: rnd(x + z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = false; return m; };
@@ -37,7 +37,7 @@ const IN = 100, OUT = 165;
 const stream = (W) => {
   const m = RH.me, TS = W.id === 'under' ? UNDER : TOWNS; W.towns ||= {}; let busy = false; for (const k in TS) {
     const t = TS[k], q = W.towns[k] ||= { st: 0, i: 0, far: skyline(W, t) }, d = off(t.core || t.b, m.x, m.z), l = [...t.p, t.w ? RH.waysIn : inside]; if (q.st === 2) { if (d > OUT) down(W, t); continue; } if (q.st === 1 && d > OUT) { down(W, t); continue; }
-    if (d > (t.near || IN) || busy) continue; q.st = 1; busy = true;
+    if (d > (t.near || IN) || busy && d >= 14) continue; q.st = 1; busy = true;
     // stood in the middle of it already: all of it, now
     if (d < 14) { while (q.i < l.length) one(W, t, l[q.i++]); } else { const t0 = performance.now(); do one(W, t, l[q.i++]); while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
   }
