@@ -78,7 +78,7 @@
 "*“PLEASE HOLD.” “PLEASE HOLD.” “PLEASE HOLD.”|*The one in the middle says YOU ARE NEXT. It’s been saying it for a while. There’s flowers.": "*« VEUILLEZ PATIENTER. » « VEUILLEZ PATIENTER. » « VEUILLEZ PATIENTER. »|*Celle du milieu dit C’EST BIENTÔT À VOUS. Ça fait un moment qu’elle le dit. Il y a des fleurs.",
 "LOOK BEHIND THE SOCKET": "VOIR DERRIÈRE LA PRISE",
 "*There’s a plug, and it’s not in. It’s never been in.|*Somebody’s written on the wall in pencil: “DON’T TELL THEM. THEY DO SO LOOK FORWARD TO IT.”": "*Il y a une fiche, et elle n’est pas branchée. Elle ne l’a jamais été.|*Quelqu’un a écrit au crayon sur le mur : « NE LEUR DITES PAS. ÇA LEUR FAIT TELLEMENT PLAISIR. »",
-"ONE LEFT": "IL EN RESTE UN",
+"ONE LEFT": "IL EN RESTE UNE",
 "OPEN ALWAYS. LAST ENTRY 2:07": "TOUJOURS OUVERT. DERNIÈRE ENTRÉE 2:07",
 "WELLNESS": "BIEN-ÊTRE",
 "THE BACK": "LA FIN",
@@ -636,5 +636,6 @@
 "NIGHT SISTER: I do the count every hour. Twenty. It’s always twenty. It’s the only thing I’ve got.": "INFIRMIÈRE DE NUIT: Je les compte toutes les heures. Vingt. Toujours vingt. C’est tout ce que j’ai.",
 "ASK THE POST": "INTERROGER LA BORNE",
 "BOLLARD": "BORNE",
-"*ASK ME ANYTHING, it says.|YOU: Is there anybody left?|*It thinks.|BOLLARD: Left of what?": "*POSEZ-MOI UNE QUESTION, dit l’écran.|YOU: Il reste quelqu’un ?|*Ça réfléchit.|BORNE: Il reste quelqu’un à qui ?"
+"*ASK ME ANYTHING, it says.|YOU: Is there anybody left?|*It thinks.|BOLLARD: Left of what?": "*POSEZ-MOI UNE QUESTION, dit l’écran.|YOU: Il reste quelqu’un ?|*Ça réfléchit.|BORNE: Il reste quelqu’un à qui ?",
+"times/next.js|PARK": "PARKING"
 }

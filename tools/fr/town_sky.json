@@ -100,5 +100,6 @@
  "IT’S FISH": "C’EST DU POISSON",
  "OR IT’S CHICKEN": "OU DU POULET",
  "MOON (SPARE)": "LUNE (DE SECOURS)",
- "town/sky.js|LIVE": "VIVANT"
+ "town/sky.js|LIVE": "VIVANT",
+ "town/sky.js|LAYOVER": "ESCALE"
 }

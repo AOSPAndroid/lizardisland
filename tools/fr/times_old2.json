@@ -536,5 +536,6 @@
 "RING THE MUSHROOM": "SONNER LE CHAMPIGNON",
 "*It goes ding. Under the grass, somebody pushes a chair back.|*Nobody comes. In three hundred years somebody will. They’ll have been told you rang.": "*Ça fait ding. Sous l’herbe, quelqu’un recule sa chaise.|*Personne ne vient. Dans trois cents ans, quelqu’un viendra. On lui aura dit que tu as sonné.",
 "*Ding.|*“Yes?”": "*Ding.|*« Oui ? »",
-"*Ding.|*There’s a queue behind you. You don’t look. You can hear them not minding.": "*Ding.|*Ça fait la queue derrière toi. Tu ne regardes pas. Tu les entends ne pas s’impatienter."
+"*Ding.|*There’s a queue behind you. You don’t look. You can hear them not minding.": "*Ding.|*Ça fait la queue derrière toi. Tu ne regardes pas. Tu les entends ne pas s’impatienter.",
+"times/old2.js|GO OUT": "SORTIR"
 }
