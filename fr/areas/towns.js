@@ -49,7 +49,7 @@ D.push(function towns(C) { const { W } = C; for (const o of RH.IN.l) if (o.at &&
 
 // ================= the lie of the land. Flat bits, slopes and water; what's stood on it is in js/town/
 RH.town('west', { n: 'Pleasant Hill', t: 'PLEASANT HILL', b: [-262, -110, -134, 110], gc: 0x2f4a3a, road: 32, floor: (x, z) => land(x, z) * (1 - sm((-134 - x) / 12)) });
-RH.town('south', { n: 'The Cut', t: 'THE CUT', b: [-262, 109.9, -98, 236], core: [-260, 114, -100, 234], gc: 0x343a4a, floor: () => 0 });
+RH.town('south', { n: 'La Tranchée', t: 'LA TRANCHÉE', b: [-262, 109.9, -98, 236], core: [-260, 114, -100, 234], gc: 0x343a4a, floor: () => 0 });
 // a real one, with a runway. The buildings are this side of z 170 and the runway's the other
 RH.town('air', { n: 'New Avalon International', t: 'L’AÉROPORT', b: [-97.9, 109.9, 216, 240], core: [-96, 113, 214, 238], near: 62, gc: 0x3c4250, floor: (x, z) => x > 118 && z < 150 ? -999 : 0 });
 // past Pleasant Hill there's just country, and past that there's where the wires stop
@@ -57,7 +57,7 @@ const hill = (x, z) => { const n = sm((-4 - z) / 70), e = sm((-264 - x) / 16) * 
 RH.town('farm', { n: 'Little Hope', t: 'LITTLE HOPE', b: [-430, -10, -261.9, 132], core: [-424, -8, -264, 130], gc: 0x35452f, floor: hill });
 RH.town('off', { n: 'The Dead Spot', t: 'THE DEAD SPOT', b: [-430, -240, -261.9, -9.9], core: [-424, -236, -264, -12], gc: 0x2a3a2c, floor: hill });
 // two steps up behind the mast, and then the big one
-RH.town('north', { n: 'The Heights', t: 'THE HEIGHTS', b: [33.9, -240, 117.9, -115.4], core: [34, -240, 118, -119], gc: 0x3a4a40, floor: (x, z) => { const a = land(x, Math.max(z, -118)), k = sm((-118 - z) / 12); return a * (1 - k) + k * (8 + 5 * sm((-152 - z) / 9) + 6 * sm((-188 - z) / 9)); } });
+RH.town('north', { n: 'The Heights', t: 'LES HAUTEURS', b: [33.9, -240, 117.9, -115.4], core: [34, -240, 118, -119], gc: 0x3a4a40, floor: (x, z) => { const a = land(x, Math.max(z, -118)), k = sm((-118 - z) / 12); return a * (1 - k) + k * (8 + 5 * sm((-152 - z) / 9) + 6 * sm((-188 - z) / 9)); } });
 // the big end of town. It was always there; you hadn't looked up
 RH.town('cap', { n: 'Parliament Hill', t: 'PARLIAMENT HILL', s: 'You’ve got a say here. It’s “yes”', s2: 'They’re still sitting', b: [-262, -239.9, -97.9, -110], core: [-260, -238, -100, -119], gc: 0x46505e, floor: (x, z) => { const k = sm((-118 - z) / 10); return land(x, Math.max(z, -118)) * (1 - k) + k * 6 * (1 - sm((Math.max(Math.abs(x + 196) - 34, Math.abs(z + 192) - 20, 0)) / 14)); } });
 RH.town('nt', { n: 'Highside', t: 'HIGHSIDE', s: 'Nobody’s ever seen the top', s2: 'It’s got taller', b: [-262, -430, -60, -239.9], core: [-260, -428, -61, -242], gc: 0x343a50, floor: () => 0 });
