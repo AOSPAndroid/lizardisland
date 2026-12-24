@@ -141,7 +141,7 @@ T.lobby = { n: 'le hall', set: 'lobby', g: 'tower', s: 'l’étage 33 c’est pa
   l: { '01': ['Tu es déjà venu. Souvent.', 'Tu dis toujours « oh », et puis tu continues à descendre. Elle ne se lève même plus.', '*'], '02': ['Ici, c’est le dernier étage.', 'La ville, le ciel, les pigeons. C’est ce qu’ils mettent sur le toit.', '*'], '12': ['Tu as rendez-vous.', 'Il est à ton nom. C’est pour plus bas.', '*'] },
   who: ['marg', 'ACCUEIL'], a: [['ACCUEIL', 'Vous avez rendez-vous ?'], ['YOU', 'Non.'], ['ACCUEIL', 'C’est noté ici, que vous diriez ça.']], b: [['YOU', 'Il y a un IMMEUBLE entier qui monte dans le trou.'], ['ACCUEIL', 'C’est l’annexe. Asseyez-vous.']], up: 'Il met longtemps à passer. Au quatre-vingt-dixième étage, quelqu’un te retient l’ascenseur.' };
 
-T.rab = { n: 'white_rabbit', set: 'dig', g: 'mask', s: 'white_rabbit poste depuis avant internet', op: 'ce forum date de 2003\nson plus vieux message date de 1961\nil dit « les pigeons se rechargent »',
+T.rab = { n: 'white_rabbit', set: 'dig', g: 'mask', s: 'white_rabbit poste depuis avant internet', op: 'ce forum date de 1998\nson plus vieux message date de 1961\nil dit « les pigeons se rechargent »',
   r: [['a', 'un bug'], ['a', 'le décalage horaire'], ['a', '>>2\nQUARANTE ANS de décalage horaire ?'], ['a', 'who IS he'], ['a', 'et c’est qui ELLE'], ['r', 'hello.'], ['a', 'oh non']],
   ev: [['type', 'La machine à écrire', 'Elle tape. Elle tape ceci.'], ['carrot', 'Une moitié de carotte', 'Encore froide. Tu as un pas de retard. Tu as un pas de retard depuis le début.'], ['mask', 'Le masque', 'Il est chaud à l’intérieur. Il te va.']],
   l: { '01': ['Le lapin est un étage en dessous de toi.', 'Toujours un seul, exactement.', '*'], '02': ['Ces messages sont de toi.', 'Tu n’es simplement pas encore arrivé au moment où tu les écris.', '*'], '12': ['Il n’y a pas de lapin. Il y a un masque.', 'Et c’est celui qui est le plus bas qui le porte.', '*'] },
@@ -223,7 +223,7 @@ RH.thin = async () => { const keep = new Set(Object.values(S().nodes).filter(n =
 
 RH.story = {
   T, SETS, shrug: (w) => DENY[Math.floor(Math.random() * DENY.length)].map(([a, s]) => [a.replace('{W}', w), s]),
-  // what the Burrow says when you post proof
+  // what 5chan says when you post proof
   reply: (n, i = 0) => { const r = rng(n.id + 'p' + i + S().salt), l = ['fake', 'montage. ça se voit aux pixels', 'prends tes cachets', 'mon pote y était et il dit que c’était un ballon', '>preuve\n>regarde dedans\n>photo d’un truc', 'ok donc c’est vrai. et alors', 'c’est pour ça que personne vient sur ce forum', 'jolie ficelle', 't’es PAS descendu là-dedans', 'fais-toi aider. sincèrement', 'ÉNORME si c’est vrai', '>>0\non attend toujours la preuve au fait', 'y a que chez moi que ça vient de trembler ?', 'imaginez avoir raison et avoir personne à qui le dire', 'photo ou ça n’existe pas. non pas ces photos-là', 'pourquoi il y a une écharpe sur toutes les photos', 'je te crois\n\nnan en fait', 'signalé pour bizarrerie', 'lol']; const o = []; for (let i = 0; i < 4; i++) o.push(['a', l.splice(Math.floor(r() * l.length), 1)[0]]); return o; },
   // Dana, every so often
   calls: [

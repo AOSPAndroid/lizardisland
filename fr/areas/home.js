@@ -1,8 +1,8 @@
 // Flat 4B. A bed, a computer, a window. You start here, and you can always come back. It fills up with string.
 RH.areas.home = {
-  name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 0, inks: [0x16141e, 0xe8944a, 0xf7edd9, 10, .34], near: 40, den: .02, hemi: [0xa0a8e0, 0x5a3a40, .52], moon: [0x9fb4ff, .6], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
+  name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 0, inks: [0x16141e, 0xe8944a, 0xf7edd9, 7.6, .30], near: 40, den: .02, hemi: [0xa0a8e0, 0x5a3a40, .52], moon: [0x9fb4ff, .6], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
   goal: (s) => s.f.phone ? { x: -.2, z: -2, quiet: 1 } : { x: -2.6, z: -1.1, quiet: 1 },
-  task: (s) => s.f.phone ? 'Sors voir. La fenêtre est là.' : 'Va voir le Terrier.',
+  task: (s) => s.f.phone ? 'Sors voir. La fenêtre est là.' : 'Va voir 5chan.',
   build(B, W, S) {
     const deep = Math.min(6, RH.truths()), P = RH.props, wall = 0x4f8a86, trim = 0x5a3426;
     B.box(0, -.2, 0, 10, .2, 7, 0xa8703f, { pat: 'wood' }); B.quad([-2.9, .02, 1.9], [1.7, .02, 1.9], [1.7, .02, -1.1], [-2.9, .02, -1.1], 0xb8464a, { pat: 'carpet' });
@@ -28,8 +28,8 @@ RH.areas.home = {
     B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); B.box(4.42, 1.44, -2.885, .1, .03, .01, 0xf2c230);
     W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
 
-    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'PAR LA FENÊTRE', locked: (s) => !s.f.phone ? 'Va d’abord voir le Terrier. Il est 2:07. Il y aura bien quelque chose.' : '', fn: async () => { await RH.areas.home.leave(W); RH.go('city', 'sill'); } });
-    W.door({ x: -2.9, z: -1.3, r: 1.35, label: 'LE TERRIER', fn: () => RH.areas.home.computer(W, S) });
+    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'PAR LA FENÊTRE', locked: (s) => !s.f.phone ? 'Va d’abord voir 5chan. Il est 2:07. Il y aura bien quelque chose.' : '', fn: async () => { await RH.areas.home.leave(W); RH.go('city', 'sill'); } });
+    W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'LE TABLEAU', when: (s) => s.f.phone, fn: () => RH.ui.board() });
     W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LA REGARDER', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });
     W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'FAIRE DU THÉ', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.S.hp = RH.hpMax(); RH.audio.fx('take'); RH.ui.toast('Du thé. L’œil se referme un peu.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });

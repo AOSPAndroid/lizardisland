@@ -22,7 +22,7 @@ const spotFor = RH.spotFor = (set) => SPOT[set] || SPOT[RH.VIA[set]] || SPOT.fly
 // ---- bits of street
 const at = (x, z, r) => (lx, lz) => [x + lx * Math.cos(r) + lz * Math.sin(r), z - lx * Math.sin(r) + lz * Math.cos(r)];
 // only draw what the night lets you see
-RH.cull = (W, dt, big) => { if (W.ownCull || (W.ct = (W.ct || 0) - dt) > 0) return; W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; const d = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius; if (c.userData.fine) { c.visible = d < 34 && e.y < 40; c.castShadow = d < 8; } else c.visible = d < big || s.radius > 60; } for (const l of W.lamps || []) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < big * .8; for (const g of W.signs || []) { const v = Math.hypot(g.x - e.x, g.z - e.z) < big * .8; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } };
+RH.cull = (W, dt, big) => { if (W.ownCull || (W.ct = (W.ct || 0) - dt) > 0) return; W.ct = .25; if (!W.chunks) { W.chunks = []; W.root.children.forEach(g => { if (g.isGroup && g.userData.still && g.children.length > 9) for (const c of g.children) { c.geometry.computeBoundingSphere(); W.chunks.push(c); } }); } const e = G.cam.position; for (const c of W.chunks) { const s = c.geometry.boundingSphere; const d = Math.hypot(s.center.x - e.x, s.center.z - e.z) - s.radius; if (c.userData.fine) { c.visible = d < 46 && e.y < 40; c.castShadow = d < 8; } else c.visible = d < big || s.radius > 60; } for (const l of W.lamps || []) l.m.visible = !l.off && Math.hypot(l.x - e.x, l.z - e.z) < big * .8; for (const g of W.signs || []) { const v = Math.hypot(g.x - e.x, g.z - e.z) < big * .8; g.m.forEach((q, j) => q && (q.visible = v && j === g.i)); } };
 class City {
   constructor(B, W, S, fl = floor) { Object.assign(this, { B, W, S, fl }); W.signs ||= []; W.lamps ||= []; W.phones ||= []; W.hides ||= []; W.things ||= {}; }
   // a sign that says one thing and then, when you look back, another
@@ -65,12 +65,12 @@ RH.CITY = { City, D: [], at, land, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
 // ---- the way things are at 2:07
 RH.areas.city = {
   name: 'New Avalon', get sub() { return ['It’s 2:07. Nobody’s about', 'Population: some', 'Twinned with the one underneath'][Math.floor(RH.S.t) % 3]; }, free: 1,
-  env: { rain: 1, sky: 1, wet: 1, ssr: 1, floor, kill: -14, near: 15, den: .025, deep: -5, deepK: .021, inks: [0x0b0a12, 0x3f4fae, 0xf7edd6, 8.6, .13], hemi: [0x6a7ae0, 0x241a34, .13], moon: [0x90a8ff, .20], dir: [-14, 24, -13], music: 'street', cam: { out: 1, cut: 11, yaw: 0, pitch: .46, dist: 15.5, h: 1.3 } },
+  env: { rain: 1, sky: 1, wet: 1, ssr: 1, floor, kill: -14, near: 24, den: .0125, deep: -5, deepK: .021, inks: [0x0b0a12, 0x3f4fae, 0xf7edd6, 8.6, .13], hemi: [0x6a7ae0, 0x241a34, .13], moon: [0x90a8ff, .20], dir: [-14, 24, -13], music: 'street', cam: { out: 1, cut: 11, yaw: 0, pitch: .46, dist: 15.5, h: 1.3 } },
   goal: (S) => { const n = RH.cur(), th = n && RH.theory(n); if (!n || (n.seen && RH.proved(n))) return null; const s = spotFor(th.set); return { x: s.x, z: s.z, y: s.y ?? 0 }; },
   task(S, W) { if (W.note) return W.note; const n = RH.cur(), s = n && spotFor(RH.theory(n).set); return n && !(n.seen && RH.proved(n)) ? n.seen ? `Go back to ${s.n}.` : `Find ${s.n}.` : 'Have a look round. There’s always something.'; },
   build(B, W, S) {
-    const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = RH.in.touch ? 92 : 118;
-    W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .025 * (1 - .55 * up);
+    const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = RH.in.touch ? 150 : 190;
+    W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .0125 * (1 - .4 * up);
       if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
       // the edges of town bring you back
       if (!RH.busy()) { const x0 = -134, z0 = -115.5, z1 = 110; let q = null; if (m.x < x0) q = [x0 + 3, m.z]; else if (m.z < z0 && !(m.x > RH.GRID.X0 && m.x < RH.GRID.X1 && m.z > RH.GRID.Z0)) q = [m.x, z0 + 3]; else if (m.z > z1) q = [m.x, z1 - 3]; if (q) RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Odd. You were walking the other way.', 2.6); }); }

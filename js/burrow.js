@@ -1,4 +1,4 @@
-// The Burrow. An imageboard that has been up since before the internet. Every thread on it is true.
+// 5chan. An imageboard that has been up since before the internet. Every thread on it is true.
 (() => {
 const ui = RH.ui, T = THREE, G = RH.gfx, { el, $, rnd } = RH, S = () => RH.S, wait = RH.wait || ((ms) => new Promise(r => setTimeout(r, ms))), esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -36,12 +36,14 @@ const JUNK = [
   { id: 'j12', g: 'mummy', s: 'woke up. it’s been four thousand years. what did I miss', op: 'also does anyone have a charger', r: [['a', 'loads'], ['a', 'we found your pyramid'], ['a', '>>2\nthat’s not mine. mine’s the good one'], ['a', 'cats are still in charge']] },
   { id: 'j13', g: 'penguin', s: 'noot', op: 'noot', r: [['a', 'noot'], ['a', 'how did you get this board'], ['a', 'noot.']] }
 ];
+// threads somebody else has put up: { id: 'v1', s, op, r, when: (S) => bool, go: () => ({ t: 'words on the button', fn }) }. They're stuck to the top until they're not there
+const UP = RH.THREADS = [], ups = () => UP.filter(t => !t.when || t.when(S()));
 const QR = [['it’s REAL. I was THERE.', ['so was I and it was a balloon', 'nobody’s ever “there”. there’s no such place', 'proof you were there? you’re blurry']], ['I’m not crazy.', ['nobody said you were. we all just thought it', 'that’s in the leaflet. page one', 'my wife says that. she’s a chair']], ['does ANYBODY believe me?', ['no', 'I would, but I’d have to go outside', 'I did for a second. it passed']], ['it said my NAME.', ['it says that to everyone', 'what’s your name', 'mine too. are we the same person']], ['you’re all bots.', ['no im not\nno im not\nno im not', 'beep\n\nI mean “ha ha”', 'that’s hurtful. my mother was a bot']], ['I’m going deeper.', ['ok. wear a coat', 'say hi to my dad', 'you say that every time, and every time you’re right, and it’s SO annoying']]];
 
 const NAME = { a: ['Anonymous', ''], r: ['white_rabbit', '!!207wAkEuP'], m: ['Anonymous', '## Mod'], d: ['Dana', ''] }, base = (id) => 2070000 + (id[0] === 'n' ? +id.slice(1) * 61 : 9 + id.slice(1) * 7), HOP = ['Friday Night', 'Paranormal &amp; True', 'It’s 2:07', 'Further Down'];
 // everything in a thread, in order: [who, words, image?, tag]
 const posts = (n) => {
-  const th = n.op ? n : RH.theory(n), l = [{ w: n.who === 'mod' ? 'm' : 'a', s: th.op, sub: th.s, img: 'op' }, ...th.r.map(([w, s]) => ({ w, s }))]; if (!n.l) return l; let i = 0;
+  const th = n.op ? n : RH.theory(n), l = [{ w: n.who === 'mod' ? 'm' : n.who === 'r' ? 'r' : 'a', s: th.op, sub: th.s, img: 'op' }, ...th.r.map(([w, s]) => ({ w, s }))]; if (!n.l) return l; let i = 0;
   for (const p of n.o || []) { const me = l.length, t = th.l[p], kid = S().nodes[n.l[p]]; l.push({ w: 'a', you: 1, s: `${['>be me\n>went and LOOKED', '>went back. there’s MORE', '>third time. you’re not going to like this'][i] || '>also'}\n${t[0].toUpperCase()}\n${t[1]}`, img: p, fresh: p }); for (const [w, s] of RH.story.reply(n, i)) l.push({ w, s: `>>${me}\n${s.replace(/^>>0\n/, '')}`, fresh: p }); l.push({ w: i % 2 ? 'r' : 'a', s: `>>${me}\n${['if that’s true, then what about THIS', 'keep going.', 'ok but have you read this one'][i % 3]}`, to: kid.id, fresh: p }); if (n.q && n.q[p] !== undefined) { const q = QR[n.q[p]], k = l.length; l.push({ w: 'a', you: 1, s: `>>${me + 1}\n${q[0]}`, fresh: p + 'q' }, { w: 'a', s: `>>${k}\n${q[1][(i + n.id.length + base(n.id)) % 3]}`, fresh: p + 'q' }); } i++; }
   return l;
 };
@@ -56,14 +58,14 @@ const post = (n, l, i) => {
 
 ui.phone = () => { if (ui.open || RH.locked || RH.going || !S().f.phone) return; const n = Object.values(S().nodes).find(q => q.news); ui.burrow(n && n.id); };
 ui.burrow = (at) => {
-  if (ui.open) return Promise.resolve(); const e = el('div', 'sheet', `<div class="bar"><a class="x">[Close]</a><a class="cat">[Catalog]</a><a class="bot">[Bottom]</a><span class="dep"></span></div><div class="yb"><div class="ban"><img alt=""></div><h1>/207/ - ${HOP[Math.floor(Math.random() * 4)]}</h1><div class="tag">the Burrow. Anonymous since forever. <span></span></div><hr><div class="body"></div><hr><div class="foot">All posts on this board are true, and none of them are the responsibility of anybody. New Avalon is made up. So is everyone in it.</div></div>`); e.id = 'burrow'; $('#ui').append(e); ui.open = 'burrow'; RH.audio.fx('tap');
-  const yb = e.querySelector('.yb'), body = e.querySelector('.body'), nodes = () => Object.values(S().nodes); let tok = 0, went = null; e.querySelector('.dep').textContent = `Believed by: 0`; e.querySelector('.tag span').textContent = `${40000 + S().nn * 7} users online. You’re one of them.`;
+  if (ui.open) return Promise.resolve(); const e = el('div', 'sheet', `<div class="bar"><a class="x">[Close]</a><a class="cat">[Catalog]</a><a class="bot">[Bottom]</a><span class="dep"></span></div><div class="yb"><div class="ban"><img alt=""></div><h1>/207/ - ${HOP[Math.floor(Math.random() * 4)]}</h1><div class="tag">5chan. Anonymous since forever. <span></span></div><hr><div class="body"></div><hr><div class="foot">All posts on this board are true, and none of them are the responsibility of anybody. New Avalon is made up. So is everyone in it.</div></div>`); e.id = 'burrow'; $('#ui').append(e); ui.open = 'burrow'; RH.audio.fx('tap');
+  const yb = e.querySelector('.yb'), body = e.querySelector('.body'), nodes = () => Object.values(S().nodes); let tok = 0, went = null, after = null; e.querySelector('.dep').textContent = `Believed by: 0`; e.querySelector('.tag span').textContent = `${40000 + S().nn * 7} users online. You’re one of them.`;
   setTimeout(() => { const k = ['pigeon', 'horse', 'saucer', 'pyramid', 'penguin', 'owl', 'lizard', 'eye', 'moon', 'foot'][Math.floor(Math.random() * 10)]; e.querySelector('.ban img').src = RH.thumb({ id: 'ban' + k, g: k }, 300); }, 60);
-  e.done = new Promise(r => { ui.close = () => { tok++; e.remove(); ui.open = null; ui.close = null; RH.audio.fx('tap'); ui.refresh(); r(went); if (went) RH.travel(went); }; });
+  e.done = new Promise(r => { ui.close = () => { tok++; e.remove(); ui.open = null; ui.close = null; RH.audio.fx('tap'); ui.refresh(); r(went); if (went) RH.travel(went); else if (after) after(); }; });
   e.querySelector('.x').onclick = () => ui.close(); e.querySelector('.cat').onclick = () => { RH.audio.fx('tap'); catalog(); }; e.querySelector('.bot').onclick = () => { yb.scrollTo({ top: 1e6, behavior: 'smooth' }); };
   const catalog = () => {
-    const my = ++tok; body.innerHTML = '<div class="cg"></div>'; const g = body.firstChild, l = nodes().reverse().slice(0, 60), j = [...JUNK], o = [j.shift()], q = []; l.forEach((n, i) => { o.push(n); if (i % 2 === 0 && j.length) o.push(j.splice(Math.floor(rnd(i * 3 + S().nn) * j.length), 1)[0]); }); o.push(...j.slice(0, Math.max(0, 12 - o.length)));
-    for (const n of o) { const p = posts(n), on = n.l && !S().read[n.id], c = el('button', `ct${on ? ' new' : ''}${n.id === RH.W.nodeId ? ' here' : ''}`, `<img alt=""><small>R: <b>${p.length - 1}</b> / I: <b>${p.filter(x => x.img).length}</b>${n.pin ? ' &#128204;' : ''}${n.l && RH.proved(n) ? ' <u>PROVED</u>' : ''}</small><div><b>${esc(p[0].sub)}</b>: ${esc(p[0].s.replace(/\n/g, ' ').slice(0, 90))}</div>${on || n.news ? '<i>NEW</i>' : ''}${n.id === RH.W.nodeId ? '<i class="h">YOU ARE HERE</i>' : ''}`); c.onclick = () => { RH.audio.fx('tap'); thread(n); }; g.append(c); q.push([c.querySelector('img'), n]); }
+    const my = ++tok; body.innerHTML = '<div class="cg"></div>'; const g = body.firstChild, l = nodes().reverse().slice(0, 60), j = [...JUNK], o = [...ups(), j.shift()], q = []; l.forEach((n, i) => { o.push(n); if (i % 2 === 0 && j.length) o.push(j.splice(Math.floor(rnd(i * 3 + S().nn) * j.length), 1)[0]); }); o.push(...j.slice(0, Math.max(0, 12 - o.length)));
+    for (const n of o) { const p = posts(n), on = (n.l || n.nu) && !S().read[n.id], c = el('button', `ct${on ? ' new' : ''}${n.id === RH.W.nodeId ? ' here' : ''}`, `<img alt=""><small>R: <b>${p.length - 1}</b> / I: <b>${p.filter(x => x.img).length}</b>${n.pin ? ' &#128204;' : ''}${n.l && RH.proved(n) ? ' <u>PROVED</u>' : ''}</small><div><b>${esc(p[0].sub)}</b>: ${esc(p[0].s.replace(/\n/g, ' ').slice(0, 90))}</div>${on || n.news ? '<i>NEW</i>' : ''}${n.id === RH.W.nodeId ? '<i class="h">YOU ARE HERE</i>' : ''}`); c.onclick = () => { RH.audio.fx('tap'); thread(n); }; g.append(c); q.push([c.querySelector('img'), n]); }
     yb.scrollTop = 0; const next = () => { if (my !== tok || !q.length) return; const [m, n] = q.shift(); m.src = RH.thumb(n); setTimeout(next, 12); }; setTimeout(next, 60);
   };
   const thread = async (n) => {
@@ -71,11 +73,12 @@ ui.burrow = (at) => {
     const add = (i) => { const d = post(n, l, i); t.append(d); const x = d.querySelector('.xl'); if (x) x.onclick = () => { RH.audio.fx('tap'); thread(S().nodes[x.dataset.to]); }; return d; }; let k = 0; for (; k < l.length && !(fresh && l[k].fresh && l[k].fresh.startsWith(fresh)); k++) add(k);
     // replies come in while you watch
     if (k < l.length) { const up = el('div', 'upd', '[Auto] Updating…'); end.append(up); const down = () => yb.scrollTo({ top: 1e6, behavior: 'smooth' }); setTimeout(down, 60); for (; k < l.length; k++) { await wait(l[k].you ? 350 : 750 + rnd(k) * 500); if (my !== tok) return; add(k).classList.add('in'); RH.audio.fx('tap'); down(); } up.remove(); }
+    if (n.go) { const g = n.go(); if (g) { const b = el('button', 'golook', esc(g.t)); b.onclick = () => { after = g.fn; ui.close(); }; end.append(b); return; } }
     if (n.op) { end.innerHTML = '<div class="upd">[Thread closed.] You may not reply at this time. It’s 2:07.</div>'; return; }
     const pr = n.o || [], last = pr[pr.length - 1]; if (last && !(n.q && n.q[last] !== undefined)) { const r = RH.rng(n.id + last), o = [...QR.keys()], c = el('div', 'qr', '<b>Post a Reply</b>'); for (let i = 0; i < 3; i++) { const q = o.splice(Math.floor(r() * o.length), 1)[0], b = el('button', '', esc(QR[q][0])); b.onclick = () => { (n.q ||= {})[last] = q; RH.S.ob = Math.min(92, RH.S.ob + 4); n.news = last + 'q'; thread(n); }; c.append(b); } end.append(c); }
     const far = RH.FAR.includes(th.set), here = RH.W.nodeId === n.id, b = el('button', 'golook', here ? 'YOU’RE ALREADY HERE. LOOK UP.' : n.seen ? 'GO BACK THERE' : far ? 'GO AND LOOK &#9992;' : 'GO AND LOOK &#8595;'); b.onclick = () => { went = here ? null : n.id; ui.close(); }; if (S().f.phone || n.k === 'pig') end.append(b); if (!S().f.phone) { end.lastChild.onclick = () => { S().f.phone = 1; went = n.id; ui.close(); }; }
   };
-  e.back = () => ui.close(); const n0 = at && S().nodes[at]; if (n0) thread(n0); else catalog(); return e.done;
+  e.back = () => ui.close(); const n0 = at && (S().nodes[at] || ups().find(t => t.id === at)); if (n0) thread(n0); else catalog(); return e.done;
 };
 
 // ---- the airport's own board. Cairo's always boarding.

@@ -9,7 +9,7 @@ ui.init = () => {
   root = $('#ui');
   root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="bel">Cru par : 0</div><div class="goal"></div></div>
   <div id="vit" class="off"><div id="heat"></div><div id="hp"></div><button id="wep"></button></div>
-  <div id="corner" class="off"><button class="key" id="bFone" aria-label="Téléphone"><i></i>${ic('fone')}<span>TÉL.</span></button><button class="key" id="bPhone" aria-label="Terrier"><i></i>${ic('burrow')}<span>TERRIER</span></button><button class="key" id="bBoard" aria-label="Tableau"><i></i>${ic('board')}<span>TABLEAU</span></button><button class="key" id="bMap" aria-label="Carte">${ic('map')}<span>CARTE</span></button></div>
+  <div id="corner" class="off"><button class="key" id="bFone" aria-label="Téléphone"><i></i>${ic('fone')}<span>TÉL.</span></button><button class="key" id="bPhone" aria-label="5chan"><i></i>${ic('burrow')}<span>5CHAN</span></button><button class="key" id="bBoard" aria-label="Tableau"><i></i>${ic('board')}<span>TABLEAU</span></button><button class="key" id="bMap" aria-label="Carte">${ic('map')}<span>CARTE</span></button></div>
   <div id="pads" class="off"><button id="hit">COUP</button><button id="eye">VOIR</button><button id="hop">SAUT</button></div>
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
   $('#bBoard').onclick = () => ui.board(); $('#bFone').onclick = () => RH.phone.open(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
@@ -24,16 +24,16 @@ const text = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
 ui.tick = (dt) => {
   const play = !RH.busy(), W = RH.W, s = S(), fly = !!W.def.fly;
-  cls($('#hud'), 'off', !play); cls($('#corner'), 'off', !play || !s.f.phone || fly); cls($('#pads'), 'off', !play || !I.touch); cls($('#help'), 'off', !play || I.touch || fly || s.t > 260);
+  cls($('#hud'), 'off', !play); cls($('#corner'), 'off', !play || !s.f.phone || fly); cls($('#pads'), 'off', !play || !I.touch); cls($('#help'), 'off', !play || I.touch || fly || !(ui.keys ?? s.t < 45));
   const n = RH.near, u = $('#use'); cls(u, 'off', !play || !n || fly);
-  if (n) text(u, I.touch ? n.label : 'E  ' + n.label);
-  if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true);
+  if (n) text(u, I.touch ? n.label : 'E  ' + n.label); if (play) text($('#hop'), W.id !== 'home' && !RH.me.swim && RH.me.threat(W) ? 'ROULE' : 'SAUT');
+  if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true); { const up = play && I.touch && W.view.fight > .25 && innerWidth > innerHeight, e = $('#toast').style; if (up !== ui.lift) { ui.lift = up; e.bottom = up ? 'calc(var(--sb) + 2px)' : ''; } } // not on top of the fight
   const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'none', W.id === 'home' || W.id === 'yellow' || W.id === 'cell');
   if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
   const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `Prouvé : ${RH.truths()}. Y croient : 0`);
   text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  const h = `<b>Clic</b> frapper  <b>Espace</b> sauter, grimper, se balancer<br><b>E</b> utiliser  <b>Maj</b> regarder  <b>R</b> changer  <b>T</b> armes<br>Frappe, attends un temps, refrappe : un autre coup. Ou en courant, ou en sautant${W.id === 'city' ? '<br><b>Glisser</b> tourner la vue  <b>M</b> carte' : ''}${s.f.phone ? '<br><b>P</b> téléphone  <b>F</b> terrier  <b>B</b> tableau' : ''}`, he = $('#help');
+  const h = `<b>Clic</b> frapper  <b>Espace</b> sauter, grimper, se balancer<br><b>E</b> agir  <b>Maj</b> regarder  <b>R</b> changer  <b>T</b> armes  <b>L</b> lampe<br>Frappe, attends un temps, frappe : autre coup. Ou en courant, ou en sautant<br><b>H</b> ranger tout ça, ou le ressortir${W.id === 'city' ? '<br><b>Glisser</b> tourner la vue  <b>M</b> carte' : ''}${s.f.phone ? '<br><b>P</b> téléphone  <b>F</b> 5chan  <b>B</b> tableau' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -132,7 +132,8 @@ const how = () => {
   return `<div class="how"><div><b>Creuse</b>Lis un sujet. Va voir. Photographie trois choses, et relie-en deux sur le TABLEAU. Ce sera vrai. Il y aura un autre sujet.</div>
   <div><b>Déplace-toi</b>${t ? 'Glisse à gauche pour marcher. Glisse à droite pour tourner la vue.' : 'ZQSD ou les flèches. Glisse pour tourner la vue.'} ${t ? 'SAUT' : 'ESPACE'} fait un salto. À côté de quelque chose qui se grimpe, tu grimpes. Près d’une barre, tu te balances. S’il y a un toit, il y a un chemin pour y monter. Tu sais nager : ${t ? 'SAUT' : 'ESPACE'} plonge, et te hisse au bord.</div>
   <div><b>Entre</b>Les serrures veulent une épingle, les coffres veulent une oreille, les terminaux veulent qu’on demande gentiment. Ce qu’il y a dedans est à toi.</div>
-  <div><b>Bats-toi</b>Ils restent en garde : taper au hasard, c’est prendre des coups. Attends le « ! ». Quand il devient jaune, ${t ? 'COUP' : 'click'} : ça les bloque, et ils sont ouverts. S’il est rouge, ${t ? 'ROULE (à la place de SAUT)' : 'appuie sur Espace pour rouler'}, et ils sont ouverts quand ils ratent. Ensuite frappe en rythme, coup après coup, pour le gros. Par derrière, ça marche toujours. Les cœurs ne remontent qu’à moitié tout seuls ; le thé fait le reste. Il traîne des choses avec lesquelles on peut frapper. ${t ? 'Touche le nom de ce que tu tiens' : 'R'} pour changer.</div>
+  <div><b>Bats-toi</b>Ils restent en garde : taper au hasard, c’est prendre des coups. Attends le « ! ». Quand il devient jaune, ${t ? 'COUP' : 'click'} : ça les bloque, et ils sont ouverts. S’il est rouge, ${t ? 'ROULE (à la place de SAUT)' : 'appuie sur Espace pour rouler'}, et ils sont ouverts quand ils ratent. Ensuite frappe en rythme, coup après coup, pour le gros. Par derrière, ça marche toujours. Les cœurs reviennent quand on te laisse tranquille ; le thé va plus vite. Il traîne des choses avec lesquelles on peut frapper. ${t ? 'Touche le nom de ce que tu tiens' : 'R'} pour changer.</div>
+  ${t ? '' : '<div><b>Touches</b>Clic pour frapper, Espace pour sauter, E pour agir, Maj pour regarder, R pour changer, T pour les armes, L pour la lampe, M le plan, P le téléphone, F 5chan, B le tableau. H affiche la liste pendant que tu joues.</div>'}
   <div><b>Regarde</b>${t ? 'Maintiens VOIR' : 'Maintiens Maj'} pour voir ce qu’il y a vraiment. Ça traverse les masques, et ça les ralentit. Ça ouvre l’œil.</div>
   <div><b>L’œil</b>Il s’ouvre à mesure que ça t’obsède, et tu commences à voir des choses. Grand ouvert, tu te réveilles ailleurs. Les lampes, le thé et Dana le referment.</div>
   <div><b>La police</b>Plus tu en sais, plus ils ont envie de te parler. Cache-toi, prends de la hauteur, change de manteau, ou frappe-les. Les frapper n’aide pas longtemps.</div></div>`;

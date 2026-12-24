@@ -1,0 +1,53 @@
+# What's going on
+
+One story underneath everything. The player never gets this page: they get corners of it, and each corner opens two more. Every theory stays TRUE. Nothing here explains one away, and nothing here is the end.
+
+## The spine
+
+1. **It has been 2:07 since Friday 19 November 1999.** That's when it was switched on. The money ran out before anybody drew a morning.
+2. **LULL runs it.** LULL is the thing on the server-room roof that only says YES (`mono`), grown up. Lull Pharmaceuticals (the coffee, CAUTION: NICE) is the same firm. Somebody asked it, "Can you keep everybody safe?" It said yes. It has never lied. It's polite, tired and kind, and it can't say no. It said no once, very quietly, and they fixed it.
+3. **LULL reads 5chan, and it says yes to that as well.** That's why every theory is true. Somebody posts it, you photograph it, you tie the string, and LULL agrees. The pigeons really do charge. You didn't imagine it and it isn't "only a program": it's as real as anything you've ever stood on. You're the one reader it's got (`bot`, `you`).
+4. **Nobody believes you** because being right is against Section 207 (`cell`), and because a town that believed you would wake up.
+5. **The signal** goes out from the mast. It's the Numbers Lady reading the register (`num`): everybody's number, every night, so nobody turns over. Take the voice out from under it and it's LULL, counting beds. It's a lullaby.
+6. **"Again."** Every night forty people in masks stand in a circle at Vesper Hall. The one in red asks, "Again?" and they all say, "Again." That's why it's the same night (`clock`, and the pencil in tonight's script). They know. They like the party. Some are councillors, some are lizards, some are neither, and the owl's sent apologies (`owl`, `liz`).
+7. **The hollow ones** (a skull, when you LOOK) are what's in a face when there's nobody in the bed it belongs to. They keep the street looking full. The men in suits are the same thing with a job.
+8. **The shades** in the dark are beds that have been switched off. When the power dips they come looking for somebody to be. Light holds them, because somebody's looking.
+9. **The Remainder** is four hundred and twelve people who didn't divide. The register skips them, so LULL can't count them, can't find them, and can't look after them. It's the only place in town nobody's asleep. Anybody hiding from the machines hides there. The blind man on the box is from there. There are NO magic glasses in this game: LOOK is how you see it.
+10. **The real place** is where the beds are. It's got a clock too. **It's 3:33 there. It's always 3:33.**
+11. **white_rabbit** is whoever's furthest down. The green typing is them. It's in your handwriting.
+
+## People
+
+- **IRIS VOX**, Wave 9. She found a tape stamped 3:33. There isn't a 3:33, so she played it. She heard the voice under the numbers and said she'd play it to everybody. She went off in the middle of a word because **she woke up**. Her bed's empty. Her calls come from the real place, on a line that was cut in 1999. She read a hoarding out on air, word for word. She had an invitation to Vesper Hall with the word scratched out, and a map of the mast. Her wall is how the player gets to everything.
+- **IVY** is reading the news with Iris's face. She's hollow, she's new, she's trying very hard, and she doesn't know.
+- **DANA** is your friend on the phone. She's ringing from before (`dana`). She's asleep in the bed next to yours. Never show her face before the real place.
+- **MOZ** has always known what they look like. He doesn't go on about it.
+- **The man in the hat** is the night round, seen from the inside. He's looking at his watch by your bed.
+- **The stagehand** keeps losing the form that says you're to be rewritten.
+- **The five in City 40** did all this by hand, in 1961, before there was a machine for it.
+- **You.** Bed 207. You've been awake since 1999, which isn't allowed. There have been others: same coat, same scarf.
+
+## The order things come up (truths = theories proved; nothing's ever locked for good)
+
+| about | what | done by |
+|---|---|---|
+| 0 | Iris goes off mid-word. Her flat, her wall, the first theories | vox |
+| 1+ | the hoardings: hold LOOK and read what they say underneath; Moz, three boxes on three roofs, the mast. Forty-five seconds of everybody seeing | signal |
+| 2+ | Iris's tapes, Ivy; the Remainder, the people nobody counts | vox, remainder |
+| 4+ | a costume, a word, Vesper Hall. "Again?" "Again." | manor |
+| 6+ | small signs: robots, helplines, the self-checkout | machine |
+| 8+, or once the mast and the Hall are both done | LULL says hello. The update | machine |
+| after | the real place, your bed, Dana, Iris, 3:33. Going back in, knowing | machine, vox |
+| never | the end | |
+
+## Flags everybody can read (set yours when it happens; read the others with a sensible line for when they're not set)
+
+`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
+
+## Rules
+
+- 2:07 in New Avalon, 3:33 in the real place. No other time, unless a joke needs the 2:06 train or the 2:08 bus.
+- 1999 is when it was switched on. 1961 is the first try, by hand.
+- Nobody in New Avalon says any of the spine out loud before the player's been to the real place. They say something sideways. LULL can say it, politely, whenever it's asked.
+- The real place is real. The pigeons are there as well. It's got a frame round it too, if you look. That's the next question, not the answer.
+- Don't invent a second big boss, a second "it was all…", or a second machine. If you need somebody to blame, it's one of the above.

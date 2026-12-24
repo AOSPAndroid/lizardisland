@@ -9,7 +9,7 @@ ui.init = () => {
   root = $('#ui');
   root.innerHTML = `<div id="hud" class="off"><div class="clock"><span>2:07</span><svg id="lid" width="66" height="40" viewBox="-33 -20 66 40"><clipPath id="lidc"><path/></clipPath><path id="lidw"/><g clip-path="url(#lidc)"><circle r="12"/><ellipse rx="4" ry="8"/></g></svg></div><div class="bel">Believed by: 0</div><div class="goal"></div></div>
   <div id="vit" class="off"><div id="heat"></div><div id="hp"></div><button id="wep"></button></div>
-  <div id="corner" class="off"><button class="key" id="bFone" aria-label="Phone"><i></i>${ic('fone')}<span>PHONE</span></button><button class="key" id="bPhone" aria-label="Burrow"><i></i>${ic('burrow')}<span>BURROW</span></button><button class="key" id="bBoard" aria-label="Board"><i></i>${ic('board')}<span>BOARD</span></button><button class="key" id="bMap" aria-label="Map">${ic('map')}<span>MAP</span></button></div>
+  <div id="corner" class="off"><button class="key" id="bFone" aria-label="Phone"><i></i>${ic('fone')}<span>PHONE</span></button><button class="key" id="bPhone" aria-label="5chan"><i></i>${ic('burrow')}<span>5CHAN</span></button><button class="key" id="bBoard" aria-label="Board"><i></i>${ic('board')}<span>BOARD</span></button><button class="key" id="bMap" aria-label="Map">${ic('map')}<span>MAP</span></button></div>
   <div id="pads" class="off"><button id="hit">HIT</button><button id="eye">LOOK</button><button id="hop">HOP</button></div>
   <button id="use" class="off"></button><div id="help" class="off"></div><div id="toast" class="off"></div>`;
   $('#bBoard').onclick = () => ui.board(); $('#bFone').onclick = () => RH.phone.open(); $('#bPhone').onclick = () => ui.phone(); $('#bMap').onclick = () => ui.map();
@@ -24,16 +24,16 @@ const text = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
 ui.tick = (dt) => {
   const play = !RH.busy(), W = RH.W, s = S(), fly = !!W.def.fly;
-  cls($('#hud'), 'off', !play); cls($('#corner'), 'off', !play || !s.f.phone || fly); cls($('#pads'), 'off', !play || !I.touch); cls($('#help'), 'off', !play || I.touch || fly || s.t > 260);
+  cls($('#hud'), 'off', !play); cls($('#corner'), 'off', !play || !s.f.phone || fly); cls($('#pads'), 'off', !play || !I.touch); cls($('#help'), 'off', !play || I.touch || fly || !(ui.keys ?? s.t < 45));
   const n = RH.near, u = $('#use'); cls(u, 'off', !play || !n || fly);
-  if (n) text(u, I.touch ? n.label : 'E  ' + n.label);
-  if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true);
+  if (n) text(u, I.touch ? n.label : 'E  ' + n.label); if (play) text($('#hop'), W.id !== 'home' && !RH.me.swim && RH.me.threat(W) ? 'ROLL' : 'HOP');
+  if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true); { const up = play && I.touch && W.view.fight > .25 && innerWidth > innerHeight, e = $('#toast').style; if (up !== ui.lift) { ui.lift = up; e.bottom = up ? 'calc(var(--sb) + 2px)' : ''; } } // not on top of the fight
   const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'none', W.id === 'home' || W.id === 'yellow' || W.id === 'cell');
   if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
   const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
   text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons<br>Hit, wait a beat, hit: another move. Or run in, or jump${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> burrow  <b>B</b> board' : ''}`, he = $('#help');
+  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -132,7 +132,8 @@ const how = () => {
   return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and join any two of them up on the BOARD. It’ll be true. There’ll be another thread.</div>
   <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to turn the view.' : 'WASD or arrows. Drag to turn the view.'} ${t ? 'HOP' : 'SPACE'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up. You can swim. ${t ? 'HOP' : 'SPACE'} dives, and gets you out at an edge.</div>
   <div><b>Get in</b>Locks want a hairpin, safes want an ear, terminals want asking nicely. What’s inside is yours.</div>
-  <div><b>Fight</b>They keep their guard up, so bashing away gets you hit. Wait for the “!”. When it turns yellow, ${t ? 'HIT' : 'click'}: that stops them, and they’re open. If it’s red, ${t ? 'ROLL (it’s where HOP was)' : 'press Space to roll'}, and they’re open when they miss. Then hit in time, one after the other, for the big one. From behind always works. Hearts only come halfway back on their own; tea does the rest. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
+  <div><b>Fight</b>They keep their guard up, so bashing away gets you hit. Wait for the “!”. When it turns yellow, ${t ? 'HIT' : 'click'}: that stops them, and they’re open. If it’s red, ${t ? 'ROLL (it’s where HOP was)' : 'press Space to roll'}, and they’re open when they miss. Then hit in time, one after the other, for the big one. From behind always works. Hearts come back once they leave you alone; tea’s quicker. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
+  ${t ? '' : '<div><b>Keys</b>Click to hit, Space to hop, E to use, Shift to look, R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>'}
   <div><b>Look</b>${t ? 'Hold LOOK' : 'Hold Shift'} to see what’s really there. It goes straight through masks, and it slows them down. It opens the eye.</div>
   <div><b>The eye</b>It opens as you get obsessed, and you start seeing things. All the way open, and you wake up somewhere else. Lamps, tea and Dana close it.</div>
   <div><b>The police</b>The more you know, the more they’d like to talk to you. Get out of sight, get up high, change your coat, or hit them. Hitting them doesn’t help for long.</div></div>`;

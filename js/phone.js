@@ -55,7 +55,7 @@ let idle = 0;
 P.tick = (dt, W) => {
   if (!W || !W.def || W.id === 'title') return; const s = S(), p = st(), m = RH.me, busy = RH.busy(); { const e = $('#sms'); if (e) { if ((ban -= dt) <= 0) e.remove(); else e.classList.toggle('off', busy && !body); } }
   // the light on the back of it
-  if (p.torch || W.torch) { const l = W.torch ||= W.light({ x: 0, y: 0, z: 0, col: 0xfff2d0, int: 2.5, range: 10 }); l.off = !p.torch || m.hidden; l.x = m.x + Math.sin(m.face) * 2.1; l.z = m.z + Math.cos(m.face) * 2.1; l.y = m.y + 1.9; }
+  if (!RH.torch && (p.torch || W.torch)) { const l = W.torch ||= W.light({ x: 0, y: 0, z: 0, col: 0xfff2d0, int: 2.5, range: 10 }); l.off = !p.torch || m.hidden; l.x = m.x + Math.sin(m.face) * 2.1; l.z = m.z + Math.cos(m.face) * 2.1; l.y = m.y + 1.9; }
   for (let i = 0; i < p.pend.length; i++) { const q = p.pend[i]; if ((q.in -= dt) > 0 || (busy && !body)) continue; p.pend.splice(i, 1); if (q.t) P.push(q.f, q.t); if (q.tip) setTimeout(() => RH.tip(q.tip), 1800); if (q.job && RH.JOBS[q.job] && !RH.jobs.live(q.job) && !RH.jobs.done(q.job)) setTimeout(() => RH.jobs.start(q.job), 1800); break; }
   if (rg) { if (busy) return miss(); if ((rg.b -= dt) < 0) { rg.b = 1.7; RH.audio.fx('ring2'); for (const f of W.foes) if (f.cop && Math.hypot(f.x - m.x, f.z - m.z) < 13) { f.sus = Math.min(1, (f.sus || 0) + .34); f.face = Math.atan2(m.x - f.x, m.z - f.z); } } if ((rg.t -= dt) < 0) miss(); return; }
   if (busy || !s.f.phone || !s.f.out || W.def.fly || W.id === 'cell' || W.id === 'yellow' || p.off || RH.police.hunting() || W.foes.some(f => f.state !== 'wait' && f.state !== 'down' && !f.cop)) return;
@@ -82,7 +82,7 @@ const COL = ['#c0503a', '#2f8a80', '#5a4a9a', '#c08a2a', '#3a6aa8', '#8a3a6a'], 
 
 // ---- the thing itself
 const IC = {
-  burrow: ['BURROW', '#ffffee', '<path d="M17 42c-6-3-8-9-6-14 1-4 5-6 8-6-3-6-4-14-1-15 4-1 6 7 7 13 1-6 4-14 8-13 3 1 2 9-1 15 4 1 7 4 7 9 0 7-6 12-13 12-3 0-6 0-9-1z" fill="#800000"/><circle cx="21" cy="29" r="2" fill="#ffffee"/><circle cx="31" cy="29" r="2" fill="#ffffee"/>'],
+  burrow: ['5CHAN', '#ffffee', '<path d="M17 42c-6-3-8-9-6-14 1-4 5-6 8-6-3-6-4-14-1-15 4-1 6 7 7 13 1-6 4-14 8-13 3 1 2 9-1 15 4 1 7 4 7 9 0 7-6 12-13 12-3 0-6 0-9-1z" fill="#800000"/><circle cx="21" cy="29" r="2" fill="#ffffee"/><circle cx="31" cy="29" r="2" fill="#ffffee"/>'],
   board: ['BOARD', '#c8935a', '<path d="M8 12h14v15H8zM29 20h14v15H29z" fill="#f6eeda" stroke="#17130f" stroke-width="2.5"/><path d="M15 12Q28 9 36 20" fill="none" stroke="#e0241b" stroke-width="3.5"/><circle cx="15" cy="12" r="3.4" fill="#e0241b"/><circle cx="36" cy="20" r="3.4" fill="#e0241b"/>'],
   msgs: ['TEXTS', '#4fb06a', '<path d="M7 10h36v24H24l-9 9v-9H7z" fill="#f6eeda" stroke="#17130f" stroke-width="3" stroke-linejoin="round"/><path d="M14 19h22M14 26h14" stroke="#17130f" stroke-width="3"/>'],
   calls: ['CALLS', '#3a7ab8', '<path d="M12 8l8 3-1 9-4 3c2 6 6 10 12 12l3-4 9-1 3 8c-2 4-6 5-10 4C19 39 11 31 8 18c-1-4 0-8 4-10z" fill="#f6eeda" stroke="#17130f" stroke-width="3" stroke-linejoin="round"/>'],
@@ -108,7 +108,7 @@ const row = (a, b, c, f, cl = '') => { const e = el('button', 'rw ' + cl, `${a}<
 const list = (cl = '') => { const l = el('div', 'ls ' + cl); body.append(l); return l; }, none = (l, t) => l.append(el('p', 'no', t));
 const RUN = {
   burrow: () => { ui.close(); ui.phone(); }, board: () => { ui.close(); ui.board(); }, msgs: () => go('msgs'), calls: () => go('calls'), jobs: () => go('jobs'), cam: () => { ui.close(); camera(); }, pics: () => go('pics'),
-  map: () => { if (RH.W.id !== 'city' && !RH.W.cells) return ui.toast('It just says DOWN.', 2.4); ui.close(); ui.map(); }, torch: () => { const p = st(); p.torch = p.torch ? 0 : 1; draw(); },
+  map: () => { if (RH.W.id !== 'city' && !RH.W.cells) return ui.toast('It just says DOWN.', 2.4); ui.close(); ui.map(); }, torch: () => { if (RH.torch) RH.torch.flip(); else { const p = st(); p.torch = p.torch ? 0 : 1; } draw(); },
   off: () => { const p = st(); p.off = p.off ? 0 : 1; ui.toast(p.off ? 'It’s off. Nobody can reach you, and the police lose interest faster.' : 'It’s back on. Hello.', 3.4); draw(); }, set: () => { ui.close(); ui.menu(); },
   home: () => { if (RH.W.id === 'home') return ui.toast('You are home. You’re fairly sure.', 2.4); if (RH.police.hunting() || RH.W.id === 'cell') return ui.toast('Not with them behind you.', 2.4); ui.close(); RH.go('home', 'bed'); }
 };
@@ -178,9 +178,9 @@ RH.text('p_u5', 'UNKNOWN', () => tr() > 1 && RH.W.id === 'city' && RH.me.y > 8, 
 RH.text('p_u6', 'UNKNOWN', () => tr() > 7, 'Reply STOP to stop.', { reply: { 'STOP': 'thank you. you’ve been signed up for more.', '…': 'good. she hates it when they reply.' } });
 RH.text('p_you1', 'YOU', () => tr() > 6, 'hi it’s me. don’t answer the next one');
 RH.text('p_you2', 'YOU', () => tr() > 6 && st().tx.p_you1, 'hi it’s me. ignore the last one. answer this one', { after: 40, reply: { 'WHO IS THIS': 'that’s what i said', 'PROVE IT': 'you’ve just looked behind you' } });
-RH.text('p_r1', 'BURROW ALERTS', () => tr() > 1, 'Somebody has replied to your thread: “fake”.', { pool: 1 });
-RH.text('p_r2', 'BURROW ALERTS', () => tr() > 4, 'Somebody has replied to your thread from your address.', { pool: 1 });
-RH.text('p_r3', 'BURROW ALERTS', () => tr() > 8, 'You’ve been the only person online since March.', { pool: 1 });
+RH.text('p_r1', '5CHAN ALERTS', () => tr() > 1, 'Somebody has replied to your thread: “fake”.', { pool: 1 });
+RH.text('p_r2', '5CHAN ALERTS', () => tr() > 4, 'Somebody has replied to your thread from your address.', { pool: 1 });
+RH.text('p_r3', '5CHAN ALERTS', () => tr() > 8, 'You’ve been the only person online since March.', { pool: 1 });
 RH.text('p_cop', 'NEW AVALON POLICE', (s) => (s.f.nicked || 0) > 0, 'We’d like to talk to you about your cell. It was empty when we locked it. It’s not empty now.');
 RH.text('p_pic', 'PHOTOS', () => st().pics.length > 3, 'You have a new memory: “Tonight, with everyone”.');
 RH.call('c_dana', 'DANA', () => tr() > 1, [['DANA', 'You texted me. It just says “it’s true”. Four hundred times.'], ['YOU', 'It is true.'], ['DANA', 'Which bit?'], ['YOU', '…'], ['DANA', 'Right. Have you had your tea?']], { q: 'Have you?', ask: ['Yes', 'It’s 2:07'], back: [[['DANA', 'Liar. I can hear your stomach. It’s doing the tune.']], [['DANA', 'It was 2:07 when I went to bed. It was 2:07 when I got up. I’m not getting into it.']]] });
