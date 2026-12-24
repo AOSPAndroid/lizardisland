@@ -212,7 +212,7 @@ RH.bikes = {
   off, get on() { return !!me.bike; }, 
   OLD: [[-16.5, 26.5, PI, 4], [39.5, 7, -PI / 2, 4], [-55.5, 38.5, 0, 4], [33.5, -41.5, PI, 4], [-66.5, -38, PI, 4], [72.5, -37.5, 0, 5]], LOOSE: [[-55, -10, 2.2, { seat: 1 }], [18.5, 38.2, 1.9, { warm: 1 }]],
   // how much further back the camera wants to be. It drifts round behind you, if you haven't touched it lately
-  cam(v, m, dt) { const b = m.bike, k = clamp(b.v / TOP), a = ang(v.yaw, m.face + PI); if (!RH.shot && b.v > 1.5 && performance.now() - (RH.in.lookT || 0) > 1500 && Math.abs(a) < 2.4) { v.yaw += clamp(a * 1.7, -1.15, 1.15) * sm(1.5, 5, b.v) * dt; v.pitch = damp(v.pitch, .13, .7, dt); } return .8 + .9 * k; },
+  cam(v, m, dt) { const b = m.bike, k = clamp(b.v / TOP), a = ang(v.yaw, m.face + PI); if (!RH.shot && b.v > 1.5 && performance.now() - (RH.in.lookT || 0) > 1500 && !(RH.in.looks > 0) && RH.S.opt.swing !== false && Math.abs(a) < 2.4) { v.yaw += clamp(a * 1.7, -1.15, 1.15) * sm(1.5, 5, b.v) * dt; v.pitch = damp(v.pitch, .13, .7, dt); } return .8 + .9 * k; },
   leave(W, x, z, face = 0, o = {}) { return put(W, { x, y: W.ground(x, 3, z), z, face, found: 1, ...o }); },
   // C is what the district builders are handed (it has B, W and fl). They stand .62 apart, noses in
   rack(C, x, z, r = 0, n = 4) {

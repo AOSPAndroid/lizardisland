@@ -67,7 +67,7 @@ RH.person = (o) => {
     if (d.fat) B.blob(0, t * .30, W * .14, W * 1.02, t * .74, W * .84, d.belly ?? d.top, { e: .9, u: 12, v: 8 });
     if (d.shirt !== undefined) { B.box(0, t * .44, W * .245, W * .16, t * .50, W * .12, d.shirt, { taper: 2.1 }); if (d.lapel !== undefined) for (const q of [-1, 1]) { B.push(q * W * .16, t * .62, W * .315, 0, 1, 0, -q * .36); B.box(0, -t * .16, 0, W * .11, t * .46, .03, d.lapel); B.pop(); } } if (d.tie !== undefined) { B.box(0, t * .40, W * .325, .055, t * .44, .03, d.tie, { taper: .7 }); }
     if (d.collar !== undefined) B.cyl(0, t * .94, 0, W * .34, .085, d.collar, { n: 10, taper: .74 }); if (d.scarf !== undefined) { B.cyl(0, t * .92, 0, W * .42, .13, d.scarf, { n: 10, taper: .8 }); B.box(W * .16, t * .48, W * .33, .1, t * .5, .04, d.scarf); }
-    if (d.bands) for (const [y, c] of d.bands) B.cyl(0, t * y, 0, W * .53, .045, c, { n: 12, open: 1 }); if (d.apron !== undefined) B.box(0, t * .5, W * .31, W * .42, t * .34, .04, d.apron);
+    if (d.bands) for (const [y, c] of d.bands.map((b, i) => b.length ? b : [.5 - i * .16, b])) B.cyl(0, t * y, 0, W * .53, .045, c, { n: 12, open: 1 }); if (d.apron !== undefined) B.box(0, t * .5, W * .31, W * .42, t * .34, .04, d.apron);
     if (d.tail) { let p = [0, .02, -W * .24]; for (let i = 1; i <= 8; i++) { const r = .13 * k, q = [Math.sin(i * .5) * .1, .02 - Math.min(i, 5) * .085 * k, -W * .24 - i * .105 * k]; B.rod(p, q, r * (1 - i / 9.5), d.tail, { n: 7 }); p = q; } }
     if (d.extra) d.extra(B, d);
   }, torso]);
