@@ -21,7 +21,12 @@ class Site {
   foe(kind, x, y, z, o = {}) { const k = kind || this.t.foe || 'watcher', J = o.J || (k === 'watcher' && this.r() < .5 ? RH.masked(k, Math.floor(this.r() * 9)) : RH.cast[k](Math.floor(this.r() * 9))); return this.W.foe(k, x, y, z, { J, arrive: false, sight: 8, ...o }); }
   // the way down from here. It has a board to jump off if you leave it room
   exit(x, y, z, o = {}) { this.W.door({ x, y, z, r: o.r || 2, label: o.label || 'DESCENDRE', fn: () => RH.deeper() }); this.W.exit = { x, y, z, to: o.to || null }; }
-  home(x, y, z, o = {}) { const id = this.id; this.W.door({ x, y, z, r: o.r || 1.6, label: o.label || 'RENTRE CHEZ TOI', fn: () => { const k = RH.theory(RH.S.nodes[id]).set; RH.audio.fx('hop'); RH.go('city', 'g_' + (RH.SPOT[k] && k !== 'fly' ? k : 'fly')); } }); }
+  home(x, y, z, o = {}) { const id = this.id; this.W.door({ x, y, z, r: o.r || 1.6, label: o.label || 'RENTRE CHEZ TOI', fn: () => { const k = RH.theory(RH.S.nodes[id]).set; RH.audio.fx('hop'); RH.go('city', 'g_' + (RH.SPOT[k] && k !== 'fly' ? k : 'fly')); } }); if (o.sign !== 0) this.wayOut(x, y + (o.up || 2.9), z); }
+  // green, lit, and always turned towards you. Whatever else a place does to you, it tells you where the door is
+  wayOut(x, y, z) {
+    const { W } = this, G = 0x9affc0, m = W.part(b => { b.box(0, 0, 0, 1.7, .44, .1, 0x12241c); b.box(0, .02, .02, 1.62, .4, .09, 0x1c3a2c); b.text('SORTIE', 0, .22, .08, .036, G, { emi: 1.9, max: 1.45 }); b.push(0, -.3, .02, 0, 1, 0, PI / 4); b.box(0, -.12, 0, .24, .24, .06, G, { emi: 1.7 }); b.pop(); }); m.castShadow = false; m.position.set(x, y, z); W.light({ x, y: y - .5, z, col: G, int: .8, range: 5 }); let t = 0;
+    W.tick((dt) => { m.rotation.y = W.view.yaw; if (RH.busy() || RH.S.f.outT) return; if ((t += dt) > 16) { RH.S.f.outT = 1; RH.ui.toast(RH.S.f.phone ? 'Envie de partir ? Touche ton téléphone, puis RENTRE CHEZ TOI. Ou ressors par où tu es venu.' : 'Envie de partir ? Ressors par où tu es venu.', 5); } });
+  }
   // a phone box. She always picks up
   phone(x, y, z, ry = 0) { const { B, W } = this; B.push(x, y, z, ry); B.box(0, 0, 0, 1.25, .12, 1.25, 0x2f7a72); for (const [a, b] of [[-.58, -.58], [.58, -.58], [-.58, .58], [.58, .58]]) B.box(a, 0, b, .1, 2.5, .1, 0x3a9a90); B.box(0, 2.45, 0, 1.35, .3, 1.35, 0x3a9a90); B.box(0, .1, -.55, 1.1, 2.3, .06, 0x24504c); B.box(0, 1.1, -.42, .5, .7, .2, 0x20242c); B.blob(-.12, 1.45, -.28, .1, .5, .12, 0x15151c); B.text('TÉL.', 0, 2.62, .7, .055, 0xfff2c8, { emi: 1.6 }); B.solid(-.6, 0, -.7, .6, 2.7, .5); B.pop(); const dx = x + Math.sin(ry) * 1.3, dz = z + Math.cos(ry) * 1.3; this.light(x, y + 2.2, z + .8, 0xfff0c8, 1.7, 6); W.calm.push({ x: dx, z: dz, r: 3, k: 8 }); W.door({ x: dx, y, z: dz, r: 1.5, label: 'APPELER DANA', fn: () => RH.dana() }); }
   // where the big one comes up. ry is which way it faces; you're stood in front of it, six and a half metres off, unless you say
@@ -30,6 +35,10 @@ class Site {
   haunt(x, y, z) { this.W.haunts.push([x, y, z]); }
   // through here to somewhere else: a set of your own, or one of the city's
   way(x, y, z, set, label, o = {}) { this.W.door({ x, y, z, r: o.r || 1.8, label, fn: () => o.fn && o.fn() || RH.goDown(set) }); }
+  // floor with nothing on it: three metres clear all round. Give it eight or so, spread about. People with errands turn up on them
+  nooks(l) { this.W.nooks = l.map(([x, y, z]) => ({ x0: x - 10, x1: x + 10, z0: z - 12, z1: z - 3.2, y, c: 'C', kind: 'nook' })); for (const [x, y, z] of l) this.haunt(x, y, z); }
+  // one of the odd rooms (RH.ROOMS), twelve to twenty wide and nine and a half deep, open to the south. x, y, z is the bottom left of it and its middle
+  odd(name, x, y, z, o = {}) { const q = RH.ROOMS.find(r => r.name === name), b = new Bay(this.B, this.W, x, q.w, { look: { ...this.t, rail: 0, h: 5.6, ...o }, depth: this.n.d }, this.r, y, z); b.n = this.n; b.th = this.th; b.plan = 1; b.C = this.city(); b.H = o.h || 5.6; b.fx0 = 0; b.fx1 = q.w; b.open(); q.f(b); b.shut(); this.B.solid(x, y - .6, z - 6, x + q.w, y + b.H, z - 4.8); return q.w; }
   // the tools the city was built with, for anywhere that wants streets and roofs. fl(x, z) is the height of the ground
   city(fl) { return this.C ||= new RH.CITY.City(this.B, this.W, this.S, fl || (() => 0)); }
 }

@@ -22,7 +22,7 @@ const poor = (n) => (S().btn || 0) < n, heart = () => { F().hp = (F().hp || 0) +
 const calm = (n) => { S().ob = Math.max(4, S().ob - n); };
 const put = (b, x, z, f = 0, y = 0) => { RH.me.place({ x: b.x + x, y: b.y + y, z: b.z + z, face: f }); };
 // somewhere else on the same plan
-const cells = (W, f) => (W.cells || []).filter(c => !/[abcP]/.test(c.c) && (!f || f(c)));
+const cells = (W, f) => (W.cells || W.nooks || []).filter(c => !/[abcP]/.test(c.c) && (!f || f(c)));
 const send = (c, o = {}) => { RH.me.place({ x: (c.x0 + c.x1) / 2 + (o.x || 0), y: c.y, z: c.z1 + 2.8, face: 0 }); RH.cut(); };
 // turn the lights down while you're in
 const dark = (b, a) => b.tick((dt) => { const k = b.dk = damp(b.dk || 0, inn(b) ? 1 : 0, 2.6, dt); if (k > .004 || b.dk0) { b.dk0 = k > .004; const e = b.W.env, q = 1 - a * k; G.hemi.intensity = e.hemi[2] * q; G.moon.intensity = e.moon[1] * q; } });
@@ -742,7 +742,7 @@ const visitor = (W, id) => {
     if (d < (dn ? 3.2 : 9.5) && same) { o.click(0); gone = .7; if (dn && !o.hi) { o.hi = 1; toast('« Celle-ci, ça va. Je l’ai faite. »', 3); } }
   });
 };
-const place0 = RH.place; RH.place = (id) => { const d = place0(id); if (!d || !d.plan || id === 'title') return d; const bd = d.build; d.build = (B, W, S0) => { bd.call(d, B, W, S0); AT.set = d.set; AT.node = String(id); AT.tall = null; if (!W.cells || !W.cells.length || !Object.keys(W.spawns).length) return; const c = steps(W, 2, 17, Object.values(W.spawns)[0])[1]; if (c) { const p = mid(W, c, -3.4, .6); AT.wick = [p.x, p.y, p.z, .4]; } visitor(W, id); }; return d; };
+const place0 = RH.place; RH.place = (id) => { const d = place0(id); if (!d || !d.set || id === 'title') return d; const bd = d.build; d.build = (B, W, S0) => { bd.call(d, B, W, S0); AT.set = d.set; AT.node = String(id); AT.tall = null; if (!(W.cells || W.nooks || []).length || !Object.keys(W.spawns).length) return; const c = steps(W, 2, 17, Object.values(W.spawns)[0])[1]; if (c) { const p = mid(W, c, -3.4, .6); AT.wick = [p.x, p.y, p.z, .4]; } visitor(W, id); }; return d; };
 
 // ================= four more things that are true
 const PR = RH.PROP, GI = RH.GIANTS, TH = RH.story.T, { plinth } = RH.propkit;

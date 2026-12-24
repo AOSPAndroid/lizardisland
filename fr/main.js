@@ -56,7 +56,8 @@ const smart = (dt, W, v, m) => {
     let drop = 0; if (m.y > 5) for (let i = 0; i < 16; i += 2) if (W.ground(m.x + Math.sin(C16[i]) * 7, m.y + .6, m.z + Math.cos(C16[i]) * 7) < m.y - 4) drop++;
     let tall = null, td = 19; if (m.y < 9 && !W.def.inside) for (const s of W.talls ||= W.solids.filter(s => s.y1 > 19 && s.big)) { const x = clamp(m.x, s.x0, s.x1) - m.x, z = clamp(m.z, s.z0, s.z1) - m.z, q = Math.hypot(x, z); if (q < td) { td = q; tall = { x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, h: s.y1 }; } }
     const up = clamp((m.y - 6) / 34), fight = W.foes.some(f => f.awake && Math.hypot(f.x - m.x, f.z - m.z) < 7), brawl = m.calmT < 2.5 && !!m.threat(W); let lock = null, pref = Math.atan2(-m.x, -m.z), pw = .3, T;
-    if (m.lad) { c.k = 'ladder'; T = [17, .16, 1, 42]; lock = m.lad.face + PI; }
+    const fr = W.frame && !m.lad ? W.frame(m, W) : null; if (fr) { c.k = 'frame'; T = fr.slice(0, 4); lock = fr[4] ?? null; }
+    else if (m.lad) { c.k = 'ladder'; T = [17, .16, 1, 42]; lock = m.lad.face + PI; }
     else if (W.def.plan && W.lens) { c.k = 'plan'; const q = W.lens(m); T = [...q]; lock = q[4] || 0; }
     else if (W.def.plan) { c.k = 'plan'; T = w < 6 ? [13, .6, 1.1, 38] : [16.5, .58, 1.2, 38]; pref = 0; pw = 1.6; }
     else if (W.def.inside && w < 12 && al > w * 1.7) { c.k = 'tunnel'; T = [9, .34, 1.4, 48]; const a = C16[(ax + 4) % 16], b = a + PI, f = sp > 1 && !brawl ? m.face + PI : v.yaw; lock = Math.abs(ang(f, a)) < Math.abs(ang(f, b)) ? a : b; if (c.was === 'tunnel' && Math.abs(ang(v.yaw, lock)) > 1.9 && c.still < .5 && sp < 1) lock = c.yaw; }
@@ -70,7 +71,7 @@ const smart = (dt, W, v, m) => {
     if (fight) { T[0] *= .84; T[1] = Math.max(T[1], .42); }
     c.sx = c.sz = 0; if (/tunnel|inside|passage/.test(c.k)) for (let i = 0; i < 16; i++) { const q = Math.min(d[i], 7) * .07; c.sx += Math.sin(C16[i]) * q; c.sz += Math.cos(C16[i]) * q; }
     [c.dist, c.pitch, c.h, c.fov] = T; const R = c.dist * Math.cos(c.pitch), H2 = m.y + c.h + c.dist * Math.sin(c.pitch), from = { x: m.x, y: m.y + 1.6, z: m.z }, free = (a) => W.ray(from, { x: m.x + Math.sin(a) * R, y: H2, z: m.z + Math.cos(a) * R }, .2);
-    if (c.man <= 0) { if (lock !== null) c.yaw = lock; else if (brawl && free(v.yaw) > .6) c.yaw = v.yaw; else { const sc = (a) => free(a) * 2.6 - Math.abs(ang(v.yaw, a)) * .42 + Math.cos(ang(a, pref)) * pw + (sp > 1 ? Math.cos(ang(a, m.face + PI)) * .16 : 0); let b = c.yaw, bs = sc(c.yaw) + .42; for (const a of C16) { if (W.def.plan && Math.abs(ang(0, a)) > .8) continue; const q = sc(a); if (q > bs) { bs = q; b = a; } } c.yaw = b; } } c.near = W.def.plan && !m.lad ? 99 : Math.max(W.def.inside ? 5 : 7.5, c.dist * free(c.man > 0 ? v.yaw : c.yaw) - .3);
+    if (c.man <= 0) { if (lock !== null) c.yaw = lock; else if (brawl && free(v.yaw) > .6) c.yaw = v.yaw; else { const sc = (a) => free(a) * 2.6 - Math.abs(ang(v.yaw, a)) * .42 + Math.cos(ang(a, pref)) * pw + (sp > 1 ? Math.cos(ang(a, m.face + PI)) * .16 : 0); let b = c.yaw, bs = sc(c.yaw) + .42; for (const a of C16) { if (W.def.plan && Math.abs(ang(0, a)) > .8) continue; const q = sc(a); if (q > bs) { bs = q; b = a; } } c.yaw = b; } } c.near = (W.def.plan || fr && fr[4] !== undefined) && !m.lad ? 99 : Math.max(W.def.inside ? 5 : 7.5, c.dist * free(c.man > 0 ? v.yaw : c.yaw) - .3);
   }
   const k = snapCam ? 1 : 1 - Math.exp(-1.9 * dt); if (c.man <= 0) { const a = ang(v.yaw, c.yaw) * (snapCam ? 1 : 1 - Math.exp(-2 * dt)); v.yaw += snapCam ? a : clamp(a, -1.25 * dt, 1.25 * dt); } v.off = 0; v.sx = lerp(v.sx || 0, c.sx || 0, k); v.sz = lerp(v.sz || 0, c.sz || 0, k); v.dist = lerp(v.dist, Math.min(c.dist, c.near), k); v.pitch = lerp(v.pitch, c.pitch, k); v.h = lerp(v.h, c.h, k); v.fov = lerp(v.fov ?? c.fov, c.fov, k);
 };
