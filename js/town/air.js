@@ -10,7 +10,10 @@ RH.town('air', { s: 'Your flight’s been called. It was called something else',
 
 // ---- helpers, for both files
 // everything that stands still is handed over a neighbourhood at a time, or a phone has three hundred things to draw
-const GR = {}, piece = A.piece = (k, fn) => { const q = GR[k] ||= { n: 0, k: 0, t: [] }; q.n++; RH.piece('air', (C, W, B, S) => { if (q.k === 0) q.t = []; try { fn(C, W, B, S); } finally { for (const t of B.tris) q.t.push(t); B.tris.length = 0; if (++q.k >= q.n) { q.k = 0; const b = new RH.Builder(); b.lod = 1; b.tris = q.t; const m = b.mesh(undefined, 42, 1); q.t = []; m.userData.still = 1; W.root.add(m); for (const c of m.children) { c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } } } }); };
+const lots = (b, t) => { const by = new Map(), g = new T.Group(); for (const q of t) { const f = q[8] < .6 ? 1 : 0, x = Math.floor((q[0].x + q[1].x + q[2].x) / 126), z = Math.floor((q[0].z + q[1].z + q[2].z) / 126), k = f + ',' + x + ',' + z, a = by.get(k); if (a) a.l.push(q); else by.set(k, { f, x, z, l: [q] }); }
+  const l = [...by.values()], big = l.filter(a => a.l.length > 220); for (const a of l) if (a.l.length <= 220) { let n = null, d = 9; for (const c of big) { const e = Math.abs(c.x - a.x) + Math.abs(c.z - a.z) + (c.f !== a.f ? .5 : 0); if (e < d && !(c.f && !a.f)) { d = e; n = c; } } if (n && d < 2) { n.l.push(...a.l); a.l = null; } }
+  for (const a of l) if (a.l) { const m = b.pack(a.l, G.mat); if (a.f) { m.userData.fine = 1; m.castShadow = false; } g.add(m); } return g; };
+const GR = {}, piece = A.piece = (k, fn) => { const q = GR[k] ||= { n: 0, k: 0, t: [] }; q.n++; RH.piece('air', (C, W, B, S) => { if (q.k === 0) q.t = []; try { fn(C, W, B, S); } finally { for (const t of B.tris) q.t.push(t); B.tris.length = 0; if (++q.k >= q.n) { q.k = 0; const b = new RH.Builder(); b.lod = 1; b.tris = q.t; const m = lots(b, q.t); q.t = []; m.userData.still = 1; W.root.add(m); for (const c of m.children) { if (k === 'pi') c.userData.close = 30; c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } } } }); };
 RH.piece('air', () => { for (const k in GR) GR[k].k = 0; PN.length = 0; });
 const PN = [];
 // something that never moves but is too long and thin to be cut up: one thing to draw
@@ -82,7 +85,7 @@ piece('g', (C, W) => {
 const canopy = (B, C, x0, x1) => {
   // a slab on legs that lean away from you
   B.box((x0 + x1) / 2, 4.3, 122.3, x1 - x0, .5, 7.4, CON, { pat: 'conc' }); B.box((x0 + x1) / 2, 4.32, 118.5, x1 - x0, .46, .14, COD); for (let x = Math.ceil((x0 + 3) / 6) * 6; x < x1 - 1; x += 6) B.box(x, 4.24, 121.6, 2.6, .06, .5, 0xfff0d0, { emi: 1.7 });
-  for (let x = Math.ceil((x0 + 2) / 13) * 13; x < x1; x += 13) { if (Math.abs(Math.abs(x) - 46) < 5) continue; for (const q of [-1, 1]) B.rod([x, 0, 120.4], [x + q * 2, 4.4, 119.6], .2, CON, { n: 6 }); B.solid(x - .35, 0, 120.1, x + .35, 2.4, 120.7); }
+  for (let x = Math.ceil((x0 + 2) / 13) * 13; x < x1; x += 13) { if (Math.abs(x) < 5 || Math.abs(Math.abs(x) - 46) < 5) continue; for (const q of [-1, 1]) B.rod([x, 0, 120.4], [x + q * 2, 4.4, 119.6], .2, CON, { n: 6 }); B.solid(x - .35, 0, 120.1, x + .35, 2.4, 120.7); }
 };
 const front = (x0, x1) => (C, W, B) => {
   floorq(B, x0, 121, x1, 126, .03, 0x8a808a, { pat: 'slab', wet: .4 }); canopy(B, C, x0, x1); const doors = [-46, 0, 46].filter(d => d > x0 && d < x1);
@@ -94,7 +97,7 @@ const front = (x0, x1) => (C, W, B) => {
 piece('f', front(-64, -20)); piece('f', front(-20, 14)); piece('f', front(14, 56));
 piece('f', (C, W, B) => {
   // the ways in, and what's over them
-  for (const [x, t, r] of [[-46, 'DEPARTURES', 'NO RETURNS'], [46, 'ARRIVALS', 'NOBODY YET']]) { B.box(x, 4.86, 118.7, 9, 1.3, .4, Y, { emi: .4 }); B.box(x, 4.8, 118.72, 9.2, 1.42, .34, K); words(B, t, x, 5.5, 118.46, PI, .16, K, 8.2, INK); C.light(x, 3.7, 122.6, WARM, 2, 11); void r; } way(B, 0, 3.55, 125.4, PI, 'SHUTTLE  2:06', { bg: 0x2a5fb0, c: WH });
+  for (const [x, t, r] of [[-46, 'DEPARTURES', 'NO RETURNS'], [46, 'ARRIVALS', 'NOBODY YET']]) { B.box(x, 4.86, 118.7, 9, 1.3, .4, Y, { emi: .4 }); B.box(x, 4.8, 118.72, 9.2, 1.42, .34, K); words(B, t, x, 5.51, 118.46, PI, .125, K, 7.6, INK); C.light(x, 3.7, 122.6, WARM, 2, 11); void r; } way(B, 0, 3.55, 125.4, PI, 'SHUTTLE  2:06', { bg: 0x2a5fb0, c: WH });
   // the name of the place, on the roof, as high as they could get it
   for (let i = -5; i <= 5; i++) B.box(i * 5.4 - 4, 9.4, 126.9, .14, 1.4, .14, K); B.box(-4, 10.7, 126.9, 56, .16, .16, K); C.sign(['NEW AVALON INTERNATIONAL', 'YOU’VE ONLY JUST LANDED', 'NEW AVALON INTERNATIONAL'], -4, 12, 126.8, PI, .34, 0xffb060, { w: 54, emi: 2 });
   // it's always the same three taxis
@@ -142,7 +145,7 @@ piece('w', (C, W, B) => {
   // machines you can do it yourself on. It asks you if you're sure
   for (const [x, z] of [[-26, 129], [-23.6, 129], [-28.4, 129]]) { B.box(x, 0, z, .7, 1.2, .5, OR); B.push(x, 1.2, z, PI, 1, -.3); B.box(0, 0, 0, .7, .6, .1, K); B.box(0, .06, .06, .58, .46, .01, 0x8fe0ff, { emi: .8 }); B.pop(); B.solid(x - .35, 0, z - .25, x + .35, 1.6, z + .25); } way(B, -26, 3, 129.3, PI, 'DO IT YOURSELF', { hang: 5 });
   // the wall between you and where you're going
-  wall(B, -20.12, 126, -19.88, 127.7, 9, CON); wall(B, -20.12, 129.3, -19.88, 138, 9, CON); wall(B, -20.12, 127.7, -19.88, 129.3, 6.4, CON, { y: 2.6 }); wall(B, -20.12, 146, -19.88, 149, 9, CON); wall(B, -20.12, 138, -19.88, 146, 5.6, CON, { y: 3.4 }); way(B, -20.3, 4.4, 142, -Q, 'SECURITY  →  GATES 1 TO 33', { s: .1, h: .9 }); words(B, 'TAKE OFF YOUR SHOES. LEAVE THEM', -20.3, 3.65, 142, -Q, .045, 0xffb050, 0);
+  wall(B, -20.12, 126, -19.88, 127.7, 9, CON); wall(B, -20.12, 129.3, -19.88, 138, 9, CON); wall(B, -20.12, 127.7, -19.88, 129.3, 6.4, CON, { y: 2.6 }); wall(B, -20.12, 146, -19.88, 149, 9, CON); wall(B, -20.12, 138, -19.88, 146, 5.6, CON, { y: 3.4 }); way(B, -20.3, 4.6, 142, -Q, 'SECURITY  →  GATES 1 TO 33', { s: .085, h: .84 }); words(B, 'TAKE OFF YOUR SHOES. LEAVE THEM', -20.3, 3.6, 142, -Q, .045, 0xffb050, 0);
   for (const [y, h, c] of [[2.2, .8, OR], [3.05, .6, Y], [3.7, .4, 0x8a4a2a]]) B.box(-20.28, y, 133.75, .06, h, 7.9, c, { no: 'nsud' });
   C.bench(-54, 147.6, PI); seats(B, -50, 146.6, PI, 5); seats(B, -30, 146.6, PI, 5, 0x3a6a70); P.plant(B, -46.6, 0, 146.8, 1.5); P.plant(B, -26, 0, 146.8, 1.5); P.plant(B, -62.6, .6, 126.9, 1.2);
   trolley(B, -51.6, 132.5, .6); trolley(B, -31.5, 135.5, -.9); for (const [x, z, i] of [[-51.6, 132.7, 3], [-31.4, 135.6, 4], [-29.6, 146, 1], [-49, 145.7, 6]]) bag(B, x, i === 3 || i === 4 ? .27 : .03, z, i, i);
@@ -182,15 +185,15 @@ piece('m', (C, W, B) => {
 piece('m', (C, W, B) => {
   const D = [0xd05a6a, 0x4a9a8a, 0xe8b040, 0x5a78b0, 0xf0e4d0, 0x8a5a9a]; B.box(6, 3.1, 137.24, 13, .9, .12, 0x3a1a40); words(B, 'DUTY FREE', 6, 3.55, 137.34, 0, .1, 0xfff0c8, 0, { emi: 1.7 });
   B.box(7, .04, 130.6, 29.6, .02, 8.4, 0xd8d0d8, { pat: 'tile', wet: .8 });
-  for (let i = 0; i < 7; i++) { const x = -5.4 + i * 4.1; B.box(x, .05, 126.7, 3.8, 3, .5, 0x4a2a50); for (let h = 0; h < 4; h++) { B.box(x, .6 + h * .62, 127.05, 3.6, .04, .4, 0xf0e4d0, { emi: .5 }); for (let j = 0; j < 9; j++) { const c = D[Math.floor(rnd(i * 5 + h * 3) * 6)], X = x - 1.6 + j * .4; if (h % 2) B.cyl(X, .64 + h * .62, 127.05, .08, .34, c, { n: 6, taper: .7 }); else B.box(X, .64 + h * .62, 127.05, .26, .2 + rnd(j + i) * .16, .2, c); } } } B.solid(-7.6, 0, 126.2, 21.4, 3.2, 127.3);
+  for (let i = 0; i < 7; i++) { if (i === 1 || i === 2) continue; const x = -5.4 + i * 4.1; B.box(x, .05, 126.7, 3.8, 3, .5, 0x4a2a50); for (let h = 0; h < 4; h++) { B.box(x, .6 + h * .62, 127.05, 3.6, .04, .4, 0xf0e4d0, { emi: .5 }); for (let j = 0; j < 9; j++) { const c = D[Math.floor(rnd(i * 5 + h * 3) * 6)], X = x - 1.6 + j * .4; if (h % 2) B.cyl(X, .64 + h * .62, 127.05, .08, .34, c, { n: 6, taper: .7 }); else B.box(X, .64 + h * .62, 127.05, .26, .2 + rnd(j + i) * .16, .2, c); } } } B.solid(-7.6, 0, 126.2, -3.4, 3.2, 127.3); B.solid(4.85, 0, 126.2, 21.4, 3.2, 127.3);
   for (const [x, z, t] of [[-4.6, 131.6, 'SILENCE'], [1.4, 131.4, 'A YEAR, USED'], [10, 131.8, 'YESTERDAY'], [16.6, 131.4, 'BLAME']]) { B.box(x, .05, z, 2.4, .8, 1.2, 0x5a3460); B.box(x, .85, z, 2.5, .06, 1.3, 0xf0e4d0); for (let i = 0; i < 9; i++) { const X = x - .9 + (i % 5) * .45, Z = z - .25 + Math.floor(i / 5) * .5; if (t === 'SILENCE') B.cyl(X, .91, Z, .1, .4, 0x9fd8ff, { n: 8, taper: .5, emi: .25 }); else if (t === 'BLAME') B.box(X, .91, Z, .3, .3, .3, K); else if (t === 'YESTERDAY') B.box(X, .91, Z, .36, .1 + (i % 3) * .06, .3, WH, { pat: 'paper' }); else B.box(X, .91, Z, .3, .36, .06, [OR, TEAL][i % 2]); } B.solid(x - 1.2, 0, z - .6, x + 1.2, 1, z + .6); B.box(x, .3, z + .62, 1.7, .36, .03, WH); words(B, t, x, .48, z + .645, 0, .05, K, 1.5, INK); }
   B.box(20.6, .05, 133, .8, 1.05, 3, 0x5a3460, { top: 0xf0e4d0, solid: 1 }); B.box(20.6, 1.1, 133.6, .4, .3, .4, K); C.light(-3, 2.9, 131, 0xffd0e8, 1.6, 9); C.light(12, 2.9, 131, 0xffe0c0, 1.7, 10);
 });
 // ---- the gates
 piece('m', (C, W, B) => {
-  for (const [x, n, st] of GATES) { way(B, x, 3.7, 148.7, PI, 'GATE ' + n, { s: .09, w: 3.4, h: .8 }); B.box(x + 2.4, 0, 146.4, 1.3, 1.1, .6, 0x5a4038, { pat: 'wood', top: K, solid: 1 }); B.box(x + 2.4, 1.1, 146.3, .4, .3, .3, K); words(B, st, x, 3.1, 148.55, PI, .04, 0x7fffb0, 2, { emi: 1.6 }); }
-  for (const [x, z, r, n, c] of [[-4.6, 141, 0, 5], [-4.6, 142.6, PI, 5], [0.6, 141, 0, 4, 0x3a6a70], [0.6, 142.6, PI, 4, 0x3a6a70], [13, 140.4, 0, 6], [13, 142, PI, 6], [18.4, 140.4, 0, 4, 0x3a6a70], [18.4, 142, PI, 4, 0x3a6a70], [13, 145, PI, 5]]) seats(B, x, z, r, n, c);
-  for (const [x, z, i] of [[-6.4, 143.4, 2], [2.4, 143.6, 5], [15.4, 142.9, 0], [10.2, 141.1, 3], [20.4, 143.1, 4]]) bag(B, x, .03, z, i, i); P.plant(B, 10.4, 0, 143.6, 1.4); P.plant(B, -1.9, 0, 141.8, 1.4, 0x6a5a34);
+  for (const [x, n, st] of GATES) { way(B, x, 3.86, 148.7, PI, 'GATE ' + n, { s: .09, w: 3.4, h: .8 }); B.box(x + 2.4, 0, 147.7, 1.3, 1.1, .6, 0x5a4038, { pat: 'wood', top: K, solid: 1 }); B.box(x + 2.4, 1.1, 147.6, .4, .3, .3, K); words(B, st, x, 3.16, 148.6, PI, .04, 0x7fffb0, 2, { emi: 1.6 }); }
+  for (const [x, z, r, n, c] of [[-4.6, 141, 0, 5], [-4.6, 142.6, PI, 5], [0.6, 141, 0, 4, 0x3a6a70], [0.6, 142.6, PI, 4, 0x3a6a70], [13, 140.4, 0, 6], [13, 142, PI, 6], [18.4, 140.4, 0, 4, 0x3a6a70], [18.4, 142, PI, 4, 0x3a6a70], [13, 144, PI, 5]]) seats(B, x, z, r, n, c);
+  for (const [x, z, i] of [[-6.4, 143.4, 2], [2.4, 143.6, 5], [15.9, 142.9, 0], [10.2, 141.1, 3], [20.4, 143.1, 4]]) bag(B, x, .03, z, i, i); P.plant(B, 10, 0, 142.6, 1.4); P.plant(B, -1.9, 0, 141.8, 1.4, 0x6a5a34);
   wall(B, 21.88, 126, 22.12, 139.4, 9, CON); wall(B, 21.88, 145.6, 22.12, 149, 9, CON); wall(B, 21.88, 139.4, 22.12, 145.6, 5.6, CON, { y: 3.4 }); way(B, 21.7, 4.4, 142.5, -Q, 'WAY OUT  →', { s: .1, h: .9, bg: 0x2f8a5a, c: WH }); way(B, 22.3, 4.4, 142.5, Q, 'NO WAY BACK', { s: .1, h: .9, bg: 0xc03a2a, c: WH });
   C.light(-3, 3.6, 144, WARM, 1.7, 10); C.light(16, 3.6, 143.4, WARM, 1.7, 10);
 });
@@ -277,7 +280,7 @@ piece('p', (C, W, B) => {
   hex(B, [[-.14, cq + 1.7, -11.6], [.14, cq + 1.7, -11.6], [.14, cq + 1.9, -17], [-.14, cq + 1.9, -17], [-.07, cq + 6.8, -16.2], [.07, cq + 6.8, -16.2], [.07, cq + 6.8, -18.4], [-.07, cq + 6.8, -18.4]], c2); B.rod([0, 2, 12], [0, .4, 12.2], .1, 0x8a8e98, { n: 6 }); for (const s of [-1, 1]) { B.push(s * .18, .36, 12.2, 0, 1, 0, Q); B.cyl(0, -.09, 0, .36, .18, K, { n: 10 }); B.pop(); } B.solid(-.35, 0, 11.8, .35, 2.4, 12.6); B.pop();
   A.stairs(C, X + 2.6, F, Z - 9.8, Q); A.stairs(C, X + 2.6, F, Z + 8.2, Q);
 });
-piece('p', (C, W, B) => {
+piece('pi', (C, W, B) => {
   // rows, and who's in them
   const X = -6, Z = 176, F = 3; for (let i = 0; i < 9; i++) { const z = Z - 6.6 + i * 1.6; for (const q of [-1, 1]) { const x = X + q * 1.62; B.box(x, F + .2, z, 1.1, .2, .5, 0x3a5a8a, { pat: 'carpet' }); B.box(x, F + .36, z + .26, 1.1, .85, .12, 0x3a5a8a, { pat: 'carpet' }); B.box(x, F + 1.02, z + .19, 1, .18, .03, WH); B.box(x, F, z, 1, .2, .3, IR); B.solid(x - .58, F, z - .26, x + .58, F + 1.15, z + .34); B.push(X + q * 2.36, F + 1.1, z - .3, -q * Q); B.box(0, 0, 0, .36, .46, .03, (i + q) % 4 === 0 ? 0xd8c8b0 : 0x1a2238, { emi: .2 }); B.pop(); } }
   B.box(X, F + 2.5, Z, .44, .05, 18, 0xffe0b0, { emi: .7 }); for (const q of [-1, 1]) B.box(X + q * 1.75, F + 1.75, Z + .4, .8, .4, 15, 0xc8bca8); C.light(X, F + 2, Z - 6, 0xffd8a8, 1.5, 8); C.light(X, F + 2, Z + 5, 0xffd8a8, 1.4, 8); way(B, X, F + 2.2, Z + 9.9, PI, 'EXIT  (OTHER)', { s: .03, h: .24, bg: 0x2f8a5a, c: WH });
@@ -336,5 +339,5 @@ piece('x', (C, W, B) => {
   for (const [x, z, r, t] of [[-97.3, 184, Q, 'NO WAY IN'], [-30, 238.2, PI, 'THERE’S NOTHING OVER THERE'], [70, 238.2, PI, 'PLEASE DON’T LOOK EITHER'], [160, 238.2, PI, 'WE’VE CHECKED']]) { B.push(x, 1.7, z, r); B.box(0, -.4, 0, 3.4, .9, .05, Y, { emi: .2 }); B.text(t, 0, .06, .05, Math.min(.06, 3.1 / B.measure(t)), K, INK); B.pop(); }
 });
 // all the glass there is
-RH.piece('air', (C, W) => { const v = []; for (const [ax, az, bx, bz, y0, y1] of PN) v.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); PN.length = 0; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x86a8d8, transparent: true, opacity: .055, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.userData.still = 1; W.root.add(m); });
+RH.piece('air', (C, W) => { const v = []; for (const [ax, az, bx, bz, y0, y1] of PN) v.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az); PN.length = 0; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x86a8d8, transparent: true, opacity: .016, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.userData.still = 1; W.root.add(m); });
 })();

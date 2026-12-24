@@ -1,0 +1,13 @@
+{
+"position:fixed;inset:0;overflow:hidden;pointer-events:none;visibility:hidden": "-",
+"position:absolute;inset:0;will-change:transform;transform-origin:50% 0": "-",
+"position:absolute;inset:0;background:#07080c;opacity:0": "-",
+"${0}px Note, sans-serif": "-",
+"#marks,#vit,#ui>*{transition:opacity .16s}.spf #marks,.spf #vit,.spf #vit *,.spf #ui>*:not(#toast){opacity:0!important}": "-",
+"They don’t do anything.": "Elles ne servent à rien.",
+"They stop them seeing where you’re looking.": "C’est pour qu’ils ne voient pas où tu regardes.",
+"translate3d(${0}px,${1}px,0) rotate(${2}rad)": "-",
+"opt spx": "-",
+"Glasses over the picture: on": "Lunettes devant l’image : oui",
+"Glasses over the picture: off": "Lunettes devant l’image : non"
+}

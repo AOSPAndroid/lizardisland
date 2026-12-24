@@ -244,7 +244,7 @@ CP.board = board;
 for (const s of [-1, 1]) piece((C, W, B) => { for (const [x, h, z, r, i, q] of CP.mem) if (q === s) { sat(B, x, h - .02, z, r, i, { nohead: 1, tie: q > 0 ? GRN : OR }); if (i % 4 === 0) web(B, x + .3, h + 1.05, z, r, .5); } });
 piece((C, W) => {
   const set = (f) => W.part(b => { for (const [x, h, z, r, i, s] of CP.mem) f(b, x, h + 1.26, z + (s > 0 ? -.04 : .04), r, i, s); }); const A1 = set((b, x, h, z, r, i) => head(b, x, h, z, r + (rnd(i) - .5) * .8, i, rnd(i * 3) > .5 ? .5 : 0)), A2 = set((b, x, h, z, r, i) => head(b, x, h, z, Math.atan2(-207 - x, AZ - z), i, 0)), A3 = set((b, x, h, z, r, i) => head(b, x, h, z, Math.atan2(-219 - x, AZ - z), i, 0)); A2.visible = A3.visible = false; CP.heads = [A1, A2, A3];
-  let q = 0, n = 0; W.tick((dt) => { if ((q -= dt) > 0) return; q = .3; const d = hyp(me.x + 212, me.z - AZ); if (d > 34) return; if (CP.in !== 'chamber' || me.y > GY - .5) return; if (RH.IN.back(-213, AZ) && Math.random() < .3) { const e = me.x < -213, k = n++ % 3 === 0 ? 0 : e ? 2 : 1; [A1, A2, A3].forEach((m, i) => { m.visible = i === k; }); } });
+  let q = 0, n = 0; W.tick((dt) => { if ((q -= dt) > 0) return; q = .3; const d = hyp(me.x + 212, me.z - AZ); if (d > 34) return; if (CP.in !== 'chamber' || me.y > GY - .5 || RH.jobs.live('cp_floor')) return; if (RH.IN.back(-213, AZ) && Math.random() < .3) { const e = me.x < -213, k = n++ % 3 === 0 ? 0 : e ? 2 : 1; [A1, A2, A3].forEach((m, i) => { m.visible = i === k; }); } });
 });
 // ================= where it's counted, which takes no time at all
 piece((C, W, B) => {

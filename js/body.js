@@ -42,7 +42,7 @@ class Scarf {
 const V1 = new V3(), V2 = new V3(), V3a = new V3(), V4 = new V3(), V5 = new V3();
 RH.me = {
   x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 0, air: 0, hopT: 0, hopCd: 0, hurt: 0, safeT: 0, atk: null, combo: 0, comboT: 0,
-  init() { this.J = RH.cast.you(); G.scene.add(this.J.root); this.scarf = new Scarf(this.J); },
+  init() { if (RH.you && RH.you.start) { RH.you.start(this); this.scarf ||= { g: { visible: true }, cold: 1, step() { } }; return; } this.J = RH.cast.you(); G.scene.add(this.J.root); this.scarf = new Scarf(this.J); }, // js/you.js: the scarf's in your clothes now
   place(s) { Object.assign(this, { x: s.x, y: s.y, z: s.z, face: s.face || 0, vx: 0, vy: 0, vz: 0, air: 0, leap: null, lad: null, jump: null, mant: null, atk: null, buf: 0, cover: 0, stick: null, hopT: 0, top: s.y, away: null, roll: null, flip: undefined, flipT: 0, back: 0, sq: 0, sqv: 0, pvx: 0, pvz: 0, lean: [0, 0], skid: 0, swim: null, under: 0, dv: 0 }); if (this.scarf) this.scarf.cold = 1; this.J.root.position.set(s.x, s.y, s.z); },
   addOb(v) { const S = RH.S; S.ob = clamp(S.ob + v, 0, 100); if (S.ob >= 100 && !RH.busy()) RH.blackout(); },
   get wep() { return WEP[RH.S.wep] ? RH.S.wep : 'fist'; },

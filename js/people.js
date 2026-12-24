@@ -61,6 +61,7 @@ RH.person = (o) => {
   const arm = (s) => (x, y) => { const c = .5 * sm(-.05, .06, y), e = sm(-A + .06, -A - .06, y), w = sm(-A * 2 + .015, -A * 2 - .02, y); return [['c' + s, c], ['a' + s, (1 - c) * (1 - e)], ['f' + s, e * (1 - w)], ['h' + s, w]]; };
   const limb = (s) => (x, y) => { const c = .5 * sm(-.07, .06, y), e = sm(-L + .07, -L - .07, y), w = sm(-L * 2 + .04, -L * 2 - .01, y); return [['hips', c], ['l' + s, (1 - c) * (1 - e)], ['s' + s, e * (1 - w)], ['t' + s, w]]; };
 
+  if (d.make) return d.make({ J, d, W, t, h, L, A, hy, ry, ax, ay, lx, torso, head, arm, limb }); // you, in js/you.js: same bones, your own clothes
   const parts = []; parts.push([0, hy, 0, B => {
     loft(B, [[-.115, .02, .02, d.legs], [-.10, W * .24, W * .17, d.legs], [-.05, W * .40, W * .265, d.legs], [.03, W * .425, W * .29, d.belt ?? d.top], [.075, W * .42, W * .288, d.top], [t * .28, W * .405, W * .28, d.top], [t * .46, W * .44, W * .30, d.top], [t * .66, W * .50, W * .325, d.top], [t * .80, W * .515, W * .305, d.top], [t * .89, W * .46, W * .26, d.top], [t * .96, W * .29, W * .20, d.top], [t * 1.01, W * .15, W * .15, d.top], [t * 1.03, .02, .02, d.top]], 12, .82);
     if (d.fat) B.blob(0, t * .30, W * .14, W * 1.02, t * .74, W * .84, d.belly ?? d.top, { e: .9, u: 12, v: 8 });
@@ -113,8 +114,8 @@ RH.masks = (J, dt) => {
 // ---- the cast
 const FOLKS = [[SK.d, 0x1c1614, 'afro', 0xd8702a, 0x2f4a6a], [SK.a, 0xc88a3a, 'long', 0x3a8a7a, 0x3a3444], [SK.b, 0x2a1a14, 'bun', 0x8a4a9a, 0x2b2f3a], [SK.c, 0x17131a, 'short', 0xe0b23a, 0x35507a], [SK.a, 0x9a9490, 'sides', 0x6a7a4a, 0x4a4038], [SK.e, 0x17131a, 'short', 0x4a78c0, 0x2a2a30], [SK.b, 0x7a3a1e, 'bob', 0xd05a6a, 0x4a5a78], [SK.a, 0x3a2a20, 'messy', 0x5a9a5a, 0x6a5a48]];
 const C = RH.cast = {
-  // you: a coat a size too big, hair you cut yourself, and a yellow scarf
-  you: () => RH.person({ wide: .35, skin: SK.b, hair: 0x3a2318, do: 'messy', brow: .10, top: RH.S.coat ?? 0x27304a, legs: 0x3d4152, shoe: 0xf0e8da, coat: .62, swing: 1, scarf: 0xf2c230, cuff: 0x1a2036, extra(B, d) { B.box(0, d.tor * .2, -d.wide * .40, .24, .30, .12, 0x7a5a34); B.box(0, d.tor * .42, -d.wide * .43, .25, .1, .13, 0x9a7444); } }),
+  // you: a coat a size too big, hair you cut yourself, and a yellow scarf. Unless you've been to the mirror (js/you.js)
+  you: () => RH.you && RH.you.build ? RH.you.build() : RH.person({ wide: .35, skin: SK.b, hair: 0x3a2318, do: 'messy', brow: .10, top: RH.S.coat ?? 0x27304a, legs: 0x3d4152, shoe: 0xf0e8da, coat: .62, swing: 1, scarf: 0xf2c230, cuff: 0x1a2036, extra(B, d) { B.box(0, d.tor * .2, -d.wide * .40, .24, .30, .12, 0x7a5a34); B.box(0, d.tor * .42, -d.wide * .43, .25, .1, .13, 0x9a7444); } }),
   dana: () => RH.person({ skin: SK.d, hair: 0x17131a, do: 'afro', top: 0x2f9a94, legs: 0x2b3550, shoe: WHITE, shirt: WHITE, coat: .4, cuff: WHITE, phones: 0xf2c230 }),
   okafor: () => RH.person({ skin: SK.e, hair: K, wrap: 0xe07a2a, wrap2: 0x2f7a8a, top: 0x7a3a8a, legs: 0x3a2a40, coat: 1.3, apron: 0xe8dcc0, wide: .42, fat: 1, s: .95 }),
   teddy: () => RH.person({ skin: SK.a, hair: 0x8a5a3a, do: 'sides', tache: 0x8a5a3a, top: 0xc08a3a, bands: [[.3, 0x7a3a2a], [.55, 0x7a3a2a]], legs: 0x4a4038, phones: K, wide: .45, fat: 1, thick: 1.1 }),
