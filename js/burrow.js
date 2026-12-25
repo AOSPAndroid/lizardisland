@@ -83,7 +83,7 @@ ui.burrow = (at) => {
 
 // ---- the airport's own board. Cairo's always boarding.
 RH.departures = () => {
-  if (ui.open) return; const s = S(), known = (set) => Object.values(s.nodes).filter(n => (q => q === set || RH.VIA[q] === set)(RH.theory(n).set)).pop(), F = RH.FLIGHTS, e = el('div', 'sheet', `<header><h1>Departures</h1><button class="key x">CLOSE</button></header><div class="rows"></div><p>Flights go to anywhere you’ve read about. Cairo’s an exception. Everybody’s read about Cairo.</p>`); e.id = 'dep'; $('#ui').append(e); ui.open = 'dep'; RH.audio.fx('tap');
+  if (ui.open) return; const s = S(), known = (set) => Object.values(s.nodes).filter(n => (q => q === set || RH.VIA[q] === set && !/^z5/.test(q))(RH.theory(n).set)).pop(), F = RH.FLIGHTS, e = el('div', 'sheet', `<header><h1>Departures</h1><button class="key x">CLOSE</button></header><div class="rows"></div><p>Flights go to anywhere you’ve read about. Cairo’s an exception. Everybody’s read about Cairo.</p>`); e.id = 'dep'; $('#ui').append(e); ui.open = 'dep'; RH.audio.fx('tap');
   let went = null; ui.close = () => { e.remove(); ui.open = null; ui.close = null; RH.audio.fx('tap'); if (went) ui.burrow(went); }; e.querySelector('.x').onclick = () => ui.close();
   for (const [set, name, gate, st, fk] of F) { const n = known(set), ok = n || fk, b = el('button', ok ? 'ok' : '', `<b>${name}</b><span>2:07</span><span>GATE ${gate}</span><i>${ok ? 'BOARDING' : st}</i>`); b.onclick = () => { if (!ok) return RH.audio.fx('locked'), b.classList.add('no'), setTimeout(() => b.classList.remove('no'), 400); let q = n; if (!q) { const c = RH.cur(); q = RH.addNode({ k: fk, up: c.id, how: 'fly', d: (c.d || 1) + 1 }); RH.save(); } went = q.id; ui.close(); }; e.querySelector('.rows').append(b); }
 };

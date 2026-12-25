@@ -118,14 +118,14 @@ for (const [id, x, y, z, f, k, set] of [
   ['hot_l0', -34.2, .14, 21.8, 0, 'hotwet', 'street'], ['hot_l1', -316.6, 2.64, 61.9, 0, 'hotpub', 'street'], ['hot_l2', 204.4, 1.2, 18.7, 0, 'hotrack', 'street'],
   ['hot_t0', 69.6, .14, -24, PI, 'hottill', 'mall'], ['hot_t1', -200.2, .14, -345, 0, 'hottill', 'mall'], ['hot_t2', 60, 0, 150.2, 0, 'hottill', 'mall'],
   ['hot_s0', 96.9, 19, -206.2, 0, 'hotsite', 'lobby'], ['hot_s1', -63.7, .14, -188, 0, 'hotsite', 'lobby'], ['hot_s2', 73.4, 0, -353.2, 0, 'hotsite', 'lobby'],
-  ['hot_p0', -162.6, 0, -49, 0, 'hotpole', 'office'], ['hot_p1', -184.4, 0, 195.2, 0, 'hotpole', 'office'], ['hot_p2', -190.2, 6, -173, 0, 'hotpole', 'office']
+  ['hot_p0', -162.6, 0, -49, 0, 'hotpole', 'office'], ['hot_p1', -184.4, 0, 195.2, 0, 'hotpole', 'office'], ['hot_p2', -199, 6, -173, 0, 'hotpole', 'office']
 ]) RH.spot(id, 'city', x, z, f, k, { set, y, only: 1 });
 for (const [k, c] of [['hot_lie', 'l'], ['hot_tea', 't'], ['hot_slow', 's'], ['hot_pole', 'p']]) RH.TRAIL.fixed[k] = { 0: `hot_${c}0`, 1: `hot_${c}1`, 2: `hot_${c}2` };
 
 // ================================================================ how you hear about it
 RH.lead('num', 'hot_slow'); RH.lead('rab', 'hot_lie'); RH.lead('chem', 'hot_tea'); RH.lead('temp', 'hot_pole');
 for (const [k, n] of [['hot_lie', 3], ['hot_tea', 5], ['hot_slow', 7], ['hot_pole', 9]]) RH.newLead(k, { later: 1, from: n });
-const hear = (id, k, n, t, y, r) => RH.text(id, '5CHAN ALERTS', () => hv() >= n && !has(k) && RH.W.id === 'city', t, { after: 40, reply: { [y]: { t: r, tip: k }, 'STOP': 'You’ve been unsubscribed from being told that you’ve been unsubscribed.' } });
+const hear = (id, k, n, t, y, r) => RH.text(id, '5CHAN ALERTS', () => hv() >= n && !has(k) && RH.W.id === 'city' && (!RH.postQuiet || RH.postQuiet()), t, { after: 40, reply: { [y]: { t: r, tip: k }, 'STOP': 'You’ve been unsubscribed from being told that you’ve been unsubscribed.' } });
 hear('hot_a1', 'hot_lie', 3, 'Somebody on /207/ made up a bird. It’s been seen.', 'WHERE', 'Mostly upstairs windows. New thread.');
 hear('hot_a2', 'hot_tea', 5, 'A cup of tea on Elm Street has gone up by one. It heard you coming.', 'HOW MUCH', 'How much have you got? New thread.');
 hear('hot_a3', 'hot_slow', 7, 'You can see a word from the roof of Elm Court. It’s taken them years.', 'WHAT WORD', 'Go up and look. New thread.');

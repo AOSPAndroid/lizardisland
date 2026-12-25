@@ -167,7 +167,9 @@ GI.z5gloveg = (B) => glove(B, 15);
 GI.z5iceg = (B) => { B.push(0, 0, 0, 0, 7.2); iceBox(B, { open: 1, solid: 0 }); B.box(0, .74, .5, .9, .46, .02, 0x0c1c38, { emi: .4 }); for (let i = 0; i < 14; i++) B.blob(-.4 + rnd(i) * .8, .8 + rnd(i * 5) * .36, .515, .016, .016, .006, WH, { e: 1, u: 5, v: 3, emi: 2.2 }); B.box(0, .735, .52, .5, .05, .02, 0xff7ab0, { emi: 1.4 }); B.pop(); };
 
 // ---- one thing leads to another
-RH.lead('area', 'z5hat', 'z5list'); RH.lead('nvtown', 'z5tues'); RH.lead('nvtime', 'z5tues'); RH.lead('num', 'z5list'); RH.lead('cia', 'z5beige'); RH.lead('mk', 'z5dummy'); RH.lead('dup', 'z5dummy'); RH.lead('nvball', 'z5hat'); RH.lead('you', 'z5table'); RH.lead('z5sun', 'z5ice'); RH.lead('nvcow', 'z5ice');
+RH.lead('area', 'z5hat', 'z5list'); RH.lead('nvtown', 'z5tues'); RH.lead('nvtime', 'z5tues'); RH.lead('num', 'z5list'); RH.lead('cia', 'z5beige'); RH.lead('mk', 'z5dummy'); RH.lead('dup', 'z5dummy'); RH.lead('nvball', 'z5hat'); RH.lead('you', 'z5table'); RH.lead('z5sun', 'z5ice'); RH.lead('nvcow', 'z5ice'); RH.lead('z5dummy', 'z5glove'); RH.lead('z5tues', 'z5glove', 'z5ice');
+// you prove there's a base, and somebody tells you about the road on the other side of it
+{ const p0 = RH.prove; RH.prove = (n, pair) => { const r = p0(n, pair); if (n && n.k === 'area' && TH.z5sun) setTimeout(() => { if (RH.S.nodes[n.id] === n) RH.tip('z5sun'); }, 60); return r; }; }
 for (const k of Object.keys(RH.LEADS)) RH.LEADS[k] = RH.LEADS[k].filter(q => !/^z5/.test(q) || TH[q]);
 // somebody else's bit that isn't there yet
 for (const k in TH) if (/^z5/.test(k)) for (const p in TH[k].l) { const n = TH[k].l[p][2]; if (n !== '*' && !TH[n]) TH[k].l[p][2] = TH.nvball && !TH.z5hat && n === 'z5hat' ? 'nvball' : '*'; }
@@ -190,6 +192,9 @@ const way = (st, W) => {
   return null;
 };
 const BACK = [334.9, 0, -26.2];
+if (baseUp()) RH.VIA.z5base = 'z5road'; if (inUp()) RH.VIA.z5in = 'z5base';
+// you've read about it, you've flown all this way, and nobody at the diner's going to say
+const hint = (W) => { let t = 14; W.tick((dt) => { if (t < 0 || RH.busy() || (t -= dt) > 0) return; t = -1; if (!F().z5go && !RH.jobs.active() && Object.values(S().nodes).some(n => { const q = TH[n.k]; return q && /^z5/.test(q.set) && !RH.proved(n); })) toast('Go west, to the man with the sign.', 5); }); };
 C.z5alder = () => C.lgalder();
 const job = (id, d) => {
   LG.job(id, d); RH.JOBS[id].steps.forEach((q, i) => {
@@ -214,6 +219,7 @@ RH.CITY.D.push(function iceMachine(C2) {
   W.V && (() => { const V = W.V; V.push(x, y, z0, f); for (let i = 0; i < 12; i++) V.box(0, 1.2 + i * .01, 1 + i * 1.1, .05, .05, .5, 0x9ad8f0, { emi: 1.6 }); V.pop(); })();
   W.door({ x: x + Math.sin(f) * 1.15, y, z: z0 + Math.cos(f) * 1.15, r: 1.6, label: () => iceOn() && road() ? 'CLIMB IN' : 'GET SOME ICE', fn: () => iceOn() && road() ? RH.scene(async () => { RH.shot = { pos: [x + Math.sin(f + .5) * 3.2, y + 1.9, z0 + Math.cos(f + .5) * 3.2], look: [x, y + 1, z0], cut: true, k: .5, fov: 46 }; fx('gate'); await wait(500); await tell('*You lift the flap. It goes back a lot further than it ought to.'); await RH.lids(0, 420); fx('hop'); go2('z5road', 'ice'); }) : (fx('tick'), toast(['One lump. It’s got your name in it, very small.', 'One lump. You turn the machine to face the street. It turns back.', 'One lump. It hums while it does it.'][Math.floor(Math.random() * 3)], 3.2)) });
 });
+into('desert', hint);
 into('z5road', (W) => { const s = z(); s.f.been = 1; W.door({ x: BACK[0], y: 0, z: BACK[2], r: 1.7, label: 'CLIMB IN THE ICE', fn: () => RH.scene(async () => { fx('gate'); await tell(z().f.icein ? '*It’s cold, and then it’s Elm Street.' : '*It’s dark, and it’s cold, and there’s a light at the other end with rain on it.'); z().f.icein = 1; await RH.lids(0, 420); fx('hop'); setTimeout(async () => { await RH.go('city', 'z5ice'); }, 60); }) }); });
 RH.CITY.D.push(function iceOut(C2) { C2.W.spawn('z5ice', CUB[0] + 1.7, PV, CUB[2] - 1.4, .8); });
 

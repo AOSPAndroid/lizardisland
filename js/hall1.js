@@ -765,6 +765,19 @@ L.piece('play', { at: [PLX, -108], r: 84 }, (B, W, C, V) => {
 });
 // the ways round to them. (And nobody stands with their back inside the big picture)
 L.piece('ways', { at: [0, -90], r: 150 }, (B) => { B.solid(-1.9, 7.2, -36, 1.9, 12, -35.05); const C0 = [0x4c4864, 0x56526e], q = { up: .045, pat: 'slab' }; for (const l of [[[-46, -58.4], [-47, -66], [-52, -76], [-54, -86.6]], [[-18.6, -126.6], [-32, -126.4], [-39, -122], [-42.8, -112]], [[18.6, -126.6], [32, -126.4], [41, -121], [43.4, -108], [46, -96], [54, -91.6]], [[54, -91.6], [62, -82], [70, -68], [74, -52], [73.4, -38]]]) road(B, curve(l, 2.6), 2.1, C0, q); for (const [x, z] of [[-40.6, -70], [40, -112], [66.4, -72], [-37, -121]]) lamp(x, 0, z); });
+// ================= the estate, on paper. A name goes on when you've been; till then it's a question
+const PLAN = [['lodge', 'THE LODGE', -58, 262, 20], ['bridge', 'THE BRIDGE', -6, 196, 16], ['lake', 'THE LONG WATER', -96, 160, 60], ['boat', 'THE BOATHOUSE', -48, 138, 20], ['isle', 'THE ISLAND', -112, 180, 14], ['topi', 'THE TOPIARY', -104, 84, 30], ['chap', 'THE CHAPEL', -128, -36, 20], ['cars', 'THE CARRIAGE HOUSE', 106, -34, 26], ['palm', 'THE PALM HOUSE', 112, 48, 24], ['belv', 'THE BELVEDERE', 160, -8, 22], ['maze', 'THE MAZE', 42, 26, 24], ['house', 'VESPER HALL', 0, -34, 999]];
+{ const A = RH.areas.manor, seen = () => F().vh_map ||= {}, line = (x, l, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); l.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.stroke(); }, box = (x, a, b, c, d, f) => { x.fillStyle = f; x.fillRect(a, b, c - a, d - b); x.lineWidth = .7; x.strokeStyle = '#17130f'; x.strokeRect(a, b, c - a, d - b); };
+A.box = { x0: -186, x1: 194, z0: -138, z1: 290 };
+A.paper = (x) => { const { x0, x1, z0, z1 } = A.box, W = '#8fb4c4';
+  x.fillStyle = '#a9bd8c'; x.fillRect(x0, z0, x1 - x0, z1 - z0); x.fillStyle = W; x.fillRect(186, z0, x1 - 186, z1 - z0); x.fillStyle = '#c4c79a'; x.fillRect(-74, -130, 148, 216); x.fillStyle = '#8aa274'; x.fillRect(-128, 62, 48, 44);
+  x.fillStyle = W; x.beginPath(); for (let i = 0; i < 72; i++) { const a = i / 72 * PI * 2, w = 1 + .07 * Math.sin(a * 3 + 1) + .05 * Math.sin(a * 5); x.lineTo(LK[0] + Math.cos(a) * w * LK[2], LK[1] + Math.sin(a) * w * LK[3]); } x.fill(); { const l = []; for (let X = -26; X <= 186; X += 6) l.push([X, strX(X)]); line(x, l, 13, W); }
+  x.lineJoin = 'round'; for (const k in WALKS) line(x, WALKS[k], 3, '#ddd3b4'); line(x, DRV, 6.5, '#ddd3b4'); box(x, -8.9, 181, -3.1, 211, '#b8b0a4');
+  for (const b of [[-132.5, -48.5, -123.5, -31.5], [89, -41.5, 123, -26.5], [97, 41, 127, 55], [-53, 135, -43, 145]]) box(x, ...b, '#b89a80'); for (const [a, b, r] of [[-58, 262, 4], [-112, 176, 4.6], [172, -20, 6]]) { x.fillStyle = '#b89a80'; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); x.stroke(); }
+};
+A.names = (text, fs) => { const s = seen(); for (const [k, t, x, z] of PLAN) text(k === 'house' || s[k] ? t : '?', x, z, fs * (k === 'house' ? 1.15 : .82)); };
+{ const b0 = A.build; A.build = function (B, W, s) { const r = b0.call(this, B, W, s); let n = 0; W.tick((dt) => { if ((n -= dt) > 0) return; n = .5; const o = seen(); for (const [k, , x, z, d] of PLAN) if (!o[k] && k !== 'house' && me.y < 14 && hyp(me.x - x, me.z - z) < d) o[k] = 1; }); return r; }; } }
+
 
 // ================= all of it, put up
 // where you can be put down out here. The bits themselves aren’t built till you’re near, so the places have to be known first

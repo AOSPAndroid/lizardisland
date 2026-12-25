@@ -216,7 +216,7 @@ const pinch = (W, dt) => {
   const m = RH.me, I = RH.in; if (W.R || !I || !W.solids || RH.locked || RH.busy && RH.busy() || m.mant || m.lad || m.leap || m.jump || m.sat || m.air > .3 || hyp(I.mx || 0, I.my || 0) < .5) { W.jamT = null; return; }
   const p = W.jamT; if (!p || hyp(m.x - p.x, m.z - p.z) > .3) { W.jamT = { x: m.x, z: m.z, t: 0 }; return; } if ((p.t += dt) < .5) return; p.t = 0;
   for (let i = 0; i < 12; i++) { const q = { x: m.x, y: m.y, z: m.z }; for (let k = 0; k < 6; k++) W.slide(q, Math.sin(i * .5236) * .12, Math.cos(i * .5236) * .12, R0, TALL, STEP); if (hyp(q.x - m.x, q.z - m.z) > .34) return; }
-  const f = W.free(m.x, m.y, m.z, { from: .3, far: 3 }) || W.free(m.x, m.y, m.z, { from: 3, far: 6 }); if (f && hyp(f.x - m.x, f.z - m.z) > .2) { keep(W.letOut ||= [], [m.x, m.y, m.z, f.x, f.y, f.z].map(v => +v.toFixed(2)), 40); m.x = f.x; m.y = f.y; m.z = f.z; m.vx = m.vz = m.vy = 0; W.jamT = null; }
+  const f = W.free(m.x, m.y, m.z, { from: .3, far: 3, by: 1, drop: 6 }) || W.free(m.x, m.y, m.z, { from: 3, far: 6, by: 1, drop: 6 }) /* never out through a wall: that’s how you got outside the world */ || (W.safe && hyp(W.safe.x - m.x, W.safe.z - m.z) < 40 && !holds(W, W.safe.x, W.safe.y, W.safe.z) ? W.safe : null); if (f && hyp(f.x - m.x, f.z - m.z) > .2) { keep(W.letOut ||= [], [m.x, m.y, m.z, f.x, f.y, f.z].map(v => +v.toFixed(2)), 40); m.x = f.x; m.y = f.y; m.z = f.z; m.vx = m.vz = m.vy = 0; W.jamT = null; }
 };
 const holds = (W, x, y, z) => { let l = null; for (const s of W.around(x, z)) if (!s.off && !s.move && s.y0 < y + 1.2 && s.y1 > y + STEP + .03 && over(s, x, z, -.03) && top(s, x, z) > y + STEP + .03 && under(s, x, z) < y + 1.2) (l ||= []).push(s); return l; };
 // is there room there, and is it somewhere, or just a hole between two walls?
@@ -226,8 +226,8 @@ A.free = function (x, y, z, o = {}) {
   const inn = new Set(holds(this, x, y, z) || []), F = this.env.kill ?? -30; let b = null, bs = 1e9; const eye = { x, y: y + 1, z };
   for (let r = o.from || 0; r < (o.far || 26); r += r < 3 ? .3 : r < 8 ? .6 : 1.4) {
     if (r > bs) break; const n = r ? Math.min(40, Math.max(8, Math.round(r * 9))) : 1; for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2 + r, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, g = this.ground(X, y + .6, Z); if (g < F || g < y - 2.5 || this.into(X, g, Z, R0 - .01) > 0) continue; const wt = this.wet && this.wet(X, Z); if (typeof wt === 'number' && wt > g + 1) continue;
-      let c = 0; const t = { x: X, y: g + 1, z: Z }, d = [t.x - eye.x, t.y - eye.y, t.z - eye.z]; for (const s of this.along(eye, t)) if (!s.off && !inn.has(s) && s.y1 - s.y0 > .9) { const q = cut(s, eye, d, 0, 0); if (q && q[0] < .98) { c = 9; break; } }
+      const a = i / n * Math.PI * 2 + r, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, g = this.ground(X, y + .6, Z); if (g < F || g < y - (o.drop || 2.5) || this.into(X, g, Z, R0 - .01) > 0) continue; const wt = this.wet && this.wet(X, Z); if (typeof wt === 'number' && wt > g + 1) continue;
+      let c = 0; const t = { x: X, y: g + 1, z: Z }, d = [t.x - eye.x, t.y - eye.y, t.z - eye.z]; for (const s of this.along(eye, t)) if (!s.off && !inn.has(s) && s.y1 - s.y0 > .9) { const q = cut(s, eye, d, 0, 0); if (q && q[0] < .98) { c = 9; break; } } if (c && o.by) continue;
       let v = r + c + Math.abs(g - y) * .7; if (v >= bs) continue; const m = room(this, X, g, Z); if (m < 40) v += 14 - m * .3; if (v < bs) { bs = v; b = { x: X, y: g, z: Z }; }
     }
   } return b;

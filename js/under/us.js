@@ -65,7 +65,7 @@ piece((C, W, B) => { // under the trains
 // ================= the hole it's all in
 const top = (x, z) => { const e = Math.min(x + 114, -30 - x, z + 86, 6 - z); return -1.9 - 2.8 * (1 - clamp(e / 9)) - rnd(x * 1.7 + z * 3.1) * 1.5; };
 piece((C, W, B) => {
-  C.level(Y); C.hall(-114, -86, -30, 6, Y, 11.4, { look: ROCK, floor: 0, ceil: 0, open: [['w', -20, 4, 3, 3], ['n', -60, 4, 3], ['s', -62, 4, 3], ['s', -98, 3, 2.8], ['e', -2, 3, 2.8], ['e', -66, 3.4, 3, 3]] });
+  C.level(Y); C.hall(-114, -86, -30, 6, Y, 11.4, { look: ROCK, floor: 0, ceil: 0, open: [['w', -20, 4, 3, 3], ['n', -60, 4, 3], ['s', -62, 4, 3], ['s', -98, 3, 2.8], ['e', -2, 3, 2.8], ['e', -66, 3.4, 3, 3]] }); B.solid(-30.5, Y + 6, -67.9, -30, Y + 11.4, -64.1).cr = 1; /* the passage's roof sticks out a hand's width: nothing to land on */
   B.solid(-114, -.6, -86, -30, 0, 6); B.box(-114.2, -15, -40, .4, 3, 92, 0x4e4038, { pat: 'leaf', solid: 1 });
   slab(B, -102, -86, -94, 6, COB, 'brick'); slab(B, -94, -24, -30, -16, COB, 'brick'); slab(B, -66, -86, -58, -32, COB, 'brick'); slab(B, -74, -32, -50, -24, SET, 'slab'); slab(B, -74, -16, -50, -8, SET, 'slab'); slab(B, -94, -4, -30, 6, 0x6a5a4c, 'slab'); slab(B, -66, -8, -58, -4, COB, 'brick');
   slab(B, -94, -86, -66, -32, 0x5a4c3c, 'leaf', { wet: 0 }); slab(B, -94, -32, -74, -24, 0x5a4c3c, 'leaf', { wet: 0 }); slab(B, -58, -86, -30, -32, 0x5c5450, 'slab'); slab(B, -50, -32, -30, -24, 0x5c5450, 'slab'); slab(B, -94, -16, -74, -4, 0x5a4c3c, 'slab'); slab(B, -74, -8, -66, -4, 0x5a4c3c, 'slab'); slab(B, -58, -8, -50, -4, 0x5a4c3c, 'slab'); slab(B, -50, -16, -30, -4, 0x5a4c3c, 'slab');

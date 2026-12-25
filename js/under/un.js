@@ -228,7 +228,7 @@ piece((C, W, B) => {
     // an upstairs. It's four inches deep
     B.box(0, 4.5, .06, 9.2, 3.06, .12, [0xe8c8a8, 0xd8b8b8, 0xb8c8d8, 0xe0d8b8][Math.round(x) % 4], { pat: 'plank' }); for (const a of [-3, 0, 3]) { B.box(a, 4.9, .14, 1.3, 1.9, .06, WH); B.box(a, 5, .18, 1.1, 1.7, .03, a ? 0xffd890 : 0x8a6a4a, { emi: a ? .5 : .05 }); B.box(a, 5, .2, .05, 1.7, .03, WH); B.box(a, 5.8, .2, 1.1, .05, .03, WH); for (const k of [-1, 1]) B.box(a + k * .86, 4.95, .14, .34, 1.8, .05, aw, { pat: 'plank' }); B.box(a, 4.72, .3, 1.3, .2, .3, 0x7a4a34); for (let i = 0; i < 4; i++) B.blob(a - .45 + i * .3, 4.98, .32, .26, .24, .24, [0xe87a8a, 0xf0c050, WH][(i + Math.round(x)) % 3], { u: 5, v: 3 }); } B.box(0, 7.5, .14, 9.6, .22, .4, 0xe8dcc0); B.pop(); }
   // round the way out to the water
-  B.push(70, M, -202.06, PI); for (const s of [-1, 1]) { B.box(s * 3.4, 0, .2, .7, 5, .5, 0xe8dcc0, { solid: 1 }); B.box(s * 3.4, 4.9, .2, .9, .3, .7, BR); } B.box(0, 4.5, .2, 7.4, 1.1, .5, 0x2f8a84); B.box(0, 4.62, .45, 5.4, .86, .03, 0x123a40); B.text('THE LIDO', 0, 5.38, .48, .1, 0xffe9b0, { emi: .3, th: .01, top: 1 }); B.pop();
+  B.push(70, M, -202.06, PI); for (const s of [-1, 1]) { B.box(s * 3.4, 0, .2, .7, 5, .5, 0xe8dcc0, { solid: 1 }); B.box(s * 3.4, 4.9, .2, .9, .3, .7, BR); } B.box(0, 4.5, .2, 7.4, 1.1, .54, 0x2f8a84); B.box(0, 4.62, .47, 5.4, .86, .03, 0x123a40); B.text('THE LIDO', 0, 5.38, .5, .1, 0xffe9b0, { emi: .3, th: .01, top: 1 }); B.pop();
 });
 piece((C, W, B) => { // down the middle: a lawn you can hoover
   C.level(M); B.box(70.5, M, -214, 28, .1, 5.4, 0xe8dcc0, { pat: 'slab' }); B.box(70.5, M + .1, -214, 27.4, .03, 4.8, 0x4aa85a, { pat: 'leaf' }); B.solid(56.5, M, -216.7, 84.5, M + .13, -211.3);

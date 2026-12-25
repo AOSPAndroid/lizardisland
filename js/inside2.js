@@ -91,7 +91,7 @@ RI.add('pets', { n: 'Pets and Parts', map: 'PETS & PARTS', s: ['Everything here�
 });
 
 // ---- spin cycle. Dryer five's always warm
-RI.add('wash', { n: 'Spin Cycle', map: 'SPIN CYCLE', s: ['It’s not haunted. It’s broken', 'Machine three wants no more offerings'], at: [37.9, 38.6, PI, .9], front: { t: 'WASHING', c: 0x2f7a8a, y: 3.5 }, label: 'IN TO THE WASHING', task: 'Dryer five’s warm. It’s switched off.',
+RI.add('wash', { n: 'Spin Cycle', map: 'SPIN CYCLE', s: ['It’s not haunted. It’s broken', 'Machine three wants no more offerings'], at: [37.9, 38.6, PI, .9], front: { sign: 0, c: 0x2f7a8a }, label: 'IN TO THE WASHING', task: 'Dryer five’s warm. It’s switched off.',
   pal: { wc: 0x8a6c26, wp: 'tile', fc: 0x6a6450, fp: 'check', lc: 0xfff0b0, tr: 0x2f6a7a }, env: { hem: .09, ink: [0x3a7a9a, 0xfff4c8], gr: 0x3a3020 }, lens: (m) => m.y < -1.4 ? [13.5, .46, 1, 40, .1] : [15, .5, 1.1, 39, .1] }, (k, B, W, S) => {
   k.room(-10, -5.5, 6, 5, 0, 3.4, { e: [[.8, 3.6]], wall: { dado: 0x3a8a9a, dp: 'tile' } }); k.slab(6, -2, 10, 5); k.wx(-2, 6, 10, 0, 3.4, [[7, 8.6]]); k.wz(10, -2, 5, 0, 3.4); k.shut(6, 5, 10, 5.3, 0, 4); B.box(8, -.3, 5.08, 4, .42, .16, k.tr);
   // washers along the back

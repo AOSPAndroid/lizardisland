@@ -407,6 +407,7 @@ RH.areas.dchall = { name: 'THE OTHER END', sub: 'Mind the coats. It gets bigger'
 RH.areas.dchall07 = { name: 'THE OTHER END, 2207', sub: 'They’ve kept the coats', env: () => ENV(1), free: 1, inside: 1, shut: 1, age: 'a2207', task: () => 'Have a look round. They’ve kept it nice', build: (B, W, s) => hall(B, W, s, 1) };
 
 // ================= 2207. It isn't in the distance any more
+for (const k of ['dchall', 'dchall07']) RH.areas[k].paper = () => { }; // it's got a map. It's all one drawing
 const WX = -302, WH7 = 150, ap = (f, x, z) => RH.agepiece('a2207', 'dc', bare(f), { at: [x, z] }), BK = 0x14121e;
 const big = (B, near) => { B.box(WX - 20, 0, -335, 40, WH7, 192, BK, { no: 'dw' }); for (const z of [-238, -432]) B.box(-282, 0, z, 40, WH7, 4, BK, { no: 'd' }); if (!near) B.quad([WX, -.03, -240], [-262, -.03, -240], [-262, -.03, -430], [WX, -.03, -430], 0x2a2a40); };
 RH.age('a2207', 'dc', { n: 'The Other End', t: 'THE OTHER END, 2207', s: 'It’s not in the distance. It is the distance', s2: 'They’ve done the mats', b: [-430, -430, -262, -240], ground: 0, floor: () => 0, near: 110, light: { hemi: [0x8a86d8, 0x4a2a50, .1], moon: [0xa8a8ff, .14], fog: [40, .0058], inks: [0x130e22, 0xc85a9a, 0xeee6f6, 9, .36], night: .2 }, task: 'Wipe your feet. Everybody does', spots: { dc_door: { x: -297, z: -335, f: -Q }, dc_far: { x: -266, z: -335, f: -Q } }, far: (B) => big(B, 0) });

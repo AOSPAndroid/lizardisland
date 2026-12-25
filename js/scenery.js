@@ -220,9 +220,10 @@ const sitTick = (dt, W) => {
 };
 
 // ================= round it goes
-let inW = null; const tick = (dt, W) => {
+let inW = null, lx = 0, lz = 0; const tick = (dt, W) => {
   if (!W || !SU) return; HOME ||= RH.sky.parent; if (W !== inW) { inW = W; H.W = W; H.k = 0; H.f1 = H.sky = H.lit = null; H.want = H.n = null; SU.on.value = 0; if (SC.sat) SC.up(); TO.n = null; TO.k = 0; ask = null; zt = 0; } doors(W); sitTick(dt, W);
-  const z = zone(W, dt), fresh = W.t < 1.2; let n = ask && ask.n, s = ask && ask.secs; if (z && (z.top || !n)) { n = z.sky; s = fresh ? .01 : z.secs || 6; } step(dt, n || null, n ? s : 5); lampsTick(W, dt); mirrorTick();
+  const m = RH.me, far = hyp(m.x - lx, m.z - lz) > 40; lx = m.x; lz = m.z; if (far) zt = 0; // a taxi doesn't bring the sunset with it
+  const z = zone(W, dt), fresh = far || W.t < 1.2; let n = ask && ask.n, s = ask && ask.secs; if (z && (z.top || !n)) { n = z.sky; s = fresh ? .01 : z.secs || 6; } step(dt, n || null, n ? s : fresh ? .01 : 5); lampsTick(W, dt); mirrorTick();
   const mu = RH.sky.material.uniforms.hmp; MOON.value.x = mu && mu.value && mu.value.isVector3 ? Math.atan2(mu.value.x, -mu.value.z) : Math.atan2(-.32, 1);
 };
 // it's put in with the weather, which is where it belongs

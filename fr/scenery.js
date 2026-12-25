@@ -187,7 +187,7 @@ const SEA = -1.3, ROOFS = (W) => { const l = [[-97, -80, 118, 110, 1.6], [-97, -
 RH.CITY.D.push(function scenery(C) { const { W, B } = C; if (!RH.sky || !SU) return; lamps(W, B.tris);
   // what isn't built when you're this far off, stood in for by itself in outline
   const far = [0, 1].map(k => { const l = (W.blds || []).filter(b => !b.tw && b.h > 6 && (b.z < -114) == k); if (!l.length) return null; const m = W.part(b => { b.lod = b.bg = 1; for (const q of l) b.box(q.x, q.y, q.z, q.w - 1.6, q.h - 1, q.d - 1.6, k ? 0x3a4468 : 0x5a4a50, { pat: rnd(q.x + q.z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = m.visible = false; return [m, Math.min(...l.map(b => b.x)) - 9, Math.min(...l.map(b => b.z)) - 9, Math.max(...l.map(b => b.x)) + 9, Math.max(...l.map(b => b.z)) + 9]; }).filter(Boolean);
-  W.tick(() => { const e = G.cam.position; for (const [m, x0, z0, x1, z1] of far) m.visible = hyp(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1)) > 60; }); let R = null; SC.mirror(W, { rect: [118.45, -440, 460, 270], y: SEA + .03, calm: .12, boxes: () => R ||= ROOFS(W), near: (m) => m.x > 40 && m.y > -4 || m.y > 20 }); });
+  W.tick(() => { const e = G.cam.position; for (const [m, x0, z0, x1, z1] of far) m.visible = hyp(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1)) > 60; }); let R = null; SC.mirror(W, { rect: [118.45, -900, 900, 470.4], y: SEA + .03, calm: .12, boxes: () => R ||= ROOFS(W), near: (m) => m.x > 40 && m.y > -4 || m.y > 20 }); });
 
 // ================= sitting down
 const css = document.createElement('style'); css.textContent = '#ui,#marks{transition:opacity .5s}body.satt #ui,body.satt #marks{opacity:0!important;pointer-events:none!important;transition:opacity .8s}body.satt #ui *{pointer-events:none!important}'; document.head.append(css);
@@ -220,9 +220,10 @@ const sitTick = (dt, W) => {
 };
 
 // ================= round it goes
-let inW = null; const tick = (dt, W) => {
+let inW = null, lx = 0, lz = 0; const tick = (dt, W) => {
   if (!W || !SU) return; HOME ||= RH.sky.parent; if (W !== inW) { inW = W; H.W = W; H.k = 0; H.f1 = H.sky = H.lit = null; H.want = H.n = null; SU.on.value = 0; if (SC.sat) SC.up(); TO.n = null; TO.k = 0; ask = null; zt = 0; } doors(W); sitTick(dt, W);
-  const z = zone(W, dt), fresh = W.t < 1.2; let n = ask && ask.n, s = ask && ask.secs; if (z && (z.top || !n)) { n = z.sky; s = fresh ? .01 : z.secs || 6; } step(dt, n || null, n ? s : 5); lampsTick(W, dt); mirrorTick();
+  const m = RH.me, far = hyp(m.x - lx, m.z - lz) > 40; lx = m.x; lz = m.z; if (far) zt = 0; // a taxi doesn't bring the sunset with it
+  const z = zone(W, dt), fresh = far || W.t < 1.2; let n = ask && ask.n, s = ask && ask.secs; if (z && (z.top || !n)) { n = z.sky; s = fresh ? .01 : z.secs || 6; } step(dt, n || null, n ? s : fresh ? .01 : 5); lampsTick(W, dt); mirrorTick();
   const mu = RH.sky.material.uniforms.hmp; MOON.value.x = mu && mu.value && mu.value.isVector3 ? Math.atan2(mu.value.x, -mu.value.z) : Math.atan2(-.32, 1);
 };
 // it's put in with the weather, which is where it belongs

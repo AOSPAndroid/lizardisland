@@ -122,7 +122,7 @@ piece('o', (C, W, B) => {
 piece('o', (C, W, B) => {
   for (const [z, s] of [[415.4, -1], [463.4, 1]]) { for (const x of [141, 149.3]) { B.cyl(x, 0, z, .14, 1.2, Y, { n: 7 }); B.solid(x - .2, 0, z - .2, x + .2, 1.3, z + .2); } }
   Z.bars = [415.4, 463.2].map((z, i) => { const m = W.part(b => { for (let k = 0; k < 6; k++) b.box(.6 + k * 1.2, 0, 0, 1.2, .14, .1, k % 2 ? WH : 0xd8432e, { emi: .2 }); b.blob(7.2, .1, 0, .2, .2, .2, 0xff3020, { e: 1, emi: 3 }); }); m.position.set(141.2, 1.05, z); m.castShadow = false; return m; });
-  B.push(140.2, 0, 413.6, PI); B.box(0, 1.5, 0, 2.6, 1.2, .1, WH); B.text('LOOK UP', 0, 2.55, .07, .08, 0xc03020, INK); B.text('THEN LOOK LEFT', 0, 1.85, .07, .045, K, INK); for (const q of [-1, 1]) B.box(q, 0, -.06, .1, 2.6, .1, IR); B.pop(); C.light(145, 2.4, 414, 0xff6a4a, 1.4, 8);
+  B.push(140.2, 0, 413.6, PI); B.box(0, 1.5, 0, 2.6, 1.2, .1, WH); B.solid(-1.3, 0, -.1, 1.3, 2.7, .06); B.text('LOOK UP', 0, 2.55, .07, .08, 0xc03020, INK); B.text('THEN LOOK LEFT', 0, 1.85, .07, .045, K, INK); for (const q of [-1, 1]) B.box(q, 0, -.06, .1, 2.6, .1, IR); B.pop(); C.light(145, 2.4, 414, 0xff6a4a, 1.4, 8);
 });
 
 // ================= Terminal 2, from outside. It's got its own daylight, and it leaks

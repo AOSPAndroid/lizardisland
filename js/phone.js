@@ -108,7 +108,7 @@ const row = (a, b, c, f, cl = '') => { const e = el('button', 'rw ' + cl, `${a}<
 const list = (cl = '') => { const l = el('div', 'ls ' + cl); body.append(l); return l; }, none = (l, t) => l.append(el('p', 'no', t));
 const RUN = {
   burrow: () => { if (!RH.hub()) return go('leads'); ui.close(); ui.phone(); }, board: () => { ui.close(); ui.board(); }, msgs: () => go('msgs'), calls: () => go('calls'), jobs: () => go('jobs'), cam: () => { ui.close(); camera(); }, pics: () => go('pics'),
-  map: () => { if (RH.W.id !== 'city' && RH.W.id !== 'under' && !RH.W.cells) return ui.toast('It just says INDOORS.', 2.4); ui.close(); ui.map(); }, torch: () => { if (RH.torch) RH.torch.flip(); else { const p = st(); p.torch = p.torch ? 0 : 1; } draw(); },
+  map: () => { if (RH.W.id !== 'city' && RH.W.id !== 'under' && !RH.W.cells && !RH.W.def.paper) return ui.toast('It just says INDOORS.', 2.4); ui.close(); ui.map(); }, torch: () => { if (RH.torch) RH.torch.flip(); else { const p = st(); p.torch = p.torch ? 0 : 1; } draw(); },
   off: () => { const p = st(); p.off = p.off ? 0 : 1; ui.toast(p.off ? 'It’s off. Nobody can reach you, and the police lose interest faster.' : 'It’s back on. Hello.', 3.4); draw(); }, set: () => { ui.close(); ui.menu(); },
   home: () => { if (RH.W.id === 'home') return ui.toast('You are home. You’re fairly sure.', 2.4); if (RH.police.hunting() || RH.W.id === 'cell') return ui.toast('Not with them behind you.', 2.4); ui.close(); RH.go('home', 'bed'); }
 };

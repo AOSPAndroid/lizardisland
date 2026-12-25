@@ -413,5 +413,16 @@
  "*There’s a cast list. It’s the phone book.|*You’re in it. You’re PASSER-BY. You’ve got one line, and it’s been cut.": "*Il y a une distribution. C’est l’annuaire.|*Tu es dedans. Tu fais UN PASSANT. Tu avais une réplique. Elle a été coupée.",
  "*“The management’s sorry about the ending.”|*Somebody’s written underneath: “What ending?”": "*« La direction s’excuse pour la fin. »|*Quelqu’un a écrit dessous : « Quelle fin ? »",
  "Somebody claps. It’s behind you. It’s all of the chairs.": "Quelqu’un applaudit. C’est derrière toi. Ce sont toutes les chaises.",
- "SIT IN HER SEAT": "S’ASSEOIR À SA PLACE"
+ "SIT IN HER SEAT": "S’ASSEOIR À SA PLACE",
+ "hall1.js|THE LODGE": "LA LOGE",
+ "hall1.js|THE BRIDGE": "LE PONT",
+ "hall1.js|THE LONG WATER": "LE GRAND LAC",
+ "hall1.js|THE BOATHOUSE": "LE HANGAR À BATEAUX",
+ "hall1.js|THE ISLAND": "L’ÎLE",
+ "hall1.js|THE TOPIARY": "LES HAIES TAILLÉES",
+ "hall1.js|THE CHAPEL": "LA CHAPELLE",
+ "hall1.js|THE CARRIAGE HOUSE": "LA REMISE",
+ "hall1.js|THE PALM HOUSE": "LE PALMARIUM",
+ "hall1.js|THE BELVEDERE": "LE BELVÉDÈRE",
+ "hall1.js|THE MAZE": "LE LABYRINTHE"
 }

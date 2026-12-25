@@ -45,13 +45,14 @@ Object.assign(FO, {
 // ================= how a job runs. Two of them can be on at once, so each one looks after its own doors
 const JB = {}, live = (id) => RH.jobs.live(id);
 class Step {
-  constructor(W, id) { const s = S().jobs[id]; Object.assign(this, { W, id, s, i: s.i, off: [], n: {} }); this.q = JB[id].steps[this.i]; }
-  // it belongs to the job you said yes to. If that's been dropped, or it's somebody else's night now, this stops
-  get mine() { return (S().jobs || {})[this.id] === this.s; }
-  get data() { return this.s.d ||= {}; }
-  next() { if (this.over || this.dead || !this.mine || this.s.i !== this.i) return; this.over = 1; return RH.jobs.next(this.id); }
+  constructor(W, id) { const s = S().jobs[id]; Object.assign(this, { W, id, rec: s, i: s.i, off: [], n: {} }); this.q = JB[id].steps[this.i]; }
+  // it belongs to the job you said yes to. If that's been dropped, or it's somebody else's night now, this stops.
+  // it's `rec`, not `s`: half of them keep how far along they are in x.s
+  get mine() { return (S().jobs || {})[this.id] === this.rec; }
+  get data() { return this.rec.d ||= {}; }
+  next() { if (this.over || this.dead || !this.mine || this.rec.i !== this.i) return; this.over = 1; return RH.jobs.next(this.id); }
   again(why, t) { if (why) toast(why, t || 3.2); const { W, id } = this; this.kill(); put(W, id); }
-  back(i, why) { if (!this.mine) return; this.s.i = i; this.again(why); RH.save(); }
+  back(i, why) { if (!this.mine) return; this.rec.i = i; this.again(why); RH.save(); }
   door(o) { const { W } = this, w = o.when, d = W.door({ ...o, when: () => !this.dead && this.mine && (!w || w()) }); this.off.push(() => { W.doors = W.doors.filter(q => q !== d); }); return d; }
   // whatever else you could do on this spot can wait
   mute(x, z, r = .3) { for (const d of this.W.doors) if (Math.hypot(d.x - x, d.z - z) < r) { const w = d.when; d.when = () => false; this.off.push(() => { d.when = w; }); } }
@@ -243,7 +244,7 @@ job('cwclub', { n: 'Queensberry rules', who: ['cwring', 'THE REFEREE'], at: [41.
 const pen = (f) => { f.x = clamp(f.x, 42.4, 49.6); f.z = clamp(f.z, 3.4, 14); }, ring = (W, x, won) => { x.part(b => { for (const [a, c] of [[-3.6, 4.4], [3.6, 4.4], [-3.6, -4.8], [3.6, -4.8]]) { b.cyl(46 + a, 0, 8.6 + c, .11, 1.5, a * c > 0 ? R : 0x3a6ab0, { n: 7 }); b.blob(46 + a, 1.55, 8.6 + c, .26, .26, .26, Y, { e: 1, u: 7, v: 5 }); } for (const h of [.7, 1.2]) { b.rod([42.4, h, 3.8], [49.6, h, 3.8], .035, WH, { n: 4 }); b.rod([42.4, h, 3.8], [42.4, h, 13], .035, WH, { n: 4 }); } if (won) { b.cyl(48.6, 0, 11.6, .3, .7, WD, { n: 8 }); b.cyl(48.6, .7, 11.6, .13, .1, Y, { n: 9, emi: .6 }); b.cyl(48.6, .8, 11.6, .2, .36, Y, { n: 9, taper: 1.5, emi: .6 }); } }); x.npc('cwring', 48.9, 0, 12.8, -2.4, { stay: 1 }); x.npc('okafor', 43.2, 0, 2.6, .5, { stay: 1, pose: 'watch' }); x.npc('cwthin', 48.8, 0, 2.4, -.4, { stay: 1, pose: 'watch' }); x.light({ x: 46, y: 3.2, z: 8.4, col: 0xfff0c8, int: 2.6, range: 10 }); };
 
 // ================= the water
-const LX = 137.4, BT = rail([[LX, 0, 34], [150, 0, 37], [166, 0, 48], [178, 0, 60]]);
+const LX = 137.4, BT = rail([[LX, 0, 34], [147.4, 0, 36.6], [150.6, 0, 45], [157, 0, 57.6], [168, 0, 60.4], [178, 0, 60]]);
 job('cwboat', { n: 'What’s it pulling up', who: ['cwfish', 'MRS. GANNET'], at: [130.8, 0, 34.2, -PI / 2], q: 'Row out and look?', yes: 'I can swim. A bit', no: 'It’s wet',
   ask: 'MRS. GANNET: I’ve had this line out since Monday. Something’s got it. It’s not pulling. It’s holding.|YOU: Holding what?|MRS. GANNET: Hands. My boat knows the way. Go to the bell, ring it, and see who comes.|MRS. GANNET: If a diver gets on, put him back. They only went down to look as well.',
   steps: [{ t: x => { const n = x.n; return x.pulled ? 'You rang?' : n.ph === 2 ? 'Ring the bell.' : n.ph === 3 ? 'Going back. Quite fast.' : n.foe ? 'Divers. Put them back in.' : n.ph ? 'Hold on. It knows the way.' : 'Get in the boat, at the end of the pier.'; }, hint: 'It’s tied up at the end. It’s got a cushion in.',

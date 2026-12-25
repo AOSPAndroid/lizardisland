@@ -219,3 +219,5 @@ body:has(#say) #place { opacity: 0 !important; transition: opacity .15s; }
 @media (orientation: landscape) and (max-height: 520px) { .touch #wep { position: absolute; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 192px); } .touch #hud .clock { font-size: 27px; padding: 4px 9px 2px; gap: 9px; } .touch #lid { width: 40px; height: 25px; } .touch #hp { left: calc(var(--sl) + 128px); } .touch #hp svg { width: 18px; height: 17px; } .touch #hud .bel { left: 128px; top: 20px; } .touch #hud .goal { margin-top: 9px; max-width: 262px; font-size: 14.5px; line-height: 1.2; padding: 5px 11px 6px 9px; } }
 @media (orientation: landscape) and (max-height: 520px) { .touch #pads { zoom: .88; } .touch #wep { bottom: calc(var(--sb) + 172px); } }
 @media (orientation: portrait) { .touch #toast { top: calc(var(--st) + 212px) !important; } .touch #wep { position: fixed; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 196px); } }
+/* being taken somewhere (js/longrides.js): there's nothing to hit */
+.riding #hit, .riding #hop, .riding #wep, .riding #hp, .riding #heat { display: none !important; }

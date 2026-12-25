@@ -104,7 +104,7 @@ const ride0 = (k, from, to, o = {}) => [
 ];
 LW.ride = (k, from, to, o) => { const l = ride0(k, from, to, o), q = l[0]; if (from.city) { const up = () => RH.W && RH.W.id === 'city'; Object.defineProperty(q, 'area', { get: () => up() ? 'city' : from.area }); Object.defineProperty(q, 'at', { get: () => up() ? from.city : from.at }); } return l; };
 // if you were on it, and then you weren't, you'll have to get on it again
-{ const i0 = RH.jobs.into; RH.jobs.into = function (W) { const L = (S() || {}).jobs || {}; if (W.id !== 'lw_ride' && W.id !== 'title') for (const id in L) { const j = L[id], d = RH.JOBS[id]; if (d && d.lw && j.i > d.lw && d.steps[j.i] && d.steps[j.i].aboard) j.i--; } return i0.call(this, W); }; }
+{ const i0 = RH.jobs.into; RH.jobs.into = function (W) { if (W.id !== 'lw_ride') document.body.classList.remove('riding'); const L = (S() || {}).jobs || {}; if (W.id !== 'lw_ride' && W.id !== 'title') for (const id in L) { const j = L[id], d = RH.JOBS[id]; if (d && d.lw && j.i > d.lw && d.steps[j.i] && d.steps[j.i].aboard) j.i--; } return i0.call(this, W); }; }
 
 // ================= making it longer
 LW.longer = (id, o) => {
@@ -116,7 +116,9 @@ LW.longer = (id, o) => {
 const SP = { home: [-30, PV, 37.4], under: [57.5, PV, 40.5], in_pzmeter: [54, PV, -70.4] };
 const outs = (W) => { let b = null, bd = 1e9; for (const d of W.doors) { let l = ''; try { l = typeof d.label === 'function' ? d.label(S()) : d.label || ''; } catch (e) { } if (!/^(LEAVE|EXIT|OUT|BACK|GO OUT|GO UP|GO HOME|GO BACK|HOME|FLY HOME|DEHORS|PARTIR|REMONTER|RENTRER|RETOUR|SORT|QUITTER|REPART)/i.test(l) || d.when && !d.when(S())) continue; const q = dist(d.x, d.z) + Math.abs((d.y || 0) - me.y) * 2; if (q < bd) { bd = q; b = [d.x, d.y || 0, d.z]; } } return b; };
 const route = LW.route = (W) => {
-  const id = W && S() && RH.jobs.active(); if (!id) return null; const d = RH.JOBS[id]; if (!d.lw) return null; const i = S().jobs[id].i, q = d.steps[i]; if (!q || i < d.lw) return null; const a = q.area || d.area; if (W.id === a || (W.def && W.def.set === a) || /^(title|lw_ride)$/.test(W.id)) return null;
+  const id = W && S() && RH.jobs.active(); if (!id) return null; const d = RH.JOBS[id], i = S().jobs[id].i, q = d.steps[i]; if (!q) return null; const a = q.area || d.area;
+  // somebody underground can text you while you're up here. So: which way's down, and then where they are
+  if (!d.lw || i < d.lw) { if (a !== 'under') return null; if (W.id === 'city') return SP.under; return W.id === a && !i && d.at && dist(d.at[0], d.at[2]) + Math.abs(d.at[1] - me.y) > 26 ? d.at : null; } if (W.id === a || (W.def && W.def.set === a) || /^(title|lw_ride)$/.test(W.id)) return null;
   const w = q.way && q.way[W.id]; if (w) return typeof w === 'function' ? w(W) : w; if (W.id === 'city') { const s = RH.CITY.SPOT[a], p = W.spawns && W.spawns[a]; if (p && p.y !== undefined) return [p.x, p.y, p.z]; return s ? [s.x, s.y ?? PV, s.z] : SP[a] || null; } return outs(W);
 };
 { const g0 = RH.jobs.goal, t0 = RH.jobs.task; let c = null, ct = 0, cw = null; RH.jobs.goal = function (W) { const g = g0.call(this, W); if (g) return g; const n = performance.now(); if (n - ct > 300 || cw !== W) { ct = n; cw = W; try { c = route(W); } catch (e) { c = null; } } return c ? { x: c[0], y: c[1], z: c[2], quiet: 1 } : null; };
