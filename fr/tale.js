@@ -17,13 +17,14 @@ const met = (s) => !!s.vx && (s.vx.b > 0 || s.vx.s > 0) || !!s.f.vx_new, CARD = 
   { id: 'mast', g: 'tlmast', on: f('sigoff'), n: 'Le mât', d: 'Quelqu’un lit des numéros, tout bas, toute la nuit. Tu l’as fait taire quarante-cinq secondes.', w: 'L’homme sur la caisse sait. C’est Moz, puis trois toits, puis la colline.' },
   { id: 'rem', g: 'tlrem', on: f('rem'), n: 'Le Reste', d: 'Quatre cent douze personnes qu’on ne lit pas à l’antenne.', w: 'Sous la route, au fond de la Grille. Ou par les égouts.' },
   { id: 'hall', g: 'tlhall', on: f('again'), n: 'Vesper Hall', d: 'L’un d’eux demande. Les autres le disent. Et c’est encore ce soir.', w: 'Il te faudra un costume, et un mot. Il y a une boutique qui s’appelle Second Skin.' },
-  { id: 'lull', g: 'mono', on: f('update'), n: 'LULL', d: 'On lui a demandé s’il pouvait garder tout le monde à l’abri. Il n’a jamais dit non à personne.', w: 'Quelque chose lit tout ce que tu prouves. Continue de prouver. Il dira bonjour.' },
+  { id: 'lull', g: 'mono', on: f('update'), n: 'LULL', d: 'On lui a demandé s’il pouvait garder tout le monde à l’abri. Il ne sait dire non à personne. Il lit 5chan.', w: 'Quelque chose lit tout ce que tu prouves. Continue de prouver. Il dira bonjour.' },
   { id: 'bed', g: 'tlbed', on: f('awake'), n: 'Lit 207', d: 'C’est le tien. Tu n’es pas dedans. C’est tout le problème, avec toi.', w: 'Demande à LULL où tu es. Il ne sait pas mentir.' },
   { id: 'found', g: 'voxtv', on: f('irisfound'), n: 'Iris, réveillée', d: 'Elle a fini le mot.', w: 'Où serais-tu, en te réveillant au milieu d’une phrase ?' },
   { id: 'half', g: 'clock', on: () => false, n: '3:33', d: '', w: '3:33, ça n’existe pas.', w2: 'Il y a un cadre autour. Ne regarde pas le cadre.' }
 ];
 // the ones with a film behind them get a small reel in the corner, once you've seen it (js/films.js)
 for (const [k, f] of Object.entries({ iris: 'gone', signs: 'boards', mast: 'num', rem: 'rem', hall: 'again', lull: 'oui', bed: 'bed', found: 'word' })) { const c = CARD.find(c => c.id === k); if (c) c.f = f; }
+RH.tale = { next: (s) => { const c = CARD.find(c => !c.on(s)); return c ? c.w2 && s.f.awake ? c.w2 : c.w : ''; } }; // what to go and look at next, for whoever asks
 const JOIN = ['Elle en a lu un jusqu’au bout.', 'C’est sur les murs parce que c’est dans l’air.', 'Elle lit tout le monde. Elle en saute quatre cent douze.', 'Il faut bien que quelqu’un décide qui ne tombe pas juste.', 'Ils demandent. Il dit oui.', 'On lui a demandé de garder tout le monde à l’abri. À l’abri, ça ressemble à ça.', 'Le sien est vide. Il est encore chaud.', ''];
 ui.wall = () => {
   if (ui.open) return; const s = S(), P = innerHeight > innerWidth, on = CARD.map(c => c.on(s)), nxt = on.findIndex(q => !q), e = el('div', 'sheet', `<header><h1>Le mur d’Iris</h1><button class="key x">${ui.X || '×'}</button></header><div class="wl"><svg></svg></div><div class="foot"><p></p></div>`); e.id = 'wall'; $('#ui').append(e); ui.open = 'wall'; RH.audio.fx('tap');
@@ -57,7 +58,7 @@ T('mast', 'NUMÉRO MASQUÉ', f('sigoff'), 'je l’ai entendu d’ici. refais-le 
 T('again', 'DANA', f('again'), 'tu viens d’avoir ce truc où tu te dis, ah, ENCORE', { 'OUI': 'moi ça fait un moment. je croyais que c’était l’âge', 'NON': 'non. moi non plus. encore' });
 T('two', 'NUMÉRO MASQUÉ', (s) => s.f.sigoff && s.f.again && !s.f.update, 'la voix et le vote. les deux y sont passés, maintenant. il l’aura remarqué. vas-y doucement avec lui');
 T('moz', 'MOZ', (s) => s.f.update && RH.jobs.done('signs'), 'elle est très polie, la nouvelle voix à la télé. jamais fait confiance aux polis. tu me dois un kebab', { 'TU SAVAIS': 'tout le monde sait, mon pote', 'JE FAIS QUOI': 'sauce piquante' });
-T('bed', 'DANA', f('awake'), 'j’ai rêvé que quelqu’un me bordait. les mains froides. c’était toi', { 'OUI': 'je me disais. tu n’as rien dit. tu restais là avec ton écharpe', 'RENDORS-TOI': 'toi d’abord' });
+T('bed', 'DANA', f('awake'), 'j’ai rêvé que quelqu’un me bordait. les mains froides. c’était toi', { 'OUI': 'je me disais. tu n’as rien dit. tu restais là, à dégouliner', 'RENDORS-TOI': 'toi d’abord' });
 T('found', 'DANA', f('irisfound'), 'ta journaliste a appelé. pas celle de la télé. l’autre. elle voulait savoir ce que je vois par la fenêtre', { 'TU VOIS QUOI': 'ne ris pas. un mur. ça a toujours été un mur', 'NE LUI RÉPONDS PAS': 'trop tard. elle est adorable' });
 void RD;
 })();

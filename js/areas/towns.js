@@ -36,7 +36,7 @@ const down = (W, t) => {
   for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
 };
 // what you can see of it from the other side of town: how high, and which windows are lit
-const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B => { B.lod = 1; const [x0, z0, x1, z1] = t.core || t.b, y = (x, z) => Math.max(0, t.floor(x, z)); if (t.far) t.far(B); else B.quad([x0, -.04, z1], [x1, -.04, z1], [x1, -.04, z0], [x0, -.04, z0], t.gc ?? 0x3a4450); for (const [x, z, w, d, h, c] of t.plan.b || []) B.box(x, y(x, z), z, w, h, d, c ?? 0x4a4a60, { pat: rnd(x + z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = false; return m; };
+const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B => { B.lod = B.bg = 1; const [x0, z0, x1, z1] = t.core || t.b, y = (x, z) => Math.max(0, t.floor(x, z)); if (t.far) t.far(B); else B.quad([x0, -.04, z1], [x1, -.04, z1], [x1, -.04, z0], [x0, -.04, z0], t.gc ?? 0x3a4450); for (const [x, z, w, d, h, c] of t.plan.b || []) B.box(x, y(x, z), z, w, h, d, c ?? 0x4a4a60, { pat: rnd(x + z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = false; return m; };
 const IN = 100, OUT = 165;
 const stream = (W) => {
   const m = RH.me, TS = W.id === 'under' ? UNDER : TOWNS; W.towns ||= {}; let busy = false; for (const k in TS) {

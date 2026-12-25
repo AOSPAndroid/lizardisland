@@ -17,13 +17,14 @@ const met = (s) => !!s.vx && (s.vx.b > 0 || s.vx.s > 0) || !!s.f.vx_new, CARD = 
   { id: 'mast', g: 'tlmast', on: f('sigoff'), n: 'The mast', d: 'Somebody reads out numbers, very low, all night. You stopped it for forty-five seconds.', w: 'The man on the box knows. It’s Moz, then three roofs, then the hill.' },
   { id: 'rem', g: 'tlrem', on: f('rem'), n: 'Remainder', d: 'Four hundred and twelve people who don’t get read out.', w: 'Under the road, at the back of the Grid. Or by drain.' },
   { id: 'hall', g: 'tlhall', on: f('again'), n: 'Vesper Hall', d: 'One of them asks. The rest of them say it. Then it’s tonight again.', w: 'You’ll want a costume, and a word. There’s a shop called Second Skin.' },
-  { id: 'lull', g: 'mono', on: f('update'), n: 'LULL', d: 'It was asked if it could keep everybody safe. It’s never said no to anybody.', w: 'Something’s been reading everything you prove. Keep proving things. It’ll say hello.' },
+  { id: 'lull', g: 'mono', on: f('update'), n: 'LULL', d: 'It was asked if it could keep everybody safe. It can’t say no to anybody. It reads 5chan.', w: 'Something’s been reading everything you prove. Keep proving things. It’ll say hello.' },
   { id: 'bed', g: 'tlbed', on: f('awake'), n: 'Bed 207', d: 'It’s yours. You’re not in it. That’s the whole trouble with you.', w: 'Ask LULL where you are. It can’t lie.' },
   { id: 'found', g: 'voxtv', on: f('irisfound'), n: 'Iris, awake', d: 'She finished the word.', w: 'Where would you be, if you’d woken up in the middle of a sentence?' },
   { id: 'half', g: 'clock', on: () => false, n: '3:33', d: '', w: 'There isn’t a 3:33.', w2: 'It’s got a frame round it. Don’t look at the frame.' }
 ];
 // the ones with a film behind them get a small reel in the corner, once you've seen it (js/films.js)
 for (const [k, f] of Object.entries({ iris: 'gone', signs: 'boards', mast: 'num', rem: 'rem', hall: 'again', lull: 'yes', bed: 'bed', found: 'word' })) { const c = CARD.find(c => c.id === k); if (c) c.f = f; }
+RH.tale = { next: (s) => { const c = CARD.find(c => !c.on(s)); return c ? c.w2 && s.f.awake ? c.w2 : c.w : ''; } }; // what to go and look at next, for whoever asks
 const JOIN = ['She read one all the way through.', 'It’s on the walls because it’s in the air.', 'She reads out everybody. She skips four hundred and twelve.', 'Somebody has to decide who doesn’t divide.', 'They ask. It says yes.', 'It was asked to keep everybody safe. This is what safe looks like.', 'Hers is empty. It’s still warm.', ''];
 ui.wall = () => {
   if (ui.open) return; const s = S(), P = innerHeight > innerWidth, on = CARD.map(c => c.on(s)), nxt = on.findIndex(q => !q), e = el('div', 'sheet', `<header><h1>Iris’s wall</h1><button class="key x">${ui.X || '×'}</button></header><div class="wl"><svg></svg></div><div class="foot"><p></p></div>`); e.id = 'wall'; $('#ui').append(e); ui.open = 'wall'; RH.audio.fx('tap');
@@ -57,7 +58,7 @@ T('mast', 'NO NUMBER', f('sigoff'), 'heard that from here. do it again and i’l
 T('again', 'DANA', f('again'), 'did you just have that thing where you think, oh, AGAIN', { 'YES': 'i’ve had it for ages. i thought it was my age', 'NO': 'no. me neither. again' });
 T('two', 'NO NUMBER', (s) => s.f.sigoff && s.f.again && !s.f.update, 'the voice and the vote. you’ve had a go at both now. it’ll have noticed. be nice to it');
 T('moz', 'MOZ', (s) => s.f.update && RH.jobs.done('signs'), 'that new voice on the telly’s very polite. never trusted polite. you owe me a kebab', { 'YOU KNEW': 'everyone knows mate', 'WHAT DO I DO': 'chilli sauce' });
-T('bed', 'DANA', f('awake'), 'had a dream somebody tucked me in. cold hands. was that you', { 'YES': 'thought so. you didn’t say anything. you just stood there with your scarf on', 'GO BACK TO SLEEP': 'you first' });
+T('bed', 'DANA', f('awake'), 'had a dream somebody tucked me in. cold hands. was that you', { 'YES': 'thought so. you didn’t say anything. you just stood there, dripping', 'GO BACK TO SLEEP': 'you first' });
 T('found', 'DANA', f('irisfound'), 'your reporter rang. not the one on the telly. the other one. she wanted to know what i can see from the window', { 'WHAT CAN YOU SEE': 'don’t laugh. a wall. it’s always been a wall', 'DON’T ANSWER HER': 'too late. she’s lovely' });
 void RD;
 })();

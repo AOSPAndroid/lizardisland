@@ -177,6 +177,7 @@ const CSS = `body.film #ui, body.film #marks, body.film #ui * { visibility: hidd
 #film .blk { inset: 0; background: #0d0b0c; opacity: 0; pointer-events: none; } #film .sl { left: 0; top: 0; width: 100%; height: 100%; display: none; pointer-events: none; } #film .over { inset: 0; pointer-events: none; overflow: hidden; }
 #film .sk { right: 0; top: 0; padding: calc(max(7px, env(safe-area-inset-top)) + 2px) calc(var(--sr) + 2px) 18px 28px; font: 19px/1 Cut, sans-serif; text-transform: uppercase; color: #f6eeda; } #film .sk span { display: block; background: #0d0b0c; box-shadow: 0 0 0 2px #f6eeda; padding: 6px 9px 3px; } #film .sk:active span { background: #f6eeda; color: #0d0b0c; }
 #film .ttl { left: calc(var(--sl) + 6px); top: calc(var(--ba) + 14px); font: 400 clamp(38px, 11vmin, 92px)/.92 Cut, sans-serif; text-transform: uppercase; max-width: 82vw; background: var(--ink); color: var(--paper); padding: .12em .22em .02em; transform: rotate(-1.4deg); opacity: 0; pointer-events: none; } #film .ttl:empty { display: none; }
+#film .tag { left: calc(var(--sl) + 12px); top: calc(var(--ba) + 14px); font: 400 clamp(21px, 5.6vmin, 46px)/1 Cut, sans-serif; text-transform: uppercase; max-width: 82vw; background: var(--paper); color: var(--ink); padding: .3em .5em .14em; transform: rotate(-1.4deg); opacity: 0; pointer-events: none; }
 #film .sub { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); width: min(690px, calc(100vw - 24px)); margin-left: calc(min(690px, 100vw - 24px) / -2); pointer-events: none; display: none; }
 #film .who { display: inline-block; position: relative; z-index: 1; background: var(--ink); color: var(--paper); font: 400 25px/1 Cut, sans-serif; text-transform: uppercase; padding: 7px 13px 3px; transform: rotate(-1.8deg) translate(12px, 7px); }
 #film .txt { background: var(--paper); font-size: 21px; line-height: 1.32; padding: 17px 30px 16px 24px; clip-path: var(--torn); } #film .txt span { visibility: hidden; }
@@ -184,10 +185,10 @@ const CSS = `body.film #ui, body.film #marks, body.film #ui * { visibility: hidd
 @media (orientation: portrait) { #film .sub { bottom: calc(var(--bb) * .3); } #film .txt { min-height: 88px; } #film .cap .txt { min-height: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { #film .txt { font-size: 19px; line-height: 1.28; padding: 13px 30px 12px 22px; } #film .who { font-size: 22px; } }
 .reel { position: absolute; right: -12px; top: -12px; z-index: 5; width: 44px; height: 44px; display: grid; place-items: center; } #wall .reel svg, .reel svg { position: static; filter: none; width: 36px; height: 36px; display: block; fill: #f6eeda; background: #17130f; border-radius: 50%; padding: 3px; box-shadow: 0 0 0 2.5px #f6eeda, 2px 3px 0 3px #17130f; } #wall .reel path { fill: #f6eeda; stroke: none; filter: none; } .reel:active svg { transform: translate(2px, 2px); }
-#films .fl { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 18px; padding: 10px 8px 20px 4px; } #films .pol { position: relative; width: 100%; padding: 7px 7px 0; } #films .im { display: block; aspect-ratio: 16/9; background: #14110e center/cover; } #films .pol b { display: block; font: 400 20px/1 Cut, sans-serif; text-transform: uppercase; padding: 9px 2px 6px; min-height: 48px; } #films .blank { background: rgba(20, 17, 15, .06); border: 3px dashed rgba(20, 17, 15, .4); box-shadow: none; display: grid; place-items: center; font: 400 44px/1 Cut, sans-serif; color: rgba(20, 17, 15, .4); min-height: 120px; padding: 0; } #films .pol:active:not(.blank) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
+#films .fl { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 18px; padding: 10px 8px 20px 4px; } #films .pol { position: relative; width: 100%; padding: 7px 7px 0; } #films .im { display: block; aspect-ratio: 16/9; background: #14110e center/cover; } #films .pol b { display: block; font: 400 20px/1 Cut, sans-serif; text-transform: uppercase; padding: 9px 2px 6px; min-height: 48px; } #films .nw .im { display: grid; place-items: center; } #films .nw svg { width: 54px; height: 54px; fill: #f6eeda; } #films .nw i { position: absolute; right: -5px; top: -7px; background: var(--spot); color: #17130f; font: 400 18px/1 Cut, sans-serif; padding: 6px 9px 2px; transform: rotate(4deg); } #films .blank { background: rgba(20, 17, 15, .06); border: 3px dashed rgba(20, 17, 15, .4); box-shadow: none; display: grid; place-items: center; font: 400 44px/1 Cut, sans-serif; color: rgba(20, 17, 15, .4); min-height: 120px; padding: 0; } #films .pol:active:not(.blank) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--ink); }
 @media (max-width: 520px) { #films .fl { grid-template-columns: 1fr 1fr; gap: 16px 14px; } #films .pol b { font-size: 18px; } #films header h1 { font-size: 38px; } }`;
 const REEL = '<svg viewBox="0 0 40 40"><path fill-rule="evenodd" d="M20 2a18 18 0 1 0 0 36a18 18 0 1 0 0-36zM20 6.500a4.800 4.800 0 1 1 0 9.600a4.800 4.800 0 1 1 0-9.600zM20 23.900a4.800 4.800 0 1 1 0 9.600a4.800 4.800 0 1 1 0-9.600zM11.300 15.200a4.800 4.800 0 1 1 0 9.600a4.800 4.800 0 1 1 0-9.600zM28.700 15.200a4.800 4.800 0 1 1 0 9.600a4.800 4.800 0 1 1 0-9.600z"/></svg>';
-const screen = () => { const e = el('div', '', '<canvas class="sl"></canvas><div class="over"></div><div class="bar a"></div><div class="bar b"></div><div class="ttl"></div><div class="sub"></div><div class="blk"></div><button class="sk"><span>PASSER</span></button><div class="zz">II</div>'); e.id = 'film'; document.body.append(e); const d = { e }; for (const k of ['sl', 'over', 'ttl', 'sub', 'blk', 'sk', 'zz']) d[k] = e.querySelector('.' + k); return d; };
+const screen = () => { const e = el('div', '', '<canvas class="sl"></canvas><div class="over"></div><div class="bar a"></div><div class="bar b"></div><div class="ttl"></div><div class="tag"></div><div class="sub"></div><div class="blk"></div><button class="sk"><span>SKIP</span></button><div class="zz">II</div>'); e.id = 'film'; document.body.append(e); const d = { e }; for (const k of ['sl', 'over', 'ttl', 'tag', 'sub', 'blk', 'sk', 'zz']) d[k] = e.querySelector('.' + k); return d; };
 const bars = (R) => { const W = innerWidth, H = innerHeight, P = H > W; if (R.bw === W && R.bh === H) return; R.bw = W; R.bh = H; R.ba = Math.round(H * (P ? .13 : .075)); R.bb = Math.round(H * (P ? .31 : .115)); R.P = P; R.d.e.style.setProperty('--ba', R.ba + 'px'); R.d.e.style.setProperty('--bb', R.bb + 'px'); setLook(R.look); };
 
 // ---- everything that could be different afterwards, written down before and put back after
@@ -246,7 +247,7 @@ const draw = (R, dt) => {
 };
 
 // ---- a picture from the end of each, kept for the shelf
-const PK = () => 'rh207stills' + (RH.slot || ''); let PICS = null; const pics = () => { if (!PICS) try { PICS = JSON.parse(localStorage.getItem(PK())) || {}; } catch (e) { PICS = {}; } return PICS; };
+const PK = () => 'rh207stills' + (RH.slot || ''); let PICS = null, PQ = null; const pics = () => { if (!PICS || PQ !== PK()) try { PQ = PK(); PICS = JSON.parse(localStorage.getItem(PK())) || {}; } catch (e) { PICS = {}; } return PICS; };
 F.still = (id) => pics()[id] || '';
 const keepStill = (R) => { if (R.synth) return; try { const c = document.createElement('canvas'), W = G.canvas.width, H = G.canvas.height, y0 = R.ba / innerHeight * H, h = H - y0 - R.bb / innerHeight * H, cw = Math.min(W, h * 16 / 9), ch = cw * 9 / 16; c.width = 320; c.height = 180; c.getContext('2d').drawImage(G.canvas, (W - cw) / 2, y0 + (h - ch) / 2, cw, ch, 0, 0, 320, 180); pics()[R.id] = c.toDataURL('image/jpeg', .72); localStorage.setItem(PK(), JSON.stringify(PICS)); } catch (e) { } };
 
@@ -256,6 +257,8 @@ const words = (R, dt) => {
   l.u += dt / .021; const i = Math.min(l.full.length, Math.floor(l.u)); if (i === l.i) return; if (l.who && Math.floor(i / 3) !== Math.floor(l.i / 3) && /\p{L}/u.test(l.full[i - 1] || '')) RH.audio.voice(l.who); l.i = i; l.done = i >= l.full.length ? 1 : 0; d.querySelector('.txt').innerHTML = esc(l.full.slice(0, i).join('')) + (l.done ? '' : `<span>${esc(l.full.slice(i).join(''))}</span>`);
 };
 const tune = (R, from) => { if (R.def.music && RH.music && S().opt.sound) RH.music.play(R.def.music, { fade: from ? .15 : .6, hit: R.def.hit, ...(from ? { from } : {}) }); };
+// when it was, on a slip of paper: under the title while that's up, and in its place when it isn't. tag: [[12.4, 'FRIDAY', 2.6]]
+const slip = (R) => { let o = 0; for (const [t, x, d = 3] of R.def.tag || []) if (R.t >= t && R.t < t + d) { const e = R.d.tag; if (e.textContent !== x) { e.textContent = x; const h = t < 3.4 && R.d.ttl.textContent ? R.d.ttl.offsetHeight + 7 : 0; e.style.marginTop = h + 'px'; } o = clamp((R.t - t) / .25) * clamp((t + d - R.t) / .3); } if (R.go !== o) { R.go = o; R.d.tag.style.opacity = o; } };
 const black = (R, v) => { v = clamp(v); if (R.bv !== v) { R.bv = v; R.d.blk.style.opacity = v; } };
 const frame = (R, dt0, paint) => {
   const now = performance.now(); let dt = RH.manual ? dt0 : clamp((now - R.last) / 1000, 0, 1); R.last = now; if (RH.in.poll) RH.in.poll(dt); bars(R); if (R.pause === 1) return; if (R.pause) { R.pause = 0; if (R.phase === 'on') tune(R, R.t); } R.real += dt; R.pt += dt; if (bus) bus.gain.setTargetAtTime(loud(), bus.context.currentTime, .15);
@@ -272,20 +275,20 @@ const frame = (R, dt0, paint) => {
     }
     end = Math.max(end, R.t); if (end > R.t || R.snap) { step(R, end - R.t); R.t = end; } for (; R.fxi < R.fx.length && R.fx[R.fxi][0] <= R.t; R.fxi++) { const k = R.fx[R.fxi][1]; isF(k) ? inside(R.cs, () => k(R.cs, R.f)) : RH.audio.fx(k); } words(R, d);
     if (R.sl != null) { const c = R.d.sl, u = clamp((R.sl += dt) / .42); c.style.transform = R.j === 'slide' ? `translateX(${(-102 * EASE.io(u)).toFixed(2)}%)` : ''; c.style.opacity = R.j === 'slide' ? 1 : 1 - EASE.io(u); if (u >= 1) { R.sl = null; c.style.display = 'none'; } }
-    { const t = R.t, o = clamp((t - .7) / .25) * clamp((3.5 - t) / .4); if (R.to !== o) { R.to = o; R.d.ttl.style.opacity = o; } } black(R, 1 - R.pt / .4); if (paint) { aim(R); draw(R, dt); }
+    { const t = R.t, o = clamp((t - .7) / .25) * clamp((3.5 - t) / .4); if (R.to !== o) { R.to = o; R.d.ttl.style.opacity = o; } slip(R); } black(R, 1 - R.pt / .4); if (paint) { aim(R); draw(R, dt); }
     if (R.t >= R.total - 1e-4) { if (paint) keepStill(R); if (!R.cs) return leave(R); R.phase = 'out'; R.pt = 0; } return;
   }
   black(R, R.pt / .2); if (R.pt > .22) leave(R);
 };
 // skipped, or something fell over
-const end = (R, bad) => { if (R.phase === 'gone') return; if (bad) { R.bad = bad; console.warn('film', R.id, bad); return leave(R); } if (R.phase === 'out') return; R.skipped = 1; R.d.sub.style.display = 'none'; R.d.ttl.style.opacity = 0; R.phase = 'out'; R.pt = 0; };
+const end = (R, bad) => { if (R.phase === 'gone') return; if (bad) { R.bad = bad; console.warn('film', R.id, bad); return leave(R); } if (R.phase === 'out') return; R.skipped = 1; R.d.sub.style.display = 'none'; R.d.ttl.style.opacity = R.d.tag.style.opacity = 0; R.phase = 'out'; R.pt = 0; };
 const leave = (R) => {
   if (R.phase === 'gone') return; R.phase = 'gone'; const tr = (f) => { try { f(); } catch (e) { console.warn('film', 'leaving', e); } };
   // skipped before it's ever been seen to the end: a look at the end for the shelf, while it's still dark
   if (R.skipped && !R.synth && !F.still(R.id) && R.made >= R.sets.length) try { R.mute = 1; R.ln = null; const i = R.shots.length - 1; black(R, 1); enter(R, i, Math.max(0, LEN(R.shots[i]) - .2)); aim(R); draw(R, .01); keepStill(R); } catch (e) { }
   cur = null; tr(() => putBack(R.N)); RH.locked = R.N.locked; ui.open = R.N.open; ui.close = R.N.close; tr(quiet); tr(() => { for (const s of Object.values(R.st)) { s.root.removeFromParent(); s.ends(); } }); tr(unkit); tr(() => { if (R.def.music && RH.music) RH.music.stop(1.2); }); tr(() => { if (R.def.done) R.def.done(); });
   tr(() => { document.body.classList.remove('film'); const e = R.d.e, k = R.d.blk; if (!R.cs && !R.bad && !R.skipped) return e.remove(); black(R, 1); for (const q of [...e.children]) if (q !== k) q.remove(); e.style.pointerEvents = 'none'; k.style.transition = 'opacity .3s'; setTimeout(() => { k.style.opacity = 0; }, 60); setTimeout(() => e.remove(), 460); });
-  if (!R.synth) tr(() => { const l = S().films ||= {}, q = l[R.id] ||= { n: 0, t0: S().t }; q.n++; q.t = S().t; if (!R.o.again && !R.def.short) (S().fl ||= {}).last = S().t; RH.save(); }); since = settle = 0; tr(() => { if (!ui.open) ui.refresh(); }); R.res({ id: R.id, skipped: !!R.skipped, bad: R.bad || null });
+  if (!R.synth) tr(() => { const l = S().films ||= {}, q = l[R.id] ||= { n: 0, t0: S().t }; q.n++; q.t = S().t; if (!R.o.again && !R.def.short) (S().fl ||= {}).last = S().t; (S().fl ||= {}).any = S().t; RH.save(); }); if (R.synth && R.id === 'before') (S().fl ||= {}).any = S().t; since = settle = 0; tr(() => { if (!ui.open) ui.refresh(); }); R.res({ id: R.id, skipped: !!R.skipped, bad: R.bad || null });
 };
 const run = (id, def, o = {}) => new Promise((res) => {
   if (cur || RH.going || !RH.W || !RH.ready) return res(false); let R; try { R = load(id, def, o); } catch (e) { console.warn('film', id, e); return res(false); } R.res = res; R.synth = !!o.synth; R.N = note(); R.f = hand(R); R.d = screen(); R.last = performance.now(); cur = R; RH.locked = true; ui.open = 'film'; ui.close = null; document.body.classList.add('film'); try { hushed(); if (def.music && RH.music) RH.music.stop(.4); } catch (e) { }
@@ -302,24 +305,40 @@ Object.defineProperty(F, 'now', { get: () => cur && { id: cur.id, t: cur.t, i: c
 const keys = (e) => { const k = e.code; if (k === 'Escape') F.skip(); else if (k === 'KeyP') F.pause(); else if (['Space', 'Enter', 'KeyE'].includes(k)) { if (cur.pause === 1) F.pause(false); else F.tap(); } return true; };
 
 // ---- when. A quiet moment: nobody after you, nothing to hang on to, and nothing's just happened
-let since = 0, settle = 0, idle = 0, dryT = 0, first = 1, look = 0, tk = 0, back = 0;
-F.calm = () => {
-  const W = RH.W, m = RH.me, s = S(); if (cur || !W || W.id === 'title' || !s.f.start || RH.busy() || RH.talking || document.hidden || W.def.fly || settle < 3 || since < 40) return false;
+let since = 0, settle = 0, still = 0, jk = '', jt = 0, idle = 0, dryT = 0, first = 1, look = 0, tk = 0, back = 0;
+// is the bit of the job you're on something that's going on now? Not if you've been a good way off it for a while and you're only stood there
+const busyJob = (d) => {
+  const j = RH.jobs && RH.jobs.active(), W = RH.W, m = RH.me; if (!j || d && d.during === j) return false; const J = RH.JOBS[j], q = S().jobs[j] && J.steps[S().jobs[j].i], a = q && (q.area || J.area); if (!q || !q.tick && !q.setup || a && W.id !== a && W.def.set !== a) return false;
+  if (still < 3) return true; let g = null; try { g = RH.jobs.goal(W); } catch (e) { } return jt < (g && hyp(g.x - m.x, g.z - m.z) > 45 ? 150 : 300);
+};
+F.calm = (d) => {
+  const W = RH.W, m = RH.me, s = S(); if (cur || !W || W.id === 'title' || !s.f.start || RH.busy() || RH.talking || document.hidden || W.def.fly || settle < 5 || since < 40) return false;
   if (m.air > .1 || m.lad || m.leap || m.mant || m.jump || m.swim || m.under || m.atk || m.roll || m.held || m.bike || m.horse || m.hidden || m.sat || m.hurt > 0 || (m.calmT ?? 9) < 8 || RH.belief > .05 || RH.shot || RH.halt > 0 || RH.blacking) return false; { const u = G.pOut.u; if (u.ca && u.ca.value.length() + u.cb.value.length() > .02) return false; } if (W.foes.some(f => !f.dead && f.state === 'walk' && hyp(f.x - m.x, f.z - m.z) < 26) || RH.police && RH.police.hunting() || RH.phone && RH.phone.ringing()) return false;
-  // in the middle of a bit of a job that's got a clock on it, or somebody walking
-  const j = RH.jobs && RH.jobs.active(); if (j) { const J = RH.JOBS[j], q = s.jobs[j] && J.steps[s.jobs[j].i], a = q && (q.area || J.area); if (q && q.tick && (!a || W.id === a || W.def.set === a)) return false; } return true;
+  return !busyJob(d);
 };
 const ids = () => Object.keys(FILMS).sort((a, b) => (FILMS[a].n ?? 50) - (FILMS[b].n ?? 50)), seen = F.seen = (id) => !!(S().films || {})[id]; F.ids = ids;
-// the next one you've earned and haven't had. Nothing to do with whether now's a good time
-F.due = () => { const s = S(), W = RH.W, N = s.fl || {}, ten = N.last !== undefined && s.t - N.last < 600, tw = RH.townAt && W && W.id === 'city' ? (RH.townAt(RH.me.x, RH.me.z) || {}).id : null; for (const p of [true, false]) for (const id of ids()) { const d = FILMS[id], free = !!(d.short || d.free); if (free !== p || seen(id) || !d.when || !d.shots || ten && !free) continue; try { if ((d.need || []).some(k => FILMS[k] && !seen(k)) || !d.when(s, W)) continue; if (d.not && W && (isF(d.not) ? d.not(W, s) : [].concat(d.not).some(k => k === W.id || k === W.def.set || k === tw))) continue; return id; } catch (e) { if (!d.warned) { d.warned = 1; console.warn('film', id, e); } } } return null; };
+// is what it's about true yet? That's written down the first time it is, so the shelf knows, and so does "Where was I?"
+const told = (id) => { const d = FILMS[id], s = S(); if (!d.when || !d.shots) return false; try { return !(d.need || []).some(k => FILMS[k] && !seen(k)) && !!d.when(s, RH.W); } catch (e) { if (!d.warned) { d.warned = 1; console.warn('film', id, e); } return false; } };
+const earned = F.earned = (id) => !!((S().fl || {}).e || {})[id];
+const earn = () => {
+  const s = S(), N = s.fl ||= {}, E = N.e ||= {}; for (const id in FILMS) if (!E[id] && told(id)) E[id] = s.t || .01; if (N.v) return; N.v = 1;
+  // somebody who'd been playing for a week before there were any films. They get the next one, and the rest are on the shelf for whenever they like
+  const l = ids().filter(id => E[id] && !seen(id) && !FILMS[id].short); if (s.t < 240 || !l.length || l.length < 2 && RH.truths() < 2) return; N.old = {}; for (const id of [...l.slice(1), ...ids().filter(k => FILMS[k].short)]) N.old[id] = 1;
+};
+// the next one you've earned and haven't had. Nothing to do with whether now's a good time.
+// Three minutes at least after any other, and ten between long ones, all but the ones that say they can't wait
+F.due = () => {
+  const s = S(), W = RH.W, N = s.fl || {}, tw = RH.townAt && W && W.id === 'city' ? (RH.townAt(RH.me.x, RH.me.z) || {}).id : null; if (N.any !== undefined && s.t - N.any < 180) return null; const ten = N.last !== undefined && s.t - N.last < 600;
+  for (const p of [true, false]) for (const id of ids()) { const d = FILMS[id], free = !!(d.short || d.free); if (free !== p || seen(id) || (N.old || {})[id] || ten && !free || !told(id)) continue; try { if (d.not && W && (isF(d.not) ? d.not(W, s) : [].concat(d.not).some(k => k === W.id || k === W.def.set || k === tw))) continue; } catch (e) { continue; } return id; } return null;
+};
 const watch = (dt) => {
-  const W = RH.W, s = S(), m = RH.me; if (!W || !s || !s.f || W.id === 'title' || !s.f.start) { settle = 0; return; } const N = s.fl ||= {}; if (first) { first = 0; if (N.d && Date.now() - N.d > 20 * 3600e3 && s.t > 240) back = 1; } N.d = Date.now(); if (RH.going || ui.open) settle = 0; else if (RH.locked || RH.talking) since = settle = 0; else { since += dt; settle += dt; } if (RH.busy()) { idle = 0; return; }
+  const W = RH.W, s = S(), m = RH.me; if (!W || !s || !s.f || W.id === 'title' || !s.f.start) { settle = 0; return; } const N = s.fl ||= {}; if (first) { first = 0; if (N.d && Date.now() - N.d > 20 * 3600e3 && s.t > 240) back = 1; } N.d = Date.now(); if (RH.going || ui.open) settle = 0; else if (RH.locked || RH.talking) since = settle = 0; else { since += dt; settle += dt; } if (RH.busy()) { idle = still = 0; return; } still = hyp(m.vx, m.vz) < .5 ? still + dt : 0; { const j = RH.jobs && RH.jobs.active(), k = j ? j + s.jobs[j].i : ''; if (k !== jk) { jk = k; jt = 0; } else jt += dt; }
   // things nobody else writes down: somebody with nothing in them, seen with LOOK; and ten seconds in the dry
   if (!N.hollow) { if (RH.belief > .55 && RH.signal && RH.signal.ps) { for (const p of RH.signal.ps()) if (p.hol && hyp(p.x - m.x, p.z - m.z) < 13 && RH.project(p.x, p.y + 1.4, p.z).ok) look = 1; } else if (look && RH.belief < .05) N.hollow = 1; }
   if (!N.dry) { dryT = W.id === 'city' && W.env.rain && RH.raining && RH.raining() < .05 && m.y > -3 && !m.bike && !m.horse ? dryT + dt : 0; if (dryT > 10) N.dry = 1; }
-  if (!F.auto || RH.manual || RH.admin && RH.admin.on || (tk += dt) < .4) return; const e = tk; tk = 0;
+  if (RH.admin && RH.admin.on || (tk += dt) < .4) return; const e = tk; tk = 0; earn(); if (!F.auto || RH.manual) return;
   if (back && settle > 3) { const q = since; since = 99; const ok = F.calm(); since = q; if (ok) { back = 0; F.before(); return; } }
-  const id = F.calm() && F.due(); if (!id) { idle = 0; return; } idle += e; if (hyp(m.vx, m.vz) < .5 || idle > 9) { idle = 0; F.play(id); }
+  const id = F.due(); if (!id || !F.calm(FILMS[id])) { idle = 0; return; } idle += e; if (hyp(m.vx, m.vz) < .5 || idle > 9) { idle = 0; F.play(id).then(r => { if (r && N.old && !N.said && ids().some(k => earned(k) && !seen(k))) { N.said = 1; ui.toast('Il y en a d’autres. Dans le menu, sous Films.', 5); } }); }
 };
 
 // ---- the one lit window. It's what there is when there isn't anything yet
@@ -328,28 +347,33 @@ F.set('lit', { is: 'night', build(B, st) {
   for (const [a, b, w, h] of [[0, -1.1, 1.9, .13], [0, .98, 1.8, .12], [-.8, -1, .1, 2], [.8, -1, .1, 2]]) B.box(x + a, y + b, -1.86, w, h, .22, 0x17151c); st.part(b => { b.flat = 1; b.box(x, y - .98, -1.99, 1.5, 1.96, .03, 0xffa850, { emi: .55 }); b.push(x + .22, y - .98, -1.93); b.box(0, 0, 0, .56, .8, .02, 0x17120f, { taper: .8 }); b.blob(0, .97, 0, .32, .38, .03, 0x17120f, { e: 1, u: 10, v: 6 }); b.pop(); }, G.matFlat);
   st.light({ x, y, z: -.6, col: 0xffa850, int: 1.1, range: 7 }); st.light({ x: 9, y: 4.4, z: 1.4, col: 0xffb45c, int: 1.5, range: 11 }); B.cyl(9, 0, 1.4, .07, 4.4, 0x17151c, { n: 7 }); B.box(9, 4.3, 1.4, .5, .16, .3, 0xffb45c, { emi: 1.6 });
 } });
-// what's happened lately, and what you were doing: the last pictures of the last three, and then you
-const task = () => { const W = RH.W; try { return RH.jobs && RH.jobs.task(W) || (W.def.task ? W.def.task(S(), W) : '') || ''; } catch (e) { return ''; } };
+// what's happened lately, and what you were doing: the last pictures of the last three, the last thing you proved, and what's next
+const task = () => {
+  const W = RH.W, s = S(), j = RH.jobs && RH.jobs.active(); try { if (j) { const t = RH.jobs.text(j), n = RH.JOBS[j].n; return RH.jobs.task(W) ? t : `${n}. ${t}`; } } catch (e) { }
+  const n = RH.cur(), h = RH.tale && RH.tale.next(s); if (h && !W.note && W.id === 'city' && n && n.seen && RH.proved(n)) return h; try { return (W.def.task ? W.def.task(s, W) : '') || h || ''; } catch (e) { return h || ''; }
+};
+const proof = () => { let b = null; const N = S().nodes, no = (n) => +String(n.id).slice(1); for (const k in N) { const n = N[k], u = n.up && N[n.up]; if (u && n.how && u.l[n.how] === n.id && (!b || no(n) > no(b))) b = n; } try { return b ? RH.theory(N[b.up]).l[b.how][0] : ''; } catch (e) { return ''; } };
 F.before = () => {
-  const l = Object.entries(S().films || {}).filter(([k]) => FILMS[k] && !FILMS[k].short && FILMS[k].shots).sort((a, b) => a[1].t0 - b[1].t0).slice(-3).map(q => q[0]), shots = [], sets = {}; if (!RH.W || RH.W.id === 'title') return Promise.resolve(false);
+  const E = (S().fl || {}).e || {}, at = ([k, q]) => E[k] ?? q.t0, pf = proof();
+  const l = Object.entries(S().films || {}).filter(([k]) => FILMS[k] && !FILMS[k].short && FILMS[k].shots).sort((a, b) => at(a) - at(b) || (FILMS[a[0]].n ?? 50) - (FILMS[b[0]].n ?? 50)).slice(-3).map(q => q[0]), shots = [], sets = {}; if (!RH.W || RH.W.id === 'title') return Promise.resolve(false);
   for (const id of l) { const d = FILMS[id], z = d.shots[d.shots.length - 1], s = { ...z, s: 3.5, from: Math.max(0, LEN(z) - 3.5), cut: 0, look: z.look || d.look, fx: [], lines: d.wall ? [[.35, '', d.wall, 3]] : [] }; if (z.set && z.set !== 'here') { s.set = id + ':' + z.set; sets[s.set] = (d.sets || {})[z.set] || SETS[z.set]; } shots.push(s); }
   if (!shots.length) shots.push({ s: 4.2, set: 'lit', creep: 1, cam: [[0, [-1, 5, 17], [-3.6, 9.6, -2], 40], [4.2, [-2.4, 6.6, 13], [-4.6, 10.8, -2], 40]], up: [-6.4, 11.6, -2], lines: [[.5, '', 'Il reste une lumière allumée. Toujours la même.', 3.2]] });
-  shots.push({ s: 4.5, set: 'here', lines: [[.4, '', task() || 'Il est 2:07. Tu as toute la nuit.', 3.9]] }); return run('before', { shots, sets, nohold: 1 }, { synth: 1 });
+  { const l = [], x = pf ? 2.9 : 0; if (pf) l.push([.3, '', `Dernière chose prouvée : « ${pf} »`, 2.7]); l.push([x + .3, '', task() || 'Il est 2:07. Tu as toute la nuit.', 3.9]); shots.push({ s: x + 4.4, set: 'here', lines: l }); } return run('before', { shots, sets, nohold: 1 }, { synth: 1 });
 };
 
 // ---- the shelf
 ui.films = () => {
   if (ui.open || RH.busy()) return; const all = RH.admin && RH.admin.on, e = ui.sheet('films', 'Films', '<button class="key wi">J’EN ÉTAIS OÙ ?</button>'), sc = el('div', 'scroll', '<div class="fl"></div>'), g = sc.firstChild; e.append(sc); e.querySelector('.wi').onclick = () => { ui.close(); F.before(); };
-  for (const id of ids()) { const d = FILMS[id], on = seen(id) || all; if (!d.shots || d.short && !on) continue; const b = el('button', 'pol' + (on ? '' : ' blank'), on ? `<span class="im"></span><b>${esc(d.t || id)}</b>` : '?'), pic = () => { const s = F.still(id); if (s) b.firstChild.style.backgroundImage = `url(${s})`; }; if (on) { pic(); b.onclick = () => { RH.audio.fx('tap'); F.play(id, { again: true }).then(pic); }; } g.append(b); } return e.done;
+  for (const id of ids()) { const d = FILMS[id], nw = !seen(id) && !all && earned(id), on = seen(id) || all || nw; if (!d.shots || d.short && !on) continue; const b = el('button', 'pol' + (on ? '' : ' blank') + (nw ? ' nw' : ''), on ? `<span class="im">${nw ? REEL : ''}</span><b>${esc(d.t || id)}</b>${nw ? '<i>NOUVEAU</i>' : ''}` : '?'), pic = () => { const s = F.still(id); if (s) b.firstChild.style.backgroundImage = `url(${s})`; }; if (on) { pic(); b.onclick = () => { RH.audio.fx('tap'); F.play(id, { again: true }).then(() => { if (seen(id) && b.classList.contains('nw')) { b.classList.remove('nw'); b.firstChild.innerHTML = ''; b.querySelector('i').remove(); } pic(); }); }; } g.append(b); } return e.done;
 };
 // a small reel for the corner of somebody else's picture: Iris's wall has them (js/tale.js)
-F.reel = (box, id) => { if (!FILMS[id] || !FILMS[id].shots || !seen(id)) return null; const b = el('div', 'reel', REEL); b.setAttribute('role', 'button'); b.setAttribute('aria-label', FILMS[id].t || id); b.onpointerdown = (e) => e.stopPropagation(); b.onclick = (e) => { e.stopPropagation(); RH.audio.fx('tap'); F.play(id, { again: true }); }; box.append(b); return b; };
+F.reel = (box, id) => { if (!FILMS[id] || !FILMS[id].shots || !seen(id) && !earned(id)) return null; const b = el('div', 'reel', REEL); b.setAttribute('role', 'button'); b.setAttribute('aria-label', FILMS[id].t || id); b.onpointerdown = (e) => e.stopPropagation(); b.onclick = (e) => { e.stopPropagation(); RH.audio.fx('tap'); F.play(id, { again: true }); }; box.append(b); return b; };
 
 // ---- in between the game and the picture. main.js comes last, so this waits for it
 const init0 = ui.init; ui.init = (...a) => {
   const r = init0(...a), st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const f0 = RH.frame, k0 = RH.keyUI, t0 = RH.tapUI, b0 = RH.blackout; RH.frame = (dt, paint = true) => { if (!cur) { f0(dt, paint); return watch(dt); } const R = cur; try { frame(R, dt, paint); } catch (e) { end(R, e); } if (RH.music && RH.audio.ctx && S().opt.sound) RH.music.tick(dt, RH.audio.ctx); };
   RH.keyUI = (e) => cur ? keys(e) : k0(e); RH.tapUI = (...q) => cur ? F.tap() : t0 && t0(...q); RH.blackout = async (h) => { RH.blacking = 1; try { return await b0(h); } finally { RH.blacking = 0; if (h && S().f.start) (S().fl ||= {}).dead = 1; } };
-  const m0 = ui.menu; ui.menu = function (...q) { const r2 = m0.apply(this, q), sc = $('#menu .scroll'); if (!sc) return r2; const add = () => { const l = sc.querySelector('.in'); if (!l || l.querySelector('.flm') || !RH.W || RH.W.id === 'title') return; const at = l.firstChild, b = (t, fn) => { const w = el('button', 'opt flm', t); w.onclick = () => { ui.close(); fn(); }; l.insertBefore(w, at); }; b('J’en étais où ?', () => F.before()); if (Object.keys(S().films || {}).length || RH.admin && RH.admin.on) b('Films', () => ui.films()); }; add(); new MutationObserver(add).observe(sc, { childList: true }); return r2; }; return r;
+  const m0 = ui.menu; ui.menu = function (...q) { const r2 = m0.apply(this, q), sc = $('#menu .scroll'); if (!sc) return r2; const add = () => { const l = sc.querySelector('.in'); if (!l || l.querySelector('.flm') || !RH.W || RH.W.id === 'title') return; const at = l.firstChild, b = (t, fn) => { const w = el('button', 'opt flm', t); w.onclick = () => { ui.close(); fn(); }; l.insertBefore(w, at); }; b('J’en étais où ?', () => F.before()); if (Object.keys(S().films || {}).length || Object.keys((S().fl || {}).e || {}).length || RH.admin && RH.admin.on) b('Films', () => ui.films()); }; add(); new MutationObserver(add).observe(sc, { childList: true }); return r2; }; return r;
 };
 })();
