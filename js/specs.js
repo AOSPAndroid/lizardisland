@@ -29,35 +29,39 @@ const front = (B, h) => {
 const temple = (B, h, s) => { B.box(0, -.018 * h, -.235 * h, .03 * h, .042 * h, .46 * h, K); B.push(0, -.012 * h, -.455 * h, 0, 1, -.62); B.box(0, -.02 * h, -.05 * h, .028 * h, .036 * h, .13 * h, K); B.pop(); void s; };
 const EY = .485, EZ = .492, HX = .385, geo = {}, part = (k, fn) => { if (!geo[k]) { const B = new RH.Builder(); B.flat = 1; B.shut = 1; fn(B); geo[k] = B.one(G.matFlat); } const m = new T.Mesh(geo[k].geometry, geo[k].material); m.castShadow = false; m.receiveShadow = false; return m; };
 const whole = (B, h) => { front(B, h); for (const s of [-1, 1]) { B.push(s * HX * h, .05 * h, -.075 * h); temple(B, h, s); B.pop(); } };
-const wear = (J, on = 1) => { if (!J || !J.head) return; if (!on) { if (J.specs) J.specs.visible = false; return; } if (!J.specs) { const h = J.d.headS, m = J.specs = part('all' + h.toFixed(3), B => whole(B, h)); m.position.set(0, EY * h, EZ * h); J.head.add(m); } J.specs.visible = true; };
+const wear = (J, on = 1) => { if (!J || !J.head) return; if (!on) { if (J.specs) J.specs.visible = false; return; } if (!J.specs) { const h = J.d.headS, m = J.specs = part('all' + h.toFixed(3), B => whole(B, h)); m.position.set(0, EY * h, EZ * h); m.userData.you = 1; J.head.add(m); } J.specs.visible = true; };
 
 // ---- yours
 let f = 0, w = 0, nod = 0, want = 0, rig = null, held = 0, heldT = 0, cam = null, bend = 0, bv = 0, askew = 0, uses = 0, gone = 0;
-const mine = () => { const J = me.J, h = J.d.headS; if (rig && rig.J === J) return rig; if (rig) rig.g.removeFromParent(); const g = new T.Group(), a = part('f' + h, B => front(B, h)), l = [-1, 1].map(s => { const p = new T.Group(); p.position.set(s * HX * h, .05 * h, -.075 * h); p.add(part('t' + h, B => temple(B, h, s))); return p; }), all = part('all' + h.toFixed(3), B => whole(B, h)); g.add(a, ...l, all); g.matrixAutoUpdate = false; J.head.add(g); return rig = { J, g, a, l, all, h }; };
+const mine = () => { const J = me.J, h = J.d.headS; if (rig && rig.J === J) return rig; if (rig) rig.g.removeFromParent(); const g = new T.Group(), a = part('f' + h, B => front(B, h)), l = [-1, 1].map(s => { const p = new T.Group(); p.position.set(s * HX * h, .05 * h, -.075 * h); p.add(part('t' + h, B => temple(B, h, s))); return p; }), all = part('all' + h.toFixed(3), B => whole(B, h)); g.add(a, ...l, all); g.matrixAutoUpdate = false; g.userData.you = 1; J.head.add(g); return rig = { J, g, a, l, all, h }; };
 
 // two bones and a hinge, the same as everybody's
-const a1 = new V3(), a2 = new V3(), a3 = new V3(), n1 = new V3(), n2 = new V3(), v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), m4 = new T.Matrix4(), m5 = new T.Matrix4(), q1 = new Q4(), q2 = new Q4(), q3 = new Q4(), qa = new Q4(), qb = new Q4(), ONE = new V3(1, 1, 1), DOWN = new V3(0, -1, 0);
+const a1 = new V3(), a2 = new V3(), a3 = new V3(), n1 = new V3(), n2 = new V3(), v1 = new V3(), v2 = new V3(), v3 = new V3(), v4 = new V3(), m4 = new T.Matrix4(), m5 = new T.Matrix4(), q1 = new Q4(), q2 = new Q4(), q3 = new Q4(), qa = new Q4(), qb = new Q4(), ONE = new V3(1, 1, 1), BIG = new V3(1.17, 1.12, 1.17), DOWN = new V3(0, -1, 0);
 const reach = (out, l, t, p) => { const len = t.length() || 1e-4, D = clamp(len, l * .32, l * 1.99), e = Math.acos(clamp(D * D / (2 * l * l) - 1, -1, 1)), n = a1.copy(t).divideScalar(len), k = a2.copy(p).addScaledVector(n, -p.dot(n)); if (k.lengthSq() < 1e-6) k.set(0, 0, -1); k.normalize(); const x = a3.crossVectors(n, k), c = Math.cos(e / 2), z = Math.sin(e / 2); m4.set(x.x, -n.x * c - k.x * z, n.x * z - k.x * c, 0, x.y, -n.y * c - k.y * z, n.y * z - k.y * c, 0, x.z, -n.z * c - k.z * z, n.z * z - k.z * c, 0, 0, 0, 0, 1); out.setFromRotationMatrix(m4); return -e; };
 // inside the coat, held out in front of you, and on
 const IN = new V3(.07, .05, .13), OUT = new V3(-.015, .17, .335), Q0 = new Q4().setFromEuler(E(1.15, .5, .7)), Q1 = new Q4().setFromEuler(E(-.06, .16, -.10));
-const BON = ['neck', 'head', 'cL', 'aL', 'fL', 'hL'], keep = BON.map(() => new Q4()); let laid = 0;
+const mask = (J) => !!(J.d.look && J.d.look.hat === 'hornmask' && !J.nohat);
+const BON = ['neck', 'head', 'cL', 'aL', 'fL', 'hL'], keep = BON.map(() => new Q4()); let laid = 0, own = 1;
 const busyArm = () => !!(me.atk || me.leap || me.lad || me.mant || me.roll || me.flip !== undefined || me.cover > 0 || me.dv || me.pose === 'down');
 const lay = () => {
   laid = 0; const J = me.J; if (!J || !J.root || !J.rib) return; if (f <= 0 && w < .01) { if (rig) rig.g.visible = false; return; } if (!J.root.visible || me.swim && me.under) { if (rig) rig.g.visible = false; return; }
-  const r = mine(), h = r.h, up = sm(.30, .72, f), show = f > .10 && (w > .8 || f > .74); BON.forEach((n, i) => keep[i].copy(J[n].quaternion)); laid = J;
+  const r = mine(), h = r.h, up = sm(.30, .72, f), show = f > .10 && (w > (me.swim ? .96 : .8) || f > .74); BON.forEach((n, i) => keep[i].copy(J[n].quaternion)); laid = J; const mk = mask(J), dr = RH.chem && RH.chem.level ? clamp(RH.chem.level() || 0) : 0; if (J.xS) { own = J.xS.scale.x; if (f > .72 && r.g) J.xS.scale.setScalar(1e-4); } // your own pair makes room
   // your chin comes down to meet them
   const dip = nod; J.neck.quaternion.multiply(q1.setFromEuler(E(dip * .5, 0, 0))); J.head.quaternion.multiply(q1.setFromEuler(E(dip * .7, -dip * .3, dip * .12))); J.root.updateMatrixWorld(true);
   J.rib.matrixWorld.decompose(v1, q2, v2); J.head.matrixWorld.decompose(v3, q3, v2);
-  const a = sm(0, .32, f), p = v4.copy(IN).lerp(OUT, a).applyQuaternion(q2).add(v1), at = a1.set(0, EY * h, EZ * h + .20 * (1 - sm(.62, 1, f)) - .012 * Math.sin(PI * sm(.86, 1, f))).applyQuaternion(q3).add(v3); at.y -= .05 * (1 - sm(.55, .95, f)); p.lerp(at, up);
-  qa.copy(Q0).slerp(Q1, a).premultiply(q2).slerp(q3, sm(.34, .86, f)); m5.compose(p, qa, ONE); r.g.matrix.copy(J.head.matrixWorld).invert().multiply(m5); r.g.matrixWorldNeedsUpdate = true; r.g.visible = show; const op = sm(.10, .40, f), on = f > .62; r.all.visible = on; r.a.visible = !on; r.l.forEach((q, i) => { q.visible = !on; q.rotation.y = (i ? -1 : 1) * -PI / 2 * (1 - op) * .98; });
+  const a = sm(0, .32, f), p = v4.copy(IN).lerp(OUT, a).applyQuaternion(q2).add(v1), at = a1.set(0, (mk ? .54 : EY) * h, (mk ? .625 : EZ) * h + .20 * (1 - sm(.62, 1, f)) - .012 * Math.sin(PI * sm(.86, 1, f))).applyQuaternion(q3).add(v3); at.y -= .05 * (1 - sm(.55, .95, f)); p.lerp(at, up); if (me.swim) p.y = Math.max(p.y, me.swim.w + .13);
+  if (dr > .02) q3.multiply(q1.setFromEuler(E(0, 0, .17 * dr))); qa.copy(Q0).slerp(Q1, a).premultiply(q2).slerp(q3, sm(.34, .86, f)); m5.compose(p, qa, mk ? BIG : ONE); r.g.matrix.copy(J.head.matrixWorld).invert().multiply(m5); r.g.matrixWorldNeedsUpdate = true; r.g.visible = show; const op = sm(.10, .40, f), on = f > .62; r.all.visible = on; r.a.visible = !on; r.l.forEach((q, i) => { q.visible = !on; q.rotation.y = (i ? -1 : 1) * -PI / 2 * (1 - op) * .98; });
   if (w > .01) { // finger and thumb, at the hinge
     J.hL.getWorldPosition(v2); const nat = n1.copy(v2), grip = a3.set(-HX * h - .012, .045 * h, -.06 * h).applyQuaternion(qa).add(p), g0 = v2.copy(grip); a2.set(-.045, -.082, -.004 - .02 * up).applyQuaternion(q2); v3.copy(grip).add(a2); v3.lerpVectors(nat, v3, w).add(n2.set(-.02, 0, .10 * Math.sin(PI * w)).applyQuaternion(q2));
     J.cL.getWorldQuaternion(q1); J.aL.getWorldPosition(v1); q3.copy(q1).invert(); v1.subVectors(v3, v1).applyQuaternion(q3); v3.set(-1, -.62, .12).applyQuaternion(q2).applyQuaternion(q3); const b = reach(qb, J.d.arm, v1, v3); const wq = sm(0, .7, w); J.aL.quaternion.slerp(qb, wq); J.fL.quaternion.slerp(qb.setFromEuler(E(b, 0, 0)), wq); J.aL.updateMatrixWorld(true);
     J.hL.getWorldPosition(v1); J.fL.getWorldQuaternion(q1); v1.subVectors(g0, v1).normalize().applyQuaternion(q1.invert()); if (v1.y > -.15) { v1.y = -.15; v1.normalize(); } J.hL.quaternion.slerp(qb.setFromUnitVectors(DOWN, v1), w);
   }
 };
-const lift = () => { if (!laid) return; const J = laid; BON.forEach((n, i) => J[n].quaternion.copy(keep[i])); laid = 0; };
+const lift = () => { if (!laid) return; const J = laid; BON.forEach((n, i) => J[n].quaternion.copy(keep[i])); if (J.xS) J.xS.scale.setScalar(own); laid = 0; };
 { const draw = G.draw; G.draw = function (...a) { try { lay(); } catch (e) { if (!gone) { gone = 1; console.warn('specs', e); } } try { return draw.apply(this, a); } finally { lift(); } }; }
+
+// you.js keeps the name of what you're doing where motion.js keeps a number, and with a bat in your hands that's the end of your left arm. So it's a number again before anybody adds it up
+{ const p0 = RH.pose, BO = ['cL', 'cR', 'aL', 'fL', 'hL', 'aR', 'fR', 'hR', 'grip']; RH.pose = function (J, ...a) { if (typeof J.st === 'string') J.st = 0; if (J.ofs !== J.ofs) J.ofs = undefined; if (J === me.J) for (const n of BO) { const q = J[n] && J[n].quaternion; if (q && !isFinite(q.x + q.y + q.z + q.w)) q.identity(); } return p0.call(this, J, ...a); }; }
 
 // ---- the inside of them, over the picture. It's painted once and after that it only moves
 const D = { key: '' }; const need = () => S().opt.specs !== false;
@@ -97,7 +101,7 @@ const paint = () => {
   // what it says on the inside of every pair you've ever tried on. The last bit's not a size
   x.save(); x.translate(W * .655, m * .030); x.rotate(-.004); x.font = `${(8.6 * u).toFixed(1)}px Note, sans-serif`; x.textBaseline = 'middle'; x.fillStyle = 'rgba(214,190,140,.50)'; x.fillText('52', 0, 0); x.strokeStyle = 'rgba(214,190,140,.45)'; x.lineWidth = .8 * u; x.strokeRect(12.5 * u, -3.4 * u, 5.6 * u, 5.6 * u); x.fillText('18   207', 21 * u, 0); x.restore();
 };
-RH.specs = { get on() { return f; }, wear, model: (B, h = .34) => whole(B, h), first: () => { S().f.specs1 = 0; }, someone: () => { ghost.next = 0; }, knock(k = 1) { bv += 26 * k; askew = .02 * k; }, get frame() { return need(); }, paint };
+RH.specs = { get on() { return f; }, wear, model: (B, h = .34) => whole(B, h), first: () => { S().f.specs1 = 0; }, someone: () => { ghost.next = 0; }, row: () => { ghost.next = 0; ghost.row = 1; }, knock(k = 1) { bv += 26 * k; askew = .02 * k; }, get frame() { return need(); }, paint };
 
 // rain on them, or whatever you've just climbed out of. A dozen drops, and they're in no hurry
 const drops = []; let dropT = 0, wetT = 0, wetK = 0;
@@ -108,32 +112,45 @@ const rain = (dt, W) => {
     const R = d.r, l = 1 + Math.min(1.3, d.v / (70 * u)); x.globalAlpha = d.a; if (d.v > 9) { x.fillStyle = 'rgba(190,215,225,.10)'; x.fillRect(d.x - R * .35, d.y - R * (4 + d.v * .16 / u), R * .7, R * (4 + d.v * .16 / u)); } x.fillStyle = 'rgba(5,9,12,.55)'; x.beginPath(); x.ellipse(d.x, d.y, R, R * l, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(150,190,196,.22)'; x.beginPath(); x.ellipse(d.x, d.y + R * .22, R * .78, R * l * .72, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(222,240,246,.75)'; x.lineWidth = R * .22; x.beginPath(); x.ellipse(d.x, d.y, R * .74, R * l * .74, 0, .5, 2.6); x.stroke(); x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.arc(d.x - R * .32, d.y - R * l * .4, R * .2, 0, 7); x.fill(); }
 };
 // now and then there's something in the glass that isn't in front of you
+const PAIRS = [201, 202, 203, 204, 205, 206], row = () => PAIRS.reduce((n, i) => n + (S().f['sp' + i] ? 1 : 0), 0);
 const ghost = { a: 0, on: 0, next: 5, n: 0 };
 const who = () => {
-  const c = D.q, h = innerHeight, u = Math.min(innerWidth, h) / 390, w = Math.round(210 * u), H = Math.round(330 * u); c.width = w; c.height = H; c.style.left = innerWidth * .60 - w / 2 + 'px'; c.style.top = h * 1.04 - H + 'px'; const x = c.getContext('2d'); x.scale(u, u); const f = S().f, body = '#a9c4c6', dk = '#1b2a2c', fill = (k, fn) => { x.fillStyle = k; x.beginPath(); fn(); x.fill(); };
-  if (f.awake && ghost.n % 2) { // a strip light, a rail, and the bottom of a clipboard
+  const c = D.q, h = innerHeight, u = Math.min(innerWidth, h) / 390, f = S().f, kind = row() && (ghost.row || ghost.n % 3 === 1) ? 'row' : f.awake && ghost.n % 2 ? 'bed' : RH.robots && (f.update || f.takeover) && ghost.n % 4 === 2 ? 'blue' : 'man', WD = kind === 'row' ? 372 : 210, w = Math.round(WD * u), H = Math.round(330 * u); c.width = w; c.height = H; c.style.left = clamp(innerWidth * .60 - w / 2, 8, Math.max(8, innerWidth - w - 8)) + 'px'; c.style.top = h * 1.04 - H + 'px'; const x = c.getContext('2d'); x.scale(u, u); ghost.k = kind; ghost.row = 0; const body = '#a9c4c6', dk = '#1b2a2c', fill = (k, fn) => { x.fillStyle = k; x.beginPath(); fn(); x.fill(); };
+  if (kind === 'row') { // the ones before you, as many as you've found. They've all got the same pair
+    const n = row(); for (let i = n - 1; i >= 0; i--) { const a = WD / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 54 + (n % 2 ? 0 : 27), y = 96 + (i % 3) * 13 + Math.floor(i / 3) * 6, t = [2, -3, 1, 3, -2, 0][i] * .03; x.save(); x.translate(a, y); fill(i % 2 ? '#8fb0b4' : body, () => { x.moveTo(-34, 250); x.quadraticCurveTo(-42, 74, -22, 58); x.quadraticCurveTo(0, 46, 22, 58); x.quadraticCurveTo(42, 74, 34, 250); }); x.rotate(t); fill('#d8e4e0', () => x.ellipse(0, 22, 19, 25, 0, 0, 7)); fill('#6f8c90', () => { x.ellipse(0, 6, 20, 13, 0, PI, 0); x.quadraticCurveTo(14, 4, 0, 5); x.quadraticCurveTo(-14, 4, -20, 6); }); fill('#0b1214', () => { x.roundRect(-18, 13, 16, 11, 4); x.roundRect(2, 13, 16, 11, 4); x.rect(-3, 15, 6, 3); }); x.strokeStyle = '#f2ffff'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(5, 22); x.lineTo(9, 15); x.moveTo(-15, 22); x.lineTo(-11, 15); x.stroke(); x.strokeStyle = '#5c7478'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(-6, 36); x.lineTo(6, 36); x.stroke(); x.restore(); } }
+  else if (kind === 'blue') { // tall, half a face, and a hand on its way to your shoulder
+    fill('#7f999c', () => { x.moveTo(56, 334); x.lineTo(62, 150); x.quadraticCurveTo(106, 124, 150, 150); x.lineTo(158, 334); }); fill(dk, () => x.rect(98, 116, 16, 30)); fill('#3d5256', () => x.ellipse(106, 78, 33, 43, 0, 0, 7)); fill('#eef6f0', () => { x.ellipse(106, 78, 34, 44, 0, -PI / 2, PI / 2); x.lineTo(101, 104); x.lineTo(108, 88); x.lineTo(100, 70); x.lineTo(107, 52); }); fill(dk, () => x.rect(76, 66, 60, 13)); x.shadowColor = '#c8fff4'; x.shadowBlur = 9; for (let i = 0; i < 6; i++) fill('#f4fffa', () => x.arc(81 + i * 10, 72.5, 2.7, 0, 7)); x.shadowBlur = 0; x.strokeStyle = '#7f999c'; x.lineWidth = 25; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(148, 172); x.lineTo(182, 226); x.lineTo(136, 214); x.stroke(); x.strokeStyle = '#4f92ff'; x.lineWidth = 9; x.beginPath(); for (let i = 0; i < 4; i++) { x.moveTo(126, 206 + i * 8); x.lineTo(92 + i * 3, 200 + i * 13); } x.stroke(); fill('#4f92ff', () => x.ellipse(126, 216, 18, 19, 0, 0, 7)); x.strokeStyle = '#dfeaf0'; x.lineWidth = 1.6; x.beginPath(); for (let i = 0; i < 4; i++) { x.moveTo(121 + i * 5, 204 + i * 5); x.lineTo(117 + i * 9, 190 + i * 3); } x.stroke(); }
+  else if (kind === 'bed') { // a strip light, a rail, and the bottom of a clipboard
     x.save(); x.translate(105, 90); x.rotate(-.13); x.shadowColor = '#e8fbff'; x.shadowBlur = 22; x.fillStyle = '#eafcff'; x.fillRect(-88, -9, 176, 7); x.fillRect(-88, 5, 176, 7); x.restore(); x.strokeStyle = body; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(-5, 262); x.lineTo(215, 246); for (let i = 0; i < 5; i++) { x.moveTo(18 + i * 44, 260 - i * 3); x.lineTo(20 + i * 44, 334); } x.stroke(); fill('#c9d6d2', () => x.rect(126, 262, 46, 60)); x.fillStyle = dk; x.font = '17px Note, sans-serif'; x.fillText('207', 134, 288); }
   else { // a coat, a hat, and he's checking the time
     fill(body, () => { x.moveTo(44, 334); x.quadraticCurveTo(34, 190, 62, 168); x.quadraticCurveTo(104, 146, 148, 168); x.quadraticCurveTo(176, 192, 168, 334); }); fill(dk, () => { x.moveTo(92, 160); x.lineTo(106, 230); x.lineTo(120, 160); }); fill('#d8e4e0', () => x.ellipse(106, 118, 25, 33, 0, 0, 7)); fill(dk, () => x.rect(82, 82, 48, 30)); fill('#86a2a4', () => { x.ellipse(106, 94, 56, 11, -.03, 0, 7); }); fill('#86a2a4', () => { x.moveTo(74, 92); x.quadraticCurveTo(74, 46, 92, 50); x.quadraticCurveTo(106, 58, 121, 49); x.quadraticCurveTo(140, 48, 139, 92); }); fill(dk, () => { x.moveTo(74, 90); x.lineTo(75, 79); x.quadraticCurveTo(106, 87, 138, 78); x.lineTo(139, 90); });
     if (RH.devil && RH.devil.seen && RH.devil.seen() > 24) for (const s of [-1, 1]) fill('#86a2a4', () => { x.moveTo(106 + s * 30, 62); x.quadraticCurveTo(106 + s * 52, 52, 106 + s * 46, 24); x.quadraticCurveTo(106 + s * 40, 44, 106 + s * 20, 52); });
     x.strokeStyle = '#8aa6a8'; x.lineWidth = 27; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(158, 196); x.lineTo(168, 262); x.lineTo(108, 222); x.stroke(); fill('#d8e4e0', () => x.ellipse(94, 212, 13, 11, .5, 0, 7)); x.shadowColor = '#f4ffff'; x.shadowBlur = 12; fill('#f6fffc', () => x.arc(118, 226, 9, 0, 7)); x.shadowBlur = 0; x.strokeStyle = dk; x.lineWidth = 1.8; x.beginPath(); x.moveTo(118, 226); x.lineTo(118, 219); x.moveTo(118, 226); x.lineTo(122, 223); x.stroke(); }
-  x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, 235, 0, 330); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = g; x.fillRect(0, 0, 210, 330);
+  x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, 235, 0, 330); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = g; x.fillRect(0, 0, WD, 330);
 };
 const behind = (dt, W, tn) => {
-  const q = ghost; if (q.on) { q.t += dt; q.sw += Math.abs(tn) * dt; if (!want || q.sw > .32 || q.t > 5.5 || me.threat(W)) q.on = 0; else q.a = damp(q.a, .30, 1.3, dt); } else q.a = q.a < .004 ? 0 : damp(q.a, 0, 9, dt);
-  if (!q.on && !q.a && want && heldT > 2.6 && uses >= q.next && calm(W)) { q.on = 1; q.t = q.sw = 0; q.next = uses + 9 + Math.floor(dice() * 14); who(); q.n++; RH.audio.fx('whisper'); } if (q.a !== q.a0) { q.a0 = q.a; D.q.style.opacity = q.a.toFixed(3); }
+  const q = ghost; if (q.on) { q.t += dt; q.sw += Math.abs(tn) * dt; if (!want || q.sw > .32 || q.t > 5.5 || me.threat(W)) q.on = 0; else q.a = damp(q.a, .38, 1.3, dt); } else q.a = q.a < .004 ? 0 : damp(q.a, 0, 9, dt);
+  if (!q.on && !q.a && want && heldT > 2.6 && uses >= q.next && !(RH.chem && RH.chem.on && RH.chem.on('nice') > .3) && calm(W)) { q.on = 1; q.t = q.sw = 0; q.next = uses + (RH.chem && RH.chem.on && RH.chem.on('moth') > .3 ? 3 : 9 + Math.floor(dice() * 14)); who(); q.n++; RH.audio.fx('whisper'); } if (q.a !== q.a0) { q.a0 = q.a; D.q.style.opacity = q.a.toFixed(3); }
 };
 
 // the first time. Somebody ought to see it
-const spot = (W) => { const h = { x: me.x, y: me.y + 1.42, z: me.z }; for (const a of [.42, -.42, .1, .85, -.85]) { const s = Math.sin(me.face + a), c = Math.cos(me.face + a), b = { x: me.x + s * 1.75, y: me.y + 1.46, z: me.z + c * 1.75 }; if (W.sees(h, b) && !(W.ray && W.ray(h, b, .12, true) < 1) && !W.npcs.some(n => n.on && hyp(n.x - me.x - s, n.z - me.z - c) < .9)) return { pos: [me.x + s * 1.38, me.y + 1.50, me.z + c * 1.38], look: [me.x + c * .16, me.y + 1.49, me.z - s * .16] }; } };
+const spot = (W) => { const P = innerHeight > innerWidth, d = P ? 2.02 : 1.38, sd = P ? -.10 : .16, h = { x: me.x, y: me.y + 1.42, z: me.z }; for (const a of [.42, -.42, .1, .85, -.85]) { const s = Math.sin(me.face + a), c = Math.cos(me.face + a), b = { x: me.x + s * (d + .37), y: me.y + 1.46, z: me.z + c * (d + .37) }; if (W.sees(h, b) && !(W.ray && W.ray(h, b, .12, true) < 1) && !W.npcs.some(n => n.on && [.5, 1, 1.5].some(k => k < d && hyp(n.x - me.x - s * k, n.z - me.z - c * k) < (k > 1 ? .7 : .9)))) return { fov: P ? 42 : 38, pos: [me.x + s * d, me.y + 1.50, me.z + c * d], look: [me.x + c * sd, me.y + (P ? 1.61 : 1.49), me.z - s * sd] }; } };
 const hush = (on) => { const h = document.documentElement; if (!D.st) { D.st = el('style', '', '#marks,#vit,#ui>*{transition:opacity .16s}.spf #marks,.spf #vit,.spf #vit *,.spf #ui>*:not(#toast){opacity:0!important}'); document.head.append(D.st); } h.classList.toggle('spf', !!on); };
-const FT = 1.5, first = (W) => { const p = spot(W); if (!p) return; const s = RH.shot = { ...p, k: 60, fov: 38, fit: 1, cut: true }; cam = { t: 0, s, cut: FT, p: { pos: [...p.pos], look: p.look } }; hush(1); me.held = 'specs'; me.vx = me.vz = 0; S().f.specs1 = 1; RH.audio.fx('focus'); RH.ui.toast('They don’t do anything.', 1.1); };
-const last = (ok) => { if (RH.shot === cam.s) { RH.shot = null; RH.cut(true); } if (me.held === 'specs') me.held = null; cam = null; hush(0); if (ok) RH.ui.toast('They stop them seeing where you’re looking.', 3.4); };
+// somebody's always got something to tell you. It'll keep until you've read this
+let quiet = 0, mineT = 0; const WAIT = [], said = RH.ui.toast; RH.ui.toast = function (s, t) { if (quiet > 0 && !mineT) { if (!WAIT.some(q => q[0] === s)) WAIT.push([s, t]); if (WAIT.length > 4) WAIT.shift(); return; } return said.call(this, s, t); };
+const say = (s, t, q) => { mineT = 1; try { RH.ui.toast(s, t); } finally { mineT = 0; } quiet = q; };
+const queue = (dt, W) => { if (!(quiet > 0)) return; quiet -= dt; if (quiet > 0 && WAIT.length && (me.hurt > 0 || me.threat(W)) && !cam) { quiet = 0; } if (quiet > 0) return; const n = WAIT.shift(); if (n) say(n[0], n[1], WAIT.length ? 2.2 : 0); };
+const FT = 1.5, first = (W) => { const p = spot(W); if (!p) return; const s = RH.shot = { ...p, k: 60, fit: 1, cut: true }; cam = { t: 0, s, cut: FT, p: { pos: [...p.pos], look: p.look } }; hush(1); me.held = 'specs'; me.vx = me.vz = 0; S().f.specs1 = 1; RH.audio.fx('focus'); say('They don’t do anything.', 1.1, 9); };
+const last = (ok) => { if (RH.shot === cam.s) { RH.shot = null; RH.cut(true); } if (me.held === 'specs') me.held = null; cam = null; hush(0); quiet = 0; if (ok) say('They stop them seeing where you’re looking.', 3.4, 2.9); };
 const film = (dt, W) => { const c = cam; c.t += dt; if (RH.shot !== c.s || RH.busy() || me.hurt > 0 || me.threat(W) || me.atk || me.held !== 'specs') { f = Math.max(f, .75); return last(); } const u = clamp(c.t / FT), a = c.p; f = c.t < .5 ? .52 * sm(0, .5, c.t) : .52 + .48 * sm(.55, 1.12, c.t); if (f >= 1 && !c.on) { c.on = 1; RH.audio.fx('tap'); } for (let i = 0; i < 3; i++) c.s.pos[i] = lerp(a.pos[i], a.look[i], .16 * u); RH.belief = Math.min(RH.belief, c.t < 1.05 ? .03 : 1); if (c.t >= FT) last(1); };
+
+// if you'd sooner hit somebody, or be somewhere else, that's what happens
+{ const st0 = me.step; me.step = function (dt, W) { if (cam && cam.t > .12 && (I.hit || I.hop)) { f = Math.max(f, .8); last(); } return st0.call(this, dt, W); }; }
 
 // ---- every frame
 const calm = (W) => !me.swim && !me.bike && !me.hidden && !me.pose && !me.lad && !me.leap && !me.mant && !me.jump && !me.roll && !me.held && !(me.air > .05) && !(me.hurt > 0) && !me.atk && !(me.calmT < 2) && !RH.shot && !RH.police.hunting() && !me.threat(W) && !W.foes.some(q => q.state === 'walk' && hyp(q.x - me.x, q.z - me.z) < 16);
 const move = (dt, W) => {
+  queue(dt, W);
   want = (I.eye && !RH.busy() && W.id !== 'title') || cam ? 1 : 0; if (want && !held) uses++; heldT = want ? heldT + dt : 0; held = want;
   if (cam) film(dt, W); else if (want && f < .3 && !S().f.specs1 && calm(W)) first(W);
   const f0 = f; if (!cam) f = want ? Math.min(1, f + dt / .25) : Math.max(0, f - dt / .19 * (f > .97 && w < .45 && !busyArm() ? .3 : 1));
@@ -153,6 +170,33 @@ const over = (dt, W) => {
 };
 addEventListener('resize', () => { D.rs = 1; });
 { const t0 = RH.ui.tick; RH.ui.tick = function (dt) { const r = t0.call(this, dt); const W = RH.W; if (W && RH.S && me.J) try { move(dt, W); over(dt, W); } catch (e) { if (gone < 2) { gone = 2; console.warn('specs', e); } } return r; }; }
+// ---- you're not the first. Theirs are still about, where they took them off. LOOK, and they haven't
+const FOUND = {
+  201: '*Cheap. Dark. Cracked on the same side as yours.|*On the inside of the arm: 52, a little square, 18, and 201.|*Yours says 207. You’d always thought that was a size.',
+  202: '*202. The crack goes further than yours does. So did they.|*One of the lenses is still looking at the Hole.',
+  203: '*203. Left by the edge, for the view.|*There’s a black feather under them. It’s not off a pigeon.',
+  204: '*204. There’s a ticket folded through them: 2:08, single.|*And fingerprints, in blue rubber. Gloves don’t leave fingerprints.',
+  205: '*205. They smell of mint and waiting rooms. CAUTION: NICE.|*There isn’t a mark on the glass. They’d stopped needing them.',
+  206: '*206. They weren’t on your windowsill when you went out.|*They’re still warm.|*There’s a case under them. It’s got room for one more pair.'
+};
+if (RH.CITY && RH.CITY.D) RH.CITY.D.push(function others(C) {
+  const { W } = C, sill = W.spawns && W.spawns.sill, fl = (x, z) => RH.CITY.floor(x, z), L = [];
+  const add = (id, x, y, z, r, g) => { const m = W.part(b => { b.push(0, .056, 0, 0, 1.12); whole(b, .34); b.pop(); if (id === 203) b.quad([.10, -.03, -.02], [.36, -.03, .06], [.38, -.028, .13], [.12, -.028, .03], 0x14121a); if (id === 206) b.box(0, -.055, -.05, .36, .05, .26, 0x5a2a2e); }); m.position.set(x, y, z); m.rotation.y = r; m.visible = false; L.push({ id, m, x, y, z, g }); W.door({ x: g ? x : x + .3, y: y - (!g ? .55 : g.sit ? .5 : 0), z: g ? z : z - .8, r: 1.7, label: 'A PAIR LIKE YOURS', when: () => !S().f['sp' + id] && (id !== 206 || row() > 4), fn: () => RH.scene(async () => { RH.audio.fx('take'); await RH.chat(FOUND[id].split('|').map(s => ['', s.slice(1)])); S().f['sp' + id] = 1; const n = row(); RH.coins(2); ghost.next = 0; ghost.row = 1; RH.ui.toast(n === 1 ? 'You put them back. Somebody might come for them.' : n === 5 ? 'That’s five. There’s one missing, before yours.' : n > 5 ? 'Hold LOOK. They’d like to see you.' : 'You put them back. You check behind you.', 3.4); }) }); };
+  // on a bench: beside whoever isn't sat there
+  const bench = (id, x, z, r, y = fl(x, z)) => { const a = RH.CITY.at(x, z, r), [px, pz] = a(.52, .04), [gx, gz] = a(-.18, .02); add(id, px, y + .5, pz, r + .25, { x: gx, y, z: gz, f: r, sit: 1 }); };
+  bench(201, -15.4, 37.6, PI); bench(202, -20, 12, .5); add(203, 17.3, RH.CITY.PV + 9, 49.4, .7, { x: 16.7, z: 49.3, f: .7 }); add(204, -19.6, .95, -84.5, .35, { x: -20.1, z: -84.6, f: .1 }); bench(205, 132, 33.4, 0, 0); if (sill) add(206, sill.x + .5, sill.y + .55, 39.28, PI, null);
+  let J = null, who = null, k = 0;
+  W.tick((dt, t) => {
+    let b = null, bd = 17; for (const q of L) { const d = hyp(q.x - me.x, q.z - me.z) + Math.abs(q.y - me.y) * .5, f = S().f['sp' + q.id]; q.m.visible = d < 34 && (q.id !== 206 || !!f || row() > 4) && !(who === q && k > .5); if (q.g && !f && d < bd) { bd = d; b = q; } }
+    const on = b && RH.belief > .35; if (on && who !== b && k < .02) { who = b; if (!J) { J = G.ghost(RH.cast.you(), 0xbff4ff, 1.5); W.root.add(J.root); wear(J, 1); } const g = b.g; J.root.position.set(g.x, g.y ?? b.y - .02, g.z); J.root.rotation.y = g.f; J.gm.uniforms.foot.value = (g.y ?? b.y) - .5; J.lk = 0; }
+    k = damp(k, on && who === b ? 1 : 0, on ? 5 : 9, dt); if (k < .02) { k = on ? k : 0; if (J) J.root.visible = k > 0 && !!who; if (!on) who = null; if (!k) return; }
+    if (!J || !who) return; J.root.visible = true; J.gm.uniforms.k.value = 1.5 * k; J.specs.visible = k > .5; RH.pose(J, who.g.sit ? { k: 'sit', v: 0 } : { k: 'idle', v: 0 }, t, dt);
+    // and when you're near enough, they've noticed
+    J.lk = damp(J.lk, hyp(who.x - me.x, who.z - me.z) < 4.5 ? clamp(RH.ang(who.g.f, Math.atan2(me.x - who.g.x, me.z - who.g.z)), -1.25, 1.25) : 0, 2.2, dt); J.head.quaternion.setFromEuler(E(.04, J.lk, 0));
+  });
+});
+RH.text('spcase', '206', (s) => PAIRS.every(i => s.f['sp' + i]), 'you found mine then. keep them. i can see fine from here', { after: 40, reply: { 'WHERE’S HERE': 'behind you. only when you’ve got yours on', 'WHO WERE YOU': 'same as you, one earlier' } });
+
 // some people would sooner have the whole picture
 { const m0 = RH.ui.menu; RH.ui.menu = function (...a) { const r = m0.apply(this, a), sc = document.querySelector('#menu .scroll'); if (!sc) return r; const add = () => { const l = sc.querySelector('.in'); if (!l || l.querySelector('.spx')) return; const b = el('button', 'opt spx'), say = () => { b.textContent = need() ? 'Glasses over the picture: on' : 'Glasses over the picture: off'; }; say(); b.onclick = () => { S().opt.specs = !need(); say(); }; l.insertBefore(b, l.children[3] || null); }; add(); new MutationObserver(add).observe(sc, { childList: true }); return r; }; }
 })();

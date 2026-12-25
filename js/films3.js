@@ -263,7 +263,8 @@ const UPB = new V3(0, .95, -.75);
 const tallrow = (t) => { let x = RX(0) + .16; for (let i = 1; i < RT.length; i++) { const g = RT[i] - RT[i - 1]; x = lerp(x, RX(i) + .16, sm(RT[i] - Math.min(.42, g * .46), RT[i] + .02, t)); } x = lerp(x, .62, sm(8.85, 9.2, t)); x = lerp(x, .16, sm(9.55, 10.3, t)); const q = sm(9, 10.6, t); return [[0, [x, 1.56, .80 + .55 * q], [x + .20, .92, -.78], 41 - 3 * q]]; };
 // nobody can see further along the row than this, close to
 const rownear = (st, d) => { for (const k in st.units) { const u = st.units[k], v = Math.abs(u.x - IX) < d; seen(u.cov, v); seen(u.head, v); } for (const k in st.tel) seen(st.tel[k], Math.abs(k * 2.1 + .86 - IX) < d); };
-const rowsfor = (st, d = 99) => { for (const o of st.root.children) if (o.isMesh && o.geometry.attributes.position.count > 24000) o.castShadow = false; rowsup(st); rownear(st, d); seen(st.rail, 0); st.m.off = 1; st.m.do([[0, 'hide']]); if (st.iw) st.iw.do([[0, 'show']]); st.nearL.forEach(l => { l.int = 1.5; }); st.keyL.int = .85; if (st.spot) st.spot.visible = false; };
+// only Iris throws a shadow here (the beds have their light painted under them): in a cut two shots are drawn at once, and that's the dearest moment there is
+const rowsfor = (st, d = 99) => { const her = st.iw && st.iw.root, off = o => { if (o === her) return; o.castShadow = false; o.children.forEach(off); }; st.root.children.forEach(off); rowsup(st); rownear(st, d); seen(st.rail, 0); st.m.off = 1; st.m.do([[0, 'hide']]); if (st.iw) st.iw.do([[0, 'show']]); st.nearL.forEach(l => { l.int = 1.5; }); st.keyL.int = .85; if (st.spot) st.spot.visible = false; };
 
 // ================= 13. Who's been writing it all down
 // somebody with their back to the light: everything they're wearing gets darker, and the edge of them's whatever colour the screen is

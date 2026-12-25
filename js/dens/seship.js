@@ -11,7 +11,7 @@ const Y0 = -5, YC = 1, YB = 6.9, YA = 12.8, YT = 16.3, WL = -1, ZW = 13, TILT = 
 // what's different, and who for. ev: where each piece is, ry last
 const AT = {
   // she's still up there, going round and round with her lamps lit. You come up the side. It's quiet because they've heard you
-  seghos: { from: [17, YT, 9.4, -Q], home: [17, YT, 11.6], up: 1, ev: [[41.6, YC, 8.2, -Q], [32, YA, 6.1, PI], [-9, YB, 11.5, PI]], who: [13.4, YC, 7, -2.4] },
+  seghos: { from: [17, YT, 9.4, -Q], home: [13, YT, 11.9], up: 1, ev: [[41.6, YC, 8.2, -Q], [32, YA, 6.1, PI], [-9, YB, 11.5, PI]], who: [13.4, YC, 7, -2.4] },
   // she's on the bottom, and nobody's been told. You come in through the hole, like the water did
   separt: { from: [-51, 1.2, 0, Q], home: [-52.6, 1.2, 1.6], down: 1, ev: [[42.2, YB, 7, -Q], [4.2, 0, -10.6, 0], [-9, YB, 11.5, PI]], who: [3.4, 0, 5.4, -2] }
 };
@@ -59,7 +59,7 @@ const map = (s) => {
   const pairs = [], bits = {};
   const shrouds = () => {
     const sheet = (x, z, h, r, k) => { B.push(x, 0, z, r); B.cyl(0, 0, 0, .62 * k, h, 0xe6ecec, { n: 11, taper: .5, solid: 0 }); B.blob(0, h, 0, .64 * k, .5, .6 * k, 0xe6ecec, { e: .9, u: 11, v: 7, solid: 0 }); for (let i = 0; i < 7; i++) { const a = i * .9; B.rod([sin(a) * .32 * k, h * .8, cos(a) * .32 * k], [sin(a) * .66 * k, .02, cos(a) * .66 * k], .05, 0xc8d4d6, { n: 4, solid: 0 }); } for (const e of [-1, 1]) B.blob(e * .16, .07, .6 * k, .2, .16, .36, K, { e: .7, u: 7, v: 4, solid: 0 }); B.pop(); B.solid(x - .36, 0, z - .36, x + .36, h, z + .36); };
-    [[-21, -9.4, 1.55, .4, 1], [-20, -10.4, 1.7, -.3, 1.05], [-18.6, -9.6, 1.4, .2, .95], [-12, 9.6, 1.6, 2.8, 1], [-10.8, 10.4, 1.75, 3.3, 1.1], [1, 9.8, 1.5, 2.6, 1], [2.4, 10.6, 1.7, 3.4, 1]].forEach(q => sheet(...q)); look('BREATHE IN', -19.8, 2.6, -9.4, 0, 2.6); look('AND HOLD IT', -11.4, 2.6, 9.4, PI, 2.6);
+    [[-13, -9.5, 1.55, .4, 1], [-11.9, -10.7, 1.7, -.3, 1.05], [-11.3, -9.3, 1.4, .2, .95], [-12, 9.6, 1.6, 2.8, 1], [-10.8, 10.4, 1.75, 3.3, 1.1], [1, 9.8, 1.5, 2.6, 1], [2.4, 10.6, 1.7, 3.4, 1]].forEach(q => sheet(...q)); look('BREATHE IN', -12, 2.6, -9.4, 0, 2.6); look('AND HOLD IT', -11.4, 2.6, 9.4, PI, 2.6);
     for (const [x, z] of [[-6, -10.6], [4, -9.6], [-3, 10.2]]) { B.cyl(x, 0, z, .7, .06, BRS, { n: 14, solid: 0 }); B.cyl(x, 0, z, .07, .76, BRS, { n: 8, solid: 0 }); B.cyl(x, .74, z, .8, .06, WH, { n: 16, solid: 0 }); B.solid(x - .56, 0, z - .56, x + .56, .8, z + .56); B.cyl(x, .8, z, .1, .3, 0xffd890, { n: 8, emi: 1.6, solid: 0 }); for (const e of [-1, 1]) chair(x + e * 1.15, 0, z, e * -Q); for (let i = 0; i < 2; i++) B.cyl(x + .3 - i * .5, .8, z + .3, .05, .2, 0xc8e8e0, { n: 7, solid: 0 }); }
   };
   // if she isn't, it's still ten past nine as far as anybody's told them
@@ -134,7 +134,7 @@ const map = (s) => {
     C.lad(-10, -7.2, 0, 0, YB, { into: .9, over: 1, col: BRS }); 
     look('NOBODY’S HOLDING IT UP', -19, 11, 0, Q, 5, .2); look('THEY’RE STILL HERE. THEY’RE JUST BEING POLITE', -8, 4.6, -12.8, 0, 11, .16);
     for (const [x, z, r] of [[-22, 2, .3], [-17, -2, 2], [-20, -5.6, 1], [1.4, -6.4, .5], [5, 1, 2.4], [-15.4, 7, 1.2]]) { ghost(x, 0, z, r); ghost(x + sin(r) * .7, 0, z + cos(r) * .7, r + PI, 0, 0xffa8c8); }
-    st.L1 = s.light(-19, 5.6, 0, 0xffa850, 3.6, 20); s.light(4, 4.4, 0, LAMP, 2.4, 15); s.light(-8, 2.6, 0, down ? 0x4affc0 : 0x3aa0c8, 2.6, 13); s.light(14, YB + 3, 0, LAMP, 2.6, 15); s.light(-9, YB + 2.4, 9.4, 0xff9a70, 1.8, 9); s.light(-14, YB + 2.4, -9.6, LAMP, 1.8, 10); s.light(18.6, YA + 2.2, 0, LAMP, 1.6, 8);
+    st.L1 = s.light(-19, 5.6, 0, 0xffa850, 3.8, 16); s.light(4, 4.4, 0, LAMP, 2.5, 13); s.light(-8, 2.6, 0, down ? 0x4affc0 : 0x3aa0c8, 2.6, 13); s.light(14, YB + 3, 0, LAMP, 2.6, 15); s.light(-9, YB + 2.4, 9.4, 0xff9a70, 2, 7); s.light(-14, YB + 2.4, -9.6, LAMP, 2, 7); s.light(18.6, YA + 2.2, 0, LAMP, 1.6, 8);
     if (up) shrouds(); else party();
   });
   // ---- the chandelier. It hangs at an angle nobody can account for, and it's never spilled a candle
@@ -260,7 +260,7 @@ const map = (s) => {
   const boats = [], stacks = [];
   zone('top', (e) => e.y > 14.4, () => {
     const TK = { h: .34, under: CR, pat: 'plank', wet: .8 }, tc = 0xb08a5c; deck(-50, -13, 44.2, -5.6, YT, tc, TK); deck(-50, 5.6, 44.2, 13, YT, tc, TK); deck(-50, -5.6, -46.2, 5.6, YT, tc, TK); deck(-46.2, -5.6, -43.8, -.9, YT, tc, TK); deck(-46.2, .9, -43.8, 5.6, YT, tc, TK); deck(-43.8, -5.6, -25, 5.6, YT, tc, TK); deck(-13, -5.6, 44.2, 5.6, YT, tc, TK);
-    for (const e of [-1, 1]) { if (up && e > 0) { rail(-50, 13, 15.6, 13, YT, WH); rail(18.4, 13, 43, 13, YT, WH); } else rail(-50, e * 13, 43, e * 13, YT, WH); } rail(-50, -13, -50, 13, YT, WH);
+    for (const e of [-1, 1]) { if (up && e > 0) { rail(-50, 13, 11.6, 13, YT, WH); rail(14.4, 13, 43, 13, YT, WH); } else rail(-50, e * 13, 43, e * 13, YT, WH); } rail(-50, -13, -50, 13, YT, WH);
     // her sides, for when you look over. Don't look over
     for (const e of [-1, 1]) { B.quad(...(e > 0 ? [[-55, -9, 13.3], [48, -9, 13.3], [48, YT - .3, 13.3], [-55, YT - .3, 13.3]] : [[48, -9, -13.3], [-55, -9, -13.3], [-55, YT - .3, -13.3], [48, YT - .3, -13.3]]), 0x1c1a24, { solid: 0, pat: 'metal' }); for (const y of [3, 9, 14.6]) for (let i = 0; i < 24; i++) if (rnd(i * 3 + y) > .3) { B.push(-51 + i * 4.2, y, e * 13.32, e > 0 ? 0 : PI); B.push(0, 0, 0, 0, 1, Q); B.cyl(0, 0, 0, .42, .05, 0xffc858, { n: 10, emi: .6, solid: 0 }); B.pop(); B.pop(); } B.box(-3, 15.6, e * 13.36, 103, .3, .1, GO, NS); B.box(-3, .4, e * 13.36, 103, .5, .1, RD, NS); }
     // the sharp end. She comes to a point about there, on a good night
@@ -345,7 +345,7 @@ const map = (s) => {
     let hid = 0; const cur = W.part(b => { for (let i = 0; i < 26; i++) b.box(-3.3 + i * .26, .16, (i % 2) * .07, .28, 3.3, .07, i % 2 ? 0x7a1c2c : 0x5a1220, NS); b.box(0, 3.4, .03, 7, .22, .16, GO, NS); }), all = []; cur.position.set(-20, 0, -11.4); bits.cur = [cur]; for (let i = 0; i < 6; i++) all.push(extra(['sestew', 'sesailor', 'secap'][i % 3], i, -22.5 + i, 0, -12.2, 0, 'idle', { hid: 1 }));
     const bt = W.part(b => { for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const q = [K, 0x5a3a24, 0x2a3a4a][i % 3]; b.box(-2.5 + i + e * .13, .04, .04, .15, .2, .16, q, NS); b.blob(-2.5 + i + e * .13, .07, .18, .16, .15, .38, q, { e: .7, u: 7, v: 4, solid: 0 }); } }); bt.position.set(-20, 0, -11.5); bits.cur.push(bt);
     door(-20, 0, -10.3, 'PULL THE CURTAIN', async () => {
-      RH.shot = { pos: [-17.4, 1.9, -5.4], look: [-20, 1.2, -12], k: 3, fov: 50 }; if (hid) return tell('It’s just a curtain. There’s a note pinned to it. “Moved.”'); hid = 1; fx('whoosh'); cur.scale.x = .12; cur.position.x = -23; bt.visible = false; for (const e of all) e.hid = 0; await wait(500);
+      RH.shot = { pos: [-18.2, 2, -6.6], look: [-20.2, 1.25, -12.4], k: 3, fov: 54 }; if (hid) return tell('It’s just a curtain. There’s a note pinned to it. “Moved.”'); hid = 1; fx('whoosh'); cur.scale.x = .12; cur.position.x = -23; bt.visible = false; for (const e of all) e.hid = 0; await wait(500);
       await RH.say(['', 'It’s the whole crew. They’re in a row. They’ve all got their eyes shut.'], ['A STEWARD', 'If we can’t see it, it can’t see us.'], ['THE CAPTAIN', 'It’s breathing, Mr. Pell.'], ['YOU', 'I can hear you.'], ['THE CAPTAIN', 'It TALKS.']);
       await RH.lids(0, 180); fx('steps'); for (const e of all) e.gone = 1; fx('door'); RH.me.addOb(8); await wait(500); await RH.lids(1, 260); await tell('There’s eleven hats on the floor. One of them’s still coming down.');
     }, { r: 2 });
@@ -423,7 +423,9 @@ const map = (s) => {
 
 const intro = (W, n) => RH.scene(async () => {
   if ((AT[n.k] || AT.seghos).up) { RH.shot = { pos: [84, 25, 38], look: [20, 16, 0], cut: true, k: .7, fov: 46 }; await wait(200); fx('horn'); RH.shot = { pos: [70, 27, 30], look: [20, 17, 0], k: .6, fov: 44 }; await wait(1900); RH.shot = { pos: [27, YT + 3, 5], look: [16, YT + 1, 9.4], cut: true, k: 1, fov: 54 }; await wait(1100); }
-  else { RH.shot = { pos: [6.8, 9.4, -8.6], look: [-14, 3.4, 0], cut: true, k: .7, fov: 60 }; await wait(200); fx('chord'); RH.shot = { pos: [5, 4.4, -3], look: [-18, 7, 1], k: .5, fov: 58 }; await wait(2200); RH.shot = { pos: [-42, 7, 3], look: [-52, 2, 0], cut: true, k: 1, fov: 58 }; await wait(900); }
+  else { RH.shot = { pos: [3.8, 9.2, -4.6], look: [-14, 3.4, 0], cut: true, k: .7, fov: 60 }; await wait(200); fx('chord'); RH.shot = { pos: [1.4, 5.6, -1.6], look: [-18, 7, 1], k: .5, fov: 58 }; await wait(2200); RH.shot = { pos: [-42, 7, 3], look: [-52, 2, 0], cut: true, k: 1, fov: 58 }; await wait(900); }
+  // and round behind you, looking where you're looking
+  const v = W.view, m = RH.me; if (v) { v.yaw = m.face + PI; v.pitch = .12; } RH.shot = null; RH.cut();
 });
 
 Object.assign(RH.SET.seship, { map, intro, enter() {}, st: () => st, inside: 1, big: 120, fl: [0x7a5236, 'plank', .5], wl: [0x5a3428, 'plank'],

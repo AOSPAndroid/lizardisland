@@ -9,5 +9,20 @@
 "translate3d(${0}px,${1}px,0) rotate(${2}rad)": "-",
 "opt spx": "-",
 "Glasses over the picture: on": "Lunettes devant l’image : oui",
-"Glasses over the picture: off": "Lunettes devant l’image : non"
+"Glasses over the picture: off": "Lunettes devant l’image : non",
+"*Cheap. Dark. Cracked on the same side as yours.|*On the inside of the arm: 52, a little square, 18, and 201.|*Yours says 207. You’d always thought that was a size.": "*Bon marché. Noires. Fêlées du même côté que les tiennes.|*À l’intérieur de la branche : 52, un petit carré, 18, et 201.|*Sur les tiennes, il y a 207. Tu as toujours cru que c’était une taille.",
+"*202. The crack goes further than yours does. So did they.|*One of the lenses is still looking at the Hole.": "*202. La fêlure va plus loin que la tienne. Eux aussi.|*Un des verres regarde encore le Trou.",
+"*203. Left by the edge, for the view.|*There’s a black feather under them. It’s not off a pigeon.": "*203. Posées au bord, pour la vue.|*Il y a une plume noire dessous. Elle ne vient pas d’un pigeon.",
+"*204. There’s a ticket folded through them: 2:08, single.|*And fingerprints, in blue rubber. Gloves don’t leave fingerprints.": "*204. Un billet est plié dans la branche : 2:08, aller simple.|*Et des empreintes, en caoutchouc bleu. Les gants, ça ne laisse pas d’empreintes.",
+"*205. They smell of mint and waiting rooms. CAUTION: NICE.|*There isn’t a mark on the glass. They’d stopped needing them.": "*205. Elles sentent la menthe et la salle d’attente. ATTENTION, AGRÉABLE.|*Pas une trace sur les verres. Il n’y en avait plus besoin.",
+"*206. They weren’t on your windowsill when you went out.|*They’re still warm.|*There’s a case under them. It’s got room for one more pair.": "*206. Elles n’étaient pas sur le rebord de ta fenêtre à ton départ.|*Elles sont encore tièdes.|*Dessous, il y a un étui. Il reste de la place pour une paire.",
+"A PAIR LIKE YOURS": "LES MÊMES QUE TOI",
+"You put them back. Somebody might come for them.": "Tu les reposes. Quelqu’un viendra peut-être les chercher.",
+"That’s five. There’s one missing, before yours.": "Et de cinq. Il en manque une, juste avant la tienne.",
+"Hold LOOK. They’d like to see you.": "Reste sur VOIR. Ils aimeraient te rencontrer.",
+"You put them back. You check behind you.": "Tu les reposes. Tu vérifies derrière toi.",
+"you found mine then. keep them. i can see fine from here": "t’as retrouvé les miennes alors. garde-les. je vois très bien d’ici",
+"behind you. only when you’ve got yours on": "derrière toi. mais seulement quand t’as les tiennes sur le nez",
+"WHO WERE YOU": "T’ÉTAIS QUI",
+"same as you, one earlier": "comme toi, un numéro avant"
 }
