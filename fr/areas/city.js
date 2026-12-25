@@ -7,11 +7,22 @@ const COLS = [[-87.5, -50.5], [-41.5, -4.5], [4.5, 41.5], [50.5, 87.5]], ROWS = 
 const BLOCKS = [...COLS.flatMap(c => ROWS.map(r => [c[0], r[0], c[1], r[1]])), [-87.5, -27.5, -50.5, 27.5], [-41.5, -27.5, 41.5, 27.5], [50.5, -27.5, 87.5, 27.5]];
 const sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 // the lie of the land: flat streets, rough woods to the west, a hill to the north with the mast on it
-const land = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 4) / 5) * sm((-97 - x) / 9) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)); return Math.max(0, y); };
+const lie = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 6) / 5) * sm((-97 - x) / 9) * (1 - sm((z - 90) / 16)) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)) * (1 - sm((42 - x) / 12) * sm((-100 - z) / 16)); return Math.max(0, y); };
+// where a road goes over rough ground, the ground's been cut level for it, from verge to verge, and joined up again either side. So there's never grass on a road, and
+// your feet are on what you can see. h: how high the road is, that far along it. w: half its width, and room for the squares the ground's made in
+const HC = lie(-116, -86), cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const WAYS = [
+  { x0: 92, z0: -121, x1: 92, z1: -80, w: 6.6, s: 7, h: (x, z) => lie(92, z) },
+  { x0: -116, z0: -86, x1: -97, z1: -86, w: 7.6, s: 5, h: (x) => { const k = sm((-104 - x) / 7); return lie(x, -86) * (1 - k) + HC * k; } },
+  { x0: -116, z0: -126, x1: -116, z1: -86, w: 7.6, s: 5, h: (x, z) => { const k = sm((z + 99) / 7); return lie(-116, z) * (1 - k) + HC * k; } }
+];
+const land = (x, z) => { const y = lie(x, z); if (z > -68 || x > -96 && x < 78) return y; let a = 0, b = 0, r = 1; for (const q of WAYS) { const px = cl(x, q.x0, q.x1), pz = cl(z, q.z0, q.z1), k = 1 - sm((Math.hypot(x - px, z - pz) - q.w) / q.s); if (k > 0) { a += k * q.h(px, pz); b += k; r *= 1 - k; } } return b ? (a + y * r) / (b + r) : y; };
+// what's under a road is drawn a bit lower than the road, so the two are never fighting over which is on top
+const bed = (x, z) => x < -95 && Math.abs(z - 32) < 6 || WAYS.some(q => Math.hypot(x - cl(x, q.x0, q.x1), z - cl(z, q.z0, q.z1)) < q.w - .4) ? .1 : 0;
 const SINK = [22, 32, 2.5];
 // the districts round the outside, in towns.js
 RH.TOWNS = {};
-const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR && RH.CITY.sq) return RH.CITY.sq(x, z); if (Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
+const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x >= b[0] && x < b[2] && z >= b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR && RH.CITY.sq) return RH.CITY.sq(x, z); if (Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
 // where each theory's way down is. n: in a sentence, t: on the map
 const SPOT = RH.SPOT = {
   street: { n: 'le gouffre d’Elm Street', t: 'LE GOUFFRE', x: 22, z: 32 }, wave: { n: 'le mât sur la colline', t: 'LE MÂT', x: 60, z: -103.4 }, metro: { n: 'Halte Creuse', t: 'HALTE CREUSE', x: 9, z: -85, y: .95 }, mall: { n: 'Avalon Plaza', t: 'AVALON PLAZA', x: 69, z: -46.4 }, airport: { n: 'les arrivées, à l’aéroport', t: 'L’AÉROPORT', x: 6, z: 87.4 }, fly: { n: 'les départs, à l’aéroport', x: -8, z: 87.4 },
@@ -56,13 +67,13 @@ class City {
   tree(x, z, h = 7, s = 1, o = {}) { const B = this.B, y = this.fl(x, z) - .1; if (y < -50) return; if (o.dead) { B.cyl(x, y, z, .26 * s, h * .55, 0x3a2e30, { n: 6, taper: .6 }); for (let i = 0; i < 6; i++) { const a = i * 1.1 + x, q = h * (.35 + i * .04), l = 1.1 + rnd(i + x) * 1.2, e = [x + Math.sin(a) * l * s, y + q + l * .9, z + Math.cos(a) * l * s]; B.rod([x, y + q, z], e, .07 * s, 0x3a2e30, { n: 4, taper: .5 }); B.rod(e, [e[0] + Math.sin(a + .9) * .7, e[1] + .6, e[2] + Math.cos(a + .9) * .7], .035 * s, 0x3a2e30, { n: 3, taper: .3 }); } } else { B.cyl(x, y, z, .36 * s, h * .5, 0x5a3e34, { n: 6, taper: .7 }); for (let i = 0; i < 4; i++) B.cyl(x, y + h * (.22 + i * .19), z, (2.1 - i * .42) * s, h * .3, [0x2c6a4c, 0x35785a, 0x3f8a64, 0x4d9a70][i], { n: 7, taper: .12, pat: 'leaf' }); } B.solid(x - .3 * s, y, z - .3 * s, x + .3 * s, y + h * .6, z + .3 * s); }
   round(x, z, h = 5, c = 0x4a8a4a) { const B = this.B, y = this.fl(x, z) - .1; B.cyl(x, y, z, .24, h * .5, 0x5a3e34, { n: 6, taper: .8 }); B.blob(x, y + h * .68, z, h * .62, h * .56, h * .62, c, { e: .9, u: 9, v: 6, pat: 'leaf' }); B.blob(x + .5, y + h * .88, z - .3, h * .4, h * .34, h * .4, c, { e: .9, u: 8, v: 5, pat: 'leaf' }); B.solid(x - .24, y, z - .24, x + .24, y + h * .5, z + .24); }
   hedge(x, z, w, d, h = 1.25) { this.B.box(x, this.fl(x, z), z, w, h, d, 0x35704a, { pat: 'leaf', solid: 1, top: 0x4a8a5a, topPat: 'leaf' }); }
-  plate(t, x, y, z, r) { this.B.push(x, y - .55, z, r); this.B.box(0, 0, 0, 4.4, .9, .12, WH); this.B.pop(); const [a, b] = at(x, z, r)(0, .08); this.sign(t, a, y + .02, b, r, .085, 0x9a2a20, { w: 4, emi: 0, col2: K }); }
+  plate(t, x, y, z, r) { this.B.push(x, y - .55, z, r); this.B.box(0, 0, 0, 4.4, .9, .12, WH); this.B.pop(); const [a, b] = at(x, z, r)(0, .08); this.sign(t, a, y - .29, b, r, .085, 0x9a2a20, { w: 4, emi: 0, col2: K }); }
   // the people who are up at this hour
   folk(who, name, x, z, f, lines, o = {}) { const [w, i] = who.split('/'), y = this.fl(x, z), pick = Math.floor(rnd(x * 7 + z) * 97), mask = o.mask ?? (/^(op|watcher|marg|pell|tourist|crew|scientist|soldier|teddy)$/.test(w) && rnd(x + z * 3) < .5); let k = 0; const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, plain: o.fn || o.talk ? 0 : 1, ...o, mask, talk: async () => { if (o.fn && await o.fn(n)) return; await RH.chat(lines[k++ % lines.length].split('|').map(s => { const m = s.match(/^YOU: (.*)$/s); return m ? ['YOU', m[1]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; })); if (n.J.mask && !n.J.want) { if (k > 1) { n.J.want = 2; RH.shake(.15); await RH.act(RH.DROPS[pick % RH.DROPS.length], name); } else { n.J.want = 1; await RH.act(RH.SLIPS[pick % RH.SLIPS.length], name); n.J.want = 0; } } } }); return n; }
   // the way down to a set of places, whatever's been found out so far
   way(set, o = {}) { const s = SPOT[set], y = s.y = s.y ?? Math.max(0, this.fl(s.x, s.z)); this.W.spawn('g_' + set, o.sx ?? s.x, o.sy ?? Math.max(0, this.fl(o.sx ?? s.x, o.sz ?? s.z + 1.6)), o.sz ?? s.z + 1.6, o.f ?? 0); if (!o.fall) this.W.door({ x: s.x, z: s.z, y, r: o.r || 2, label: o.label || 'DESCENDRE', fn: () => o.fn && o.fn() || RH.goDown(set) }); }
 }
-RH.CITY = { City, D: [], at, land, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
+RH.CITY = { City, D: [], at, land, bed, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
 
 // ---- the way things are at 2:07
 RH.areas.city = {
@@ -83,11 +94,11 @@ RH.areas.city = {
   enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-6, 9, 27], look: [0, 4.4, 0], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. Il y a une statue au milieu. Personne ne dit où il est parti.']); }); } }
 };
 // ---- going down, from up here
-RH.goDown = (set) => {
+RH.goDown = (set, sp = 'in') => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
-  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), 5200); }
-  S.cur = n.id; RH.save(); return RH.go(n.id, 'in', { slow: !n.seen });
+  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), sp === 'hid' ? 18000 : 5200); }
+  S.cur = n.id; RH.save(); return RH.go(n.id, sp, { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
 RH.fallIn = () => RH.go('city', 'square');

@@ -15,7 +15,7 @@ RH.areas.home = {
       const ys = [2.84, 2.3, 1.62, 1.44, 1.24, .62], ws = [.62, .56, .3, .24, .32, .46], N = 14, ox = wx + s * 1.62, P0 = ys.map((y, r) => Array.from({ length: N + 1 }, (_, i) => [ox - s * ws[r] * i / N, y, -2.85 + (i % 2 ? .055 : -.02) * (r === 3 ? .6 : 1)]));
       for (let r = 0; r < ys.length - 1; r++) for (let i = 0; i < N; i++) { const q = [P0[r + 1][i], P0[r + 1][i + 1], P0[r][i + 1], P0[r][i]]; if (s > 0) q.reverse(); B.quad(...q, i % 2 ? 0xe2a63e : 0xc98a2c); }
       B.box(ox - s * .12, 1.41, -2.84, .3, .07, .15, 0xb0403a); for (let i = 0; i < 7; i++) B.cyl(ox - s * (.04 + i * .09), 2.83, -2.84, .036, .012, 0xb8923a, { n: 7 }); }
-    B.solid(-6, 0, -4, 6, 4, -2.95); B.solid(-6, 0, -4, -4.95, 4, 4); B.solid(4.95, 0, -4, 6, 4, 4); B.solid(-6, 0, 3.0, 6, 4, 4);
+    B.solid(-6, 0, -4, 6, 4, -2.95); B.solid(-6, 0, -4, -4.95, 4, 4); B.solid(4.95, 0, -4, 6, 4, 4); B.solid(-6, 0, 3.0, 6, 4, 4); B.solid(-6, 3.3, -4, 6, 9, 4).cr = 1; // and a ceiling, or you hop from the sill to the top of the wall and out
     for (let i = 0; i < 9; i++) B.box(-20 + i * 5 + RH.rnd(i) * 2, -14, -26 - RH.rnd(i + 3) * 14, 4.6, 14 + RH.rnd(i + 9) * 10, 4, [0x3a4478, 0x5a3a5a, 0x2f5a6a][i % 3], { pat: 'win' });
     // eleven of them, on the wire outside
     P.wire(B, [-6, 2.5, -4.6], [6, 2.5, -4.6], .12, 0x17151c, .02); for (let i = 0; i < 11; i++) { const J = RH.cast.pigeon([0x6a7080, 0x9aa4b8, 0xb0b0b0][i % 3]); J.root.position.set(-1.15 + i * .19, 2.0, -4.6); W.root.add(J.root); W.tick((dt, t) => { J.head.rotation.y = Math.round(Math.sin(t * .6 + i) * 1.4) * .3; }); B.cyl(-1.15 + i * .19, 1.9, -4.6, .01, .1, 0x17151c); }
@@ -38,6 +38,8 @@ RH.areas.home = {
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'LE TABLEAU', when: (s) => s.f.phone, fn: () => RH.ui.board() });
     W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LA REGARDER', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });
+    // once you've woken up the once, this is the way back there
+    W.door({ x: 2.1, z: .1, r: 1.7, label: 'ALLEZ DORMIR', when: (s) => { const j = (s.jobs || {}).mcbed; return j && j.i === 1 || s.f.awake && !(j && j.i === 0); }, fn: () => RH.scene(async () => { RH.audio.fx('hush'); await RH.lids(0, 1400); setTimeout(() => RH.go('awake', 'bed', { mute: true }), 30); }) });
     W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'FAIRE DU THÉ', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.S.hp = RH.hpMax(); RH.audio.fx('take'); RH.ui.toast('Du thé. L’œil se referme un peu.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });
 
     W.extra = []; const nail = (i) => { const r = RH.rnd(i * 9.7), q = RH.rnd(i * 4.3); return i % 3 === 0 ? { x: -4.9, y: 1.2 + r * 1.7, z: -2.6 + q * 4 } : i % 3 === 1 ? { x: -4.6 + r * 9.2, y: 2.72 + q * .35, z: -2.93 } : { x: 4.9, y: 1.4 + r * 1.6, z: -2.6 + q * 3 }; };

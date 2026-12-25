@@ -13,7 +13,7 @@ const hut = (B, name, c = TL) => {
   B.box(0, 0, -3.6, 3.8, 3, .3, 0xb0654a, { pat: 'brick', solid: 1 }); B.box(0, 3, -1.8, 4.1, .22, 4.1, 0xd8ccaa); B.solid(-2, 2.7, -3.8, 2, 3.2, .2);
   for (let i = 0; i < 8; i++) B.box(0, .012 + i * .001, -.1 - i * .4, 3.2, .02, .42, [0x8a8e9c, 0x6e7280, 0x565a68, 0x424652, 0x30333e, 0x22242c, 0x16171d, 0x0c0d12][i]);
   B.box(0, .02, -3.4, 3.2, 2.9, .06, 0x07080b, { pat: 'ink' }); for (const s of [-1, 1]) { B.rod([s * 1.5, 1.05, .1], [s * 1.5, .5, -3.3], .035, 0xd8c070, { n: 5 }); B.box(s * 1.58, .2, -1.8, .03, 2.5, 3.3, 0xe8e2d0, { pat: 'tile' }); }
-  B.box(0, 2.38, .14, 3.2, .62, .14, c); fit(B, name, 0, 2.69, .225, .07, 3, WH, { emi: 1.6 });
+  B.box(0, 2.38, .14, 3.2, .62, .14, c); { const k = Math.min(.06, 3 / B.measure(name)); B.text(name, 0, 2.69 - k * 3.5, .225, k, WH, { emi: 1.6 }); }
 };
 // a name and an arrow, on the ground in front of it, so it's seen from the pavement
 const house = (C, x, z, r, name, names, label, go, o = {}) => {

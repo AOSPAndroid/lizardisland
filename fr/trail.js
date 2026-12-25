@@ -47,8 +47,7 @@ TR.build = (W, p, ev, id) => {
   // clear of the wall behind it, however near that is
   { const a = { x: p.x, y: Y0 + 1, z: p.z }, u = W.ray(a, { x: p.x - sn * 1.1, y: Y0 + 1, z: p.z - cs * 1.1 }), k = Math.max(0, .92 - u * 1.1); if (k && !p.y) { p = { ...p, x: p.x + sn * k, z: p.z + cs * k }; g.position.set(p.x, Y0, p.z); } }
   const own = (fn, mat) => { const m = W.part(fn, mat); W.root.remove(m); g.add(m); return m; };
-  own(B => { B.lod = 1; V.f(B, c); });
-  own(B => { B.lod = 1; B.push(0, 0, .1); out = (RH.PROP[k] || RH.PROP.card)(B, { light: (o) => { const [a, b] = w(o.x || 0, (o.z || 0) + .1); return W.light({ ...o, x: a, y: Y0 + (o.y ?? 3), z: b }); }, part: own, tick: (f) => W.tick(f), W, B, r: RH.rng(id) }, {}) || {}; B.pop(); });
+  own(B => { B.lod = 1; V.f(B, c); B.push(0, 0, .1); out = (RH.PROP[k] || RH.PROP.card)(B, { light: (o) => { const [a, b] = w(o.x || 0, (o.z || 0) + .1); return W.light({ ...o, x: a, y: Y0 + (o.y ?? 3), z: b }); }, part: own, tick: (f) => W.tick(f), W, B, r: RH.rng(id) }, {}) || {}; B.pop(); });
   // and a bit of coloured air over it, that you can see from the far end of the road
   { const H = V.h + 1.5, a = CONE[H] ||= (() => { const q = new T.CylinderGeometry(.12, 1.75, H, 16, 1, true); q.translate(0, H / 2, 0); return q; })(), m = new T.Mesh(a, GLOW[V.l] ||= G.coneMat(V.l, .15)); m.position.set(0, .02, -.1); g.add(m); }
   W.root.add(g); const h = out.h ?? .9, [lx, lz] = w(0, 1.2), [vx, vz] = w((hashS(p.id) % 2 ? 1 : -1) * .9, .7), [cx, cz] = w(0, (out.z || .1) + .2); W.light({ x: lx, y: Y0 + h + .9, z: lz, col: 0xfff0d0, int: .9, range: 3.6 }); W.light({ x: vx, y: Y0 + V.h * .8, z: vz, col: V.l, int: 1.9, range: 7.5 });
@@ -117,7 +116,7 @@ TR.leave = async (W) => {
 // ---- things to look into. RH.newLead('key') puts a thread up; TR.fresh keeps three going, all in different directions
 const angle = (th) => { const s = RH.spotFor(th.set) || { x: 0, z: 0 }; return Math.atan2(s.x - HOME[0], s.z - HOME[1]); }, WANT = [];
 RH.newLead = (k, o = {}) => { const s = S(), T1 = RH.story.T; if (!T1[k] || Object.values(s.nodes).some(n => n.k === k)) return null; if (o.later) { if (!WANT.some(q => q.k === k)) WANT.push({ k, ...o }); return null; } const c = RH.cur(), n = RH.addNode({ k, d: o.d || 1 + Math.min(6, RH.truths() >> 1), how: 'found', up: c ? c.id : undefined }); if (o.cur) s.cur = n.id; RH.save(); return n; };
-TR.first = () => { const s = S(); if (Object.keys(s.nodes).length > 1) return; for (const k of ['grave', 'mcdrop']) RH.newLead(k, { d: 1 }); s.ph ||= {}; (s.ph.pend ||= []).push({ f: 'ALERTES 5CHAN', t: 'Deux nouveaux fils sur /207/. Un sur le cimetière. Un sur les petits robots livreurs. Il faut bien que quelqu’un aille voir.', in: 38 }); };
+TR.first = () => { const s = S(); if (Object.keys(s.nodes).length > 1) return; for (const k of ['grave', 'mcdrop']) RH.newLead(k, { d: 1 }); s.ph ||= {}; (s.ph.pend ||= []).push({ f: 'ALERTES 5CHAN', t: 'Deux nouveaux sujets sur /207/. L’un parle du cimetière. L’autre des coursiers. Il faut bien que quelqu’un aille voir.', in: 38 }); };
 TR.fresh = () => {
   const s = S(), T1 = RH.story.T; if (!s.f.out) return 0; const live = Object.values(s.nodes).filter(n => !RH.proved(n) && !RH.shots(n).length && !n.seen), sets = new Set(live.map(n => RH.theory(n).set)), have = new Set(Object.values(s.nodes).map(n => n.k)), hv = s.f.hv || 0; let k = 0;
   for (const q of WANT) if (!have.has(q.k) && T1[q.k] && hv >= (q.from || 0) && (!q.when || q.when(s)) && k < 1) { const n = RH.newLead(q.k); if (n) { live.push(n); sets.add(T1[q.k].set); have.add(q.k); k++; } }

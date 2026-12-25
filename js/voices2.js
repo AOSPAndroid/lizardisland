@@ -59,6 +59,21 @@ a1999: { 0: [
   'Is it tonight?|YOU: Is what tonight?|*You’ve never been asked anything so nicely.|It’s only that I’ve got washing out.',
   { l: 'You’re from after, aren’t you. What’s it like?', a: [['It’s quiet.', 'Oh, good. It’s been murder, with the roadworks.'], ['It’s still Friday.', 'What, always? The kids’ll be made up.|*The smile stays on. It takes a long time to work out it can stop.']] },
   'It was nice, though, wasn’t it? Say it was nice.|*The sun’s out. Somebody’s laughing. You can smell cut grass.|There. You don’t have to cry, love. It’s only an afternoon.'] },
+// the same people, now: they've been given a card to say, and they've read it
+nights: { 0: [
+  'Good evening. I’m having a nice time. It’s on the card.',
+  'I’ve been on since Tuesday.|YOU: Which Tuesday?|Yes.',
+  'Ha ha ha.|YOU: What’s funny?|*A look at the back of the card.|I’m early.'], 1: [
+  'My feet are asleep. I’m ever so jealous of them.',
+  'I’m told I show promise. It’s at standing.',
+  'They said would I mind nights. I said yes. They put me down for nights.'], 2: [
+  'A lady tells me what to say. She’s in here.|*One finger goes to the earpiece.|She says hello. She says it in your voice.',
+  'We had a day off once. We all stood in the park.',
+  'We’ve not had this conversation. She says that’s fine. You can go on having it.'], 3: [
+  'We stopped before you came round the corner. We were practising you.|YOU: Practising WHAT?|The walk. It’s the left shoulder. None of us can do the left shoulder.',
+  'They’re getting something in, they say. To replace us. It won’t need shoes.|YOU: When?|Oh, not for ages.'], 4: [
+  'I’m to say that you’re safe.|*The earpiece comes out, just for a second.|I’ve never been told to say it to anybody who was.',
+  { l: 'I’m not supposed to ask. When you’ve gone, do we get to sit down?', a: [['Of course.', 'Thank you. I’ll tell my feet.'], ['I don’t know.', 'That isn’t on the card.|*Out comes the card. It gets written on it.']] }] },
 bot: { 0: [
   'Good evening. I am having a nice time. It was booked for eight, but I have brought it forward.',
   'I am walking my dog.|YOU: You haven’t got a dog.|I am walking. The dog is to follow.',
@@ -659,7 +674,7 @@ const SET = { cairo: 'egypt egtomb egshow', nothing: 'desert studio nvunder nvde
 for (const k in SET) for (const s of SET[k].split(' ')) IN[s] = k;
 const AGE = { a1707: 1, a1887: 1, a1999: 1 }, ROBOT = /^rb/, KID = /kid|child|girl|boy/, DUMB = /goat|cow$|horse|dummy|cat$|dog|fish$|duck|pigeon|scare|mtsca|legs|swan|wolf|deer/;
 function spot(n) {
-  const W = RH.W, who = String(n && n.who || ''), age = W.def && W.def.age; if (ROBOT.test(who)) return 'bot'; if (AGE[age]) return age;
+  const W = RH.W, who = String(n && n.who || ''), age = W.def && W.def.age; if (ROBOT.test(who)) return RH.future && !RH.future(W) ? 'nights' : 'bot'; if (AGE[age]) return age;
   if (AGE[W.id]) return W.id; if (/^a2207/.test(W.id)) return !n || n.tw === 'ducts' ? 'ducts' : null; if (W.id === 'under') return n && n.tw ? PO[n.tw] ? n.tw : null : 'metro'; if (W.id === 'city') return n && n.tw === 'isle' ? 'isle' : null; return IN[W.def && W.def.set] || null;
 }
 // the next line of a pool, in the order they're written (some answer the one before). Each is heard once in a game, then it's back to their own words
@@ -684,11 +699,11 @@ const done = (n, v, k) => {
 // what they'd say this time: null for their own words
 const turn = (n) => {
   if (!n || n.cop || n.quiet || !n.talk) return null; const k = RH.known(), v = V.of(n); if (v && !done(n, v, k)) return null; const p = spot(n); if (!p || !PO[p] || n.who && DUMB.test(n.who) && !KID.test(n.who)) return null; if (busy(n)) return null;
-  const P = FAR().p, id = n.fk ||= key(n, p); if (P[id] === 2) return null; const small = KID.test(String(n.who)) && p !== 'bot'; n.fv = (n.fv ?? -1) + 1; if (n.first) return null;
+  const P = FAR().p, id = n.fk ||= key(n, p); if (P[id] === 2) return null; const small = KID.test(String(n.who)) && p !== 'bot' && p !== 'nights'; n.fv = (n.fv ?? -1) + 1; if (n.first) return null;
   // C.folk are only ever talk
   const known = n.plain || v || P[id] === 1;
   if (!known && (k < 3 || n.fv)) return { watch: id }; const mine = k < 2 ? n.fv % 2 === 1 : k < 4 ? n.fv % 2 === 0 : n.fv % 3 !== 2; if (!mine) return null;
-  const q = !small && p !== 'bot' && memory(n, k); if (q) return { q }; const l = next(small ? 'kid' : p, k); return l ? { q: l } : null;
+  const q = !small && p !== 'bot' && p !== 'nights' && memory(n, k); if (q) return { q }; const l = next(small ? 'kid' : p, k); return l ? { q: l } : null;
 };
 // ours or their own: js/voices.js isn't to add the town's
 const talk0 = RH.talk, bare = (n) => { const a = n.plain, b = n.vo; n.plain = 0; n.vo = null; try { return talk0(n); } finally { n.plain = a; n.vo = b; } };

@@ -76,7 +76,7 @@ const ink = (dt, W) => {
 
 // ---- somebody's switched it off
 RH.dread.EV.cut = { l: .1, w: 3, any: 1, on: (W) => {
-  if (!W || W.nodeId && (W.nt ?? Math.max(W.env.night || 0, hole(W))) > .3 || W.foes.some(f => f.state === 'walk') || RH.jobs.active() && !W.free) return null; const long = W.id === 'city' ? 80 : 40, g0 = W.group.slice(); let t = 0, a = 0; RH.audio.fx('bulb'); setTimeout(() => RH.audio.fx('power'), 260);
+  if (!W || W.nodeId && (W.nt ?? Math.max(W.env.night || 0, hole(W))) > .3 || W.foes.some(f => f.state === 'walk') || RH.jobs.active() && !(W.def && W.def.free)) return null; const long = W.id === 'city' ? 80 : 40, g0 = W.group.slice(); let t = 0, a = 0; RH.audio.fx('bulb'); setTimeout(() => RH.audio.fx('power'), 260);
   const off = () => { for (let i = 0; i < 22; i++) W.group[i] = g0[i] * .03; }; return (dt) => {
     t += dt; if (t < .5) { W.group[0] = g0[0] * (Math.sin(t * 60) > 0 ? .2 : 1); return; } if (!a) { a = 1; off(); cut = 1; next = 7; RH.ui.toast(S().f.phone ? RH.in.touch ? 'The power’s gone. Torch.' : 'The power’s gone. L for the torch.' : 'The power’s gone.', 3); }
     if (t < long && !RH.going) return; if (a === 1) { a = 2; for (let i = 0; i < 22; i++) W.group[i] = g0[i]; cut = 0; RH.audio.fx('go'); if (!S().f.cut1) { S().f.cut1 = 1; RH.ui.toast('It’s back. There’s one more street lamp than there was.', 3.6); } } return true;

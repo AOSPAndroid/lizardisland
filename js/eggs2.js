@@ -247,7 +247,7 @@ H('in_ebbath', [
   { id: 'hlyve', k: 'vent', at: [-8.4, 0, -5.88, 0], f: { t: '*A very small shark, being brave.', see: 'eyes' } }
 ]);
 H('in_dsbunk', [
-  { id: 'hdddt', k: 'bed', at: [-3.6, 0, 2, 0], f: { t: ['*Thirty years of tins, and one tin-opener, in a box marked OPEN LAST.', '*All the tins have been opened, neatly, from the inside.'], see: 'parcel', w: 1 } }
+  { id: 'hdddt', k: 'bed', at: [-3.05, 0, 3.35, 0], f: { t: ['*Thirty years of tins, and one tin-opener, in a box marked OPEN LAST.', '*All the tins have been opened, neatly, from the inside.'], see: 'parcel', w: 1 } }
 ]);
 H('in_skyhotel', [
   { id: 'h8oub', k: 'pot', at: [0, 0, -0.4, 0], f: { t: ['*Your room service from last time. It’s asking if you’ve finished.', '*Two cups. They’ve both been drunk out of. “We didn’t like to disturb you both.”'], see: 'note', n: 2 } },

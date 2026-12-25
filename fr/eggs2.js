@@ -247,7 +247,7 @@ H('in_ebbath', [
   { id: 'hlyve', k: 'vent', at: [-8.4, 0, -5.88, 0], f: { t: '*Un tout petit requin, qui prend sur lui.', see: 'eyes' } }
 ]);
 H('in_dsbunk', [
-  { id: 'hdddt', k: 'bed', at: [-3.6, 0, 2, 0], f: { t: ['*Trente ans de conserves, et un seul ouvre-boîte, dans un carton À OUVRIR EN DERNIER.', '*Toutes les boîtes sont ouvertes. Proprement. De l’intérieur.'], see: 'parcel', w: 1 } }
+  { id: 'hdddt', k: 'bed', at: [-3.05, 0, 3.35, 0], f: { t: ['*Trente ans de conserves, et un seul ouvre-boîte, dans un carton À OUVRIR EN DERNIER.', '*Toutes les boîtes sont ouvertes. Proprement. De l’intérieur.'], see: 'parcel', w: 1 } }
 ]);
 H('in_skyhotel', [
   { id: 'h8oub', k: 'pot', at: [0, 0, -0.4, 0], f: { t: ['*Ton plateau de la dernière fois. Il demande si tu as terminé.', '*Deux tasses. On a bu dans les deux. « Nous n’avons pas voulu vous déranger, vous et vous. »'], see: 'note', n: 2 } },

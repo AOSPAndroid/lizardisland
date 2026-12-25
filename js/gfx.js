@@ -86,7 +86,7 @@ if(uNite>0.) outgoingLight+=diffuseColor.rgb*vec3(.62,.72,1.)*uNite*.10*exp(-dot
 { vec3 q=vec3(.32,.46,.22),li=outgoingLight-totalEmissiveRadiance; float E=dot(li,q)/max(.004,dot(diffuseColor.rgb,q)),m=8.5/uKey; vec3 al=diffuseColor.rgb+.002; float ll=E*dot(al,q)*m*(1.-exp(-E/m))/max(E,1e-4); outgoingLight=totalEmissiveRadiance+ll*mix(al/dot(al,q),li/max(dot(li,q),1e-4),.58); gE=E; }
 float fd=length(vWp-uEye); float ff=1.-exp(-max(0.,fd-uFog.x)*uFog.y); ff=max(ff,clamp((uFog.z-vWp.y)*uFog.w,0.,1.));
 outgoingLight=mix(outgoingLight,uFogCol,clamp(ff,0.,.97));
-float rnd_=length(fwidth(fn)); float hot=step(.5,vFx.x)*step(vColor.g*3.2,vColor.r)*step(vColor.b*3.2,vColor.r); if(hot>.5) outgoingLight=vec3(max(outgoingLight.r,.8),0.,0.);
+float rnd_=length(fwidth(fn)); float hot=step(.49,vFx.x)*step(vColor.g*3.2,vColor.r)*step(vColor.b*3.2,vColor.r); if(hot>.5) outgoingLight=vec3(max(outgoingLight.r,.8),0.,0.);
 ${flat ? `// people are drawn in flat colour, one shade darker where they turn from the light and another where there isn't any
 { float nl=dot(fn,normalize(vec3(-.5,.62,.6))),am=1.-exp(-gE*uKey*.5); if(hot<.5) { float rim=pow(1.-clamp(dot(wn,normalize(uEye-vWp)),0.,1.),3.); outgoingLight=((vColor.rgb+.004)*mix(.58,1.06,smoothstep(-.20,.12,nl))*mix(.72,1.06,smoothstep(.04,.34,am))*(1.+vFx.x)+(vColor.rgb*.5+vec3(.10,.13,.20))*rim*smoothstep(-.2,.7,wn.y+.35)*.9)/uKey; } }` : ''}
 ${flat ? 'float code=33.+floor(vFx.y+.5);' : 'vec3 qn=floor(fn*1.35+1.5); float code=1.+qn.x+qn.y*3.+qn.z*9.; if(rnd_>.0012) code=28.;'} if(vFx.w>14.5){ outgoingLight=vec3(0.); code=60.; }

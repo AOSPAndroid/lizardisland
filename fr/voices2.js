@@ -59,6 +59,21 @@ a1999: { 0: [
   'C’est ce soir ?|YOU: Quoi, ce soir ?|*On ne t’a jamais rien demandé aussi gentiment.|C’est juste que j’ai du linge dehors.',
   { l: 'Vous venez d’après, vous. C’est comment ?', a: [['C’est calme.', 'Ah, tant mieux. Avec ces travaux, c’était infernal.'], ['On est toujours vendredi.', 'Quoi, tout le temps ? Les gosses vont être ravis.|*Le sourire reste. Il met longtemps à comprendre qu’il peut s’arrêter.']] },
   'C’était bien, quand même. Dites que c’était bien.|*Il fait soleil. Quelqu’un rit. Ça sent l’herbe coupée.|Là, là. Il ne faut pas pleurer. Ce n’est qu’un après-midi.'] },
+// the same people, now: they've been given a card to say, and they've read it
+nights: { 0: [
+  'Bonsoir. Je passe un bon moment. C’est sur la fiche.',
+  'Je suis de service depuis mardi.|YOU: Quel mardi ?|Oui.',
+  'Ha ha ha.|YOU: Qu’est-ce qu’il y a de drôle ?|*Un coup d’œil au dos de la fiche.|Je suis en avance.'], 1: [
+  'J’ai les pieds qui dorment. Je suis d’une jalousie.',
+  'On me dit que j’ai de l’avenir. Dans la station debout.',
+  'On m’a demandé si les nuits me gênaient. J’ai dit oui. On m’a mis de nuit.'], 2: [
+  'C’est une dame qui me dit quoi dire. Elle est là-dedans.|*Un doigt va à l’oreillette.|Elle vous dit bonjour. Elle le dit avec votre voix.',
+  'On a eu un jour de congé, une fois. On est tous restés debout dans le parc.',
+  'Nous n’avons pas eu cette conversation. Elle dit que ce n’est pas grave. Vous pouvez continuer à l’avoir.'], 3: [
+  'On s’est arrêtés juste avant que vous tourniez au coin. On s’entraînait à vous faire.|YOU: À faire QUOI ?|La démarche. C’est l’épaule gauche. Aucun de nous n’arrive à faire l’épaule gauche.',
+  'Ils vont faire venir quelque chose, il paraît. Pour nous remplacer. Ça n’aura pas besoin de chaussures.|YOU: Quand ?|Oh, pas avant longtemps.'], 4: [
+  'Je dois vous dire que vous êtes en sécurité.|*L’oreillette sort, juste une seconde.|On ne m’a jamais demandé de le dire à quelqu’un qui l’était.',
+  { l: 'Je n’ai pas le droit de demander. Quand vous serez parti, est-ce qu’on pourra s’asseoir ?', a: [['Bien sûr.', 'Merci. Je vais le dire à mes pieds.'], ['Je ne sais pas.', 'Ça, ce n’est pas sur la fiche.|*La fiche sort. On l’écrit dessus.']] }] },
 bot: { 0: [
   'Bonsoir. Je passe un bon moment. Il était réservé pour huit heures, mais je l’ai avancé.',
   'Je promène mon chien.|YOU: Vous n’avez pas de chien.|Je promène. Le chien suivra.',
@@ -659,7 +674,7 @@ const SET = { cairo: 'egypt egtomb egshow', nothing: 'desert studio nvunder nvde
 for (const k in SET) for (const s of SET[k].split(' ')) IN[s] = k;
 const AGE = { a1707: 1, a1887: 1, a1999: 1 }, ROBOT = /^rb/, KID = /kid|child|girl|boy/, DUMB = /goat|cow$|horse|dummy|cat$|dog|fish$|duck|pigeon|scare|mtsca|legs|swan|wolf|deer/;
 function spot(n) {
-  const W = RH.W, who = String(n && n.who || ''), age = W.def && W.def.age; if (ROBOT.test(who)) return 'bot'; if (AGE[age]) return age;
+  const W = RH.W, who = String(n && n.who || ''), age = W.def && W.def.age; if (ROBOT.test(who)) return RH.future && !RH.future(W) ? 'nights' : 'bot'; if (AGE[age]) return age;
   if (AGE[W.id]) return W.id; if (/^a2207/.test(W.id)) return !n || n.tw === 'ducts' ? 'ducts' : null; if (W.id === 'under') return n && n.tw ? PO[n.tw] ? n.tw : null : 'metro'; if (W.id === 'city') return n && n.tw === 'isle' ? 'isle' : null; return IN[W.def && W.def.set] || null;
 }
 // the next line of a pool, in the order they're written (some answer the one before). Each is heard once in a game, then it's back to their own words
@@ -684,11 +699,11 @@ const done = (n, v, k) => {
 // what they'd say this time: null for their own words
 const turn = (n) => {
   if (!n || n.cop || n.quiet || !n.talk) return null; const k = RH.known(), v = V.of(n); if (v && !done(n, v, k)) return null; const p = spot(n); if (!p || !PO[p] || n.who && DUMB.test(n.who) && !KID.test(n.who)) return null; if (busy(n)) return null;
-  const P = FAR().p, id = n.fk ||= key(n, p); if (P[id] === 2) return null; const small = KID.test(String(n.who)) && p !== 'bot'; n.fv = (n.fv ?? -1) + 1; if (n.first) return null;
+  const P = FAR().p, id = n.fk ||= key(n, p); if (P[id] === 2) return null; const small = KID.test(String(n.who)) && p !== 'bot' && p !== 'nights'; n.fv = (n.fv ?? -1) + 1; if (n.first) return null;
   // C.folk are only ever talk
   const known = n.plain || v || P[id] === 1;
   if (!known && (k < 3 || n.fv)) return { watch: id }; const mine = k < 2 ? n.fv % 2 === 1 : k < 4 ? n.fv % 2 === 0 : n.fv % 3 !== 2; if (!mine) return null;
-  const q = !small && p !== 'bot' && memory(n, k); if (q) return { q }; const l = next(small ? 'kid' : p, k); return l ? { q: l } : null;
+  const q = !small && p !== 'bot' && p !== 'nights' && memory(n, k); if (q) return { q }; const l = next(small ? 'kid' : p, k); return l ? { q: l } : null;
 };
 // ours or their own: js/voices.js isn't to add the town's
 const talk0 = RH.talk, bare = (n) => { const a = n.plain, b = n.vo; n.plain = 0; n.vo = null; try { return talk0(n); } finally { n.plain = a; n.vo = b; } };

@@ -25,7 +25,7 @@ const fits = (v, l) => !v.in || v.in.some(q => l.includes(q));
 const of = V.of = (n) => { if (n.vo !== undefined) return n.vo; const c = BY.get(n.name); if (!c) return n.vo = null; const l = spots(n); return n.vo = c.find(v => v.in && fits(v, l)) || c.find(v => !v.in) || null; };
 // lines for anybody who's got none: what they say round here ('*cap') and what anybody says ('*')
 const pool = (n, k) => { const sp = spots(n), l = []; for (const q of [...sp, '']) { const v = ALL['*' + q]; if (v) l.push(...(lines(v, k) || NIL)); } return l.length ? ['*' + (n.tw || sp[sp.length - 1]) + k, l] : null; };
-// people who can join in with that, though they weren't made with C.folk. Nobody who's fibreglass, a robot or a bird
+// people who can join in with that, though they weren't made with C.folk. Nobody who's fibreglass, on nights (they've got a card to read off) or a bird
 const AL = new Set(); V.also = (l) => { for (const n of l) AL.add(n); }; const odd = (n) => /^(dummy|penguin|_|rb|you$|higoat)/.test(n.who || '');
 // 5: what's only said out loud once you've been to the real place
 const lines = (v, k, own) => { if (k === 4 && v[5] && F().awake) return [...(v[4] ? one(v[4]) : NIL), ...one(v[5])]; for (let i = k; i >= (own ? k : 0); i--) if (v[i]) return one(v[i]); return null; };
