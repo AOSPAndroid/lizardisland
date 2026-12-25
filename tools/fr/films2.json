@@ -63,5 +63,6 @@
  "films2.js|pow(max(0.,1.-length(q*vec2(1.,.9))),1.5)*.022": "-",
  "films2.js|smoothstep(1.,.1,abs(q.x))*smoothstep(-1.,.9,q.y)*.05": "-",
  "Friday 19 November 1999, 2:06 PM": "Vendredi 19 novembre 1999, 14:06",
- "Friday 19 November 1999, 9:02 AM": "Vendredi 19 novembre 1999, 9:02"
+ "Friday 19 November 1999, 9:02 AM": "Vendredi 19 novembre 1999, 9:02",
+ "(1.-smoothstep(max(0.,k-.5),k+.02,length(q*vec2(1.,1.12))+.05*sin(q.x*5.+1.)*sin(q.y*4.3+.6)))*(.3+.03*sin(q.x*47.)*sin(q.y*43.))/max(k,.15)": "-"
 }

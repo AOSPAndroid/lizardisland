@@ -180,7 +180,7 @@ const map = (s) => {
     B.push(RX - sg * .1, 33.012, 14.9, sg * PI / 2); for (let i = 0; i < 3; i++) for (const q of [-1, 1]) { B.push(q * .28, 0, -1.7 + i * .55, q * -.8); B.box(0, 0, 0, .74, .012, .16, BL, { emi: .35 }); B.pop(); } B.pop(); }
   // rails all round it, except where you get on and where you jump off
   { const c = -sg * 3.02, d = morn ? -3.02 : 2.02; rail(c, 13.3, c, 16.9, 33); rail(d, 12.3, d, 13.92, 33); if (!morn) rail(d, 15.9, d, 16.9, 33); rail(sg * .85, 12.28, d, 12.28, 33); }
-  { const [x, z] = pt(-sg * 88, 15.7), X = -sg * 1.3, Z = 13.4, l = hyp(X - x, Z - z), ux = (X - x) / l, uz = (Z - z) / l, side = (q, t0, t1) => { const nx = -uz * q, nz = ux * q; rail(x + ux * l * t0 + nx, z + uz * l * t0 + nz, x + ux * l * t1 + nx, z + uz * l * t1 + nz, 33); }; side(sg, .03, .93); side(-sg, .03, .97); railArc(...two(-105.5, -93.6), 15.7, 33); railArc(...two(-82.4, -78.4), 15.7, 33); railArc(...two(34, 55.5), 15.3, TY);
+  { const [x, z] = pt(-sg * 88, 15.7), X = -sg * 1.3, Z = 13.4, l = hyp(X - x, Z - z), ux = (X - x) / l, uz = (Z - z) / l, side = (q, t0, t1) => { const nx = -uz * q, nz = ux * q; rail(x + ux * l * t0 + nx, z + uz * l * t0 + nz, x + ux * l * t1 + nx, z + uz * l * t1 + nz, 33); }; side(sg, .03, .93); side(-sg, .03, .97); railArc(...two(-105.5, -93.6), 15.7, 33); railArc(...two(-82.4, -78.4), 15.7, 33); rail(...pt(-sg * 78.4, 15.7), ...pt(-sg * 78.4, 16.6), 33); railArc(...two(34, 55.5), 15.3, TY);
     // two teeth across it. They come up one after the other, and they come down
     const gs = [.36, .63].map((t, i) => { const gx = x + ux * l * t, gz = z + uz * l * t, ry = Math.atan2(ux, uz), f = beam(gx + uz * 1.05, gz - ux * 1.05, gx - uz * 1.05, gz + ux * 1.05, .3, 35.4, 35.4, 2.4); f.rail = 1; f.off = 1; B.push(gx, 33, gz, ry); for (const q of [-1, 1]) { B.box(q * 1.16, -.2, 0, .22, 5.4, .34, BR, { pat: 'metal' }); B.box(q * 1.16, 5.2, 0, .34, .16, .46, BL); } B.box(0, 5, 0, 2.5, .24, .3, BD, { pat: 'metal' }); B.pop();
       const m = W.part(q => { q.box(0, .5, 0, 2.06, 1.9, .24, 0x0e6a4a, { pat: 'metal', thru: 1 }); for (let j = 0; j < 4; j++) { q.push(-.77 + j * .515, .52, 0, 0, 1, PI); q.box(0, 0, 0, .46, .5, .24, BL, { taper: .5, thru: 1 }); q.pop(); } for (const e of [-1, 1]) { q.push(0, 0, e * .125, e < 0 ? PI : 0); q.box(0, 2.1, .01, 2.06, .2, .02, BL, { thru: 1 }); q.text(i ? 'II' : 'I', 0, 1.7, .02, .12, WH, { emi: .3, th: .01 }); q.pop(); } }); m.position.set(gx, 35.4, gz); m.rotation.y = ry; return { f, m, i, gx, gz, k: 1 }; });
@@ -231,6 +231,9 @@ const map = (s) => {
 
   // he's got a landing, and he's to stay on it
   W.tick(() => { if (!top || top.y < 30) return; const d = hyp(top.x, top.z) || 1, a = clamp(wrap(Math.atan2(top.x, top.z) + sg * 92 * DG), -13 * DG, 13 * DG) - sg * 92 * DG, r = Math.max(d, 16.4); if (d < 16.4 || Math.abs(wrap(Math.atan2(top.x, top.z) - a)) > .001) { top.x = Math.sin(a) * r; top.z = Math.cos(a) * r; } });
+
+  // he can knock you down up there, but not off the open end
+  { let held = 0, was = 0; W.tick((dt) => { const m = M(), e = -sg * wrap(Math.atan2(m.x, m.z)) / DG, d = hyp(m.x, m.z), up = m.y > 32.9 && m.y < 34.2 && e > 78 && e < 107 && d > 15.4; if (up && m.hurt > 0) held = .8; held = Math.max(0, held - dt); if (held && was && e < 78.8 && e > 60 && d > 15.6 && m.y > 32) { const [x, z] = pt(-sg * 78.8, clamp(d, 16.2, 19)); m.x = x; m.z = z; m.y = Math.max(m.y, 33); m.vx = m.vz = 0; } was = up || (held > 0 && was); }); }
 
   // ================= lights
   for (const [a, r, y] of [[158, 15.3, 22], [208.6, 15.1, 22], [64, 17, 22], [-64, 17, 22], [154, 15.6, 13], [195, 15.6, 13], [63, 15.6, 13], [-26, 15.6, 13], [26, 15.6, 13], [-74, 15.6, 13], [-24, 15.4, 19], [24, 15.4, 19]]) lamp(a, r, y);
