@@ -67,7 +67,7 @@ const put = (W, id) => {
   if (q.at) { const [a, b, c] = q.at, r = q.r || 2; if (q.act) x.door({ x: a, y: b, z: c, r, label: q.label || 'HAVE A LOOK', fn: () => RH.scene(async () => { if (x.dead || x.over) return; if (await q.act(W, x) !== false) await x.next(); }) }); else if (q.auto) x.tick(() => { if (by(a, b, c, r)) x.next(); }); }
   if (q.setup) q.setup(W, x); if (q.tick) x.tick((dt, t) => q.tick(dt, W, x, t));
 };
-const watch = (W) => { let t = .3, was = null; W.tick((dt) => { if ((t -= dt) > 0 || RH.going) return; t = .4; for (const id in JB) { const s = (S().jobs || {})[id]; if (!s || !live(id)) continue; if (JB[id].steps[s.i].to === W.id) { RH.jobs.next(id); continue; } const x = W.cw[id]; if ((!x || x.i !== s.i) && (JB[id].steps[s.i].area || 'city') === W.id) put(W, id); }
+const watch = (W) => { let t = .3, was = null; W.tick((dt) => { if ((t -= dt) > 0 || RH.going) return; t = .4; for (const id in JB) { const s = (S().jobs || {})[id]; if (!s || !live(id) || !JB[id].steps[s.i]) continue; if (JB[id].steps[s.i].to === W.id) { RH.jobs.next(id); continue; } const x = W.cw[id]; if ((!x || x.i !== s.i) && (JB[id].steps[s.i].area || 'city') === W.id) put(W, id); }
   // and if it's somewhere else, you ought to be told where
   const k = S().job, s = k && JB[k] && live(k) && JB[k].steps[S().jobs[k].i], w = !s || (s.area || 'city') === W.id ? null : W.id === 'city' ? s.note : typeof s.t === 'string' ? s.t : null; if (w !== was) { if (w) W.note = w; else if (W.note === was) W.note = null; was = w; } }); return {}; };
 const job = (id, d) => {

@@ -102,6 +102,8 @@ const fairGround = (s) => {
   { const st = 3.1, p = (x, z) => [x, Math.max(0, mud(x, z)) - .04, z]; for (let x = -62; x < 62; x += st) for (let z = -63; z < 57; z += st) { const c = [p(x, z + st), p(x + st, z + st), p(x + st, z), p(x, z)]; if (c.every(q => q[1] < .02) || sunk(x + st / 2, z + st / 2) || inn(x + st / 2, z + st / 2, -58, 58, .4, 4.6)) continue; B.quad(...c, MU[Math.floor(rnd(x * 3.1 + z * 7.7) * 4)], { wet: .7 }); } }
   // and over your head
   { const st = 6, p = (x, z) => [x, lidY(x, z), z]; for (let x = -66; x < 66; x += st) for (let z = -66; z < 60; z += st) { if (inn(x + st / 2, z + st / 2, 39, 48, -31, -20)) continue; B.quad(p(x, z), p(x + st, z), p(x + st, z + st), p(x, z + st), MU[Math.floor(rnd(x * 1.7 + z * 2.9) * 4)], { wet: .3 }); } for (let i = 0; i < 34; i++) { const x = (rnd(i * 3.3) - .5) * 100, z = (rnd(i * 5.1) - .5) * 96, y = lidY(x, z), l = 1.5 + rnd(i) * 4; B.rod([x, y + .5, z], [x + (rnd(i + 3) - .5) * 2, y - l, z + (rnd(i + 5) - .5) * 2], .09 + rnd(i + 7) * .1, 0x4a3626, { n: 4, taper: .1, open: 1 }); } }
+  // it comes right down at the sides, and it's as hard as it looks
+  for (let x = -60; x < 60; x += 3) for (let z = -63; z < 57; z += 3) { const y = Math.min(lidY(x, z), lidY(x + 3, z), lidY(x, z + 3), lidY(x + 3, z + 3)); if (y < 15.5) B.solid(x, y - .15, z, x + 3, 45, z + 3).cr = 1; }
   for (const [a, b, z0, z1] of [[-64, -58.6, -64, 0], [-64, -58.6, 5, 58], [58.6, 64, -64, 0], [58.6, 64, 5, 58], [-66, -59, 0, 5], [59, 66, 0, 5], [-64, 64, -66, -60.8], [-64, 64, 54.6, 60]]) B.solid(a, -8, z0, b, 40, z1);
 
   // ---- the bottom of New Avalon. They don't know you can see all this

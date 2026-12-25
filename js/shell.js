@@ -29,4 +29,11 @@ RH.enclose = (W, B) => {
   for (const k in LID) { const [i, H] = k.split('_').map(Number), l = [...new Set(LID[k])].sort((a, b) => a - b); for (let n = 0; n < l.length;) { let m = n; while (l[m + 1] === l[m] + 1) m++; B.solid(i * S, H, l[n] * S, (i + 1) * S, H + .3, (l[m] + 1) * S).cr = 1; n = m + 1; } }
   W.shell = [q.length, nw, nc, Math.round(performance.now() - t0)];
 };
+// And the ones that have their own lid (shut, or drawn already): it was only a picture, so you could get up on the walls through it. Now it's in the way. Nobody stands on it
+RH.capped = (W, B) => {
+  const e = W.env, F = typeof e.floor === 'number' && e.floor > -50 ? e.floor : 1e9, tr = B.tris, so = B.solids, box = (t) => { const [a, b, c] = t; return [Math.min(a.x, b.x, c.x), Math.min(a.z, b.z, c.z), Math.max(a.x, b.x, c.x), Math.max(a.z, b.z, c.z)]; }, l = [];
+  for (let i = 0; i < tr.length - 1; i++) { const t = tr[i], u = tr[i + 1], y = t[0].y; if (t[3][0].y > -.95 || u[3][0].y > -.95) continue; if ([t[1], t[2], u[0], u[1], u[2]].some(v => Math.abs(v.y - y) > .02)) continue; const p = box(t), q = box(u); if (p.some((v, k) => Math.abs(v - q[k]) > .02)) continue; i++; const w = p[2] - p[0], d = p[3] - p[1]; if (Math.min(w, d) < 1.2 || w * d < 4 || w > 300) continue;
+    const x = (p[0] + p[2]) / 2, z = (p[1] + p[3]) / 2; let g = F < y - 1.9 ? F : -999, has = 0; for (const s of so) { if (s.off || s.x0 > x || s.x1 < x || s.z0 > z || s.z1 < z) continue; if (s.y1 < y - 1.9 && s.y1 > g) g = s.y1; if (Math.abs(s.y0 - y) < .15 && s.x0 < p[0] + .1 && s.x1 > p[2] - .1 && s.z0 < p[1] + .1 && s.z1 > p[3] - .1) has = 1; } if (g > -900 && !has) l.push([p[0], y, p[1], p[2], y + .1, p[3]]); }
+  for (const q of l) B.solid(...q, 'lid').cr = 1; W.lids = l.length;
+};
 })();

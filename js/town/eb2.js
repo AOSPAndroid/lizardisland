@@ -27,6 +27,7 @@ RH.piece('eb', (C, W, B) => {
     // the neighbours, the way they look from here
     for (const k in W.towns) { const q = W.towns[k]; if (k !== 'eb' && q.far && q.st === 2) { const f = on && (k === 'nt' ? eg[0] >= 34 : k === 'north' ? me.y < 5 : true); if (q.ebf !== f) { q.ebf = f; q.far.visible = f; } } }
   };
+  (W.unhide ||= {}).eb = () => { for (const o of hid) mask(o, 1); hid.clear(); };
   W.tick((dt) => { const q = W.towns && W.towns.eb; if (!q || q.st !== 2) return; if (!st) { gather(); st = 1; } else if (list.length) { for (let i = 0; i < (RH.manual ? 99 : 1) && list.length; i++) glue(list.pop()); } if ((ct -= dt) > 0) return; ct = .2; sweep(); });
 });
 

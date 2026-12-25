@@ -34,6 +34,7 @@ const letGo = (r) => { const l = RH.pol && RH.pol.live; if (l) for (let i = l.le
 const down = (W, t) => {
   const id = t.id, q = W.towns[id]; if (RH.jobs.untown) RH.jobs.untown(W, id); for (const g of W.signs) if (g.tw === id) for (const m of g.m) if (m) m.userData.tw = id; if (RH.reveal.less) RH.reveal.less(W, id);
   for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); letGo(o); const all = []; o.traverse(c => { all.push(c); }); for (const c of all) if (c.children.length && !c.isBone) c.clear(); } // one lamp somebody's still holding on to mustn't keep the whole street
+  if (W.unhide && W.unhide[id]) W.unhide[id](); // whatever it had put out of sight, in case you didn't walk out (a taxi, a fall, the law)
   for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) { W.root.remove(n.J.root); letGo(n.J.root); } const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
 };
 // what you can see of it from the other side of town: how high, and which windows are lit

@@ -31,7 +31,9 @@ class Builder {
   }
   // how long something is once it's been put in its place
   size(s) { const e = this.m.elements; return s * Math.hypot(e[0], e[1], e[2]); }
+  // what's hung lower than nought (in its own place, or underneath the town) has an underneath as well. fls: heights that are a floor there, where nobody sees one
   // box centred on x,z standing on y. o: solid, pat, topPat, top (colour), emi, taper, no (faces to skip: 'udnsew'), ao
+  hung(y) { return this.stack.length > 0 || !this.fls || !this.fls.has(Math.round(y * 20)); }
   box(x, y, z, w, h, d, col, o = {}) {
     const a = w / 2, b = d / 2, t = o.taper ?? 1, A = a * t, B = b * t, Y = y + h, lo = o.emi ? 1 : (o.ao ?? .72), no = o.no || '', k = [lo, lo, 1, 1];
     const p = (sx, sy, sz) => [x + sx * (sy ? A : a), sy ? Y : y, z + sz * (sy ? B : b)];
@@ -40,7 +42,7 @@ class Builder {
     if (!no.includes('e')) this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, o, k);
     if (!no.includes('w')) this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, o, k);
     if (!no.includes('u')) this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), o.top ?? col, o.topPat === undefined && o.topWet === undefined ? o : { ...o, pat: o.topPat ?? o.pat, wet: o.topWet ?? o.wet });
-    if (!no.includes('d') && (y > .02 || this.shut)) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
+    if (!no.includes('d') && (y > .02 || this.shut || y < -.02 && this.hung(y))) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
     if (o.solid) this.solid(x - a, y, z - b, x + a, Y, z + b); return this;
   }
   solid(x0, y0, z0, x1, y1, z1, tag) {
@@ -49,7 +51,7 @@ class Builder {
   }
   cyl(x, y, z, r, h, col, o = {}) {
     const n = o.n || 8, R = r * (o.taper ?? 1), P0 = [], P1 = [], P = (i, up) => (up ? P1 : P0)[i], lo = o.emi ? 1 : .75, sd = [lo, lo, 1, 1]; for (let i = 0; i <= n; i++) { const a = (i + .5) / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); P0.push([x + s * r, y + 0, z + c * r]); P1.push([x + s * R, y + h, z + c * R]); }
-    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (this.shut && r > .02) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
     if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
   }
   // a rod between two points
@@ -168,11 +170,11 @@ P.car = (B, x, z, c, o = {}) => { const s = o.flip ? -1 : 1; B.push(x, 0, z, s <
 P.window = (B, x, y, z, w, h, o = {}) => { const lit = o.lit; B.box(x, y - .08, z + .06, w + .3, .1, .26, 0x3a3a42); B.box(x, y, z + .02, w + .16, h + .1, .08, 0x1b1d24); B.box(x, y + .05, z + .07, w, h - .02, .04, lit || 0x0b1220, { emi: lit ? (o.emi ?? .75) : 0, group: o.group || 0 }); B.box(x, y + .05, z + .1, .06, h - .02, .04, 0x1b1d24); B.box(x, y + h * .52, z + .1, w, .06, .04, 0x1b1d24);
   if (o.blind) B.box(x, y + h * (1 - o.blind), z + .095, w, h * o.blind, .02, 0x7b6a50, { emi: lit ? .22 : 0, pat: 'metal' }); };
 P.awning = (B, x, y, z, w, d, c, c2) => { const n = Math.round(w / .5), s = w / n; for (let i = 0; i < n; i++) { const X = x - w / 2 + (i + .5) * s, k = i % 2 ? c : c2; B.quad([X - s / 2, y - .55, z + d], [X + s / 2, y - .55, z + d], [X + s / 2, y, z], [X - s / 2, y, z], k); B.quad([X - s / 2, y, z], [X + s / 2, y, z], [X + s / 2, y - .55, z + d], [X - s / 2, y - .55, z + d], k); B.box(X, y - .78, z + d, s, .24, .03, k); } };
-P.fence = (B, x0, x1, z, h = 2.6, o = {}) => { const n = Math.round((x1 - x0) / .28); for (let i = 0; i <= n; i++) B.box(x0 + (x1 - x0) * i / n, 0, z, .035, h, .035, 0x3b4148); for (const y of [.15, h * .5, h - .05]) B.box((x0 + x1) / 2, y, z, x1 - x0, .06, .06, 0x3b4148); if (o.solid !== false) B.solid(x0, 0, z - .08, x1, h + 1, z + .08); };
+P.fence = (B, x0, x1, z, h = 2.6, o = {}) => { const n = Math.round((x1 - x0) / .28); for (let i = 0; i <= n; i++) B.box(x0 + (x1 - x0) * i / n, 0, z, .035, h, .035, 0x3b4148); for (const y of [.15, h * .5, h - .05]) B.box((x0 + x1) / 2, y, z, x1 - x0, .06, .06, 0x3b4148); if (o.solid !== false) B.solid(x0, 0, z - .08, x1, h, z + .08); };
 P.pipe = (B, pts, r, c, o) => { for (let i = 1; i < pts.length; i++) B.rod(pts[i - 1], pts[i], r, c, { n: 7, ...o }); };
 P.wire = (B, a, b, sag = .5, c = 0x0b0d12, r = .02) => { let p = null; for (let i = 0; i <= 12; i++) { const u = i / 12, q = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; if (p) B.rod(p, q, r, c, { n: 3, open: 1 }); p = q; } };
 P.ac = (B, x, y, z) => { B.box(x, y, z, 1.4, .95, 1, 0x565d63, { pat: 'metal', solid: 1 }); B.cyl(x, y + .95, z, .36, .06, IRON, { n: 9 }); };
-P.tank = (B, x, y, z) => { for (const a of [-.8, .8]) for (const b of [-.8, .8]) B.box(x + a, y, z + b, .12, 1.7, .12, IRON); B.cyl(x, y + 1.7, z, 1.25, 2, 0x4c3322, { n: 12, pat: 'plank' }); B.cyl(x, y + 3.7, z, 1.38, .8, 0x23252c, { n: 12, taper: .06 }); B.solid(x - 1, y, z - 1, x + 1, y + 4.2, z + 1); };
+P.tank = (B, x, y, z) => { for (const a of [-.8, .8]) for (const b of [-.8, .8]) B.box(x + a, y, z + b, .12, 2.1, .12, IRON); B.cyl(x, y + 2.1, z, 1.25, 2, 0x4c3322, { n: 12, pat: 'plank' }); B.cyl(x, y + 4.1, z, 1.38, .8, 0x23252c, { n: 12, taper: .06 }); B.round(x, y + 2.1, z, 1.22, 2.5); };
 P.plant = (B, x, y, z, s = 1, c = 0x2c5a3a) => { B.cyl(x, y, z, .24 * s, .42 * s, 0x6a4030, { n: 8, taper: 1.25 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .55 * s; B.push(x, y + .4 * s, z, a, 1, 0, 0); B.quad([-.07 * s, 0, 0], [.07 * s, 0, 0], [.05 * s, .75 * s, r], [-.05 * s, .75 * s, r], c, {}, [.6, .6, 1, 1]); B.quad([-.05 * s, .75 * s, r], [.05 * s, .75 * s, r], [.07 * s, 0, 0], [-.07 * s, 0, 0], c, {}, [1, 1, .6, .6]); B.pop(); } };
 P.shelf = (B, x, y, z, w, h, d, c, fill) => { B.box(x, y, z - d / 2 + .03, w, h, .06, c, { pat: 'plank' }); for (const s of [-1, 1]) B.box(x + s * (w / 2 - .04), y, z, .08, h, d, c); const n = Math.max(2, Math.round(h / .5)); for (let i = 0; i <= n; i++) { const Y = y + (h - .06) * i / n; B.box(x, Y, z, w, .06, d, c); if (fill && i < n) { let X = x - w / 2 + .14, k = 0; while (X < x + w / 2 - .16) { const v = RH.rnd(x * 13 + i * 7 + k++ * 3.1 + z), ww = .07 + v * .13; if (v > .16) B.box(X + ww / 2, Y + .06, z + .02, ww, .2 + v * .2, d * .6, fill[Math.floor(v * 97) % fill.length]); X += ww + .015; } } } B.solid(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2); };
 // a box that wants a fuse, and somewhere to find one

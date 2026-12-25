@@ -294,7 +294,7 @@ E.debate = async (W, o = {}) => {
 };
 
 // ---- the A-frames
-const frame = (B, x, y, z, r, i) => { if (!free(B, x, y, z, .75)) return; B.push(x, y, z, r); for (const s of [-1, 1]) { B.box(s * .62, 0, -.02, .08, 2, .08, WD); B.rod([s * .62, 1.7, -.04], [s * .62, 0, -.7], .04, WD, { n: 4 }); } B.pop(); B.solid(x - .7, y, z - .35, x + .7, y + 1.9, z + .35); E.poster(B, x + Math.sin(r) * .03, y + .16, z + Math.cos(r) * .03, r, i); };
+const frame = (B, x, y, z, r, i) => { if (!free(B, x, y, z, .75)) return; B.push(x, y, z, r); for (const s of [-1, 1]) { B.box(s * .62, 0, -.02, .08, 2, .08, WD); B.rod([s * .62, 1.7, -.04], [s * .62, 0, -.7], .04, WD, { n: 4 }); } B.solid(-.68, 0, -.5, .68, 1.95, .06); B.pop(); E.poster(B, x + Math.sin(r) * .03, y + .16, z + Math.cos(r) * .03, r, i); };
 RH.CITY.D.push(function politics(C) {
   const { B, W } = C; E.tell.length = 0; E.STN.length = 0;
   SPOTS.forEach(([x, y, z, r], i) => { E.poster(B, x, y, z, r * PI / 2 * (r === 3 ? 1 : 1), i * 5 + (i % 7)); });

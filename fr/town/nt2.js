@@ -8,7 +8,7 @@ const inT = () => { const m = me(); return RH.W && RH.W.id === 'city' && m.x > -
 const OPEN = [[-188.5, -243, -171.5, -243], [-61, -341.4, -61, -328.6]];
 const JO = 27;
 piece((C, W, B) => {
-  let step = 0, cells = null, list = [], ct = 0, g = null; const hid = new Set(); void B;
+  let step = 0, cells = null, list = [], ct = 0, g = null; const hid = new Set(); void B; (W.unhide ||= {}).nt = () => { for (const o of hid) mask(o, 1); hid.clear(); };
   // once it's all up, neighbours are stuck together: a few big pieces, and not three hundred small ones
   const gather = () => { cells = new Map(); for (const r of W.root.children) if (r.userData.tw === 'nt' && r.userData.still && r.isGroup) for (const c of r.children) { if (!c.isMesh || !c.geometry.index || !c.geometry.attributes.fx || c.geometry.attributes.fx.array.constructor !== Uint16Array) continue; if (!c.geometry.boundingSphere) c.geometry.computeBoundingSphere(); const s = c.geometry.boundingSphere, f = c.userData.fine ? 1 : 0, z = f ? 22 : JO, k = [f, c.material === G.mat ? 0 : c.material.uuid, s.radius > 60 ? 'b' + Math.floor(s.center.x / 70) + '_' + Math.floor(s.center.z / 70) : Math.floor(s.center.x / z) + '_' + Math.floor(s.center.z / z)].join('|'), l = cells.get(k); l ? l.push(c) : cells.set(k, [c]); } list = [...cells.values()].filter(l => l.length > 1); g = new T.Group(); g.userData.still = 1; g.userData.tw = 'nt'; W.root.add(g); };
   const glue = (l) => { const m = RH.glue(l); g.add(m); const s = new Set(l); for (const c of l) { c.removeFromParent(); c.geometry.dispose(); } if (W.chunks) { W.chunks = W.chunks.filter(c => !s.has(c)); W.chunks.push(m); } };

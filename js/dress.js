@@ -31,7 +31,7 @@ class Dresser {
   // the bits the cars want
   road(x, z) {
     if (this.id !== 'city') return false; const g = RH.GRID; if (z < -118) return g && x > -97 && x < 30 && (g.AX.some(a => Math.abs(x - a) < 3.95) || g.AZ.some(a => Math.abs(z - a) < 3.95));
-    const { V, H } = RH.CITY, a = Math.abs(z); return (a < 80.5 && V.some(v => Math.abs(x - v) < 4.5)) || (Math.abs(x) < 96.5 && H.some(h => Math.abs(z - h) < 4.5)) || (Math.abs(x) < 4.5 && a > 36.5 && a < 71.5) || (Math.abs(x + 46) < 4.6 && z < -80);
+    const { V, H } = RH.CITY, a = Math.abs(z); return (x < -96 && Math.abs(z - 32) < 3.9) || (a < 80.5 && V.some(v => Math.abs(x - v) < 4.5)) || (Math.abs(x) < 96.5 && H.some(h => Math.abs(z - h) < 4.5)) || (Math.abs(x) < 4.5 && a > 36.5 && a < 71.5) || (Math.abs(x + 46) < 4.6 && z < -80);
   }
   // what's wrong with putting it here? Nothing, if we're lucky
   why(x, z, w, d, h, r, y, o = {}) {
@@ -94,7 +94,7 @@ const flowers = (b, x, z, w, d, y, q, n = 7, cs = FL) => { for (let i = 0; i < n
 const bush = (b, x, y, z, w, h, d, c = GN, u = 6) => b.blob(x, y + h / 2, z, w, h, d, c, { e: .75, u, v: 3, pat: 'leaf' });
 const chair = (b, x, z, r, c = 0xa84a3a, s = 1) => { b.push(x, 0, z, r, s); b.box(0, .42, 0, .46, .06, .44, c, {}); b.box(0, .48, -.2, .46, .46, .05, c, { no: 'd' }); for (const k of [-.19, .19]) b.box(k, 0, 0, .05, .42, .4, IR, { no: 'ud' }); b.pop(); };
 const post = (b, x, z, h, c = IR, r = .05) => b.cyl(x, 0, z, r, h, c, { n: 5, open: 1 });
-const shirt = (b, x, y, z, c, k = 1) => { b.box(x, y - .62 * k, z, .46 * k, .62 * k, .04, c, { no: 'udew' }); for (const s of [-1, 1]) b.box(x + s * .3 * k, y - .3 * k, z, .2 * k, .26 * k, .04, c, { no: 'udew' }); };
+const shirt = (b, x, y, z, c, k = 1) => { b.box(x, y - .62 * k, z, .46 * k, .62 * k, .04, c, { no: 'udew', thru: 1 }); for (const s of [-1, 1]) b.box(x + s * .3 * k, y - .3 * k, z, .2 * k, .26 * k, .04, c, { no: 'udew', thru: 1 }); };
 const suit = (b, x, y, z, w, h, d, c, r = 0) => { b.push(x, y, z, r); b.box(0, 0, 0, w, h, d, c, { top: shade(c, 1.2) }); b.box(0, h, 0, w * .3, .06, .06, IR, { no: 'd' }); for (const s of [-1, 1]) b.box(s * w * .3, .01, 0, .05, h, d + .03, shade(c, .6), { no: 'du' }); b.pop(); };
 const wheel = (b, x, y, z, r, c = 0x2a2c36) => { b.push(x, y, z, 0, 1, Q); b.cyl(0, -.03, 0, r, .06, c, { n: 10, top: GY }); b.pop(); };
 const KIT = {
@@ -149,7 +149,7 @@ const KIT = {
   cases: [2.2, 1.3, 1.3, (b, o, D, q) => { suit(b, -.55, 0, 0, .9, .62, .34, 0xb06a3a, .1); suit(b, .4, 0, .1, .7, .5, .3, NV, -.2); suit(b, -.5, .66, 0, .72, .46, .3, RD, -.1); suit(b, .95, 0, -.3, .5, .8, .3, TL, .3); b.box(.4, .56, .1, .5, .12, .26, MU, { no: 'd' }); suit(b, 0, 0, -.42, .8, .56, .28, LI, .05); b.solid(-1, 0, -.55, 1.15, 1, .3); }],
   loo: [1.3, 1.3, 2.5, (b, o) => { const c = o.c ?? 0x4a9ac8; b.box(0, 0, 0, 1.2, 2.15, 1.2, c, { pat: 'plank' }); b.box(0, 2.15, 0, 1.3, .2, 1.3, WH, { taper: .8 }); b.box(0, .1, .62, .84, 1.86, .04, shade(c, 1.25)); b.box(.28, 1.06, .65, .18, .1, .02, RD, { emi: 1.4 }); b.box(0, 1.6, .65, .5, .16, .02, WH, { emi: .3 }); b.solid(-.6, 0, -.6, .6, 2.3, .6); }],
   gnome: [.4, .4, .7, (b, o, D, q) => gnome(b, 0, 0, 0, q)],
-  aerials: [1.6, 1.6, 3.4, (b, o, D, q) => { for (let i = 0; i < 3; i++) { const x = [-.55, .5, 0][i], z = [-.3, -.4, .5][i], h = 2.2 + rnd(q * 9 + i) * 1.6; b.rod([x, 0, z], [x + (rnd(q + i) - .5) * .5, h, z], .035, IR, { n: 3, open: 1 }); for (let j = 0; j < 3; j++) b.box(x + (rnd(q + i) - .5) * .5 * (1 - j * .1), h - .12 - j * .26, z, 1.1 - j * .24, .04, .04, GY, { no: 'd' }); } b.solid(-.6, 0, -.5, .6, 1.6, .6); }],
+  aerials: [1.6, 1.6, 3.4, (b, o, D, q) => { for (let i = 0; i < 3; i++) { const x = [-.55, .5, 0][i], z = [-.3, -.4, .5][i], h = 2.2 + rnd(q * 9 + i) * 1.6; b.rod([x, 0, z], [x + (rnd(q + i) - .5) * .5, h, z], .035, IR, { n: 3, open: 1 }); for (let j = 0; j < 3; j++) b.box(x + (rnd(q + i) - .5) * .5 * (1 - j * .1), h - .12 - j * .26, z, 1.1 - j * .24, .04, .04, GY, { no: 'd' }); b.solid(x - .05, 0, z - .05, x + .05, h, z + .05); } }],
   dish: [1.4, 1.4, 1.8, (b, o, D, q) => { post(b, 0, 0, .9, IR, .07); b.push(0, 1.1, 0, 0, 1, .9); b.cyl(0, -.1, 0, .16, .3, WH, { n: 10, taper: 4.2, top: ST }); b.rod([0, .1, 0], [0, .75, 0], .03, IR, { n: 3, open: 1 }); b.box(0, .72, 0, .13, .12, .13, RD, { emi: .8 }); b.pop(); b.solid(-.3, 0, -.3, .3, 1.4, .3); }],
   cowl: [.9, .9, 1.5, (b, o, D, q) => { b.box(0, 0, 0, .7, .3, .7, GY, { pat: 'metal' }); b.cyl(0, .3, 0, .22, .6, 0xa8b0c4, { n: 7, open: 1 }); b.cyl(0, .9, 0, .38, .22, 0xa8b0c4, { n: 8, taper: .3 }); b.solid(-.34, 0, -.34, .34, 1.1, .34); }],
   // whatever he's growing, it's glad to see you

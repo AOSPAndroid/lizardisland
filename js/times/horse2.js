@@ -58,8 +58,9 @@ const fellF = (x, z) => { let y = HILL(x, z) + WOOD(x, z) * street(x, z); y = fl
 // the hill's got a hole in it, by the railway
 const TUN = [74, 78], inT = (x, z) => x > 71 && x < 81 && z < -98.5 && z > -125.5;
 const railF = (x, z) => { if (inT(x, z)) return x > 73.4 && x < 78.6 && z > -124.6 ? 0 : HILL(x, z); return flat([[-134, -100, 92, -80, 0, 5], [-132, -118, -100, -84, .15, 5], [-96, -117, -56, -99, 0, 4], [-40, -117, -12, -100, 0, 5]], x, z, HILL(x, z)); };
-const dockF = (x, z) => { if (x > 118) return -999; { const d = Math.max(106 - x, 0, x - 114, -62 - z, z + 42); if (d < 4) return -5 * (1 - d / 4); } return flat([[92, -118, 118, 110, 0, 1]], x, z, 0); };
+const dockF = (x, z) => { if (x > 118) return -999; { const d = Math.max(106 - x, 0, x - 114, -62 - z, z + 42); if (d < 4) return -5 * (1 - d / 4); } return z < -97 ? flat([[92, -100, 118, -80, 0, 5]], x, z, HILL(x, z)) * (1 - sm((x - 98) / 7)) : 0; }; // the road up the hill's half in here: it comes in level with the other half
 const hillF = (x, z) => inT(x, z) && x > 73.4 && x < 78.6 && z > -124.6 ? 0 : undefined;
+for (const z of AZ) TM.way(AG, [[-94, z], [28, z]], 3.7, 2.6); for (const x of AX) TM.way(AG, [[x, -118], [x, -238]], 3.7, 2.6);
 const fl = (x, z) => Math.max(-6, TM.floor(AG, x, z));
 
 const age = (id, o) => RH.age(AG, id, o), piece = (id, x, z, fn) => RH.agepiece(AG, id, (C, W, B, S0) => { PL = []; fn(C, W, B, S0); for (const b of PL) { for (const q of b.solids) B.solids.push(q); if (!b.tris.length) continue; const g = b.mesh(undefined, 26, 1); if (b.solids.words) { const l = B.solids.words ||= []; for (const w of b.solids.words) l.push(w); } g.userData.still = 1; for (const c of g.children) { c.castShadow = false; c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } W.root.add(g); } PL = []; }, { at: [x, z] });

@@ -16,7 +16,7 @@ const ferry = (b) => {
 };
 const train = (b) => { for (let k = 0; k < 5; k++) { b.box(0, 0, k * 13.4, 2.6, 2.9, 12.8, 0x1c1e28); for (let i = 0; i < 9; i++) b.box(1.36, 1.15, k * 13.4 - 5.4 + i * 1.35, .1, .95, .95, i === 4 ? 0xbfe0ff : 0xffc878, { emi: .7 }); } };
 SC.seat({ id: 'vw_gull', area: 'city', town: 'east', x: 216, y: 1.07, z: -38, f: -2.3, h: .6, r: 1.6, label: 'S’INSTALLER DANS LE TRANSAT',
-  cam: { back: 3.3, side: 1.35, up: 1.5, dx: .6, dy: 1.15, fov: 42 }, tall: { back: 4.4, dy: 2.2, fov: 60 },
+  cam: { back: 3.3, side: 1.35, up: 1.5, dx: .6, dy: 1.15, fov: 42 }, tall: { back: 4.4, dx: 1, dy: 2.2, fov: 60 },
   prop(B, W, C) { const g = (x, z) => C.fl(x, z); for (const [x, z, f, i] of [[216, -38, -2.3, 0], [218.6, -35.6, .84, 1], [220.4, -37.4, .9, 2], [222.3, -39, .8, 1]]) { B.push(x, g(x, z) + .02, z, f); chair(B, i); B.pop(); } },
   start(X) { if (X.n) { const [x, z] = [217.1, -39.1]; X.two = X.part(b => chair(b, 1)); X.two.position.set(x, X.W.ground(x, 3, z) + .02, z); X.two.rotation.y = -2.3; } },
   stay: [[7, (X) => { X.boat = X.paper(ferry, { y: 0, thin: .4 }); X.boat.position.y = -1.3; X.b0 = X.t; X.boat.visible = false; fx('horn'); }], [21, (X) => { X.train = X.paper(train, { thin: .35 }); X.train.visible = false; X.t0 = X.t; }]],
@@ -45,7 +45,7 @@ const FX = 125.3, low = () => { const n = SC.times('vw_fence'); return n >= 5 ? 
 SC.SKY.gone = { ...SC.SKY.fence, top: 0x141c4c, mid: 0x4a3068, low: 0xc85a4a, sun: 0xe87850, at: [0, -.07, .078], tone: [.52, .24, .08, .07], glow: [.6, .34, .72, .985], cloud: [.55, .13, .07, .006], stars: .35, hemi: [0x4a50a8, 0x2a2030, .13], lamp: [0xa070a0, .2], inks: [0x0c0a1c, 0x6a4260, 0xffe0c8, 8.4, .17], fog: [30, .0095] };
 SC.zone({ sky: 'fence', area: 'city', secs: 5, when: (m) => m.y > -3 && m.y < 12 && Math.hypot(m.x - FX, m.z - 462) < 30 });
 RH.piece('sky', (C, W, B) => {
-  SC.mirror(W, { rect: [-160, 470.5, 400, 860], y: -.35, calm: .75, mud: .26, solid: 1, nx: 4, nz: 4, near: (m) => m.z > 380 && m.y < 30, boxes: () => HILLS, lights: () => [], span: 300 });
+  SC.mirror(W, { rect: [-160, 470.5, 400, 860], y: -.35, calm: .75, mud: 0, solid: 1, nx: 4, nz: 4, near: (m) => m.z > 380 && m.y < 30, boxes: () => HILLS.flatMap(([x0, z0, x1, z1, h]) => Array.from({ length: 18 }, (_, i) => { const u = (i + .5) / 2, w = (x1 - x0) / 9, y = h * (.55 + .45 * Math.sin(u * 1.9 + x0)) * Math.sin(u / 9 * PI) ** .6; return [x0 + w * i / 2, z0, x0 + w * (i + 1) / 2, z1, y]; })), lights: () => [], span: 300 });
   const far = SC.paper(W, (b) => {
     const D = 0x20202c; for (const [x0, z0, x1, z1, h] of HILLS) { const n = 9, w = (x1 - x0) / n, y = (i) => i <= 0 || i >= n ? -.4 : h * (.55 + .45 * Math.sin(i * 1.9 + x0)) * Math.sin(i / n * PI) ** .6; for (let i = 0; i < n; i++) b.quad([x0 + w * (i + 1), -.4, z0], [x0 + w * i, -.4, z0], [x0 + w * i, y(i), z0], [x0 + w * (i + 1), y(i + 1), z0], D); }
     // the lamps that say where the runway is, going out into the water, to where it isn't
@@ -76,26 +76,26 @@ const nt = () => RH.HS && RH.HS.farm, calmly = matchMedia('(prefers-reduced-moti
 RH.CITY.D.push((C) => C.W.tick(() => { const f = nt(); if (f && f.visible && (RH.me.z > -243 || RH.me.y < 24)) f.visible = false; // the view from the Top stays at the Top
   const h = C.W.hzs, n = SC.now(), v = n === 'stars' || n === 'storm' || n === 'glow' ? 0 : 1; if (h && h.t && h.t.layers.mask !== v) h.t.layers.mask = v; })); // and nobody flies over these two
 // that long wall behind Little Hope, with nothing on it, has to have something on it by law
-for (const [x, z] of [[-430, -353], [-352, -353], [-276, -353], [-276, -430]]) SC.lights.add.push([x, 41.4, z, 0xff2010, 2, 'dc', 2]);
+for (const [x, z] of [[-430, -353], [-352, -353], [-276, -353], [-276, -430]]) SC.lights.add.push([x, 42.4, z, 0xff3018, 5, 'dc', 2]);
 
 // ================= the swings at the primary. Somebody's on the other one, a bit behind you
 const swing = (b) => { for (const q of [-.24, .24]) b.rod([q, 0, 0], [q, -2.2, 0], .018, 0x9a9aa8, { n: 4 }); b.box(0, -2.24, 0, .6, .06, .26, 0x2a2a34); };
 SC.seat({ id: 'vw_swing', area: 'city', town: 'west', x: -181.95, y: 0, z: -70, f: PI, h: .62, at: [-181.95, 0, -70.5],
-  cam: { hold: 1, back: 4.4, side: -1.75, up: 1.15, dy: 1.75, fov: 54 }, tall: { back: 5.4, side: -.8, up: 1.4, dy: 2.4, fov: 64 },
-  start(X) { X.old = X.W.root.children.find(o => o.isMesh && Math.abs(o.position.x + 181) < .01 && Math.abs(o.position.y - 2.8) < .01 && Math.abs(o.position.z + 70) < .01); if (X.old) X.old.visible = false; X.p = [-181.95, -180.05].map(x => { const m = X.part(swing); m.position.set(x, 2.8, -70); return m; });
+  cam: { hold: 1, back: 4.4, side: -2.5, up: 1.15, dx: 1.7, dy: 1.7, fov: 54 }, tall: { back: 5.4, side: -.8, up: 1.4, dy: 2.4, fov: 64 },
+  start(X) { X.old = X.W.root.children.filter(o => o.isMesh && Math.abs(o.position.x + 181) < .01 && Math.abs(o.position.y - 2.8) < .01 && Math.abs(o.position.z + 70) < .01); X.p = [-181.95, -180.05].map(x => { const m = X.part(swing); m.position.set(x, 2.8, -70); return m; });
     if (X.n) { const c = X.part(b => { b.box(.26, -2.2, .02, .1, .05, .34, 0xf0b820); b.box(.33, -2.9, .1, .05, .74, .2, 0xf0b820); b.box(.33, -3.12, .1, .06, .1, .22, 0xc88a10); }); X.p[1].add(c); X.w = 1; } },
-  tick(X, dt) { const W0 = 1.9, k = calmly.matches ? .25 : 1, A = .3 * k * ease(X.t / 9), th = Math.sin(X.t * W0) * A, late = X.gone ? 0 : .62 * (1 - ease((X.t - 88) / 6)), t2 = X.t * W0 - late, B2 = .3 * k * (X.w ? 1 : ease((X.t - 6) / 10)), m = RH.me;
+  tick(X, dt) { for (const o of X.old) o.visible = false; const W0 = 1.9, k = calmly.matches ? .25 : 1, A = .3 * k * ease(X.t / 9), th = Math.sin(X.t * W0) * A, late = X.gone ? 0 : .62 * (1 - ease((X.t - 88) / 6)), t2 = X.t * W0 - late, B2 = .3 * k * (X.w ? 1 : ease((X.t - 6) / 10)), m = RH.me;
     X.p[0].rotation.x = th; X.p[1].rotation.x = Math.sin(t2) * B2; m.z = -70 - Math.sin(th) * 2.2; m.y = 2.2 * (1 - Math.cos(th)); const s = Math.floor(X.t * W0 / PI); if (s !== X.cr && A > .1) { X.cr = s; if (s % 4 === 1) fx('rope'); } },
-  away(X) { if (X.old) X.old.visible = true; } });
+  away(X) { for (const o of X.old) o.visible = true; } });
 
 // ================= the water tower. The clock on the Hill has a go at being eight minutes past
 const CKX = -172, CKY = 31.4, CKZ = -185, face = (b) => { const r = 2.9; b.push(0, 0, 0, 0, 1, Q); b.cyl(0, 0, 0, r * .95, .05, 0xfff0c8, { n: 28, emi: 1.15 }); b.pop(); for (let i = 0; i < 12; i++) { const a = i * PI / 6; b.push(Math.sin(a) * r * .8, Math.cos(a) * r * .8, .07, 0, 1, 0, -a); b.box(0, -r * .06, 0, r * (i % 3 ? .035 : .07), r * .13, .02, 0x2a2030); b.pop(); } b.push(0, 0, .09, 0, 1, 0, -(2 + 7 / 60) * PI / 6); b.box(0, -.29, 0, .25, r * .55, .02, 0x2a2030); b.pop(); b.blob(0, 0, .12, .42, .42, .05, 0x2a2030, { e: 1, u: 9, v: 5 }); }, Q = PI / 2;
-SC.seat({ id: 'vw_tower', area: 'city', town: 'west', x: -222.8, y: 17, z: -68.3, f: 2.88, r: 1.2, cam: { dy: 1.15, up: 1.6, side: 1.25, fov: 50 }, tall: { back: 4.4, dy: 3, fov: 62 },
+SC.seat({ id: 'vw_tower', area: 'city', town: 'west', x: -222.8, y: 17, z: -68.3, f: 3.06, r: 1.2, cam: { dy: 1.7, up: 1.6, side: 1.3, fov: 54 }, tall: { back: 4.4, dx: 1.2, dy: 3, fov: 62 },
   start(X) { X.fl = flock(X, 15); X.fl.m.visible = false; X.h = [0, -Q].map(r => { const f = keep(X.part(face)), h = keep(X.part(b => b.box(0, -.29, 0, .15, 2.44, .02, 0x2a2030))); for (const [m, d] of [[f, 4.03], [h, 4.15]]) { m.position.set(CKX + Math.sin(r) * d, CKY, CKZ + Math.cos(r) * d); m.rotation.order = 'YXZ'; m.rotation.y = r; } h.rotation.z = -7 * PI / 30; return h; });
     if (X.n) { X.sit = 1; X.fl.m.visible = true; } },
   stay: [[13, (X) => { X.go = X.t; fx('tock'); }]],
   tick(X) { const F = X.fl, z = ease((X.t - 8) / 6) * (1 - ease((X.t - 32) / 8)), sh = X.shot; // lean in a bit
-    sh.fov -= z * (innerHeight > innerWidth ? 18 : 16); sh.look[0] = lerp(sh.look[0], -219.4, z * .6); sh.look[1] += z * .1;
+    sh.fov -= z * (innerHeight > innerWidth ? 18 : 16); sh.look[0] = lerp(sh.look[0], -217.6, z * .7); sh.look[1] += z * .1;
     if (X.sit && !X.go) { for (let i = 0; i < 15; i++) i < 3 ? F.at(i, -224.6 + i * .62, 18.12, -72.4, .4 + i * 1.1, -1.25, .5) : F.at(i, 0, -90, 0, 0, 0, .01); F.done(); } if (!X.go) return;
     const u = X.t - X.go, k = ease(u / .5) - ease((u - 7.5) / .9), a = 7 + k + (u > .5 && u < 1.1 ? Math.sin(u * 30) * .06 : 0); for (const h of X.h) h.rotation.z = -a * PI / 30; if (u > 7.4 && !X.bk) { X.bk = 1; fx('tock'); }
     // they weren't expecting it. Out they come, round, and in again
@@ -103,6 +103,7 @@ SC.seat({ id: 'vw_tower', area: 'city', town: 'west', x: -222.8, y: 17, z: -68.3
 
 // ================= the Top. They turn it all off, a street at a time, and then they turn it back on, and have a look at what's moved
 const TOPS = { sky: 340, air: 150, south: 170, east: 40, mall: 60, farm: 40, west: -40, city: -90, isle: -160, off: -130, cap: -170, north: -190, eb: -250 };
+Object.assign(SC.SKY.glow, { mid: 0x7a4470, low: 0xf08a50, sun: 0xffb060, at: [.42, -.03, .06], tone: [.58, .4, .2, .1], glow: [.86, .3, .55, 0], cloud: [.62, .3, .05, .008], hemi: [0x6a66b8, 0x3a2430, .15], lamp: [0xb0a0d0, .18], inks: [0x0c0a18, 0x70507c, 0xffe8cc, 8.4, .2] });
 SC.zone({ sky: 'glow', area: 'city', secs: 12, when: (m) => { const w = RH.S.wx; return m.y > 60 && m.z < -243 && m.x < -61 && !!w && w.k > .4; } });
 const cut = (f, u, g) => { // the lights in the picture of it, by how far south they are
   const m = f.material; if (!m.uniforms.cu) { m.uniforms.cu = { value: 1e4 }; m.uniforms.ca = { value: 0 }; m.vertexShader = m.vertexShader.replace('uniform float t;', 'uniform float t,cu,ca;').replace('gl_Position=', 'if(ink.a>.5&&length(position.xz)<1100.){float s=mix(position.z,-335.+length(position.xz-vec2(-165.,-335.)),ca)+18.*sin(floor(position.x/42.)*2.7);off=step(cu,s);}gl_Position=').replace(/}\s*$/, 'if(off>.5)gl_Position=vec4(9.,9.,9.,1.);}').replace('void main(){', 'void main(){float off=0.;'); m.needsUpdate = true; } m.uniforms.cu.value = u; m.uniforms.ca.value = g; };
@@ -112,14 +113,16 @@ SC.seat({ id: 'vw_roof', area: 'city', town: 'nt', x: -192.8, y: 104.3, z: -373.
   away(X) { if (X.k) X.W.group[0] = X.g0; const f = nt(); if (f) cut(f, 1e4, 0); for (const k in TOPS) SC.lights.power(k, 1); } });
 
 // ================= the river steps. She knows her own way over
-SC.seat({ id: 'vw_steps', area: 'city', town: 'eb', x: -30, y: 0, z: -288.8, f: 3.93, h: .5, cam: { hold: 1, back: 2.9, side: -1.9, up: 1.6, dx: .6, dy: .8, fov: 52 }, tall: { back: 3.4, side: -.9, up: 1.9, dy: 1.5, fov: 64 },
+const LIT = (x0, z0, x1, z1, y) => { let l = null, w = null; return () => { const W = RH.W; if (w !== W || !l || l.n !== W.L.length) { w = W; l = W.L.filter(q => q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1 && q.y > y + 1.5).map(q => ({ x: q.x, y: q.y, z: q.z, c: q.rgb || [1, .7, .4], s: clamp(q.int / 2, .5, 1.6), k: 1 })); l.n = W.L.length; } return l; }; };
+RH.piece('eb', (C, W) => { SC.mirror(W, { rect: [-49.5, -371, 40, -263], y: -1.27, calm: .2, nx: 8, nz: 8, near: (m) => m.z < -258 && m.z > -376 && m.x > -58 && m.x < 60 && m.y > -2, boxes: () => (RH.TOWNS.eb.plan.b || []).map(([x, z, w, d, h]) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2, h]), lights: LIT(-60, -385, 60, -250, -1.3) }); });
+SC.seat({ id: 'vw_steps', area: 'city', town: 'eb', x: -30, y: 0, z: -288.8, f: 3.62, h: .5, cam: { hold: 1, back: 3.3, side: -2.5, up: 1.95, dx: -1.4, dy: .5, fov: 52 }, tall: { back: 3.6, side: -1, up: 2, dx: .9, dy: 1.5, fov: 66 },
   start(X) { const F = X.F = RH.EB && RH.EB.ferry; if (X.n && F && !F.hid) { X.g = X.part(b => { RH.DAY.guy(b, .1, .32, -.4, PI, { sit: 1, i: 5, top: 0x2c3446, hair: 0x4a2c1c }); b.blob(.1, 1.36, -.42, .36, .14, .34, 0xf0b820, { e: .8 }); b.box(.1, .95, -.62, .3, .42, .16, 0x9a7440); }); } },
   stay: [[8, (X) => { const F = X.F; if (F && !F.hid && !F.d) { F.d = F.u < .5 ? 1 : -1; fx('bell'); } }], [26, (X) => { const F = X.F; if (F && !F.hid && !F.d) { F.d = F.u < .5 ? 1 : -1; } }]],
   tick(X) { if (X.g) { X.g.position.set(X.F.x, X.F.y - .02, X.F.z); X.g.rotation.y = X.F.f; } } });
 
 // ================= Coffin Row. Somebody's going to bed, all the way along
 const BEDS = [-228.3, -225.7, -223.3, -220.7, -218.3, -215.7, -213.3, -210.7, -208.3, -205.7, -203.3, -200.7], bed = (b, x, e = .85) => { b.box(x, 2.88, 148.16, 1, 1.25, .04, 0xffb458, { emi: e }); b.box(x, 2.88, 148.2, .07, 1.25, .05, 0x3a2c2a); b.box(x, 3.47, 148.2, 1, .07, .05, 0x3a2c2a); };
-SC.seat({ id: 'vw_cut', area: 'city', town: 'south', x: -196.45, y: 0, z: 178.7, f: 3.4, h: .5, cam: { hold: 1, back: 2.9, side: -1.2, up: 1.3, dx: .5, dy: .9, fov: 48 }, tall: { back: 3.1, side: .3, up: 2, dy: 1.3, fov: 64 },
+SC.seat({ id: 'vw_cut', area: 'city', town: 'south', x: -196.45, y: 0, z: 178.7, f: 3.4, h: .5, cam: { hold: 1, back: 4.1, side: -1.5, up: 2.2, dx: 0, dy: .5, fov: 50 }, tall: { back: 3.1, side: .3, up: 2, dy: 1.3, fov: 64 },
   start(X) { X.i0 = 0; X.b = pap(X, b => { for (const x of BEDS.slice().reverse()) bed(b, x); }, { thin: .8, amb: [.2, .2, .24] }); X.nv = X.b.geometry.attributes.position.count / BEDS.length; },
   tick(X) { const n = BEDS.length - (X.n ? 1 : 0), i = clamp(Math.floor((X.t - 9) / 1.7), 0, n) | 0; if (!X.late && X.i0 < i) { X.i0 = i; X.b.geometry.setDrawRange(0, (BEDS.length - i) * X.nv); fx('tick'); } },
   // the one that's left. It was on for you
@@ -134,11 +137,11 @@ SC.seat({ id: 'vw_runway', area: 'city', town: 'air', x: 84, y: 0, z: 204, f: 1.
   away(X) { if (X.held) RH.AIR.fl.job = 0; } });
 
 // ================= the fire tower. The wires stop at the last pole, and nobody's told this bit of sky it's in a town
-SC.SKY.stars.tone = [.4, .17, .05, .11];
+Object.assign(SC.SKY.stars, { tone: [.46, .2, .06, .12], low: 0x5a9a98, band: [.09, -.58, -.81] });
 SC.zone({ sky: 'stars', area: 'city', secs: 9, when: (m) => m.x < -290 && m.z > -236 && m.z < -20 && m.y > -3 });
 const SF = 4.2, sky3 = (a, el, d = 330) => [-310.5 + Math.sin(a) * Math.cos(el) * d, 25 + Math.sin(el) * d, -63 + Math.cos(a) * Math.cos(el) * d];
 const star = (X) => { const m = pap(X, b => { b.quad([0, -.5, 0], [0, .5, 0], [-34, .04, 0], [-34, -.04, 0], 0xf4f8ff, { emi: 2 }); b.quad([-34, -.04, 0], [-34, .04, 0], [0, .5, 0], [0, -.5, 0], 0xf4f8ff, { emi: 2 }); b.blob(0, 0, 0, 2, 2, 2, 0xffffff, { e: 1, emi: 3 }); }, { thin: 0 }); m.visible = false; return m; };
-SC.seat({ id: 'vw_stars', area: 'city', town: 'off', x: -310.5, y: 23.3, z: -63, f: SF, r: 1.2, how: 'sit', sky: 'stars', cam: { back: 4.3, side: 1.6, up: 1.7, dy: 2.5, fov: 56 }, tall: { back: 5, dy: 4.2, fov: 68 },
+SC.seat({ id: 'vw_stars', area: 'city', town: 'off', x: -310.5, y: 23.3, z: -63, f: SF, r: 1.5, at: [-310.5, 22.22, -62.3], how: 'sit', sky: 'stars', cam: { back: 4.3, side: 1.6, up: 1.7, dy: 2.5, fov: 56 }, tall: { back: 5, dy: 4.2, fov: 68 },
   start(X) { X.s = star(X); X.q = [];
     X.mist = pap(X, b => { for (let k = 0; k < 4; k++) { const D = 70 + k * 42, n = 26; for (let i = 0; i < n; i++) { const a = SF - 1.1 + i / n * 2.2, a2 = SF - 1.1 + (i + 1) / n * 2.2, P = (q, y) => [-310.5 + Math.sin(q) * D, y, -63 + Math.cos(q) * D], h = (j) => 6.2 + k * 1.7 + Math.sin(j * .9 + k * 2) * .9 + Math.sin(j * 2.3 + k) * .5, c = [0x1c3444, 0x213d4e, 0x274758, 0x2d5162][k]; b.quad(P(a, h(i) - 2.4 - k * .3), P(a2, h(i + 1) - 2.4 - k * .3), P(a2, h(i + 1)), P(a, h(i)), c); b.quad(P(a2, h(i + 1) - 2.4 - k * .3), P(a, h(i) - 2.4 - k * .3), P(a, h(i)), P(a2, h(i + 1)), c); } } }, { thin: .4, amb: [.4, .4, .42] });
     X.lan = pap(X, b => { b.blob(0, 0, 0, 1.1, 1.1, 1.1, 0xffb050, { e: 1, emi: 2 }); }, { thin: 0 });
@@ -151,18 +154,20 @@ SC.seat({ id: 'vw_stars', area: 'city', town: 'off', x: -310.5, y: 23.3, z: -63,
   late: [90, (X) => { if (X.q.length) { X.eye = X.t; fx('hum'); } }] });
 
 // ================= the quarry. He's still going
+RH.CITY.D.push(({ W }) => SC.mirror(W, { rect: [-419.3, -5.3, -401.5, 13.5], y: 4.425, calm: .55, nx: 2, nz: 2, near: (m) => m.x < -380 && m.x > -440 && m.z > -30 && m.z < 40 && m.y > 4, boxes: () => [[-440, -40, -411, -5.4, 11], [-411, -40, -400, -7, 7.7], [-440, -5.4, -419.4, 14, 7.7], [-400, -8, -380, 30, 5.5], [-440, -90, -380, -50, 12]], lights: () => [] }));
 const SG = (b, a, c) => { b.box(0, 0, 0, 2.24, 1.18, .05, 0xf2ede0, { emi: .3 }); for (const [s, y, k] of [[a, .62, .1], [c, .16, .1]]) if (s) b.text(s, 0, y, .04, Math.min(k, 1.95 / b.measure(s)), 0xb02a20, { emi: .12, th: .01 }); };
-SC.seat({ id: 'vw_board', area: 'city', town: 'farm', x: -416.2, y: 4.77, z: 14.8, f: 2.6, h: .42, cam: { hold: 1, back: 3.9, side: 1.5, up: 1.8, dx: -.4, dy: 1.75, fov: 56 }, tall: { back: 4.6, side: .5, up: 2.1, dy: 2.6, fov: 68 },
+SC.seat({ id: 'vw_board', area: 'city', town: 'farm', x: -416.2, y: 4.77, z: 14.8, f: 2.95, h: .42, cam: { hold: 1, back: 3.9, side: 2.1, up: 1.8, dx: .1, dy: 1.5, fov: 54 }, tall: { back: 4.6, side: .5, up: 2.1, dx: -3.6, dy: 2.6, fov: 68 },
   start(X) { X.sg = keep(X.part(b => X.n ? SG(b, 'IL EST SORTI', '') : SG(b, 'NE PAS PLONGER', 'IL DESCEND TOUJOURS'))); X.sg.position.set(-416.8, 11.78, -5.9); X.r = [];
     for (let i = 0; i < 4; i++) { const g = new THREE.RingGeometry(.93, 1, 56).rotateX(-Q), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x9fe0dc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.position.set(-410.6, 4.43, 5.5); m.renderOrder = 2; m.visible = false; X.W.root.add(m); X.bits.push(m); X.r.push(m); } },
   tick(X, dt, t) { const T0 = 7, P = 5.2; for (let i = 0; i < 4; i++) { const u = t - T0 - i * P / 4 * 1.0, k = u / P, m = X.r[i], w = Math.floor(k); m.visible = u > 0; if (u <= 0) continue; const v = k - w; m.scale.set(.2 + v * 6.8, 1, .2 + v * 6.8); m.material.opacity = .5 * (1 - v) ** 1.6; if (i === 0 && w !== X.dw) { X.dw = w; if (w % 2 === 0) fx('drip'); } } },
   late: [90, (X) => { X.lose(X.sg); X.sg = keep(X.part(b => SG(b, 'AH NON, PARDON', ''))); X.sg.position.set(-416.8, 11.78, -5.9); fx('squeak'); }] });
 
 // ================= Horn Island, the far side. It's been due since the harbour board opened
+Object.assign(SC.SKY.storm, { sun: 0xb8e0d8, at: [1.12, -.01, .06], glow: [.66, .2, .35, 0] }); // it's clearing, out there. It's been clearing for years
 SC.zone({ sky: 'storm', area: 'city', secs: 10, when: (m) => m.x > 256 && m.z < -100 && m.z > -215 && m.y > -3 && m.y < 30 });
 // it's put away between flashes, not switched off: a thing that's off when the town is sorted stays off
 const ship = (b) => { const D = 0x05060c; b.quad([-46, -1, 0], [44, -1, 0], [52, 9, 0], [-50, 9.6, 0], D); b.quad([44, -1, 0], [-46, -1, 0], [-50, 9.6, 0], [52, 9, 0], D); b.box(-14, 9, 0, 50, 3.4, .4, D); b.box(-15, 12.2, 0, 42, 3, .4, D); b.box(-3, 15, 0, 15, 3, .4, D); for (let i = 0; i < 4; i++) { b.push(-31 + i * 10.5, 14.8, 0, 0, 1, 0, .1); b.box(0, 0, 0, 4.4, 10, .4, D); b.pop(); } for (const [x, h] of [[34, 24], [-42, 20]]) b.box(x, 8, 0, .5, h, .3, D); b.rod([34, 31, 0], [-42, 28, 0], .3, D, { n: 3 }); };
 SC.seat({ id: 'vw_storm', area: 'city', town: 'isle', x: 263, y: .52, z: -113.6, f: 1, sky: 'storm', cam: { dy: 1.4, up: 1.6, fov: 52 }, tall: { back: 4.4, dy: 2.6, fov: 64 },
-  start(X) { X.sh = pap(X, ship, { y: -1.3, thin: .1 }); X.sh.position.z = -9e3; X.at = [0, -9e3]; if (X.n) { X.due = X.part(b => { b.box(0, 0, 0, .9, .62, .05, 0x1c2a30); b.box(0, -.04, -.01, .98, .7, .04, 0x5a4a40); b.box(0, -2.4, -.03, .09, 2.4, .09, 0x3a2c26); b.text('ATTENDU', 0, .36, .04, .024, 0xe8e4d8, { emi: .7, th: .01 }); b.text('2:07', 0, .08, .04, .035, 0xe8e4d8, { emi: .7, th: .01 }); }); X.due.position.set(264.2, 1.3, -111.4); X.due.rotation.y = 1 + PI; } },
-  tick(X, dt, t) { const f = calmly.matches ? (t % 11 > 8 ? .5 : 0) : SC.H.sky ? SC.H.sky[SC.I.flash] : 0, on = f > .06; if (on && !X.on) { const u = clamp(t / 60), a = .93 + .08 * u, d = t > 72 ? 420 : lerp(380, 150, u); X.at = [260 + Math.sin(a) * d, -111 + Math.cos(a) * d]; X.sh.rotation.y = a + PI + .14; if (t > 12 && !X.hn) { X.hn = 1; fx('horn'); } } X.on = on; X.hd = on ? .4 : (X.hd || 0) - dt; const v = X.hd > 0 && t > 3; X.sh.position.set(X.at[0], -1.3, v ? X.at[1] : -9e3); } });
+  start(X) { X.sh = pap(X, ship, { y: -1.3, thin: .1 }); X.sh.position.z = -9e3; X.bu = pap(X, b => { b.cyl(0, -.3, 0, 1.1, 1, 0x3a1c1c, { n: 8, taper: .8 }); for (const s of [-1, 1]) b.rod([s * .7, .7, 0], [s * .2, 3.4, 0], .09, 0x14161c, { n: 4 }); b.box(0, 1.6, 0, .9, .1, .1, 0x14161c); b.blob(0, 2, 0, .5, .6, .5, 0x14161c); }, { y: 0, thin: .3 }); X.bl = pap(X, b => b.blob(0, 0, 0, .62, .62, .62, 0xff5a30, { e: 1, emi: 1.6 }), { y: -4.9, thin: .1 }); X.at = [0, -9e3]; if (X.n) { X.due = X.part(b => { b.box(0, 0, 0, .9, .62, .05, 0x1c2a30); b.box(0, -.04, -.01, .98, .7, .04, 0x5a4a40); b.box(0, -2.4, -.03, .09, 2.4, .09, 0x3a2c26); b.text('ATTENDU', 0, .36, .04, .035, 0xe8e4d8, { emi: .7, th: .01 }); b.text('2:07', 0, .08, .04, .035, 0xe8e4d8, { emi: .7, th: .01 }); }); X.due.position.set(262.05, 1.3, -109.6); X.due.rotation.y = 1 + PI; } },
+  tick(X, dt, t) { { const q = calmly.matches ? 0 : 1, y = -1.3 + Math.sin(t * .8) * .16 * q, x = 260 + Math.sin(.84) * 58, z = -111 + Math.cos(.84) * 58; X.bu.position.set(x, y, z); X.bu.rotation.z = Math.sin(t * .8 + 1) * .09 * q; X.bl.position.set(x - Math.sin(X.bu.rotation.z) * 3.6, y + 3.7, t % 4 < .9 ? z : -9e3); } const f = calmly.matches ? (t % 11 > 8 ? .5 : 0) : SC.H.sky ? SC.H.sky[SC.I.flash] : 0, on = f > .06; if (on && !X.on) { const u = clamp(t / 60), a = .93 + .08 * u, d = t > 72 ? 420 : lerp(380, 150, u); X.at = [260 + Math.sin(a) * d, -111 + Math.cos(a) * d]; X.sh.rotation.y = a + PI + .14; if (t > 12 && !X.hn) { X.hn = 1; fx('horn'); } } X.on = on; X.hd = on ? .4 : (X.hd || 0) - dt; const v = X.hd > 0 && t > 3; X.sh.position.set(X.at[0], -1.3, v ? X.at[1] : -9e3); } });
 })();

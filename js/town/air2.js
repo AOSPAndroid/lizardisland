@@ -253,6 +253,7 @@ bit((C, W) => {
     // bikes, dogs and dustbins, a long way off
     for (const o of bits) { const h = act && hyp(o.position.x - c.x, o.position.z - c.z) > 66 ? 1 : 0; if ((o.userData.airh || 0) !== h) { o.userData.airh = h; o.traverse(q => { q.layers.mask = h ? 0 : 1; }); } }
     for (const n of W.npcs) { const r = n.J && n.J.root; if (!r) continue; let hid = 0; if (act) { box.min.set(n.x - 1.2, n.y - .4, n.z - 1.2); box.max.set(n.x + 1.2, n.y + 2.6, n.z + 1.2); hid = !fr.intersectsBox(box) || hyp(n.x - c.x, n.z - c.z) > 62 || behind(c, n.x - .5, n.x + .5, n.y + 2, n.z - .5, n.z + .5, l) ? 1 : 0; } if (n.occ !== hid) { n.occ = hid; r.traverse(o => { o.layers.mask = hid ? 0 : 1; }); } } };
+  (W.unhide ||= {}).air = () => { if (!had) return; had = 0; for (const o of all()) o.layers.mask = 1; for (const o of bits) if (o.userData.airh) { o.userData.airh = 0; o.traverse(q => { q.layers.mask = 1; }); } for (const n of W.npcs) if (n.occ && n.J) { n.occ = 0; n.J.root.traverse(o => { o.layers.mask = 1; }); } };
   let tm = 0; W.tick((dt) => { tm += dt; run(); }); A.occ = run;
 });
 

@@ -73,6 +73,8 @@ const TOUR = [[-3.7, 1.1, 1.3, 'On your left, the kettle. The person was fond of
 const tour = (W) => { const d = W.fttour ||= {}; if (W.ftt) return; W.ftt = 1; let q = 2.4, first = 0; W.tick((dt) => { if (RH.busy() || !jl('ft_first')) return; if ((q -= dt) > 0) return; if (!first) { first = 1; q = 5; guide('Welcome to Person, Single, Indoors Mostly. Please don’t touch the person.'); return; } for (let i = 0; i < TOUR.length; i++) if (!d[i] && dist(TOUR[i][0], TOUR[i][1]) < TOUR[i][2]) { d[i] = 1; q = 5.4; guide(TOUR[i][3]); return; } }); W.doors = W.doors.filter(o => !(o.label === 'THE COMPUTER' || o.label === 'THE WINDOW' && o.z < -2.2 && !o.ft)); };
 const faces = (W) => { if (W.ftf) return; W.ftf = 1; const l = [[-.75, -3.75, 0], [-.05, -3.6, 1], [.62, -3.8, 2], [-.4, -4.7, 1], [.35, -4.9, 0]].map(([x, z, k]) => { const J = R().stand(W, ['greeter', 'porter', 'nurse'][k], x, .5, z, 0, { lit: 1, nod: .1, near: 1 }); J.aL.rotation.set(-1.75, 0, .35); J.aR.rotation.set(-1.75, 0, -.35); J.fL.rotation.set(-1.3, 0, .2); J.fR.rotation.set(-1.3, 0, -.2); return J; }); W.light({ x: 0, y: 2.6, z: -4.2, col: 0xc8d8ff, int: 1.8, range: 5 }); W.tick((dt, t) => l.forEach((J, i) => { J.head.rotation.y = Math.max(-.7, Math.min(.7, (me.x - J.root.position.x) * .3)); J.head.rotation.z = Math.sin(t * .7 + i) * .12; })); };
 
+// the lights stay on for the first ride. It's a day out
+FU.late(() => { const c = RH.dread && RH.dread.EV && RH.dread.EV.cut; if (!c) return; const on = c.on; c.on = (W) => jl('ft_first') ? null : on(W); });
 // ---- it's a very patient bus
 let t0 = 0, tw = 0; const free = () => !RH.busy() && !RH.jobs.active() && !(RH.police.hunting && RH.police.hunting());
 const watch = (dt, W) => {
