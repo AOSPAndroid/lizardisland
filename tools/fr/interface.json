@@ -131,7 +131,7 @@
 "press Space to roll": "appuie sur Espace pour rouler",
 "Tap the name of what you’re holding": "Touche le nom de ce que tu tiens",
 "Hold LOOK": "Maintiens VOIR",
-"Hold Shift": "Maintiens Maj",
+"Hold ${0}": "Maintiens ${0}",
 "Down ": "Profondeur ",
 "<span>Dark is high up.</span>": "<span>Le sombre, c’est en hauteur.</span>",
 "<span><b>${0}/${1}</b> rooms</span>": "<span><b>${0}/${1}</b> pièces</span>",

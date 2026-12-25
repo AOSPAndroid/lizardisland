@@ -35,7 +35,7 @@ ui.tick = (dt) => {
   if (!play) return;
   const L = RH.dread.lie || {}; text($1('#hud .clock span'), L.clock || '2:07'); text($1('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
   text($1('#hud .goal'), (RH.rabbit && RH.rabbit.words()) || L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  if (!I.touch) { const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $1('#help');
+  if (!I.touch) { const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>${RH.eyeKey()}</b> glasses  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $1('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; } }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -137,7 +137,7 @@ const how = () => {
   <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to look round.' : 'WASD or arrows. The mouse looks round. Esc gives you the mouse back.'} ${t ? 'HOP' : 'SPACE'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up. You can swim. ${t ? 'HOP' : 'SPACE'} dives, and gets you out at an edge.</div>
   <div><b>Get in</b>Locks want a hairpin, safes want an ear, terminals want asking nicely. What’s inside is yours.</div>
   <div><b>Fight</b>They keep their guard up, so bashing away gets you hit. Wait for the “!”. When it turns yellow, ${t ? 'HIT' : 'click'}: that stops them, and they’re open. If it’s red, ${t ? 'ROLL (it’s where HOP was)' : 'press Space to roll'}, and they’re open when they miss. Then hit in time, one after the other, for the big one. From behind always works. Hearts come back once they leave you alone; tea’s quicker. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
-  ${t ? '' : '<div><b>Keys</b>Click to hit, right button or Shift for LOOK, Space to hop, E to use, the wheel or R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>'}
+  ${t ? '' : `<div><b>Keys</b>Click to hit, right button or ${RH.eyeKey()} for the glasses, Space to hop, E to use, the wheel or R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>`}
   <div><b>Look</b>${t ? 'Hold LOOK' : 'Hold the right button'} to see what’s really there. It goes straight through masks, and it slows them down. It opens the eye.</div>
   <div><b>The eye</b>It opens as you get obsessed, and you start seeing things. All the way open, and you wake up somewhere else. Lamps, tea and Dana close it.</div>
   <div><b>The police</b>The more you know, the more they’d like to talk to you. Get out of sight, get up high, change your coat, or hit them. Hitting them doesn’t help for long.</div></div>`;
