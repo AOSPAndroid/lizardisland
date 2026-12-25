@@ -2,7 +2,6 @@
 "It’s gone down the spire. You can walk.": "C’est descendu dans la flèche. Tu peux marcher.",
 "It’s stopped at your knees. In the middle it’s stopped at your hat.": "C’est arrêté à tes genoux. Au milieu, c’est arrêté à ton chapeau.",
 "It’s nearly up to the gallery. Swim.": "C’est presque à la hauteur de la tribune. Nage.",
-"PLEASE DO NOT WALK ON THE CEILING": "PRIÈRE DE NE PAS MARCHER SUR LE PLAFOND",
 "GO IN PEACE": "ALLEZ EN PAIX",
 "FEET FIRST": "LES PIEDS DEVANT",
 "PLAY A HYMN": "JOUER UN CANTIQUE",
@@ -127,5 +126,17 @@
 "“Yes.” There goes another foot. A long way up, somebody’s dropped a tray.": "« Oui. » Encore trente centimètres. Tout là-haut, quelqu’un a lâché un plateau.",
 "There’s somebody behind you, doing what you just did. They’re not as good at it.": "Il y a quelqu’un derrière toi, qui refait ce que tu viens de faire. En moins bien.",
 "There’s a hen following you. It’s got a ring on its leg. It says 207.": "Une poule te suit. Elle a une bague à la patte. Il y a écrit 207.",
-"“…Yes.” MR. STAY moves your hand away from the wall, very gently.": "« …Oui. » M. STAY écarte ta main du mur, tout doucement."
+"“…Yes.” MR. STAY moves your hand away from the wall, very gently.": "« …Oui. » M. STAY écarte ta main du mur, tout doucement.",
+"PLEASE DO NOT WALK": "PRIÈRE DE NE PAS MARCHER",
+"ON THE CEILING": "SUR LE PLAFOND",
+"RINGERS": "SONNEURS",
+"PULL DOWN TO GO UP": "TIREZ EN BAS POUR MONTER",
+"It rings, a long way under you. It says it’s busy.": "Ça sonne, très loin sous tes pieds. C’est occupé.",
+"You pull it down. It pulls you up. That’s 1 all.": "Tu la tires vers le bas. Elle te tire vers le haut. Un partout.",
+"All the pews go quiet. They weren’t making a noise, but they stop.": "Tous les bancs se taisent. Ils ne faisaient pas de bruit, mais ils arrêtent.",
+"SIR SOMEBODY": "SIRE QUELQU’UN",
+"BACK IN FIVE. 1391": "RETOUR DANS 5 MIN. 1391",
+"FOUR AND A HALF": "QUATRE ET DEMIE",
+"Somebody’s dropped a hat. It’s gone back up to them.": "Un chapeau est tombé de là-haut. Il y est remonté.",
+"Something creaks overhead. It’s a lot of necks.": "Ça craque au-dessus. C’est beaucoup de cous."
 }

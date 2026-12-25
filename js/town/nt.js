@@ -3,6 +3,10 @@
 const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH, { at, PV } = RH.CITY, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, K = 0x17151c, WH = 0xf0ece0, Y = 0xf2c230, IR = 0x20242c, R = 0xd0503c, BR = 0xc89a4a, TE = 0x5ae0d0, PK = 0xff5a9a, BL = 0x7ac8ff, OR = 0xff8a3a, F = () => RH.S.f, me = () => RH.me, fx = (n) => RH.audio.fx(n), toast = (s, t = 3) => RH.ui.toast(s, t), RI = RH.IN, tell = RI.tell, look = () => RH.belief > .42;
 const HS = RH.HS = { at }, sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); }, up = (h) => PV + h;
 
+// a bit of it, made a few milliseconds at a time so that nobody feels it going up
+const ONE = [], piece = HS.piece = (fn) => { const q = { n: 1, k: 0, t: [] }; ONE.push(q); RH.piece('nt', (C, W, B, S) => RH.slowly(q, C, W, B, S, fn, (all) => { for (const t of all) W.B.tris.push(t); return []; })); };
+RH.piece('nt', () => { for (const q of ONE) { q.k = 0; q.run = null; q.t = []; } });
+
 // ================= the plan. Where a road is, it's down a kerb. Everywhere else is pavement
 const RD = [[-184, -323, -176, -239.9], [-184, -329, -131, -323], [-138, -339, -131, -329], [-131, -339, -59.9, -331], [-176, -283, -101, -277], [-107, -331, -101, -283], [-173, -412, -165, -329], [-248, -412, -86, -406]];
 const onRd = (x, z) => { for (const r of RD) if (x > r[0] && x < r[2] && z > r[1] && z < r[3]) return true; return false; };
@@ -52,15 +56,15 @@ HS.back = RI.back;
 
 // ================= the ground: kerbs, paint, and what colour it is where
 const inMk = (x, z) => x > -246 && x < -205 && z > -306 && z < -268, COL = (x, z) => inMk(x, z) || x > -205.5 && x < -188 && z > -292 && z < -287.5 ? [0x7a4a40, 'brick'] : x < -205 && z > -404 && z < -330 ? [0x6a3a48, 'tile'] : z < -356 && x > -127 && x < -84 && z > -404 ? [0x5a5450, 'conc'] : x > -212 && x < -128 && z > -356 && z < -318 ? [0x7c7690, 'tile'] : z < -404 ? [0x4e5068, 'slab'] : [0x666880, 'slab'];
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const xs = new Set([-261, -205.5, -188, -188.6, -212, -128, -127, -84, -246, -205, -60]), zs = new Set([-430, -240, -306, -268, -292, -287.5, -404, -330, -356, -318]); for (const r of RD) { xs.add(r[0]); xs.add(r[2]); zs.add(r[1]); zs.add(r[3]); } for (let x = -240; x < -62; x += 24) xs.add(x); for (let z = -412; z < -242; z += 24) zs.add(z);
   const X = [...xs].filter(x => x >= -261 && x <= -59.9).sort((a, b) => a - b), Z = [...zs].filter(z => z >= -430 && z <= -239.9).sort((a, b) => a - b); for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) { const a = X[i], b = X[i + 1], c = Z[j], d = Z[j + 1], mx = (a + b) / 2, mz = (c + d) / 2, r = onRd(mx, mz); if (b - a < .02 || d - c < .02) continue; if (r) { B.quad([a, .004, d], [b, .004, d], [b, .004, c], [a, .004, c], 0x4a4e66, { pat: 'asph', wet: 1 }); continue; } const [col, pat] = COL(mx, mz); B.quad([a, PV, d], [b, PV, d], [b, PV, c], [a, PV, c], col, { pat, wet: .75 }); for (const [ox, oz] of [[-.2, 0], [.2, 0], [0, -.2], [0, .2]]) { const nx = ox ? (ox < 0 ? a : b) : mx, nz = oz ? (oz < 0 ? c : d) : mz; if (!onRd(nx + ox, nz + oz)) continue; if (ox) B.box(nx - Math.sign(ox) * .14, 0, mz, .3, PV + .018, d - c, 0xa8a4a8, { no: 'd' }); else B.box(mx, 0, nz - Math.sign(oz) * .14, b - a, PV + .018, .3, 0xa8a4a8, { no: 'd' }); } }
   const dash = (x, z, w, d) => B.box(x, .008, z, w, .012, d, Y, { no: 'd' }), bar = (x, z, w, d) => B.box(x, .008, z, w, .012, d, WH, { no: 'd' }); for (let z = -245; z > -318; z -= 5) if (z > -274 || z < -286) dash(-180, z, .18, 2.4); for (let x = -128; x < -62; x += 5) if (x < -110 || x > -98) dash(x, -335, 2.4, .18); for (let x = -170; x < -110; x += 5) dash(x, -280, 2.2, .16); for (let z = -288; z > -328; z -= 5) dash(-104, z, .16, 2.2); for (let z = -360; z > -404; z -= 5) dash(-169, z, .16, 2.2); for (let x = -160; x < -88; x += 5) dash(x, -409, 2.2, .16);
   for (const [x, z, r] of [[-180, -266, 0], [-180, -314, 0], [-124, -335, 1], [-169, -331.6, 0], [-169, -353, 0], [-116, -280, 1]]) for (let i = 0; i < 6; i++) r ? bar(x, z - 3.3 + i * 1.32, 2.6, .66) : bar(x - 3.3 + i * 1.32, z, .66, 2.6);
   for (let i = 0; i < 5; i++) { B.box(-160 + i * 4.8, .008, -324.6, .1, .012, 3, Y, { no: 'd' }); }
 });
-for (const l of [['ave', 'avd', 'pas'], ['se1', 'ave2', 'cas'], ['scr', 'hot', 'str'], ['sw1', 'sw2', 'sw3', 'mw'], ['mn', 'mn2', 'mn3', 'wt1', 'wt2'], ['kar', 's3', 'gt2', 'gt1', 'arc'], ['se2', 'se3', 'ee1', 'ee2'], ['n1', 'n2', 'n3', 'n4'], ['ne', 'ne2', 'nw', 'nw2', 'sn', 'cr']]) RH.piece('nt', (C) => l.forEach(k => tower(C, k)));
-RH.piece('nt', (C, W, B) => {
+for (const l of [['ave', 'avd', 'pas'], ['se1', 'ave2', 'cas'], ['scr', 'hot', 'str'], ['sw1', 'sw2', 'sw3', 'mw'], ['mn', 'mn2', 'mn3', 'wt1', 'wt2'], ['kar', 's3', 'gt2', 'gt1', 'arc'], ['se2', 'se3', 'ee1', 'ee2'], ['n1', 'n2', 'n3', 'n4'], ['ne', 'ne2', 'nw', 'nw2', 'sn', 'cr']]) piece((C) => l.forEach(k => tower(C, k)));
+piece((C, W, B) => {
   // the corners nobody's meant to look round
   B.solid(-262, 0, -429, -259.4, 60, -241); wall(B, -260, 0, -405, -250, 14, -384, 0x3a3448, { pat: 'brick' }); wall(B, -234, PV, -338, -232, 9, -326, 0x4a3a48, { pat: 'brick' }); wall(B, -78, PV, -300.6, -61, 12, -299.4, 0x3a3448, { pat: 'brick' }); B.solid(-61, 0, -430, -59, 60, -341); B.solid(-61, 0, -329, -59, 60, -241);
   for (const z of [-341, -329]) wall(B, -61.2, 0, z - .5, -59.6, 7.6, z + .5, 0x8a8498, { pat: 'tile' }); B.box(-60.4, 7.6, -335, 1.4, 1.3, 13, 0x1c2030, { pat: 'metal' }); C.sign(['EASTBANK', 'DON’T DRINK THE RIVER'], -61.16, 8.0, -335, -Q, .1, BL, { w: 10 }); C.sign(['HIGHSIDE', 'IT’S GOT TALLER'], -59.64, 8.0, -335, Q, .1, Y, { w: 10 });
@@ -81,13 +85,13 @@ const SH = HS.shops = [
   // the Long Drop
   [-177, -361, Q, 7, ['PARACHUTES', 'NO RETURNS'], 0x4a5a7a, OR], [-134, -390, -Q, 0], [-145, -414, 0, 7, ['ROPE', 'SHORT LENGTHS'], 0x5a4a3a, Y], [-120, -414, 0, 7, ['TROLLEYS BOUGHT', 'NO QUESTIONS'], 0x3a5a5a, TE], [-172, -414, 0, 7, ['DARK ROOM', 'WE DEVELOP'], 0x5a2a3a, R]
 ].filter(q => q[3]);
-for (let k = 0; k < 4; k++) RH.piece('nt', (C) => SH.forEach((s, i) => { if (i % 4 !== k) return; const [x, z, r, w, n, c, aw] = s; C.shop(x, z, r, w, n, c, aw, { off: i % 7 === 6 }); const p = at(x, z, r), [a, b] = p(-w / 2 + .8, 1.2); if (i % 3 === 0) { C.B.box(a, PV, b, .6, .9, .5, 0x4a6a6a, { pat: 'metal', solid: 1 }); C.B.blob(a, PV + 1, b, .5, .3, .4, 0x2a2e3a, { e: .8, u: 7, v: 4 }); } else if (i % 3 === 1) P.plant(C.B, a, PV, b, 1.3, 0x3a7a4a); }));
+for (let k = 0; k < 4; k++) piece((C) => SH.forEach((s, i) => { if (i % 4 !== k) return; const [x, z, r, w, n, c, aw] = s; C.shop(x, z, r, w, n, c, aw, { off: i % 7 === 6 }); const p = at(x, z, r), [a, b] = p(-w / 2 + .8, 1.2); if (i % 3 === 0) { C.B.box(a, PV, b, .6, .9, .5, 0x4a6a6a, { pat: 'metal', solid: 1 }); C.B.blob(a, PV + 1, b, .5, .3, .4, 0x2a2e3a, { e: .8, u: 7, v: 4 }); } else if (i % 3 === 1) P.plant(C.B, a, PV, b, 1.3, 0x3a7a4a); }));
 // the first ten metres up: windows with something in them, letters down the walls, somebody's washing
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   panes(B, -188, -280, Q, 14, 6.4, 3); panes(B, -188, -305, Q, 23, 6.4, 3); panes(B, -188, -255, Q, 22, 6.4, 2, { f: 0x7ab0b0 }); panes(B, -172, -259, -Q, 30, 6.4, 3, { f: 0x8a98c0 }); panes(B, -172, -293, -Q, 16, 6.4, 3); panes(B, -172, -310, -Q, 14, 6.4, 2, { f: Y });
   panes(B, -160, -276, PI, 22, 6.4, 2); panes(B, -161, -284, 0, 20, 6.4, 2); panes(B, -108, -306, Q, 40, 6.4, 2, { f: 0xc890b0 }); panes(B, -100, -290, -Q, 18, 6.4, 2); panes(B, -91, -329, PI, 16, 6.4, 3, { f: 0xd8a080 }); panes(B, -100, -316, -Q, 22, 6.4, 3, { f: 0xd8a080 });
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   neon(C, 'NEVER', -188, 22, -270, Q, PK, 1.7); neon(C, 'HIGHER', -172, 20, -274, -Q, TE, 1.6); neon(C, 'HOTEL', -188, 25, -293.4, Q, Y, 1.8, 0); neon(C, 'SOON', -172, 17, -285.6, -Q, OR, 1.6); neon(C, 'TIES', -188, 14.5, -261, Q, 0xff6a5a, 1.3, 0); neon(C, 'UP', -172, 15, -250.6, -Q, 0x8af0a0, 2.2);
   neon(C, 'STAND', -82.6, 20, -329, PI, OR, 1.6); neon(C, 'MORE', -84.2, 21, -341, 0, PK, 1.9); neon(C, 'EYES', -66, 16, -329, PI, BL, 1.6, 0); neon(C, 'SLIP', -100, 15, -285.6, -Q, TE, 1.5); neon(C, 'ROOMS', -108, 19, -290, Q, 0xb08aff, 1.6); neon(C, 'BACK', -184.4, 17, -414, 0, R, 1.6); neon(C, 'NOT YET', -134, 24, -376, Q, OR, 1.5, 0);
   // across the road, over your head
@@ -102,7 +106,7 @@ RH.piece('nt', (C, W, B) => {
 const SC = HS.sc = { x: -194, y: 12, z: -355.6, w: 31, h: 21 };
 const lines = (B, l, x, y, z, w, s, c, o = {}) => l.split('/').forEach((t, i) => word(B, t, x, y - i * s * 10.4, z, 0, s, c, { w, th: .05, ...o }));
 const SAY = HS.say = [[() => 1, 'HELLO, YOU'], [() => 1, 'YOU LOOK/TIRED, YOU'], [() => 1, 'IS IT YOU?/IT’S YOU'], [() => 1, 'SLEEP WELL?/YES'], [() => 1, 'KEEP WALKING/YOU’RE DOING/SO WELL'], [() => 1, 'EVERYBODY/AGREES'], [(f) => f.phone, 'YOU’VE GOT/A MESSAGE/IT’S FROM US'], [(f) => f.signs, 'WE’VE SEEN/THE SIGNS'], [(f) => f.rem, '411 PEOPLE/CAN’T BE/WRONG'], [(f) => f.no, 'WHO SAID/NO?'], [(f) => f.irisfound, 'THIS IS NOT/IRIS VOX'], [(f) => f.awake, 'GO BACK/TO BED, YOU'], [(f) => f.polwon, 'YOU WON/WE’RE SO/PROUD'], [(f) => f.nttop, 'IT WAS NICE/UP THERE/WASN’T IT'], [(f) => (f.ntwalk || 0) > 1, 'YOU WALK/BEAUTIFULLY'], [(f) => f.sigoff, 'STAY TUNED/THERE’S/NOTHING ELSE']];
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const { x, y, z, w, h } = SC; B.box(x, y - .8, z - .2, w + 1.6, h + 1.6, .5, 0x10121e); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) B.box(x + s * (w / 2 + .5), y + .4 + i * h / 9, z + .1, .22, 1.2, .16, i % 2 ? PK : TE, { emi: 1.5 }); B.box(x, y, z + .07, w, h, .06, 0x1c2a5a, { emi: .34 }); for (let i = 1; i < 11; i++) B.box(x, y + i * h / 11, z + .14, w, .05, .02, 0x10183a); for (let i = 1; i < 16; i++) B.box(x - w / 2 + i * w / 16, y, z + .14, .05, h, .02, 0x10183a);
   B.box(x, 5.2, z + .1, w, 5.4, .3, 0x20243a, { pat: 'metal' }); word(B, 'EVERYBODY’S WATCHING', x, 9.6, z + .3, 0, .17, Y, { w: w - 5 }); word(B, 'IT’S ONLY A SCREEN', x, 7.3, z + .3, 0, .1, WH, { w: w - 12, emi: 1.2 });
   // its face: two eyes that find you and a mouth that hasn't got a lot of words
@@ -114,7 +118,7 @@ RH.piece('nt', (C, W, B) => {
 
 // ================= the middle of it: Seven Past. It's a square because they'd run out of ideas
 const cab = (B, x, z, r, n) => { B.push(x, 0, z, r); P.car(B, 0, 0, Y, {}); B.box(.1, 1.62, 0, .3, .26, .9, 0x1c1c24); B.box(.1, 1.65, .0, .34, .2, .8, 0xffe8a0, { emi: 1.5 }); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) B.box(-1.4 + i * .4, .74 + (i % 2) * .0, s * .885, .2, .14, .012, i % 2 ? K : WH); B.pop(); };
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   // a clock on legs, with four faces, and it's right
   const x = -186, z = -341; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.rod([x + a * 1.3, PV, z + b * 1.3], [x + a * .8, 6.4, z + b * .8], .13, BR, { n: 6 }); B.box(x, 6.4, z, 2.6, 2.6, 2.6, 0x2a3048, { pat: 'metal' }); B.box(x, 9, z, 3, .3, 3, BR); B.cyl(x, 9.3, z, 1.1, 1.2, BR, { n: 8, taper: .1 }); for (let r = 0; r < 4; r++) { B.push(x, 7.7, z, r * Q); B.push(0, 0, 1.31, 0, 1, Q); B.cyl(0, 0, 0, 1.1, .06, 0xfff0d0, { n: 18, emi: .7 }); B.pop(); for (let i = 0; i < 12; i++) { const a = i * PI / 6; B.box(Math.sin(a) * .9, Math.cos(a) * .9 - .06, 1.39, .06, .12, .02, K); } for (const [a, l, w] of [[2.117 / 12 * 2 * PI, .52, .1], [7 / 60 * 2 * PI, .82, .07]]) { B.push(0, 0, 1.41, 0, 1, 0, -a); B.box(0, -.08, 0, w, l, .02, K); B.pop(); } B.pop(); } B.solid(x - 1.4, 0, z - 1.4, x + 1.4, 6.4, z + 1.4); C.light(x, 6, z + 3, 0xffe0a0, 1.8, 10); B.box(x, PV, z, 3.2, .34, 3.2, 0x9a94a8, { pat: 'conc', solid: 1 });
   W.door({ x, y: PV, z: z + 2.2, r: 1.5, label: 'SET YOUR WATCH', fn: () => RH.scene(async () => { fx('tock'); await tell(F().hall ? '*You set your watch by it. 2:07. Somewhere, three hundred and thirty-three clocks say thank you.' : '*You set your watch by it. It was already right.|*It’s been already right since 1999.'); }) });
@@ -148,13 +152,13 @@ const OV = HS.ov = [[-184.2, 24, -322], [-184.2, 20, -300], [-184.2, 20, -256], 
 { let s = 0; HS.ovs = []; HS.ovd = OV.map((p, i) => { const q = OV[(i + 1) % OV.length], d = s; if (p[3]) HS.ovs.push({ n: p[3], d: p[4], s: d, x: p[0], y: p[1], z: p[2] }); s += hyp(q[0] - p[0], q[1] - p[1], q[2] - p[2]); return d; }); HS.ovl = s; }
 const ovAt = HS.ovAt = (s, o) => { s = ((s % HS.ovl) + HS.ovl) % HS.ovl; let i = 0; while (i < OV.length - 1 && HS.ovd[i + 1] <= s) i++; const a = OV[i], b = OV[(i + 1) % OV.length], l = (HS.ovd[i + 1] ?? HS.ovl) - HS.ovd[i], u = (s - HS.ovd[i]) / l; o[0] = lerp(a[0], b[0], u); o[1] = lerp(a[1], b[1], u); o[2] = lerp(a[2], b[2], u); return o; };
 const CC = [0xd8443a, 0x2a8a8a, 0xe8b030, 0x7a4a9a];
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   // the rail, and what holds it up
   for (let i = 0; i < OV.length; i++) { const a = OV[i], b = OV[(i + 1) % OV.length]; for (const s of [0, .34]) B.rod([a[0], a[1] + 3.5 + s, a[2]], [b[0], b[1] + 3.5 + s, b[2]], s ? .1 : .14, s ? 0x8a94b0 : 0x5a6488, { n: 4 }); }
   const gate = (x0, x1, y, z) => { B.box((x0 + x1) / 2, y + 3.95, z, x1 - x0, .5, .4, 0x5a6488, { pat: 'metal' }); B.box((x0 + x1) / 2, y + 3.84, z, x1 - x0 - .4, .08, .16, TE, { emi: 1.4 }); }; for (const [z, y] of [[-254.4, 20], [-270.6, 20], [-282, 20], [-299, 20.6], [-313, 24]]) gate(-188, -172, y, z); for (const [z, y] of [[-370, 43.4], [-394.8, 45.14]]) { gate(-177, z < -378 ? -158 : -159.8, y, z); B.cyl(-176.7, 0, z, .3, y + 4.2, 0x5a6488, { n: 8, solid: 1 }); } B.cyl(-159.8, up(30), -370, .24, 17.4, 0x5a6488, { n: 6, solid: 1 }); for (const x of [-120, -88.5, -74]) { B.box(x, 32.2, -335, .4, .5, 13, 0x5a6488, { pat: 'metal' }); for (const z of [-341.4, -328.6]) B.box(x, 20, z, .4, 12.7, .4, 0x5a6488); }
   for (const [x, z, y] of [[-158, -334.6, 26.3], [-146.6, -342.4, 34.5], [-184.6, -330.6, 25.8]]) { B.cyl(x, 0, z, .34, y + 3.6, 0x5a6488, { n: 8, solid: 1 }); B.cyl(x, PV, z, .6, 1, 0x4a5070, { n: 8 }); B.rod([x, y + 3.6, z], [x + (x > -150 && x < -146 ? -1.4 : .3), y + 3.6, z + (z < -340 ? .2 : 3)], .14, 0x5a6488); }
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   // where you get on
   const plat = (x, y, z, w, d, n, r, rail = '') => { B.box(x, y - .3, z, w, .3, d, 0x6a7090, { pat: 'metal', solid: 1, top: 0x8a8fa8, topPat: 'slab' }); const sg = at(x, z, r)(0, (r % PI ? w : d) / 2 - .5); B.push(sg[0], y, sg[1], r); for (const s of [-1, 1]) B.box(s * 1.7, 0, 0, .1, 2.9, .1, IR); B.box(0, 2.3, 0, 3.6, .6, .12, 0x1c2238); B.pop(); for (const q of [0, PI]) { const [a, b] = at(sg[0], sg[1], r + q)(0, .08); word(B, n, a, y + 2.7, b, r + q, .055, Y, { w: 3.3 }); } for (const c of rail) { const l = 'ns'.includes(c), X = c === 'e' ? x + w / 2 : c === 'w' ? x - w / 2 : x, Zz = c === 's' ? z + d / 2 : c === 'n' ? z - d / 2 : z; B.box(X, y + .95, Zz, l ? w : .07, .07, l ? .07 : d, 0xb8c0d8); B.box(X, y + .2, Zz, l ? w : .05, .7, l ? .05 : d, 0x6a9ab0, { emi: .1 }); B.solid(X - (l ? w / 2 : .06), y - .3, Zz - (l ? .06 : d / 2), X + (l ? w / 2 : .06), y + 1, Zz + (l ? .06 : d / 2)); } C.light(x, y + 2.6, z, 0xffe0b0, 1.6, 8); };
   // High Street: up the fire escape
@@ -165,7 +169,7 @@ RH.piece('nt', (C, W, B) => {
     B.solid(x + 1.1, h - .3, -329.7, x + 1.2, h + 1, -327.5); B.solid(x - 1.1, h - .3, -327.55, x + 1.2, h + 1, -327.45); B.box(x + 1.1, h + .9, -328.6, .06, .06, 2.2, 0x9ab0e0); B.box(x, h + .9, -327.5, 2.2, .06, .06, 0x9ab0e0); }
   plat(-94, 28.2, -330.0, 8, 2.4, 'THE TWENTY-EIGHTH', 0, 'ew'); plat(-162.9, 45.14, -390, 2.6, 9, 'THE TOP, NEARLY', -Q, 'n'); C.deck([-161.7, 45.14, -387], [-157.6, 45.14, -387], 1.8, { pat: 'plank' }); plat(-175.1, 45.14, -383, 2.6, 9, 'THE LISTENER', Q, 'ns'); C.deck([-176.3, 45.14, -383], [-186.6, 45.14, -383], 2, { neat: 1, pat: 'metal', col: 0x5a6488, c2: 0x4c5578, rl: 0x9ab0e0 }); B.rod([-181, 45, -383], [-176.6, 40, -383], .16, 0x5a6488);
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const N = 6, V = 6.6, H = 1.35, L = HS.ovl, cars = HS.cars = [], p = [0, 0, 0];
   for (let i = 0; i < N; i++) {
     const c = CC[i % 4], m = W.part(b => { b.shut = 1; b.box(0, -.16, 0, 2.7, .16, 2.7, 0x3a4058, { top: 0x6a5a5a, topPat: 'plank' }); for (const s of [-1, 1]) for (const q of [-1, 1]) { b.box(s * 1.31, 0, q * .98, .1, .86, .74, c, { pat: 'metal' }); b.box(q * .98, 0, s * 1.31, .74, .86, .1, c, { pat: 'metal' }); b.box(s * 1.31, .86, q * .98, .14, .06, .8, BR); b.box(q * .98, .86, s * 1.31, .8, .06, .14, BR); b.box(s * 1.3, .8, q * 1.3, .12, 1.75, .12, c); } for (const s of [-1, 1]) { b.rod([s * 1.31, .7, -.62], [s * 1.31, .7, .62], .025, BR, { n: 4 }); b.rod([-.62, .7, s * 1.31], [.62, .7, s * 1.31], .025, BR, { n: 4 }); b.rod([s * .5, 2.5, -.8], [s * .5, 2.5, .8], .02, BR, { n: 3 }); for (const q of [-.5, .5]) { b.rod([s * .5, 2.5, q], [s * .5, 2.1, q], .015, K, { n: 3 }); b.box(s * .5, 1.98, q, .03, .14, .16, WH); } } b.box(0, 2.5, 0, 2.9, .24, 2.9, c, { pat: 'metal' }); b.box(0, 2.44, 0, .9, .07, .9, 0xffe8b8, { emi: 1.7 }); b.rod([0, 2.7, 0], [0, 3.5, 0], .12, IR); b.box(0, 3.3, 0, .5, .3, 1, IR); for (const s of [-1, 1]) { b.push(0, 0, 0, s > 0 ? 0 : PI); b.text(String(i === 3 ? 207 : 200 + i * 2), 1, .56, 1.37, .04, WH, { emi: .8, th: .01 }); b.pop(); } });
@@ -189,7 +193,7 @@ const palm = (B, x, y, z, h = 3.4) => { B.cyl(x, y, z, .55, .7, 0x8a5a44, { n: 9
 
 // ================= the Halcyon. Seventy metres, a pool on top, and no thirteenth floor
 const HP = HS.pool = { y: 70.2, x0: -146.5, x1: -138.5, z0: -309, z1: -297 };
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const h0 = up(68), y = HP.y, dk = (a, b, c, d) => B.box((a + c) / 2, h0, (b + d) / 2, c - a, y - h0, d - b, 0x2c5a66, { pat: 'tile', solid: 1, top: 0xb89a78, topPat: 'plank' }); dk(-150, -318, -132, -309); dk(-150, -297, -132, -284); dk(-150, -309, -146.5, -297); dk(-138.5, -309, -132, -297);
   const { x0, x1, z0, z1 } = HP, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; B.quad([x0, h0 + .03, z1], [x1, h0 + .03, z1], [x1, h0 + .03, z0], [x0, h0 + .03, z0], 0x36c0c8, { pat: 'tile', emi: .42 }); for (let i = 0; i < 4; i++) B.box(x0 + 1.4 + i * 1.75, h0 + .04, mz, .22, .02, z1 - z0 - 2, 0x1c5a7a, { no: 'd' });
   word(B, 'DEEP', mx, y + .02, z0 - .5, 0, .001, WH); const wm = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Q), new T.MeshBasicMaterial({ color: 0x2ab8c8, transparent: true, opacity: .42, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); wm.position.set(mx, y - .16, mz); W.root.add(wm); W.water((a, b) => me().y > 60 && a > x0 && a < x1 && b > z0 && b < z1 ? y - .16 : null, {}); W.sunk('ntpool', mx + 2, mz - 3, 'A room key. It says 13. It’s warm.', 5, { fn: () => { F().ntkey = 1; } });
@@ -201,7 +205,7 @@ RH.piece('nt', (C, W, B) => {
   for (const [a, b, r] of [[-134.8, -306, -Q], [-134.8, -299.6, -Q], [-148.2, -306, Q], [-148.2, -301, Q]]) { B.push(a, y, b, r); B.box(0, .28, .2, .72, .08, 1.3, WH, { pat: 'plank' }); B.push(0, .32, -.42, 0, 1, -.7); B.box(0, 0, -.05, .72, .08, .8, WH, { pat: 'plank' }); B.pop(); for (const s of [-1, 1]) for (const q of [-.4, .7]) B.box(s * .3, 0, q, .05, .3, .05, WH); B.solid(-.36, 0, -.7, .36, .36, .85); B.pop(); }
   for (const s of [-1, 1]) B.rod([-133.8, y, -294 + s * .3], [-133.8, y + .5, -294 + s * .3], .06, IR); B.box(-132.4, y + .5, -294, 4.4, .08, .7, 0xe8e8f0); C.sign(['NO DIVING', 'GO ON THEN'], -132.24, y + 1.5, -294, -Q, .04, R, { w: 1.5, emi: 1 }); bulbs(B, [-149.8, y + 3.4, -317.8], [-149.8, y + 3.4, -284.4], 12); for (const z of [-317.8, -284.4]) B.rod([-149.8, y, z], [-149.8, y + 3.4, z], .05, IR); B.box(-141, y + 5.4, -284.6, 11, .16, .16, IR); for (const s of [-1, 1]) B.rod([-141 + s * 5, y, -284.6], [-141 + s * 5, y + 7.4, -284.6], .08, IR); word(B, 'HALCYON', -141, y + 7.4, -284.3, 0, .28, 0xffe0a0, { w: 11 }); word(B, 'HALCYON', -141, y + 7.4, -284.9, PI, .28, 0xffe0a0, { w: 11 });
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const l = HS.l2 = glift(C, -141, -319.6, 2.8, 2.4, [PV, HP.y], { c: Y, sp: 9.5, od: [3, 4] }); for (let i = 0; i < 17; i++) { const n = i + 1 > 12 ? i + 2 : i + 1; word(B, String(n), -139.1, 6 + i * 3.8, -318.3, PI, .05, 0xffe0a0, { emi: 1.6 }); } for (const s of [-1, 1]) W.V.box(-141 + s * 2.6, 4.7 + 12.5 * 3.8, -318.36, .16, 2.2, .1, 0xff4a3a, { emi: 2.4 }); word(W.V, '13', -143, 6 + 12.4 * 3.8, -318.44, PI, .1, 0xff5a4a, { emi: 2.4 });
   const d = W.door({ x: -141, y: -99, z: -319.6, r: 2, label: 'GET OUT AT THIRTEEN', when: () => l.on && look() && Math.abs(l.y - 52) < 16, fn: () => { fx('bell'); RH.go('in_nt13', 'in'); } }), d2 = W.door({ x: -141, y: -99, z: -319.6, r: 2, label: 'TWELVE. FOURTEEN', when: () => l.on && !look() && Math.abs(l.y - 52) < 16, fn: () => { fx('tock'); RH.ui.toast('You went past something. You’d have to LOOK.', 2.6); } }); W.tick(() => { d.y = d2.y = l.y; }); HS.lift13 = l;
   // the front door, and a man to hold it
@@ -212,13 +216,13 @@ RH.piece('nt', (C, W, B) => {
 });
 
 // ================= the street that's twenty-eight metres up
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const y = up(28); // over the karaoke
   rail(B, -127, -328.9, -108, -328.9, y); rail(B, -126.9, -329, -126.9, -306, y, [[-311.6, -309.6]]); rail(B, -108.1, -329, -108.1, -306, y, [[-319, -317]]); P.tank(B, -112, y, -309.6); P.ac(B, -122, y, -308); C.deck([-108.4, y, -318], [-99.6, y, -318], 1.9, { neat: 1, pat: 'metal', col: 0x5a6488, c2: 0x4c5578, rl: 0x9ab0e0 }); B.box(-104, y - 1.9, -317, 7.4, 1.5, .2, 0x14182a); C.sign(['STILL UP', 'GO TO BED'], -104, y - .9, -316.86, 0, .12, PK, { w: 6.6 }); word(B, 'STILL UP', -104, y - .9, -317.14, PI, .12, TE, { w: 6.6 });
   B.box(-117.5, y, -326.4, 14, .3, .3, IR); for (let i = 0; i < 5; i++) B.rod([-123.5 + i * 3, y, -326.4], [-123.5 + i * 3, y + 4.6, -326.4], .07, IR); for (let i = 0; i < 5; i++) B.rod([-123.5 + i * 3, y + 3, -326.4], [-123.5 + i * 3, y, -323.8], .05, IR); [...'SING'].forEach((l, i) => { word(B, l, -122.4 + i * 3.3, y + 4.4, -326.6, PI, .42, PK, { th: .2 }); });
   for (const [a, b] of [[-124, -314], [-115, -313.4]]) { B.rod([a, y, b], [a, y + 2.5, b], .05, IR); } P.wire(B, [-124, y + 2.4, -314], [-115, y + 2.4, -313.4], .3, 0xd8d0c0, .015); for (let i = 0; i < 6; i++) { const c = [WH, 0x4a5a8a, 0x4a5a8a, WH, 0x8a3a4a, WH][i]; B.box(-122.8 + i * 1.3, y + 1.2, -313.8, .8, 1, .03, c); B.box(-122.8 + i * 1.3, y + 1.9, -313.8, 1.1, .24, .03, c); } C.sign(['SEVEN SHIRTS', 'ONE’S YOURS'], -119.4, y + 2.75, -313.66, 0, .04, WH, { w: 2.4, emi: .5 }); C.light(-119, y + 3, -318, PK, 1.8, 11);
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const y = up(28); // and the allotments. It's all he's got
   rail(B, -100, -328.9, -82, -328.9, y, [[-98, -90]]); rail(B, -99.9, -329, -99.9, -304, y, [[-319, -317]]); rail(B, -100, -304.1, -82, -304.1, y); B.box(-94, y + .06, -328.9, 8, .02, .5, Y, { no: 'd' });
   for (let i = 0; i < 6; i++) { const a = -97 + (i % 3) * 5.4, b = -322 + Math.floor(i / 3) * 5, veg = i % 4; if (i === 0) continue; B.box(a, y, b, 3.6, .5, 2.2, 0x7a5236, { pat: 'plank', solid: 1, top: 0x3a2a22 }); for (let k = 0; k < 10; k++) { const vx = a - 1.4 + (k % 5) * .7, vz = b - .5 + Math.floor(k / 5); if (veg === 0) { B.blob(vx, y + .62, vz, .44, .34, .44, 0x6ab05a, { e: .9, u: 7, v: 5 }); } else if (veg === 1) { B.rod([vx, y + .5, vz], [vx, y + 1.5, vz], .02, 0x6a8a4a, { n: 3 }); B.blob(vx, y + 1.1, vz + .06, .18, .18, .18, R, { e: 1, u: 6, v: 4 }); B.blob(vx, y + 1.4, vz, .4, .3, .4, 0x4a8a4a, { e: .9, u: 6, v: 4 }); } else if (veg === 2) { B.blob(vx, y + .58, vz, .4, .32, .4, 0xe8902a, { e: .9, u: 8, v: 5 }); } else { B.cyl(vx, y + .5, vz, .1, .5, 0x5a9a5a, { n: 5, taper: .3 }); } } }
@@ -226,7 +230,7 @@ RH.piece('nt', (C, W, B) => {
   B.box(-96.4, y, -307, 3.4, 2.2, 2.4, 0x6a4a34, { pat: 'plank', solid: 1 }); B.box(-96.4, y + 2.2, -307, 3.9, .16, 2.9, 0x3a3038); B.box(-96.4, y + .1, -308.24, 1, 1.9, .06, 0x4a7a5a, { pat: 'plank' }); C.bench(-92.6, -308.4, PI); void 0; bulbs(B, [-99.8, y + 3.2, -328.6], [-82.4, y + 3.8, -312], 14); B.rod([-99.8, y, -328.6], [-99.8, y + 3.2, -328.6], .05, IR); C.light(-91, y + 3, -320, 0xffd890, 1.8, 12);
 });
 // over the shop: the Garden Department. Everything's for sale, including the weather
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const y = up(30); B.quad([-159.6, y + .02, -356.4], [-127.4, y + .02, -356.4], [-127.4, y + .02, -373.6], [-159.6, y + .02, -373.6], 0x4a7a4a, { pat: 'leaf' }); B.box(-142.6, y + .03, -363, 2.2, .02, 13, 0x9a8a78, { pat: 'tile', no: 'd' }); B.box(-143, y + .03, -370.6, 30, .02, 2, 0x9a8a78, { pat: 'tile', no: 'd' }); rail(B, -160, -356.1, -127, -356.1, y, [[-143.6, -141.6]]); rail(B, -159.9, -374, -159.9, -356, y); rail(B, -127.1, -374, -127.1, -356, y); rail(B, -160, -373.9, -127, -373.9, y, [[-151, -149], [-141.6, -138.4]]);
   for (const [a, b, h, c] of [[-157, -359, 4.4, 0x4a8a5a], [-153.4, -366, 5.2, 0x5a9a6a], [-130.4, -359, 5, 0x3f8a6a], [-136, -366.6, 4.2, 0x6aa05a]]) { B.cyl(a, y, b, .2, h * .5, 0x5a3e34, { n: 6 }); B.blob(a, y + h * .68, b, h * .6, h * .54, h * .6, c, { e: .9, u: 9, v: 6, pat: 'leaf' }); B.solid(a - .22, y, b - .22, a + .22, y + h * .5, b + .22); B.box(a + .5, y + 1, b + .3, .3, .2, .02, WH); }
   B.cyl(-138.6, y, -361, 2.4, .4, 0x9a94a8, { n: 16, solid: 1 }); B.cyl(-138.6, y + .4, -361, 2.1, .02, 0x4ac0c8, { n: 16, emi: .5 }); B.blob(-138.6, y + .55, -361, .3, .2, .4, 0xe8b030, { e: 1 }); for (const [a, b] of [[-156, -363], [-133.4, -363.4]]) { B.push(a, y, b, .4); B.box(0, 0, 0, 1.2, .9, .8, 0xe8d8a0, { pat: 'plank', solid: 1 }); B.box(0, .9, 0, 1.4, .1, 1, 0x7a8a9a); B.box(0, .06, .41, .5, .06, .02, K); B.pop(); }
@@ -237,14 +241,14 @@ RH.piece('nt', (C, W, B) => {
 HS.y28 = up(28);
 
 // ================= the Top. It isn't finished. It's got a plaque to say so
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const CX = -146, CZ = -390, u = (k) => up(k * 7.5); (W.blds ||= []).push({ x: CX, z: CZ, w: 24, d: 24, h: 90, y: 0 });
   for (let k = 1; k <= 12; k++) { const half = k === 12; if (half) { B.box(CX, u(k) - .4, CZ - 3, 24, .4, 18, 0x9a94a0, { pat: 'conc', solid: 1 }); for (let i = 0; i < 7; i++) B.rod([-157 + i * 3.6, u(k) - .2, -384], [-157 + i * 3.6, u(k) - .2, -380 + rnd(i) * 2], .04, 0xa0583a, { n: 3 }); } else B.box(CX, u(k) - .4, CZ, 24, .4, 24, 0x9a94a0, { pat: 'conc', solid: 1 }); }
   for (const x of [-156.8, -134.9]) for (const z of [-400.8, -390, -379.2]) B.box(x, 0, z, .8, z > -384 ? u(11) + 3 + rnd(x) * 3 : u(12) + 1 + rnd(z + x) * 3, .8, 0x8a8490, { pat: 'conc', solid: 1 }); B.box(CX, 0, CZ, 5, u(12) + 3.4, 5, 0x7a7482, { pat: 'conc', solid: 1, top: 0x9a94a0 });
   for (const [k, s, c] of [[2, 0, 0xe8782a], [5, 1, 0x3a8ac0], [7, 0, 0x3a8ac0], [9, 1, 0xe8782a], [10, 2, 0x4a9a5a], [4, 2, 0xe8782a]]) { const y = u(k) - 4.6; s === 0 ? B.box(-158.2, y, -396, .06, 4, 9, c, { pat: 'paper' }) : s === 1 ? B.box(-141, y, -377.9, 11, 4, .06, c, { pat: 'paper' }) : B.box(-133.9, y, -386, .06, 4, 10, c, { pat: 'paper' }); }
   for (let k = 1; k < 12; k++) { const e = rnd(k * 7) > .4; if (e) { B.rod([-150 + k % 3 * 5, u(k + 1) - .4, -382], [-150 + k % 3 * 5, u(k + 1) - 1.3, -382], .02, K, { n: 3 }); B.blob(-150 + k % 3 * 5, u(k + 1) - 1.4, -382, .3, .3, .3, 0xffc070, { e: 1, emi: 2.4, u: 6, v: 4 }); } B.box(-157.9, u(k) + .9, -395.6, .05, .05, 12, 0xe8b030); if (k !== 4 && k !== 6) B.box(-157.9, u(k) + .9, -383, .05, .05, 7, 0xe8b030); }
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const u = (k) => up(k * 7.5); C.cradle(-159.7, -380.6, 2.8, 2.8, PV + .3, u(4)); C.cradle(-140, -376, 3, 3.4, u(4), u(8)); C.cradle(-150, -403.5, 3, 2.8, u(8), u(12)); C.deck([-150, u(4), -373.8], [-150, u(4), -378.2], 1.8, { pat: 'plank' }); C.lad(-140, -402, PI, u(6), 15, { col: 0xe8b030 });
   for (const [x, z, r, t] of [[-158.02, -383.4, -Q, ['UP', 'STILL UP']], [-137.6, -377.96, 0, ['UP AGAIN', 'KEEP GOING']], [-147.6, -402.04, PI, ['NEARLY', 'NOT NEARLY']]]) { const y = r === 0 ? u(4) : r === PI ? u(8) : PV; const [a, b] = at(x, z, r)(0, .06); B.push(x, y + 1.4, z, r); B.box(0, 0, 0, 1.7, .7, .08, Y); B.pop(); C.sign(t, a, y + 1.95, b, r, .06, K, { w: 1.5, emi: 0 }); C.light(...((q) => [q[0], y + 2.6, q[1]])(at(x, z, r)(0, 1.4)), 0xffd070, 1.5, 7); }
   // the lift for getting on at the Overhead, and what's on the floors
@@ -261,7 +265,7 @@ RH.piece('nt', (C, W, B) => {
 
 // ================= the Listener. Every other mast sends
 const LX = -194, LZ = -383;
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   (W.blds ||= []).push({ x: LX, z: LZ, w: 8, d: 8, h: 118, y: 0 }); B.box(LX, PV, LZ, 12, .5, 12, 0x6a7090, { pat: 'conc', solid: 1 }); B.box(LX, PV + .5, LZ, 9, 5, 9, 0x2a3458, { pat: 'tile', solid: 1 }); B.box(LX, PV + 5.5, LZ, 10, .5, 10, 0x8a94b0); for (const [x, z, r] of [[LX + 4.5, LZ, Q], [LX - 4.5, LZ, -Q], [LX, LZ - 4.5, PI]]) panes(B, x, z, r, 7, 1.4, 1, { h: 3, s: 1.7, f: 0x8a94b0, k: .1 });
   B.box(LX, 0, LZ, 4, 118, 4, 0x3a4878, { pat: 'winb', solid: 1 }); for (const s of [-1, 1]) for (const q of [-1, 1]) { B.rod([LX + s * 7.5, PV, LZ + q * 7.5], [LX + s * 2.6, 44, LZ + q * 2.6], .36, 0x8a94b0, { n: 6 }); B.solid(LX + s * 7.4 - .5, 0, LZ + q * 7.4 - .5, LX + s * 7.4 + .5, 6, LZ + q * 7.4 + .5); B.rod([LX + s * 2.6, 44, LZ + q * 2.6], [LX + s * 2.6, 99, LZ + q * 2.6], .2, 0x8a94b0, { n: 5 }); } for (const [y, r] of [[14, 5.9], [26, 4.6], [36, 3.5]]) for (const s of [-1, 1]) { B.box(LX, y, LZ + s * r, r * 2, .3, .3, 0x8a94b0); B.box(LX + s * r, y, LZ, .3, .3, r * 2, 0x8a94b0); }
   // half way: a floor for changing your mind on
@@ -273,14 +277,14 @@ RH.piece('nt', (C, W, B) => {
   HS.l3 = glift(C, LX, LZ + 9.95, 2.7, 2.3, [PV, m, y], { c: PK, sp: 11, od: [4, 3, 3] }); C.sign(['THE LISTENER', 'WE CAN HEAR YOU', 'BREATHE NORMALLY'], LX, 5.35, LZ + 5.2, 0, .12, PK, { w: 8.4 }); C.light(LX, 3, LZ + 12.6, PK, 1.9, 9); C.light(LX + 5, m + 2.6, LZ + 5, 0xffd8b0, 1.8, 10); for (const a of [.7, 2.8, -1.9]) C.light(LX + Math.sin(a) * 6, y + 2.8, LZ + Math.cos(a) * 6, 0xffe0c0, 1.7, 8);
   C.lad(LX, LZ - 2, PI, y, 4.0, { into: -1.5, over: .8 }); B.cyl(LX, 118, LZ, 1.6, 1, 0x8a94b0, { n: 10 }); B.rod([LX, 119, LZ], [LX, 138, LZ], .3, 0xd8443a, { n: 6, taper: .3 }); for (let i = 0; i < 4; i++) B.rod([LX - 1.4 + i * .2, 122 + i * 3.6, LZ], [LX + 1.4 - i * .2, 122 + i * 3.6, LZ], .07, WH, { n: 4 }); B.blob(LX, 138, LZ, 1, 1, 1, 0xff3a2a, { e: 1, emi: 2.4, u: 8, v: 6 });
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const y = up(100); // inside the round bit: everybody's front room, with the sound up
   for (let i = 0; i < 4; i++) { B.push(LX, y, LZ, i * Q); if (i !== 2) for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) { const c = [0x8ac8ff, 0xffc890, 0xa8f0c0, 0xd8a8ff][(i + j * 2 + k) % 4]; B.box(-1.2 + k * 1.2, .9 + j * 1.05, 2.12, 1.1, .92, .2, 0x20243a); B.box(-1.2 + k * 1.2, 1.0 + j * 1.05, 2.24, .94, .7, .02, c, { emi: .7 }); B.blob(-1.35 + k * 1.2, 1.5 + j * 1.05, 2.26, .18, .2, .02, K, { e: 1, u: 6, v: 4 }); B.box(-1.35 + k * 1.2, 1.0 + j * 1.05, 2.26, .34, .38, .02, K, { taper: .7 }); } if (i !== 2) { B.box(0, .1, 2.5, 3.6, .7, .7, 0x3a4470, { pat: 'metal' }); for (let n = 0; n < 12; n++) B.box(-1.6 + n * .29, .8, 2.55, .12, .05, .12, [R, Y, TE, WH][n % 4], { emi: .9 }); } B.pop(); } B.solid(LX - 2.9, y, LZ - 2, LX + 2.9, y + 1, LZ + 2.9);
   for (const a of [Q + .5, PI - .5, -Q, -.9]) { B.push(LX + Math.sin(a) * 7.2, y, LZ + Math.cos(a) * 7.2, a); B.cyl(0, 0, 0, .09, 1.2, IR, { n: 7 }); B.push(0, 1.35, .1, 0, 1, Q + .12); B.cyl(0, -.4, 0, .14, .9, BR, { n: 9, taper: 1.3 }); B.pop(); B.pop(); }
 });
 
 // ================= the one that's only a front. Everybody walks through it. Nobody's ever said
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const z = -341.5, c = 0x6a4a80, D0 = -112.6, D1 = -109.4; wall(B, -120, PV, z - .4, D0, 30, z + .4, c, { pat: 'brick', top: 0x8a7a6a }); wall(B, D1, PV, z - .4, -102, 30, z + .4, c, { pat: 'brick', top: 0x8a7a6a }); wall(B, D0, 3.6, z - .4, D1, 30, z + .4, c, { pat: 'brick', top: 0x8a7a6a, no: 'ew' }); B.box(-111, 5, z + .5, 18.3, .4, .3, 0xd8c8b0); B.box(-111, 29.4, z + .5, 18.5, .8, .5, 0xd8c8b0); B.box(-111, 3.4, z + .5, 4.4, .4, .5, 0xd8c8b0); for (const s of [-1, 1]) B.box(-111 + s * 1.9, PV, z + .5, .4, 3.3, .3, 0xd8c8b0);
   panes(B, -111, z + .4, 0, 17, 6.4, 7, { k: .2, f: 0xd8c8b0 }); C.sign(['BRIGHT MANSIONS', 'LUXURY LIVING', 'NOBODY HOME'], -111, 4.55, z + .72, 0, .1, 0xffe0a0, { w: 7 }); C.light(-111, 3, z + 2.4, 0xffd8a0, 1.8, 8); for (const s of [-1, 1]) { P.plant(B, -111 + s * 2.8, PV, z + 1, 1.4); B.box(-111 + s * 6, PV + .9, z + .46, 2.6, 2.2, .08, 0xffd890, { emi: .5 }); B.box(-111 + s * 6, PV + .9, z + .52, .08, 2.2, .06, 0xd8c8b0); }
   // round the back: wood, string, and a man who does the lights
@@ -289,7 +293,7 @@ RH.piece('nt', (C, W, B) => {
   C.light(-111, 4, z - 5, 0xffc890, 2, 11); C.light(-104, 5, -352, 0xc8d8ff, 1.6, 12);
 });
 // the yard it backs on to: the rest of the town, flat, leaned up against a wall
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const flat = (x, z, r, w, h, c, n) => { B.push(x, PV, z, r); B.push(0, 0, 0, 0, 1, -.1); B.box(0, 0, 0, w, h, .12, c, { pat: 'brick' }); B.box(0, 0, -.1, w, .14, .08, 0xb08a5a); for (const s of [-1, 0, 1]) B.box(s * w * .45, 0, -.1, .12, h, .08, 0xb08a5a); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) B.box(-w * .24 + i * w * .48, h * .45 + j * h * .26, .07, w * .22, h * .16, .02, 0xffd890, { emi: .35 }); B.box(0, 0, .07, w * .2, h * .3, .02, 0x2a2030); B.pop(); B.solid(-w / 2, 0, -.4, w / 2, h, .3); B.pop(); if (n) word(B, n, ...((q) => [q[0], PV + .4, q[1]])(at(x, z, r + PI)(0, .4)), r + PI, .04, 0x3a2a20, { emi: 0 }); };
   flat(-85.4, -366, -Q, 5, 6, 0x8a5a4a); flat(-85.8, -372.4, -Q, 5, 7, 0x4a6a8a); flat(-86, -379.4, -Q, 6, 5.6, 0x7a6a4a); flat(-85.4, -386.6, -Q, 5, 8, 0x5a7a5a); flat(-125.8, -388, Q, 6, 6.4, 0x9a6a5a); flat(-125.8, -396, Q, 6, 7, 0x5a5a8a); flat(-93, -363, PI, 9, 6, 0x8a7a5a);
   for (let i = 0; i < 7; i++) { B.push(-98.4 + i * 1.5, PV, -367.6, PI, 1, .08); B.box(0, 0, 0, 1.1, 2.3, .1, [0x8a3a3a, 0x3a6a5a, 0x4a5a9a, 0xc89a3a, 0x7a4a7a, 0x3a3a4a, 0x8a5a3a][i], { pat: 'plank' }); B.box(.36, 1.05, .07, .1, .1, .06, BR); B.text(String(201 + i), 0, 1.9, .07, .03, WH, { emi: .3, th: .01 }); B.pop(); } B.solid(-99.2, 0, -368, -88.6, 2.2, -367.2);
@@ -303,14 +307,14 @@ RH.piece('nt', (C, W, B) => {
 const stall = HS.stall = (C, x, z, r, c, n, fn, w = 3.2) => { const { B } = C; B.push(x, PV, z, r); B.box(0, 0, 0, w, .86, 1.2, 0x8a5a3a, { pat: 'plank', solid: 1, top: 0xc8a070 }); for (const s of [-1, 1]) for (const q of [-.7, .9]) B.rod([s * w / 2, 0, q], [s * w / 2, q > 0 ? 2.5 : 2.9, q], .04, IR, { n: 4 }); const k = Math.round(w / .5); for (let i = 0; i < k; i++) { const a = -w / 2 - .1 + i * (w + .2) / k, b = a + (w + .2) / k, q = i % 2 ? c : WH; B.quad([a, 2.4, 1.3], [b, 2.4, 1.3], [b, 2.95, -.8], [a, 2.95, -.8], q); B.quad([b, 2.38, 1.3], [a, 2.38, 1.3], [a, 2.93, -.8], [b, 2.93, -.8], q); B.quad([a, 2.16, 1.32], [b, 2.16, 1.32], [b, 2.4, 1.3], [a, 2.4, 1.3], q); } B.push(0, .87, 0); fn(B, w); B.pop(); B.rod([0, 2.7, 0], [0, 2.1, 0], .015, K, { n: 3 }); B.blob(0, 2.05, 0, .22, .26, .22, 0xffd890, { e: 1, emi: 2.2, u: 6, v: 4 }); B.pop(); const [a, b] = at(x, z, r)(0, 1.36); C.sign(n, a, PV + 2.62, b, r, .06, c === WH ? K : 0xffe8b0, { w: w - .2, emi: 1.6 }); };
 const pots = (cs) => (B, w) => { for (let i = 0; i < 3; i++) { const x = -w / 2 + .6 + i * (w - 1.2) / 2; B.cyl(x, 0, -.1, .36, .44, 0x8a929a, { n: 10 }); B.cyl(x, .44, -.1, .33, .03, cs[i % cs.length], { n: 10, emi: .35 }); B.cyl(x - .1, 0, .42, .12, .08, WH, { n: 7, taper: 1.3 }); } }, heaps = (cs, s = .16) => (B, w) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 9; j++) B.blob(-w / 2 + .5 + i * (w - 1) / 3 + (j % 3 - 1) * s, .06 + (j > 6 ? s * .8 : 0), -.2 + Math.floor(j / 3) % 3 * s * 1.1 + (j > 6 ? .1 : 0), s, s, s, cs[(i + (j % 4 === 3 ? 1 : 0)) % cs.length], { e: .9, u: 6, v: 4 }); };
 HS.puffs = [];
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   stall(C, -238, -290, Q, 0xc83a3a, ['DUMPLINGS', 'THEY’RE NOT ALL DUMPLINGS'], pots([0xf0e0c0, 0xd86a3a])); stall(C, -238, -284, Q, 0x2a8a7a, ['BROTH', 'IT KNOWS YOU'], pots([0xc87a3a, 0xa85a2a])); stall(C, -238, -278, Q, 0xe8a030, ['SECOND-HAND DREAMS', 'YOU HAD THIS ONE'], (B, w) => { for (let i = 0; i < 8; i++) { B.cyl(-w / 2 + .3 + i * .37, 0, i % 2 ? .2 : -.2, .13, .34, 0x9ad8e8, { n: 7, emi: .35 }); B.blob(-w / 2 + .3 + i * .37, .16, i % 2 ? .2 : -.2, .12, .16, .12, [PK, Y, 0x8af0a0, 0xb08aff][i % 4], { e: 1, emi: 1.5, u: 6, v: 4 }); } });
   stall(C, -226, -276, PI, 0x4a6ac0, ['FISH', 'STILL TALKING'], (B, w) => { B.box(0, 0, .1, w - .3, .1, .9, 0xc8e0e8); for (let i = 0; i < 7; i++) { B.push(-w / 2 + .5 + i * .37, .14, .1, .2); B.blob(0, 0, 0, .15, .1, .6, [0x8ab0c8, 0xd88a7a][i % 2], { e: .9, u: 6, v: 5 }); B.blob(.05, .05, .2, .05, .05, .05, WH, { e: 1, u: 5, v: 4 }); B.pop(); } }); stall(C, -219, -276, PI, 0x7a4ab0, ['OLD TELLIES', 'ONE’S LOOKING'], (B, w) => { for (let i = 0; i < 4; i++) { const x = -w / 2 + .5 + i * .74; B.box(x, 0, 0, .64, .56, .5, [0x7a4a3a, 0x3a3a44, 0xc8a880, 0x4a6a6a][i]); B.box(x - .06, .08, .26, .42, .4, .02, i === 2 ? 0xffb0c0 : 0x9ac8ff, { emi: i === 2 ? 1.3 : .7 }); } });
   stall(C, -218, -291, -Q, 0xd86a2a, ['ORANGES', 'BY APPOINTMENT'], heaps([0xf08a2a, 0xe8c040, 0x9ac04a])); stall(C, -218, -297, -Q, 0x3a9a5a, ['LEFT SHOES', 'RIGHT ONES THURSDAY'], (B, w) => { for (let i = 0; i < 12; i++) { const x = -w / 2 + .3 + (i % 6) * .5, z = i < 6 ? -.25 : .25; B.blob(x, .1, z, .16, .16, .4, [0x3a2a2a, 0x8a4a2a, R, 0x2a3a6a][i % 4], { e: .7, u: 6, v: 4 }); } }); stall(C, -228, -287, 0, 0xb83a6a, ['FORTUNES, HOT', 'YOURS IS BURNT'], (B, w) => { for (let i = 0; i < 9; i++) B.blob(-w / 2 + .4 + i * .3, .08, (i % 3 - 1) * .24, .24, .18, .2, 0xe8b868, { e: .8, u: 7, v: 5 }); B.box(w / 2 - .4, 0, -.2, .5, .7, .5, R); });
   for (const [x, z] of [[-238, -290], [-238, -284], [-228, -287], [-226, -276]]) HS.puffs.push([x, 2.2, z]); C.sign(['NIGHT MARKET', 'DAY MARKET (CLOSED)'], -204.6, 4.6, -289.75, Q, .1, 0xffd890, { w: 4 }); B.box(-187.86, 4.3, -289.75, .1, 1, 4.4, 0x5a1a2a); C.sign(['NIGHT MARKET', 'THIS WAY IN'], -187.76, 5.05, -289.75, Q, .09, 0xffd890, { w: 4 }); B.box(-207.8, 4.4, -306.4, 4.4, 1, .1, 0x5a1a2a); for (const s of [0, 1]) word(B, 'MARKET', -207.8, 5.15, -306.4 + (s ? -.1 : .1), s * PI, .09, 0xffd890, { w: 3.8 }); for (const x of [-210, -205.6]) B.box(x, PV, -306.4, .2, 5.4, .2, IR);
   for (const x of [-202, -197, -192]) { B.box(x, 5.0, -289.75, .4, .16, 3.4, 0xffc890, { emi: 1.4 }); C.light(x, 4.4, -289.75, 0xffc890, 1.6, 7); } for (const s of [0, 1]) panes(B, -196.6, s ? -287.6 : -291.9, s ? PI : 0, 14, 1.3, 1, { h: 2.2, k: .3 });
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   for (const [a, b] of [[[-245.6, 7, -304], [-206.4, 7.4, -302]], [[-245.6, 7, -294], [-206.4, 7.2, -289]], [[-245.6, 7, -281], [-206.4, 7.4, -283]], [[-245.6, 7, -270], [-206.4, 7, -272]]]) { P.wire(B, a, b, 1.4, K, .02); for (let i = 1; i < 12; i++) { const u = i / 12, y = lerp(a[1], b[1], u) - Math.sin(u * PI) * 1.4 - .34, c = [0xe84a3a, 0xf0a030, 0xe84a7a][i % 3]; B.cyl(lerp(a[0], b[0], u), y - .22, lerp(a[2], b[2], u), .26, .46, c, { n: 8, emi: .9 }); B.cyl(lerp(a[0], b[0], u), y + .24, lerp(a[2], b[2], u), .16, .06, BR, { n: 6 }); } }
   for (const [x, z, c] of [[-236, -287, 0xffb060], [-236, -278, 0xff9a70], [-223, -278, 0xb0a0ff], [-220, -294, 0xffb060], [-230, -297, 0xff8a6a], [-208, -299, 0xffc890]]) C.light(x, 3.6, z, c, 2, 10); panes(B, -246, -293, Q, 22, 6, 3, { f: 0x9a7a6a }); panes(B, -224, -268, PI, 36, 6, 3, { f: 0x9a7a6a }); panes(B, -205.5, -300, -Q, 12, 6, 3, { f: 0x9a7a6a }); panes(B, -229, -306, 0, 32, 6, 3, { f: 0x9a7a6a }); neon(C, 'EAT', -205.5, 15, -281, -Q, OR, 1.6); neon(C, 'OPEN', -246, 17, -286, Q, R, 1.6, 0);
   const tb = (x, z) => { B.cyl(x, PV, z, .06, .6, IR, { n: 6 }); B.cyl(x, PV + .6, z, .6, .06, 0xc83a3a, { n: 12 }); B.solid(x - .4, 0, z - .4, x + .4, PV + .66, z + .4); for (let i = 0; i < 3; i++) { const a = i * 2.1 + x; B.cyl(x + Math.sin(a) * .95, PV, z + Math.cos(a) * .95, .19, .42, [0x3a7ac0, 0xe8b030][i % 2], { n: 8 }); } B.cyl(x + .2, PV + .66, z, .12, .09, WH, { n: 7, taper: 1.3 }); }; tb(-231, -281.4); tb(-233.4, -276); tb(-227, -282); tb(-222.6, -286.6); tb(-212.4, -281); C.bin(-243.8, -271, 0x4a3a3a, Q); C.hide(-213, -303.6, 'GET UNDER THE CLOTH'); B.box(-213, PV, -304.6, 3, .9, 1.3, 0xc8b8a0, { pat: 'carpet', solid: 1 }); W.loose('box', -242, PV, -297); W.loose('can', -224, PV, -281); W.loose('can', -234, PV, -299); W.calm.push({ x: -230, z: -282, r: 6, k: 3 });
@@ -320,7 +324,7 @@ RH.piece('nt', (C, W, B) => {
 
 // ================= All Night, which is a diner. It's a railway carriage that stopped for something to eat
 const DN = HS.dn = { x0: -141, x1: -127, z0: -267.6, z1: -261.6, y: PV };
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const { x0, x1, z0, z1 } = DN, y = PV, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, SV = 0xb8c0c8, H = 3.1; B.box(mx, y, mz, x1 - x0, .012, z1 - z0, WH, { pat: 'check', no: 'd' });
   const seg = (ax, c, a, b) => { const m = (a + b) / 2, l = b - a, bx = (h0, h, t, col, o) => ax ? B.box(m, y + h0, c, l, h, t, col, o) : B.box(c, y + h0, m, t, h, l, col, o); bx(0, .95, .22, SV, { pat: 'metal' }); bx(.3, .16, .25, R, { emi: .25 }); bx(.62, .08, .25, R, { emi: .25 }); bx(2.3, .8, .22, SV, { pat: 'metal' }); bx(2.5, .1, .27, TE, { emi: 1.6 }); const n = Math.round(l / 1.7); for (let i = 0; i <= n; i++) ax ? B.box(lerp(a, b, i / n), y + .95, c, .12, 1.4, .14, SV) : B.box(c, y + .95, lerp(a, b, i / n), .14, 1.4, .12, SV); ax ? B.solid(a, 0, c - .11, b, y + H, c + .11) : B.solid(c - .11, 0, a, c + .11, y + H, b); };
   seg(1, z0, x0, mx - .85); seg(1, z0, mx + .85, x1); seg(1, z1, x0, x1); seg(0, x0, z0, z1); seg(0, x1, z0, z1); B.box(mx, y + 2.6, z0, 1.7, .5, .22, SV); { const s = B.shut; B.shut = 1; B.box(mx, y + H, mz, x1 - x0 + .6, .22, z1 - z0 + .6, SV, { pat: 'metal' }); B.box(mx, y + H + .22, mz, x1 - x0 - .6, .5, z1 - z0 - 1, SV, { taper: .9, pat: 'metal' }); B.shut = s; } B.solid(x0 - .3, y + H, z0 - .3, x1 + .3, y + H + .5, z1 + .3); for (const s of [0, 1]) B.box(mx, y + H + .04, s ? z1 + .34 : z0 - .34, x1 - x0 + .6, .12, .06, PK, { emi: 1.7 });
@@ -335,7 +339,7 @@ RH.piece('nt', (C, W, B) => {
 });
 
 // ================= ONE MORE GO, which is an arcade
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const X0 = -101.6, X1 = -84.4, Z0 = -354, Z1 = -341.2, y = PV, H = 5.3, wl = { pat: 'carpet' }; wall(B, X0 - .4, 0, Z0, X0, H, Z1, 0x3a2050, wl); wall(B, X1, 0, Z0, X1 + .4, H, Z1, 0x3a2050, wl); wall(B, X0, 0, Z0 - .4, X1, H, Z0, 0x2a1a48, wl); B.box(-93, y, (Z0 + Z1) / 2, X1 - X0, .012, Z1 - Z0, 0x2a1c4a, { pat: 'carpet', no: 'd' }); for (let i = 0; i < 26; i++) B.box(X0 + 1 + rnd(i * 3) * 15, y + .014, Z0 + 1 + rnd(i * 5 + 2) * 11, .3, .012, .3, [PK, TE, Y][i % 3], { no: 'd', emi: .4 }); for (const x of [X0 + .3, X1 - .3]) B.box(x, 0, Z1, .5, H, .5, 0x4a2a6a, { solid: 1 }); { const s = B.shut; B.shut = 1; B.box(-93, H - .1, (Z0 + Z1) / 2, X1 - X0, .1, Z1 - Z0, 0x1c1430); B.shut = s; }
   const NM = HS.games = [['LAST CALL', 'IT’S STILL RINGING'], ['TEETH 2', 'TEETH 1 WAS REAL'], ['ROOM 207', 'PLAYER ONE: ASLEEP'], ['PIGEON', 'PIGEON WINS'], ['QUEUE', 'YOU ARE 412TH'], ['NO', 'CREDIT 0']], cs = [0xd8443a, 0x2a8a8a, 0x5a4ab0, 0xe8a030, 0x3a6ac0, 0xb03a7a], sc = [0x8af0a0, 0xffb0c0, 0x9ac8ff, 0xffd890, 0xc8a8ff, 0xff8a6a];
   const cabt = (x, z, r, i) => { B.push(x, y, z, r); B.box(0, 0, 0, .86, 1.0, .8, cs[i % 6], { pat: 'metal' }); B.box(0, 1, -.12, .86, .8, .56, cs[i % 6]); B.push(0, 1.04, .18, 0, 1, -.22); B.box(0, 0, 0, .68, .6, .03, sc[i % 6], { emi: .95 }); for (let k = 0; k < 5; k++) B.box(-.22 + rnd(k + i) * .44, .08 + rnd(k * 3 + i) * .4, .02, .07, .07, .01, K); B.pop(); B.box(0, .96, .42, .8, .06, .3, K); B.rod([-.2, 1.0, .42], [-.2, 1.16, .42], .02, IR, { n: 4 }); B.blob(-.2, 1.18, .42, .08, .08, .08, R, { e: 1, u: 6, v: 4 }); for (let k = 0; k < 3; k++) B.cyl(.06 + k * .12, 1.02, .42, .035, .03, [Y, TE, PK][k], { n: 6, emi: .8 }); B.box(0, 1.8, -.04, .9, .3, .7, 0x17151c); B.box(0, 1.83, .32, .8, .22, .02, cs[(i + 2) % 6], { emi: .8 }); B.solid(-.45, 0, -.42, .45, 2.1, .44); B.pop(); const [a, b] = at(x, z, r)(0, .36); word(B, NM[i % 6][0], a, y + 2.0, b, r, .03, WH, { w: .76, emi: 1.4, th: .01 }); };
@@ -346,7 +350,7 @@ RH.piece('nt', (C, W, B) => {
 });
 
 // ================= the House. It always wins. It's got three bedrooms
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const x = -166, z = -318; B.push(x, PV, z, PI); B.box(0, 0, .3, 8.4, 5.4, .6, 0xb0583c, { pat: 'brick' }); B.quad([-4.6, 5.3, .8], [4.6, 5.3, .8], [0, 8.6, .8], [0, 8.6, .8], 0xb0583c, { pat: 'brick' }); for (const s of [-1, 1]) { B.push(s * 2.4, 6.9, .66, 0, 1, 0, s * -.62); B.box(0, 0, 0, 5.9, .26, 1.1, 0x6a3a34, { pat: 'tile' }); B.pop(); } B.box(2.6, 7, .3, .8, 2.2, .7, 0x8a4a34, { pat: 'brick' }); for (const s of [-1, 1]) B.cyl(2.6 + s * .2, 9.2, .3, .13, .4, 0xc87a4a, { n: 7 });
   const win = (a, b, w, h) => { B.box(a, b - .1, .62, w + .3, h + .2, .08, WH); B.box(a, b, .68, w, h, .04, 0xffe0a0, { emi: .75 }); B.box(a, b, .7, .07, h, .05, WH); for (const s of [-1, 1]) B.box(a + s * w * .38, b, .7, w * .22, h, .05, 0xf0c8d0); B.box(a, b - .24, .72, w + .4, .12, .3, WH); }; win(-2.3, 1, 2.2, 1.5); win(-2.3, 3.6, 1.8, 1.2); win(2.1, 3.6, 1.8, 1.2); B.box(1.9, 0, .66, 1.7, 2.8, .1, WH); B.box(1.9, 0, .72, 1.3, 2.4, .06, 0x2a6a4a, { pat: 'plank' }); B.text('1', 1.9, 1.9, .77, .05, BR, { emi: .6, th: .02 }); B.box(1.9, 1.1, .77, .3, .06, .02, BR); B.box(1.9, 0, 1.3, 1.4, .02, .8, 0x7a5a3a, { pat: 'carpet' });
   for (const s of [-1, 1]) B.box(s * 4.8, 0, .4, .7, 10.6, .8, 0x6a1a2a, { pat: 'metal' }); B.box(0, 10, .4, 10.4, 2, .9, 0x6a1a2a, { pat: 'metal' }); for (let i = 0; i < 12; i++) for (const s of [-1, 1]) B.blob(s * 4.8, .6 + i * .86, .86, .22, .22, .12, (i + (s > 0)) % 2 ? Y : WH, { e: 1, emi: 1.9, u: 6, v: 4 }); for (let i = 0; i < 13; i++) for (const q of [10.15, 11.8]) B.blob(-4.8 + i * .8, q, .9, .2, .2, .12, i % 2 ? Y : WH, { e: 1, emi: 1.9, u: 6, v: 4 }); B.text('THE HOUSE', 0, 11.35, .88, .15, Y, { emi: 1.9 }); B.pop();
@@ -355,7 +359,7 @@ RH.piece('nt', (C, W, B) => {
   for (const [a, b, s, n] of [[-154.2, -319.2, 1.1, 3], [-152.4, -319.5, 1.1, 4]]) { B.push(a, PV, b, a); B.box(0, 0, 0, s, s, s, WH); const D = { 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]] }[n]; for (let f = 0; f < 4; f++) { B.push(0, s / 2, 0, f * Q); for (const [u, v] of D) B.blob(u * .28, v * .28, s / 2, .18, .18, .04, K, { e: 1, u: 7, v: 4 }); B.pop(); } B.pop(); B.solid(a - .5, 0, b - .5, a + .5, PV + s, b + .5); }
 });
 // the capsule hotel, from the alley, and the karaoke
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   // sixty-six metres of little round doors, and somebody's light on in every one
   const pod = (x, y, z, r, k) => { B.push(x, y, z, r); B.quad([-.98, -.76, .1], [.98, -.76, .1], [.98, .76, .1], [-.98, .76, .1], 0xc8ccd8); const p = poly(0, 0, .54, 0, 2 * PI, 10); for (let i = 0; i < 10; i += 2) B.quad([0, 0, .13], [p[i + 2 > 10 ? 0 : i + 2][0], p[i + 2 > 10 ? 0 : i + 2][1], .13], [p[i + 1][0], p[i + 1][1], .13], [p[i][0], p[i][1], .13], k > .16 ? 0xa8d0ff : 0xffb090, { emi: .7 }); B.pop(); };
   for (let j = 0; j < 12; j++) for (let i = 0; i < 9; i++) { const z = -304.6 + i * 2.35, y = 3.4 + j * 1.9; if (y < 7 && Math.abs(z + 295) < 3) continue; pod(-127, y, z, -Q, rnd(i * 5 + j)); } for (let j = 0; j < 12; j++) for (let i = 0; i < 7; i++) pod(-125.4 + i * 2.6, 6.4 + j * 1.9, -284, 0, rnd(i * 7 + j * 3));
@@ -367,23 +371,23 @@ RH.piece('nt', (C, W, B) => {
 });
 
 // ================= Curtain Street. Everybody here is somebody else after eight
-RH.piece('nt', (C) => { HS.cf = CB.map(q => slant(C, q)); });
+piece((C) => { HS.cf = CB.map(q => slant(C, q)); });
 const marquee = (C, i, o) => {
   const { B } = C, p = HS.cf[i], q = CB[i], w = q[1] - q[0], r = q[2] < 0 ? RL : RR, [x, z] = p(0, 0), c = o.c; B.push(x, PV, z, r); B.box(0, 0, .1, w - 1, 4.6, .24, 0x2a1c28, { pat: 'tile' }); const n = o.doors || 3; for (let k = 0; k < n; k++) { const a = (k - (n - 1) / 2) * 2.2; B.box(a, 0, .24, 1.7, 2.7, .08, BR); B.box(a, .1, .29, 1.4, 2.4, .04, 0xffd890, { emi: .5 }); B.box(a, .1, .32, .06, 2.4, .03, BR); } for (const s of [-1, 1]) { const a = s * (w / 2 - 2); if (Math.abs(a) < n * 1.1 + .6) continue; B.box(a, .7, .24, 1.7, 2.4, .08, BR); B.box(a, .8, .3, 1.5, 2.2, .03, o.pc[s > 0 ? 1 : 0], { emi: .35 }); B.blob(a, 2, .33, .5, .6, .03, WH, { e: 1, u: 8, v: 6 }); B.box(a, 1, .33, .9, .7, .02, K, { taper: .5 }); }
   const cw = o.cw || w - 5; B.shut = 1; B.box(0, 4.2, 1.5, cw, 1.1, 2.8, c, { pat: 'metal' }); for (let a = 0; a < 4; a++) for (let b = 0; b < 6; b++) B.blob(-cw / 2 + .8 + b * (cw - 1.6) / 5, 4.17, .5 + a * .7, .16, .12, .16, 0xffe8b0, { e: 1, emi: 1.9, u: 5, v: 4 }); B.shut = 0; for (let b = 0; b < Math.round(cw / .8); b++) for (const h of [4.32, 5.2]) B.blob(-cw / 2 + .4 + b * .8, h, 2.94, .15, .15, .1, b % 2 ? Y : WH, { e: 1, emi: 1.8, u: 5, v: 4 }); B.box(0, 4.44, 2.92, cw - .4, .66, .04, 0xf4ecd8, { emi: .75 }); B.pop(); const [a, b] = p(0, 2.98); C.sign(o.now, a, PV + 4.98, b, r, .055, 0x2a1420, { w: cw - 1, emi: 0, col2: 0x9a2020 }); const [e, f] = p(0, 4.4); C.light(e, 3.4, f, o.l ?? 0xffd890, 2.1, 10); return { p, r, w };
 };
 const up1 = (B, m, t, y, s, c, w) => { const [a, b] = m.p(0, .5); word(B, t, a, y, b, m.r, s, c, { w }); };
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   let m = marquee(C, 0, { c: 0x7a1a2a, now: ['TONIGHT: IT GETS YOU', 'TOMORROW: IT GOT YOU'], pc: [0x8a2a2a, 0x2a2a3a] }); HS.sl = m; const [x, z] = m.p(0, 0); B.push(x, PV, z, m.r); B.box(0, 7.4, .3, 17, .2, .3, IR); B.box(0, 11, .3, 17, .2, .3, IR); [...'LAUGHTER'].forEach((l, i) => B.text(l, -5.3 + i * 1.86, 10.6, .5, .4, 0xffd890, { emi: 1.9, th: .12 })); B.box(-7.2, 7.6, .4, 1.5, 3.2, .06, 0x2a1c28); for (const [a, b] of [[-7.7, 10.4], [-6.7, 10.4], [-7.7, 7.9], [-6.7, 7.9]]) B.cyl(a, b, .5, .07, .1, 0xc8a030, { n: 6 }); B.pop(); HS.sgap = m.p(-7.2, .6);
   m = marquee(C, 1, { c: 0x1c3a6a, now: ['THE UNDERSTUDY, STARRING YOU', 'IF ANYTHING HAPPENS TO HIM'], pc: [0x2a4a8a, 0x4a4a4a], l: 0x9ac8ff }); up1(B, m, 'THE UNDERSTUDY', 9.6, .22, BL, 15);
   m = marquee(C, 2, { c: 0x3a5a3a, now: ['THE LONG INTERVAL. YEAR 12', 'ICES ARE BEING SERVED'], pc: [0x4a7a4a, 0x7a6a3a] }); up1(B, m, 'THE GODS', 9.2, .26, 0x8af0a0, 12);
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   const m = marquee(C, 4, { c: 0x2a2a5a, now: ['NOW SHOWING: YOU, COMING IN', 'YOU MISSED THE START'], pc: [0x3a3a8a, 0x8a5a2a], cw: 17, l: 0xffc8e0 }), [x, z] = m.p(0, 0); HS.cine = m; B.push(x, PV, z, m.r); for (let i = 0; i < 7; i++) { const h = 24 - Math.abs(i - 3) * 3.6, d = (3 - Math.abs(i - 3)) * .16; B.box((i - 3) * 2.1, 5.4, .2 + d, 1.6, h - 5.4, .5, i % 2 ? 0x3a4a7a : 0x4a5a90, { pat: 'tile' }); B.box((i - 3) * 2.1, 5.4, .5 + d, .1, h - 5.6, .06, i % 2 ? PK : TE, { emi: 1.6 }); } B.box(0, 14, .95, 14.4, 2.6, .3, 0x14182a); B.text('THE PLAUSIBLE', 0, 15.9, 1.14, .19, 0xffe8c0, { emi: 1.9 }); B.pop();
   // the last one: wigs, and the stage door, where they come out as themselves
   const p = HS.cf[3], [a, b] = p(0, 0); B.push(a, PV, b, RL); B.box(-2.6, 0, .1, 6.6, 3.4, .3, 0x5a3a6a, { pat: 'plank' }); B.box(-3, .7, .28, 4.4, 2, .04, 0xffd8c0, { emi: .55 }); for (let i = 0; i < 6; i++) { B.cyl(-4.9 + i * .76, .8, .42, .05, .4, BR, { n: 5 }); B.blob(-4.9 + i * .76, 1.4, .42, .34, .4, .34, 0xe8c8b0, { e: 1, u: 8, v: 6 }); B.blob(-4.9 + i * .76, 1.54, .38, .46, [.36, .7, .4, .5, .8, .34][i], .44, [0x3a2318, 0xe8b850, 0x9a3a2a, 0xd8d8e0, 0x17151c, 0x5a9ab0][i], { e: .9, u: 8, v: 6 }); } B.box(3.6, 0, .14, 1.7, 2.7, .1, 0x2a2a34); B.box(3.6, 0, .2, 1.3, 2.4, .06, 0x3a6a5a, { pat: 'metal' }); B.pop(); const [c, d] = p(-2.6, .4); C.sign(['WIGS', 'ALL YOUR OWN HAIR'], c, PV + 4, d, RL, .11, PK, { w: 6 }); const [e, f] = p(3.6, .4); C.sign(['STAGE DOOR', 'THIS IS THE STAGE'], e, PV + 3.2, f, RL, .05, WH, { w: 2.2 }); const [g, h] = p(2.4, 2.4); C.light(g, 3, h, 0xffd890, 1.8, 8);
 });
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   // carpet, ropes, lamps with a bit of a thing about them
   const seg = (t0, t1, s0, s1, y, col, o) => { const a = cur(t0, s0), b = cur(t1, s0), c = cur(t1, s1), d = cur(t0, s1); B.quad([a[0], y, a[1]], [d[0], y, d[1]], [c[0], y, c[1]], [b[0], y, b[1]], col, o); }; for (let i = 0; i < 6; i++) seg(3 + i * 11, 14 + i * 11, -1.5, 1.5, PV + .02, 0xa02a3a, { pat: 'carpet' }); for (const s of [-1.62, 1.62]) seg(3, 69, s - .1, s + .1, PV + .04, BR);
   for (const [t, s] of [[6, -4.6], [20, 4.6], [31, -4.6], [45, 4.7], [58, 4.6], [66, -4.6]]) { const [x, z] = cur(t, s); C.lamp(x, z, s < 0 ? RL : RR, { col: 0xffc890 }); }
@@ -394,7 +398,7 @@ RH.piece('nt', (C, W, B) => {
 
 // ================= Same Street. You've been down it
 const SM = 12; HS.loop = { n: 0, dir: 0, free: 0 };
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   wall(B, -232, 0, -422, -184, 16, -414, 0x7a4a48, { pat: 'brick', top: 0x3a3a4a }); wall(B, -232, 0, -404, -184, 14, -398, 0x7a4a48, { pat: 'brick', top: 0x3a3a4a }); wall(B, -184, 0, -404, -177, 20, -398, 0x3a4468, { pat: 'winb', top: 0x3a3a4a }); B.box(-208, 15.6, -413.9, 48, .5, .3, 0xd8c8b0); B.box(-208, 13.6, -404.1, 48, .5, .3, 0xd8c8b0);
   for (let i = 0; i < 4; i++) for (const s of [0, 1]) {
     const x = -232 + SM * (i + .5), f = s ? -1 : 1; B.push(x, PV, s ? -404 : -414, s ? PI : 0); for (const [a, y, w, h, l] of [[-3 * f, .9, 2.4, 2, 1], [-3 * f, 5, 2, 1.8, 0], [2 * f, 5, 1.6, 1.8, 1], [-3 * f, 8.8, 2, 1.8, 0], [2 * f, 8.8, 1.6, 1.8, 0]]) { B.box(a, y - .12, .05, w + .34, h + .24, .1, WH, { no: 'n' }); B.box(a, y, .12, w, h, .04, l ? 0xffd890 : 0x20283e, { emi: l ? .7 : .03 }); B.box(a, y, .15, .07, h, .04, WH); B.box(a, y + h * .55, .15, w, .07, .04, WH); }
@@ -421,7 +425,7 @@ const FRM = 8, HATS = [0x3a3444, 0x4a4a5a, 0x5a4a3a, 0x2e3a4a], COATS = [0x4a547
   for (const s of [-1, 1]) { const a = sw * s * .5, lift = Math.max(0, Math.cos(tw) * s) * .13, kx = Math.sin(a) * .4 + lift * .8, ky = hy - .05 - .4, fx2 = Math.sin(a) * .74, fy = .07 + lift; b.rod([s * .1, hy - .05, 0], [s * .1, ky, kx], .085, 0x2a2c3a, { n: 6 }); b.rod([s * .1, ky, kx], [s * .1, fy, fx2], .065, 0x2a2c3a, { n: 6 }); b.box(s * .1, fy - .07, fx2 + .05, .11, .08, .26, K);
     if (s === 1 && i % 2) { b.rod([.27, hy + .54, 0], [.3, hy + .26, .12], .055, c, { n: 5 }); b.rod([.3, hy + .26, .12], [.22, hy + .4, .34], .05, c, { n: 5 }); b.box(.22, hy + .36, .38, .09, .17, .02, 0x9ad0ff, { emi: 1.4 }); } else { const q = -a * .8; b.rod([s * .27, hy + .54, 0], [s * .3, hy + .02, Math.sin(q) * .4], .055, c, { n: 5 }); if (s < 0) b.box(-.31, hy - .3, Math.sin(q) * .46, .1, .3, .42, 0x5a3a2a); } } return b.one(G.matFlat);
 };
-RH.piece('nt', (C, W) => {
+piece((C, W) => {
   const GE = HS.gait ||= [0, 1, 2, 3].map(i => Array.from({ length: FRM }, (_, k) => one(i, k / FRM).geometry)), N = 60, per = N / 4, ms = GE.map(g => { const m = new T.InstancedMesh(g[0].clone(), G.matFlat, per); m.userData.g = g.map(q => q.clone()); m.geometry = m.userData.g[0]; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; W.root.add(m); return m; }), l = HS.crowd = Array.from({ length: N }, (_, i) => ({ s: i * HS.wl / N, o: (i % 2 ? .62 : -.62), g: i % 4, k: Math.floor(i / 4), sd: 0, x: 0, z: 0, f: 0 })), M = new T.Matrix4(), QQ = new T.Quaternion(), up3 = new T.Vector3(0, 1, 0), V = new T.Vector3(), one3 = new T.Vector3(1, 1, 1), a = {}, b = {}; let dist = 0, was = -1, wk = 0; HS.V = 1.5; HS.halt = 0;
   W.tick((dt) => {
     const e = me(), far = hyp(e.x + 135, e.z + 372) > 130; for (const m of ms) { m.visible = !far; m.n = 0; } if (far) return; const cp = G.cam.position, ce = G.cam.matrixWorld.elements; const v = HS.halt > 0 ? 0 : HS.V; if (HS.halt > 0) HS.halt -= dt; dist += v * dt; const fr = Math.floor(dist / 1.4 * FRM) % FRM; if (fr !== was) { was = fr; for (const m of ms) m.geometry = m.userData.g[fr]; }
@@ -434,7 +438,7 @@ RH.piece('nt', (C, W) => {
 });
 
 // ================= up there. You can see the lot
-RH.piece('nt', (C, W, B) => {
+piece((C, W, B) => {
   W.tick(() => { const m = me(); if (m.z > -238 || m.x > -59) return; const u = clamp((m.y - 55) / 40); if (u > 0) G.u.uFog.value.y *= 1 - .62 * u; });
   // all these windows have got to land somewhere
   let gk = 0, g0 = 0; W.tick((dt) => { const m = me(), k = gk = damp(gk, m.z < -241 && m.x < -61 ? 1 : 0, 1.6, dt); if (k > .002 || g0) { g0 = k > .002; G.hemi.intensity = W.env.hemi[2] + .16 * k; G.moon.intensity = W.env.moon[1] + .22 * k; } });

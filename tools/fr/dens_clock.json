@@ -80,11 +80,9 @@
 "dens/clock.js|STOP THE CLOCK": "ARRÊTER L’HORLOGE",
 "dens/clock.js|IT ISN’T": "C’EST FAUX",
 "EIGHT PAST   0": "2:08   0",
-"NOT YET": "PAS ENCORE",
 "When it stops. Not before. It says so on the board.": "Quand ça s’arrête. Pas avant. C’est écrit sur le panneau.",
 "It comes up on the tock. It comes down on the next one.": "Elle se lève au toc. Elle retombe au suivant.",
-"CLUNK": "CLONG",
 "OPEN WHEN": "OUVERT QUAND",
 "IT’S STOPPED": "C’EST ARRÊTÉ",
-"SPARE": "DE SECOURS"
+"dens/clock.js|SPARE": "DE SECOURS"
 }
