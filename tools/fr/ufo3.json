@@ -866,5 +866,11 @@
 "SOMEBODY SMALL: Good evening.": "QUELQU’UN DE PETIT: Bonsoir.",
 "The other car park. You get there by the ice machines, at the motel.": "L’autre parking. On y va par les machines à glaçons, au motel.",
 "*The hat’s on the pad. It’s always been on the pad.|A GUARD, A LONG WAY OFF: Nothing. It was a balloon.": "*Le chapeau est sur la piste. Il a toujours été sur la piste.|UN GARDE, TRÈS LOIN: Rien. C’était un ballon.",
-"*But there’s a second hook. It’s your height. It says YOU.": "*Mais il y a une deuxième patère. À ta hauteur. Ça dit TOI."
+"*But there’s a second hook. It’s your height. It says YOU.": "*Mais il y a une deuxième patère. À ta hauteur. Ça dit TOI.",
+"The radio’s on. It’s reading something out.": "La radio est allumée. Elle lit quelque chose à voix haute.",
+"SOMEBODY SMALL: I’m only visiting. I’m allowed till 2:07.": "QUELQU’UN DE PETIT: Je suis juste en visite. J’ai la permission de 2 h 07.",
+"ufo3.js|WAVE BACK": "RÉPONDRE",
+"THANK YOU FOR YOUR INTEREST. WE ARE NOW ${0}": "MERCI DE VOTRE INTÉRÊT. NOUS SOMMES MAINTENANT ${0}",
+"WE ARE THE FENCE. WE’LL PUT YOU DOWN AS INTERESTED": "NOUS SOMMES LA CLÔTURE. ON VOUS NOTE COMME INTÉRESSÉ",
+"THANK YOU FOR YOUR INTEREST IN STOPPING": "MERCI DE VOTRE INTÉRÊT POUR L’ARRÊT"
 }

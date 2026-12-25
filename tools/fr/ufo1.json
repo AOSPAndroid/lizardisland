@@ -275,5 +275,14 @@
 "ufo1.js|NOT YET": "PAS ENCORE",
 "ufo1.js|COME BACK LATER": "REPASSEZ PLUS TARD",
 "TO THE TOP": "VERS LE SOMMET",
-"(IT WAS HIGHER)": "(C’ÉTAIT PLUS HAUT)"
+"(IT WAS HIGHER)": "(C’ÉTAIT PLUS HAUT)",
+"pat(diffuseColor.rgb,fn); sand(diffuseColor.rgb);": "-",
+"*There’s a hole through the hill, the shape of somebody’s elbow.|*They weren’t stopping. They only leaned on it.": "*Il y a un trou dans la colline, de la forme d’un coude.|*La personne ne s’arrêtait pas. Elle s’est juste appuyée dessus.",
+"*It’s warm, on the inside. It’s been warm since they leaned on it.": "*C’est tiède, à l’intérieur. C’est tiède depuis qu’on s’y est appuyé.",
+"*A vest, a hanky and one sock. The sock’s longer than a bus.|*It’s been darned. Whoever did it used rope, and took their time.": "*Un tricot, un mouchoir et une chaussette. La chaussette est plus longue qu’un bus.|*Elle a été reprisée. Avec de la corde, et sans se presser.",
+"*It’s still damp. It’s been damp since 1947.|*Somebody’s been bringing it in when it rains, and putting it out again.|YOU: It doesn’t rain here.|*That’s only happened the once.": "*C’est encore humide. C’est humide depuis 1947.|*Quelqu’un rentre le linge quand il pleut, et le ressort après.|YOU: Il ne pleut pas, ici.|*C’est arrivé une seule fois.",
+"THE SUN WON’T SET": "LE SOLEIL T’ATTEND",
+"UNTIL YOU DO": "POUR SE COUCHER",
+"SO TAKE YOUR TIME": "PRENDS TON TEMPS",
+"WE TOOK SOME TOO": "ON EN A PRIS AUSSI"
 }

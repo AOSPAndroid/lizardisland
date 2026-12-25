@@ -97,10 +97,12 @@ LW.knock = (o) => ({ ...o, at: undefined, goal: () => o.at, t: (J) => on(J).go ?
 
 // ================= going there. Two steps: getting on, and being on
 //   LW.ride('bus', { area, at, label, t, act }, ['city', 'in_telly'], { t, secs, beats: [[seconds, words, label, what happens if you press it, and if you don't], ...], last })
-LW.ride = (k, from, to, o = {}) => [
+//   city: [x, y, z]     where to get on if you've left the place it goes from, because there's no telling when you'd get back in there
+const ride0 = (k, from, to, o = {}) => [
   { r: 2.2, ...from, setup: (W, J) => { const k = kit(W); if (from.set) from.set(W, J, k); if (!from.at) k.door({ x: me.x, y: me.y, z: me.z, r: 3, label: from.label, fn: () => RH.scene(async () => { if (await J.step.act(W, J) !== false) await J.next(); }) }); }, act: async (W, J) => { if (from.act && await from.act(W, J) === false) return false; F().lwr = { k, to }; await RH.lids(0, 300); RH.locked = false; await RH.go('lw_ride', 'in'); await RH.lids(1, 400); } },
   { area: 'lw_ride', aboard: 1, t: o.t || 'Sit back. It knows the way.', goal: () => null, setup(W, J) { const R = W.lwr; if (!R) return; R.secs = o.secs || 25; R.beats = (o.beats || []).map(b => ({ at: b[0], t: b[1], label: b[2], yes: b[3], no: b[4] })); R.end = async () => { await RH.lids(0, 420); if (o.last) await tell(o.last); await J.next(); RH.locked = false; await RH.go(...to); await RH.lids(1, 500); }; } }
 ];
+LW.ride = (k, from, to, o) => { const l = ride0(k, from, to, o), q = l[0]; if (from.city) { const up = () => RH.W && RH.W.id === 'city'; Object.defineProperty(q, 'area', { get: () => up() ? 'city' : from.area }); Object.defineProperty(q, 'at', { get: () => up() ? from.city : from.at }); } return l; };
 // if you were on it, and then you weren't, you'll have to get on it again
 { const i0 = RH.jobs.into; RH.jobs.into = function (W) { const L = (S() || {}).jobs || {}; if (W.id !== 'lw_ride' && W.id !== 'title') for (const id in L) { const j = L[id], d = RH.JOBS[id]; if (d && d.lw && j.i > d.lw && d.steps[j.i] && d.steps[j.i].aboard) j.i--; } return i0.call(this, W); }; }
 
@@ -110,12 +112,12 @@ LW.longer = (id, o) => {
   d.end = async (W, J) => { F()['lw_' + id] = 1; if (o.end) await o.end(W, J); }; if (o.done) d.done = o.done; if (o.after) d.after = o.after; d.pay = (d.pay || 0) + (o.pay ?? 8);
 };
 // where to point, when it's somewhere else
-// the way down to the places that aren't a door in a street, and which of them you'd have to find your own way about in
-const SP = { home: [-30, PV, 37.4], mdgrand: [24, PV, 53], ward: [-21, PV, -43], point: [127, PV, 34], atlantis: [113, PV, -8], egypt: [72, PV, 90], under: [57.5, PV, 40.5], hollow: [-16, PV, -87], in_pzmeter: [54, PV, -70.4] }, DEN = /^(mdgrand|ward|point|atlantis|egypt|rmback|remainder|hollow)$/;
+// the way to the places that aren't a door in a street
+const SP = { home: [-30, PV, 37.4], under: [57.5, PV, 40.5], in_pzmeter: [54, PV, -70.4] };
 const outs = (W) => { let b = null, bd = 1e9; for (const d of W.doors) { let l = ''; try { l = typeof d.label === 'function' ? d.label(S()) : d.label || ''; } catch (e) { } if (!/^(LEAVE|EXIT|OUT|BACK|GO OUT|GO UP|GO HOME|GO BACK|HOME|FLY HOME|DEHORS|PARTIR|REMONTER|RENTRER|RETOUR|SORT|QUITTER|REPART)/i.test(l) || d.when && !d.when(S())) continue; const q = dist(d.x, d.z) + Math.abs((d.y || 0) - me.y) * 2; if (q < bd) { bd = q; b = [d.x, d.y || 0, d.z]; } } return b; };
 const route = LW.route = (W) => {
   const id = W && S() && RH.jobs.active(); if (!id) return null; const d = RH.JOBS[id]; if (!d.lw) return null; const i = S().jobs[id].i, q = d.steps[i]; if (!q || i < d.lw) return null; const a = q.area || d.area; if (W.id === a || (W.def && W.def.set === a) || /^(title|lw_ride)$/.test(W.id)) return null;
-  const w = q.way && q.way[W.id]; if (w) return typeof w === 'function' ? w(W) : w; if (W.id === 'city') { const s = RH.CITY.SPOT[a], p = W.spawns && W.spawns[a]; if (p && p.y !== undefined) return [p.x, p.y, p.z]; return s ? [s.x, s.y ?? PV, s.z] : SP[a] || null; } if (a === 'mdgrand' && W.def.set === 'mdfair') return [47, -5, 30.6]; return DEN.test(a) && !/^(in_|home)/.test(W.id) ? null : outs(W);
+  const w = q.way && q.way[W.id]; if (w) return typeof w === 'function' ? w(W) : w; if (W.id === 'city') { const s = RH.CITY.SPOT[a], p = W.spawns && W.spawns[a]; if (p && p.y !== undefined) return [p.x, p.y, p.z]; return s ? [s.x, s.y ?? PV, s.z] : SP[a] || null; } return outs(W);
 };
 { const g0 = RH.jobs.goal, t0 = RH.jobs.task; let c = null, ct = 0, cw = null; RH.jobs.goal = function (W) { const g = g0.call(this, W); if (g) return g; const n = performance.now(); if (n - ct > 300 || cw !== W) { ct = n; cw = W; try { c = route(W); } catch (e) { c = null; } } return c ? { x: c[0], y: c[1], z: c[2], quiet: 1 } : null; };
   RH.jobs.task = function (W) { const t = t0.call(this, W); if (t) return t; let r = null; try { r = route(W); } catch (e) { r = null; } return r ? RH.jobs.text(RH.jobs.active()) : ''; }; }

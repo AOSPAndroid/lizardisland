@@ -54,8 +54,8 @@ let SU = null; const patch = (sky) => {
   put('void main(){', () => `uniform vec3 fgc;uniform float und,on,nm;${NZ}\n${HOUR}\nvoid main(){float starry=0.;`);
   put('t*=smoothstep(-.12,-.09,y);', 't*=mix(smoothstep(-.12,-.09,y),1.,und);'); put('if(s>.80-stars*.45&&', 'if(s>.80-.42*st&&y>.02)starry=star;if(s>.80-stars*.45&&');
   put(/gl_FragColor=vec4\((-log[\s\S]*?),0\.\);/, (_, e) => `vec3 col=${e};if(on>.001){float t2=t;vec3 c2=vec3(1.);hour(n,y,t2,c2,starry,0.);col=mix(col,mix(-log(1.-min(t2,.99))/key*c2,col,max(step(l,1.),ray)*front*(1.-dawn)*(1.-nm)),on);}
-// what's under the edge of the world is more weather, and not a hole
-col=mix(col,fgc,und*smoothstep(.004,-.035,y));gl_FragColor=vec4(col,0.);`);
+// what's under the edge of the world is more weather, and not a hole. The higher up you are the more of it there is
+col=mix(col,fgc,und*smoothstep(.004,-.035-.0024*clamp(cameraPosition.y-8.,0.,70.),y));gl_FragColor=vec4(col,0.);`);
   if (bad) return console.warn('sky', String(bad).slice(0, 60)); Object.assign(u, SU = own()); m.fragmentShader = f; m.needsUpdate = true;
   // a film takes a copy, and wants the plain one
   const c0 = m.clone; m.clone = function () { const c = c0.call(this); c.uniforms.uNz = U.uNz; c.uniforms.fgc = U.uFogCol; c.uniforms.on = { value: 0 }; c.uniforms.und = { value: 0 }; return c; };
@@ -150,7 +150,7 @@ float dash=smoothstep(.02,.34,r1+.5*r2+.12),run=smoothstep(0.,.006,te)*(1.-smoot
 // the moon, in pieces
 {float a=abs(atan(sin(az-moon.x),cos(az-moon.x)))/(.035+y*.55),g=exp(-a*a*1.6)*smoothstep(.0,.03,y)*(1.-smoothstep(.45,.9,y));col+=vec3(.92,.96,1.)*g*smoothstep(.10,.26,r1+.6*r2)*(1.-in1*.8)*(1.-on*nm)*moon.y*3./key;}
 if(on*gl.w>.01){float sa=atan(sd.x,-sd.z),a=abs(atan(sin(az-sa),cos(az-sa)))/(.05+y*.7),g=exp(-a*a*1.4)*smoothstep(-.05,.02,sd.y);col+=qs*g*smoothstep(.08,.26,r1+.6*r2)*on*1.5/key*(1.-.5*calm);}
-float fr=mix(.05,1.,pow(1.-y,mix(4.5,2.2,calm))),a1=mix(fr*.86,1.,op);
+float fr=mix(.05,1.,pow(1.-y,mix(4.5,2.2,calm))),a1=mix(fr*.86*(1.-smoothstep(150.,330.,d)*smoothstep(.02,.075,y)),1.,op);
 // and where it isn't deep enough to be water
 if(mud>.01){float b=vn(vw.xz*vec2(.035,.075)+4.)*.6+vn(vw.xz*vec2(.16,.4))*.28+vn(vw.xz*vec2(.9,1.6))*.12,g=smoothstep(.62-mud*.3,.66-mud*.3,b);float wetr=smoothstep(.60-mud*.3,.62-mud*.3,b)*(1.-g);vec3 dk=mix(fgc*.13,fgc,1.-exp(-max(0.,d-uFog.x)*uFog.y*.55));col=mix(col*mix(fr,1.,.35),dk*(.85+.3*vn(vw.xz*vec2(2.,4.))),g);col=mix(col,dk*.6,wetr*.5);}
 gl_FragColor=vec4(col,a1);}`;

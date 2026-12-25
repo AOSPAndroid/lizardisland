@@ -66,7 +66,7 @@ const PLANE = A.plane = (B, o = {}) => {
   if (o.solid !== 0) { B.solid(-1.8, cy - 1.75, -12, 1.8, cy + 1.8, 15.6); B.solid(-1.1, cy - .8, -17, 1.1, cy + 2, -12); for (const q of [-1, 1]) { for (const [a, b, z0, z1, y] of [[1.8, 5.4, 1.8, -4.2, -.62], [5.4, 9, -.2, -4.7, -.42], [9, 12.4, -1.8, -5.2, -.22], [12.4, 15.6, -3.2, -5.7, -.03]]) B.solid(Math.min(a * q, b * q), cy + y - .4, z1, Math.max(a * q, b * q), cy + y + .02, z0); B.solid(q * 5.3 - .85, cy - 2.5, -1.6, q * 5.3 + .85, cy - .8, 2.2); B.solid(q * 2.4 - .4, 0, -2.1, q * 2.4 + .4, 2.8, -1.1); } B.solid(-.35, 0, 11.8, .35, 2.4, 12.6); }
 };
 // steps somebody's wheeled up to it. They go down the way r faces from [x, y, z]
-A.stairs = (C, x, y, z, r, o = {}) => { const s = Math.sin(r), c = Math.cos(r), l = y * 1.42; C.deck([x, y, z], [x + s * l, 0, z + c * l], o.w || 1.8, { neat: 1, pat: 'metal', col: 0x8a909c, c2: 0x7a808c, rl: Y }); const B = C.B; B.push(x + s * l * .42, 0, z + c * l * .42, r); for (const q of [-1, 1]) { B.box(q * .8, .3, 0, .12, .2, l * .8, OR); for (const k of [-1, 1]) { B.push(q * .8, .24, k * l * .3, 0, 1, 0, Q); B.cyl(0, -.08, 0, .24, .16, K, { n: 10 }); B.pop(); } B.rod([q * .8, .4, -l * .36], [q * .8, y * .74, -l * .36], .05, OR, { n: 4 }); } B.pop(); };
+A.stairs = (C, x, y, z, r, o = {}) => { const s = Math.sin(r), c = Math.cos(r), l = y * 1.42; C.deck([x, y, z], [x + s * l, 0, z + c * l], o.w || 1.8, { neat: 1, pat: 'metal', col: 0x8a909c, c2: 0x7a808c, rl: Y }); const B = C.B; B.push(x + s * l * .42, 0, z + c * l * .42, r); for (const q of [-1, 1]) { B.box(q * .8, .3, 0, .12, .2, l * .8, OR); B.solid(q * .8 - .08, 0, -l * .4, q * .8 + .08, .5, l * .4); for (const k of [-1, 1]) { B.push(q * .8, .24, k * l * .3, 0, 1, 0, Q); B.cyl(0, -.08, 0, .24, .16, K, { n: 10 }); B.pop(); } B.rod([q * .8, .4, -l * .36], [q * .8, y * .74, -l * .36], .05, OR, { n: 4 }); } B.pop(); };
 const tug = A.tug = (B, x, z, r, c = Y) => { B.push(x, 0, z, r); B.box(0, .3, 0, 1.5, .55, 2.6, c); B.box(0, .85, -.5, 1.3, .75, 1, c); B.box(0, 1.05, -.47, 1.36, .42, 1.02, 0x1a2430); B.box(0, 1.6, -.5, 1.4, .08, 1.1, K); B.blob(0, 1.78, -.5, .2, .22, .2, 0xff9a2a, { e: 1, emi: 2.4, u: 6, v: 4 }); for (const a of [-.85, .8]) for (const b of [-.72, .72]) { B.push(b, .34, a, 0, 1, 0, Q); B.cyl(0, -.12, 0, .34, .24, K, { n: 10 }); B.pop(); } for (const b of [-.5, .5]) B.box(b, .5, 1.31, .26, .16, .04, 0xfff0c0, { emi: 1.6 }); B.solid(-.8, 0, -1.3, .8, 1.6, 1.3); B.pop(); };
 const CASE = [0xb0503a, 0x3a6a9a, 0x5a7a4a, 0x8a5a9a, 0xd8a03a, 0x4a4a58, 0x2f8a86, 0xc87a8a];
 const bag = A.bag = (B, x, y, z, r, i) => { const w = .5 + rnd(i * 3.1) * .3, h = .42 + rnd(i * 5.3) * .3, c = CASE[i % 8]; B.push(x, y, z, r); B.box(0, 0, 0, w, h, .24, c, { pat: i % 3 === 0 ? 'carpet' : undefined }); B.box(0, h, 0, .2, .07, .05, K); if (i % 2) for (const q of [-1, 1]) B.box(q * w * .28, .01, 0, .05, h, .26, 0x3a2a20); B.box(w * .2, h * .4, .125, .1, .16, .01, WH); B.pop(); };
@@ -86,7 +86,7 @@ piece('g', (C, W, B) => {
 piece('g', (C, W) => {
   still(W, B => {
     // the road in front, and which way it goes
-    floorq(B, -60, 114, 58, 121, .012, 0x3c3e4c, { pat: 'asph', wet: 1 }, 40); for (let x = -58; x < 57; x += 5) mark(B, x, 117.5, 2, .14, 0xf2c230); for (const x of [-46, 46]) for (let i = 0; i < 7; i++) mark(B, x - 2.7 + i * .9, 121.4 - .9, .5, 1.6, WH, .03);
+    floorq(B, -60, 114, 58, 121, .012, 0x3c3e4c, { pat: 'asph', wet: 1 }, 40); for (let x = -58; x < 57; x += 5) mark(B, x, 117.5, 2, .14, 0xf2c230); for (const x of [-46, 46]) for (let i = 0; i < 7; i++) mark(B, x - 2.7 + i * .9, 121 - .9, .5, 1.6, WH, .03);
     // lead-in lines for things that weigh a hundred tons
     for (const x of [-44, -6, 32, 66]) { mark(B, x, 178, .3, 44, 0xf2c230); mark(B, x, 156.4, 3, .3, 0xf2c230); } mark(B, 38, 204.5, 262, .22, 0xf2c230); for (const z of [200.3, 208.7]) mark(B, 38, z, 262, .16, 0xf2c230); for (let x = -60; x < 170; x += 6) mark(B, x, 199.2, 3.4, .5, 0xd8432e);
     // the runway. It's 20 at one end and 07 at the other, and it's never added up
@@ -131,7 +131,7 @@ piece('f', (C, W, B) => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
   const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })); m.userData.still = 1; m.name = 't1glow'; W.root.add(m);
   // it's always the same three taxis
-  for (let i = 0; i < 3; i++) A.taxi(B, -31 + i * 5.4, 120, 0); for (const x of [-52, -14, 28, 54]) C.lamp(x, 113.4, 0, { y: 0, col: 0xffc080 });
+  for (let i = 0; i < 3; i++) A.taxi(B, -31 + i * 5.4, 118.9, 0); for (const x of [-52, -14, 28, 54]) C.lamp(x, 113.4, 0, { y: 0, col: 0xffc080 });
   trolley(B, -57.6, 124.6, Q, 11); trolley(B, 37, 124.8, -Q, 8); trolley(B, -39.4, 122.4, 2.2); trolley(B, 23, 119, -.7); for (const [x, z, r, i] of [[-40.6, 124.9, .2, 1], [-41.3, 124.8, -.1, 6], [12, 124.7, .1, 3]]) bag(B, x, .03, z, r, i); C.bench(-32, 125, PI); C.bench(8, 125, PI); C.bench(30, 125, PI);
   for (const x of [-34, -8, 16, 32]) { B.box(x, 0, 111.8, 7, .6, 1.8, CON, { pat: 'conc', solid: 1 }); C.hedge(x, 111.8, 6.6, 1.4, 1.3); }
 });

@@ -54,8 +54,8 @@ let SU = null; const patch = (sky) => {
   put('void main(){', () => `uniform vec3 fgc;uniform float und,on,nm;${NZ}\n${HOUR}\nvoid main(){float starry=0.;`);
   put('t*=smoothstep(-.12,-.09,y);', 't*=mix(smoothstep(-.12,-.09,y),1.,und);'); put('if(s>.80-stars*.45&&', 'if(s>.80-.42*st&&y>.02)starry=star;if(s>.80-stars*.45&&');
   put(/gl_FragColor=vec4\((-log[\s\S]*?),0\.\);/, (_, e) => `vec3 col=${e};if(on>.001){float t2=t;vec3 c2=vec3(1.);hour(n,y,t2,c2,starry,0.);col=mix(col,mix(-log(1.-min(t2,.99))/key*c2,col,max(step(l,1.),ray)*front*(1.-dawn)*(1.-nm)),on);}
-// what's under the edge of the world is more weather, and not a hole
-col=mix(col,fgc,und*smoothstep(.004,-.035,y));gl_FragColor=vec4(col,0.);`);
+// what's under the edge of the world is more weather, and not a hole. The higher up you are the more of it there is
+col=mix(col,fgc,und*smoothstep(.004,-.035-.0024*clamp(cameraPosition.y-8.,0.,70.),y));gl_FragColor=vec4(col,0.);`);
   if (bad) return console.warn('sky', String(bad).slice(0, 60)); Object.assign(u, SU = own()); m.fragmentShader = f; m.needsUpdate = true;
   // a film takes a copy, and wants the plain one
   const c0 = m.clone; m.clone = function () { const c = c0.call(this); c.uniforms.uNz = U.uNz; c.uniforms.fgc = U.uFogCol; c.uniforms.on = { value: 0 }; c.uniforms.und = { value: 0 }; return c; };
@@ -150,7 +150,7 @@ float dash=smoothstep(.02,.34,r1+.5*r2+.12),run=smoothstep(0.,.006,te)*(1.-smoot
 // the moon, in pieces
 {float a=abs(atan(sin(az-moon.x),cos(az-moon.x)))/(.035+y*.55),g=exp(-a*a*1.6)*smoothstep(.0,.03,y)*(1.-smoothstep(.45,.9,y));col+=vec3(.92,.96,1.)*g*smoothstep(.10,.26,r1+.6*r2)*(1.-in1*.8)*(1.-on*nm)*moon.y*3./key;}
 if(on*gl.w>.01){float sa=atan(sd.x,-sd.z),a=abs(atan(sin(az-sa),cos(az-sa)))/(.05+y*.7),g=exp(-a*a*1.4)*smoothstep(-.05,.02,sd.y);col+=qs*g*smoothstep(.08,.26,r1+.6*r2)*on*1.5/key*(1.-.5*calm);}
-float fr=mix(.05,1.,pow(1.-y,mix(4.5,2.2,calm))),a1=mix(fr*.86,1.,op);
+float fr=mix(.05,1.,pow(1.-y,mix(4.5,2.2,calm))),a1=mix(fr*.86*(1.-smoothstep(150.,330.,d)*smoothstep(.02,.075,y)),1.,op);
 // and where it isn't deep enough to be water
 if(mud>.01){float b=vn(vw.xz*vec2(.035,.075)+4.)*.6+vn(vw.xz*vec2(.16,.4))*.28+vn(vw.xz*vec2(.9,1.6))*.12,g=smoothstep(.62-mud*.3,.66-mud*.3,b);float wetr=smoothstep(.60-mud*.3,.62-mud*.3,b)*(1.-g);vec3 dk=mix(fgc*.13,fgc,1.-exp(-max(0.,d-uFog.x)*uFog.y*.55));col=mix(col*mix(fr,1.,.35),dk*(.85+.3*vn(vw.xz*vec2(2.,4.))),g);col=mix(col,dk*.6,wetr*.5);}
 gl_FragColor=vec4(col,a1);}`;
@@ -187,7 +187,7 @@ const SEA = -1.3, ROOFS = (W) => { const l = [[-97, -80, 118, 110, 1.6], [-97, -
 RH.CITY.D.push(function scenery(C) { const { W, B } = C; if (!RH.sky || !SU) return; lamps(W, B.tris);
   // what isn't built when you're this far off, stood in for by itself in outline
   const far = [0, 1].map(k => { const l = (W.blds || []).filter(b => !b.tw && b.h > 6 && (b.z < -114) == k); if (!l.length) return null; const m = W.part(b => { b.lod = b.bg = 1; for (const q of l) b.box(q.x, q.y, q.z, q.w - 1.6, q.h - 1, q.d - 1.6, k ? 0x3a4468 : 0x5a4a50, { pat: rnd(q.x + q.z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = m.visible = false; return [m, Math.min(...l.map(b => b.x)) - 9, Math.min(...l.map(b => b.z)) - 9, Math.max(...l.map(b => b.x)) + 9, Math.max(...l.map(b => b.z)) + 9]; }).filter(Boolean);
-  W.tick(() => { const e = G.cam.position; for (const [m, x0, z0, x1, z1] of far) m.visible = hyp(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1)) > 60; }); let R = null; SC.mirror(W, { rect: [118.45, -440, 460, 270], y: SEA + .03, calm: .12, boxes: () => R ||= ROOFS(W), near: (m) => m.x > 40 && m.y > -4 || m.y > 20 }); });
+  W.tick(() => { const e = G.cam.position; for (const [m, x0, z0, x1, z1] of far) m.visible = hyp(Math.max(x0 - e.x, 0, e.x - x1), Math.max(z0 - e.z, 0, e.z - z1)) > 60; }); let R = null; SC.mirror(W, { rect: [118.45, -900, 900, 470.4], y: SEA + .03, calm: .12, boxes: () => R ||= ROOFS(W), near: (m) => m.x > 40 && m.y > -4 || m.y > 20 }); });
 
 // ================= sitting down
 const css = document.createElement('style'); css.textContent = '#ui,#marks{transition:opacity .5s}body.satt #ui,body.satt #marks{opacity:0!important;pointer-events:none!important;transition:opacity .8s}body.satt #ui *{pointer-events:none!important}'; document.head.append(css);

@@ -19,7 +19,8 @@ class Builder {
   // quad a,b,c,d counter-clockwise; k = shade of each corner
   quad(a, b, c, d, col, o = NONE, k = ONES) {
     if (!this.R) { // the quick way: there are a hundred thousand of these in a city
-      const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1, q = new T.Vector3(x / l, y / l, z / l), N = [q, q, q], C = L(col), s0 = dim(C, k[0]), s1 = k[1] === k[0] ? s0 : dim(C, k[1]), s2 = dim(C, k[2]), s3 = k[3] === k[2] ? s2 : dim(C, k[3]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+      const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z), q = l > 1e-7 ? new T.Vector3(x / l, y / l, z / l) : new T.Vector3().crossVectors(new T.Vector3(vx, vy, vz), new T.Vector3(F.x - A.x, F.y - A.y, F.z - A.z)).normalize(), // (a and b and c in one line: it's the other half that says which way it faces, or it's black)
+        N = [q, q, q], C = L(col), s0 = dim(C, k[0]), s1 = k[1] === k[0] ? s0 : dim(C, k[1]), s2 = dim(C, k[2]), s3 = k[3] === k[2] ? s2 : dim(C, k[3]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
       this.tri(A, D, E, N, s0, s1, s2, f); this.tri(A, E, F, N, s0, s2, s3, f); return this;
     }
     const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
@@ -53,8 +54,8 @@ class Builder {
   }
   cyl(x, y, z, r, h, col, o = {}) {
     const n = o.n || 8, R = r * (o.taper ?? 1), P0 = [], P1 = [], P = (i, up) => (up ? P1 : P0)[i], lo = o.emi ? 1 : .75, sd = [lo, lo, 1, 1]; for (let i = 0; i <= n; i++) { const a = (i + .5) / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); P0.push([x + s * r, y + 0, z + c * r]); P1.push([x + s * R, y + h, z + c * R]); }
-    const e = this.m.elements, wide = r > .9 && !o.open && !(o.no && o.no.includes('d')) && (y > 1.4 || this.stack.length > 0 && e[5] > .9 && e[1] * x + e[5] * y + e[9] * z + e[13] > 1.4); // a round roof, a big fan: you walk underneath it
-    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || wide || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
+    const e = this.m.elements, wide = r > .9 && !o.open && !(o.no && o.no.includes('d')) && (y > 1.4 || e[5] > .9 && e[1] * x + e[5] * y + e[9] * z + e[13] > 1.4), lying = r > .2 && !o.open && Math.abs(e[5]) < .7; // wide: a round roof, a big fan: you walk underneath it. lying: a wheel, a tank: it's got two ends
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || wide || lying || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
     if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
   }
   // a rod between two points

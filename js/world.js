@@ -68,7 +68,7 @@ class Area {
   clue(id, x, y, z, o = {}) { return this.pin({ kind: 'clue', id, x, y, z, ...o }); }
   spawn(n, x, y, z, face = 0) { if (typeof face === 'string') [n, x, y, z, face] = [face, n, x, y, z]; this.spawns[n] = { x, y, z, face }; } // either way round
   npc(who, x, y, z, face, o = {}) { if (this.allyou) { who = 'you'; o = { ...o, mask: 0 }; } const J = o.mask ? RH.masked(who, o.i) : RH.cast[who](o.i); J.root.position.set(x, y, z); J.root.rotation.y = face; this.root.add(J.root); const n = { who, J, x, y, z, hgt: (J.d ? J.d.s : 1.4 * (J.head ? .8 : 1)), face, base: face, pose: 'idle', r: 2.1, on: true, ...o }; this.npcs.push(n); return n; }
-  door(o) { const d = Object.assign({ r: 1.7, y: 0, label: 'ENTER' }, o); this.doors.push(d); return d; }
+  door(o) { const d = Object.defineProperties({ r: 1.7, y: 0, label: 'ENTER' }, Object.getOwnPropertyDescriptors(o)); this.doors.push(d); return d; }
   zone(x0, z0, x1, z1, o) { this.zones.push({ x0, z0, x1, z1, y0: -99, y1: 99, ...o }); }
   trigger(x0, z0, x1, z1, fn, o = {}) { this.triggers.push({ x0, z0, x1, z1, y0: -99, y1: 99, fn, ...o }); }
   part(fn, mat) { const B = new RH.Builder(); fn(B); const m = B.one(mat); this.root.add(m); return m; }
