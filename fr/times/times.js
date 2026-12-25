@@ -153,7 +153,7 @@ const stream = (W) => {
     if (d < 1 && !q.i && !W.went) { while (q.i < q.l.length) one(W, t, q.l[q.i++]); } else { const t0 = performance.now(); while (q.i < q.l.length && performance.now() - t0 < 5) one(W, t, q.l[q.i++]); } if (q.i >= q.l.length) up(W, t);
   }
 };
-{ const f0 = RH.streamTowns; RH.streamTowns = (W, s) => { if (AGES[W.id]) { stream(W); W.index(); W.went = 1; } else f0(W, s); }; RH.streamTowns.step = f0.step; }
+{ const f0 = RH.streamTowns; RH.streamTowns = (W, s) => { if (AGES[W.id]) { stream(W); W.index(); W.went = 1; } else f0(W, s); }; RH.streamTowns.step = (W) => { if (AGES[W.id]) stream(W); else if (W.id === 'city' || W.id === 'under') f0.step(W); }; }
 TM.stream = stream;
 
 // ================= the sky of each. Its own, because three of these have weather and one of them has the sun
