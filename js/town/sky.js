@@ -106,7 +106,7 @@ piece('g', (C, W) => {
 // ================= the edges of it
 piece('g', (C, W) => {
   const F = 0x565c68, run = (b, x0, z0, x1, z1) => { const l = hyp(x1 - x0, z1 - z0), n = Math.round(l / 4.4), al = z0 === z1; for (let i = 0; i <= n; i++) b.box(x0 + (x1 - x0) * i / n, 0, z0 + (z1 - z0) * i / n, .1, 2.8, .1, F, { no: 'ud' }); A.wires(W, x0, z0, x1, z1, (b, x0, z0, x1, z1, l) => { for (let k = 0; k < 6; k++) b.box((x0 + x1) / 2, .2 + k * .5, (z0 + z1) / 2, al ? l : .03, .03, al ? .03 : l, k > 4 ? 0x9aa2b0 : F, { no: al ? 'ewd' : 'nsd' }); }, 34); }; const L = [[-261.4, 240.6, -99, 240.6], [216.4, 240.9, 317.4, 240.9], [317.4, 240.9, 317.4, 330], [-261.4, 240.6, -261.4, 469.4], [-261.4, 469.4, 150, 469.4]];
-  still(W, b => { for (const l of L) run(b, ...l); }, { ns: 1 }); for (const [a, c, d, e] of L) C.B.solid(a - .15, 0, c - .15, d + .15, 3, e + .15);
+  still(W, b => { for (const l of L) run(b, ...l); const br = { pat: 'brick' }; b.quad([-98, -1.4, 235.9], [-98, -1.4, 240.5], [-98, 0, 240.5], [-98, 0, 235.9], 0x4a4650, br); b.quad([-98, -1.4, 240.5], [-262, -1.4, 240.5], [-262, 0, 240.5], [-98, 0, 240.5], 0x4a4650, br); }, { ns: 1 }); for (const [a, c, d, e] of L) C.B.solid(a - .15, 0, c - .15, d + .15, 3, e + .15);
 });
 piece('o', (C, W, B) => {
   // what the first airport's put up about it, seen from the back. And what this one's put up
