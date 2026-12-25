@@ -76,7 +76,7 @@ GW.ground = (s) => {
   // paler down the middle, so you can tell which way people were meant to go
   for (const [x, z, w, d] of [[0, 72, 9, 84], [0, 32, 9, 7], [-56, 0, 64, 7], [34, 0, 10, 7], [66, 0, 54, 7], [-47, 66, 74, 4], [47, 66, 74, 4]]) B.box(x, .004, z, w, .02, d, 0x9ab4a8, { pat: 'check', wet: .6, no: 'dnsew' });
   // the edge of it, and then the rest of the city
-  B.box(0, -6, -38.4, 304, 6.02, .8, M4, { pat: 'slab', no: 'd' }); B.solid(-165, -8, -38.8, 165, -1, -37.6); B.box(0, 0, -38.2, 304, .3, .7, MB); for (const q of [-1, 1]) for (let i = 0; i < 9; i++) if (i !== 4 || q < 0) B.cyl(q * (12 + i * 16), .3, -38.2, .2, .7, IR, { n: 7 });
+  B.box(0, -6, -38.4, 304, 5, .8, M4, { pat: 'slab', no: 'd' }); B.box(0, -1, -38.04, 304, 1.02, .12, M4, { pat: 'slab', no: 'd' }); B.solid(-165, -8, -38.8, 165, -1, -37.6); B.box(0, 0, -37.9, 304, .3, .5, MB); for (const x of [-30, 34, 96, -104]) B.box(x, -1, -38.75, 5, 1.02, 1.3, M2, { solid: 1 }); for (const q of [-1, 1]) for (let i = 0; i < 9; i++) if (i !== 4 || q < 0) B.cyl(q * (12 + i * 16), .3, -37.9, .2, .7, IR, { n: 7 });
   for (const x of [-30, 34, 96, -104]) { stair(B, [x, 0, -39.4], [x, -2.4, -45], 5, M2, { to: BED }); }
   B.solid(-165, -9, -130, 165, BED, -38); B.quad([-152, BED, -38], [152, BED, -38], [152, BED, -126], [-152, BED, -126], 0x1c3a38, { wet: .2 }); { let p = [[-152, -22, -126, -38.8], [22, 152, -126, -38.8], [-22, 22, -80, -38.8], [-22, 22, -126, -112]]; for (const q of p) water(B, ...q); }
   // the basin, and the four ways over it

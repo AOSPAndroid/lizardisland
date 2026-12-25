@@ -232,7 +232,7 @@ RH.piece('cap', (C) => { const { W, B } = C, [x, z] = VAN; B.push(x, 0, z - 2.6,
   W.door({ x, y: 0, z: z + 1.6, r: 2.1, label: 'GET IN THE BACK', when: () => jl('p2_onair', 1) || jd('p2_onair'), fn: () => { if (jl('p2_onair', 1)) { const j = S().jobs.p2_onair; j.i = 2; j.d = {}; } RH.go('p2_set', 'in'); } }); });
 
 // ---- the barn. Three cameras, a stair, a floor, and a chair
-const FY = 2.4, CAMS = [[-10.4, 0, 2.9, 1.35, .42], [-1.2, FY, 2.6, 2.75, .27], [14.8, FY, 1.7, 1.2, .5]], CH = [17.4, FY, -1.6];
+const FY = 2.4, CAMS = [[-10.4, 0, 2.9, 1.35, .42], [-1.2, FY, 2.6, 2.75, .27], [15.6, FY, 1.7, 1.2, .5]], CH = [17.4, FY, -1.6];
 const gold = (B, w, h) => { B.box(0, 0, 0, w, h, .16, 0xe8c890); B.box(0, 0, .1, w, .5, .06, 0xd8c4a8); for (const y of [.52, h - .5]) B.box(0, y, .11, w, .09, .07, GO, { emi: .35 }); B.box(0, h - .16, .12, w, .2, .16, GO, { emi: .3 }); for (const s of [-1, 1]) { B.box(s * w * .36, .8, .1, .05, h - 1.7, .04, GO, { emi: .35 }); } for (const y of [.8, h - .94]) B.box(0, y, .1, w * .72, .05, .04, GO, { emi: .35 }); };
 const barn = (B, W) => {
   const k = W.k, wood = { c: PK[1], p: 'plank', side: 0x4a3424, th: .25 }; k.slab(-14, -4.6, -8.2, 4.6, 0, wood); k.slab(-2.6, -4.2, .8, 4.2, FY, wood); k.slab(6.6, -4.4, 9, -1.4, FY, wood); k.slab(14, -4.4, 19, 4.2, FY, wood);
