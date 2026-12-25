@@ -362,10 +362,7 @@
 "There’s a cloakroom with one of you on every peg.": "Il y a un vestiaire avec un toi à chaque patère.",
 "It isn’t following you. It’s in front.": "Il ne te suit pas. Il est devant.",
 "It’s been to everywhere you’ve ever been, about a minute before. That’s why people look at you like that.": "Il est passé partout où tu es passé, une minute avant toi. C’est pour ça que les gens te regardent comme ça.",
-"It isn’t in your coat. It IS your coat.": "Il n’est pas dans ton manteau. Il EST ton manteau.",
-"You take it off at night and it goes out. It’s got a flat, and a job, and it’s doing better than you are.": "Le soir, tu l’enlèves et il sort. Il a un appart, un boulot, et il s’en tire mieux que toi.",
 "Somebody’s taken my coat.": "On m’a pris mon manteau.",
-"You’re wearing it.": "Vous l’avez sur vous.",
 "The OTHER one.": "L’AUTRE.",
 "It was my COAT. It was as big as a CHURCH.": "C’était mon MANTEAU. Il était grand comme une ÉGLISE.",
 "Did you have your ticket?": "Vous aviez votre ticket ?",
@@ -859,5 +856,8 @@
 "It puts a hand in the pocket and gives you a cloakroom ticket. It’s number 12.": "Il met la main dans la poche et te donne un ticket de vestiaire. C’est le numéro 12.",
 "*It holds out the coat.": "*Il te tend le manteau.",
 "It nods, and does up your top button for you. It’s got very cold hands.": "Il hoche la tête, et te ferme le bouton du haut. Il a les mains très froides.",
-"It isn’t there. You’re stood on your own with your hand up, waving.": "Il n’est pas là. Il n’y a que toi, la main en l’air, à faire coucou."
+"It isn’t there. You’re stood on your own with your hand up, waving.": "Il n’est pas là. Il n’y a que toi, la main en l’air, à faire coucou.",
+"It isn’t wearing your things. It IS your things.": "Il ne porte pas tes affaires. C’EST tes affaires.",
+"You take them off at night and they go out. They’ve got a flat, and a job, and they’re doing better than you are.": "Tu les enlèves le soir, et elles sortent. Elles ont un appart, un boulot, et elles s’en tirent mieux que toi.",
+"You’ve collected it.": "Vous êtes déjà venu le chercher."
 }

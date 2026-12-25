@@ -30,10 +30,11 @@ const one = (W, t, fn) => {
   if (RH.reveal.more) RH.reveal.more(W, B.solids); return more === RH.MORE; // it wants to be asked again
 };
 const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id, 1); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
+const letGo = (r) => { const l = RH.pol && RH.pol.live; if (l) for (let i = l.length - 1; i >= 0; i--) { let o = l[i].up; while (o.parent) o = o.parent; if (o === r) l.splice(i, 1); } };
 const down = (W, t) => {
   const id = t.id, q = W.towns[id]; if (RH.jobs.untown) RH.jobs.untown(W, id); for (const g of W.signs) if (g.tw === id) for (const m of g.m) if (m) m.userData.tw = id; if (RH.reveal.less) RH.reveal.less(W, id);
-  for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); }
-  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
+  for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); letGo(o); const all = []; o.traverse(c => { all.push(c); }); for (const c of all) if (c.children.length && !c.isBone) c.clear(); } // one lamp somebody's still holding on to mustn't keep the whole street
+  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) { W.root.remove(n.J.root); letGo(n.J.root); } const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
 };
 // what you can see of it from the other side of town: how high, and which windows are lit
 const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B => { B.lod = B.bg = 1; const [x0, z0, x1, z1] = t.core || t.b, y = (x, z) => Math.max(0, t.floor(x, z)); if (t.far) t.far(B); else B.quad([x0, -.04, z1], [x1, -.04, z1], [x1, -.04, z0], [x0, -.04, z0], t.gc ?? 0x3a4450); for (const [x, z, w, d, h, c] of t.plan.b || []) B.box(x, y(x, z), z, w, h, d, c ?? 0x4a4a60, { pat: rnd(x + z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = false; return m; };
@@ -96,7 +97,7 @@ D.push(function waysin(C) {
 });
 
 // ================= the night bus. It's late, and then it isn't, and it was never a bus
-const STOPS = RH.STOPS = { mid: { n: 'The Hole', stop: [-24, 29.4, 0] } }; const stops = () => ({ ...STOPS, ...Object.fromEntries(Object.entries(TOWNS).filter(([, t]) => t.stop)) });
+const STOPS = RH.STOPS = { mid: { n: 'Nobody’s Square', stop: [-24, 29.4, 0] } }; const stops = () => ({ ...STOPS, ...Object.fromEntries(Object.entries(TOWNS).filter(([, t]) => t.stop)) });
 const BUS = (B, on) => { const R = 0xa8342a, L = 8.6, w = 2.4; B.box(0, .45, 0, L, 1.55, w, R); B.box(0, 2, 0, L - .1, .2, w + .04, WH); B.box(0, 2.2, 0, L, 1.9, w, R, { taper: .985 }); for (const y of [1.12, 2.72]) for (let i = 0; i < 7; i++) for (const s of [-1, 1]) B.box(-3.5 + i * 1.14, y, s * (w / 2 + .01), .96, .74, .04, on ? 0xffe2a0 : 0x6a7a90, { emi: on ? 1.1 : .2 }); for (const x of [-2.9, 2.7]) for (const s of [-1, 1]) { B.push(x, .5, s * w / 2, 0, 1, PI / 2); B.cyl(0, -.12, 0, .5, .24, K, { n: 14 }); B.cyl(0, s > 0 ? .1 : -.14, 0, .22, .05, 0x8a8a92, { n: 10 }); B.pop(); } B.push(L / 2, 0, 0, PI / 2); B.box(0, 1.1, .02, 2, .86, .04, 0xbfe0f0, { emi: .5 }); B.box(0, 2.72, .02, 2, .74, .04, 0xffe2a0, { emi: .9 }); B.box(0, 2.08, .05, 1.8, .46, .06, K); B.text('207', 0, 2.31, .1, .05, 0xffb030, { emi: 2.4 }); for (const s of [-1, 1]) B.blob(s * .8, .72, .05, .3, .3, .12, 0xfff2c0, { e: 1, emi: 3 }); B.pop(); };
 RH.busProp = BUS;
 const ride = (W, from) => RH.scene(async () => {

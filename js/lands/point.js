@@ -71,7 +71,7 @@ MAP.land = (s) => {
   const tp = (a, b, c, d) => turf(B, a, b, c, d, H, GR, g); tp(-46, -58, 26, -20.4);
   crag(B, [[26, 10], [26, 10.01]], 0, 1); crag(B, [[26, -4], [26, -58]], -5, H, { sp: 4.6, am: 2.4, w: 4.6 }); crag(B, [[26, -58], [-46, -58]], -5, H, { sp: 5, am: 2.4, w: 7, h: 6 }); crag(B, [[-46, -58], [-46, -4], [-38, -4]], -5, H, { sp: 4.2, am: 2.2, w: 5 });
   // stacks, where there used to be more cape
-  for (const [x, z, r, h, k] of [[-58, -12, 4.4, 8, 1], [-66, -36, 6, 13, 2], [44, -38, 5, 15, 3], [54, -56, 4, 8, 4], [-60, 44, 3.4, 3.4, 5], [58, 12, 4, 5, 6], [20, 66, 3, 2.4, 7]]) { const p = []; for (let i = 0; i <= 7; i++) { const a = -i * PI * 2 / 7 + k; p.push([x + Math.sin(a) * r * .55, z + Math.cos(a) * r * .55]); } crag(B, p, -5, h, { sp: r * .7, am: 1.4, w: 9, seed: k, h: 3.6 }); for (let i = 0; i < 7; i++) B.quad([x, h + .3, z], [p[i + 1][0], h, p[i + 1][1]], [p[i][0], h, p[i][1]], [x, h + .3, z], GR[i % 4], g); B.solid(x - r * .7, -6, z - r * .7, x + r * .7, h, z + r * .7); }
+  for (const [x, z, r, h, k] of [[-58, -12, 4.4, 8, 1], [-66, -36, 6, 13, 2], [44, -38, 5, 15, 3], [54, -56, 4, 8, 4], [-60, 44, 3.4, 3.4, 5], [58, 12, 4, 5, 6], [20, 66, 3, 2.4, 7]]) { const p = []; for (let i = 0; i <= 7; i++) { const a = -i * PI * 2 / 7 + k; p.push([x + Math.sin(a) * r * .55, z + Math.cos(a) * r * .55]); } crag(B, p, -5, h, { sp: r * .7, am: 1.4, w: 9, seed: k, h: 3.6 }); for (let i = 0; i < 7; i++) B.quad([x, h + .3, z], [p[i + 1][0], h, p[i + 1][1]], [p[i][0], h, p[i][1]], [x, h + .3, z], GR[i % 4], g); B.round(x, -6, z, r * .68, h + 6); }
 };
 // the front of the hill, and the lid of it. It goes when you go in
 MAP.lid = (s) => {

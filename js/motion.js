@@ -75,7 +75,7 @@ const gait = (J, mx, mz, dt, leg, W, run) => {
 const away = (J) => { const o = J.root, e = RH.gfx.cam.matrixWorld.elements; if (!RH.W || o.parent !== RH.W.root || RH.gfx.R) return false; const p = o.position, x = p.x - e[12], y = p.y + 1 - e[13], z = p.z - e[14]; return -(e[8] * x + e[9] * y + e[10] * z) < .55 * Math.sqrt(x * x + y * y + z * z); };
 RH.pose = (J, st, t, dt) => {
   // a long way off or out of sight, every third picture will do, and not everybody on the same one. A slow phone takes two steps to a picture: people only need to have moved by the second
-  if (J.k0 === st.k && J !== RH.me.J) { J.ad = (J.ad || 0) + dt; const f = J.far || away(J); J.root.lz = f ? 1 : 0; if (RH.sub > 1 && st.k !== 'atk' || f && (J.an = (J.an ?? (J.ph || 0) * 97 % 1 * .05) + dt * (RH.sub ? 2 : 1)) < .049) return; if (J.an) J.an %= .049; dt = J.ad; } J.ad = 0;
+  if (J.k0 === st.k && J !== RH.me.J) { J.ad = (J.ad || 0) + dt; const f = J.far || away(J); if (RH.sub > 1 && st.k !== 'atk' || f && (J.an = (J.an ?? (J.ph || 0) * 97 % 1 * .05) + dt * (RH.sub ? 2 : 1)) < .049) return; if (J.an) J.an %= .049; dt = J.ad; } J.ad = 0;
   if (J.mask) RH.masks(J, dt);
   const k = st.k, so = J.so ||= [0, 0, 0], sv = J.sv ||= [0, 0, 0];
   if (J.k0 !== k) { J.tk = 0; if (k === 'hurt' && Math.abs(sv[0]) + Math.abs(sv[1]) < 1) RH.jolt(J, -7, 4, 1); J.k0 = k; } J.tk = (J.tk || 0) + dt;

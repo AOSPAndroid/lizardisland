@@ -43,11 +43,11 @@ const add0 = RH.addNode; RH.addNode = (o) => { const n = add0(o); try { TR.assig
 const cell = (W, s) => { W.solids.push(s); if (!W.grid) return; for (let i = Math.floor((s.x0 - 1) / 10); i <= Math.floor((s.x1 + 1) / 10); i++) for (let j = Math.floor((s.z0 - 1) / 10); j <= Math.floor((s.z1 + 1) / 10); j++) { const k = i * 1000 + j, l = W.grid.get(k); if (l) l.push(s); else W.grid.set(k, [s]); } };
 const CONE = {}, GLOW = {};
 TR.build = (W, p, ev, id) => {
-  const [k] = ev, Y0 = p.y ?? (W.id === 'city' ? Math.max(0, C0.floor(p.x, p.z)) : Math.max(-90, W.ground(p.x, 2, p.z, .1, .4))), g = new T.Group(), V = KIND[p.v] || KIND.wall, c = p.c ?? COL[hashS(p.id) % COL.length], sn = Math.sin(p.r), cs = Math.cos(p.r), w = (x, z) => [p.x + x * cs + z * sn, p.z - x * sn + z * cs]; g.position.set(p.x, Y0, p.z); g.rotation.y = p.r; g.userData.still = 1; let out = {};
+  const [k] = ev, Y0 = p.y ?? (W.id === 'city' ? Math.max(0, C0.floor(p.x, p.z)) : Math.max(-90, W.ground(p.x, 2, p.z, .1, .4))), g = new T.Group(), V = KIND[p.v] || KIND.wall, c = p.c ?? COL[hashS(p.id) % COL.length], sn = Math.sin(p.r), cs = Math.cos(p.r), w = (x, z) => [p.x + x * cs + z * sn, p.z - x * sn + z * cs]; g.position.set(p.x, Y0, p.z); g.rotation.y = p.r; let out = {};
   // clear of the wall behind it, however near that is
   { const a = { x: p.x, y: Y0 + 1, z: p.z }, u = W.ray(a, { x: p.x - sn * 1.1, y: Y0 + 1, z: p.z - cs * 1.1 }), k = Math.max(0, .92 - u * 1.1); if (k && !p.y) { p = { ...p, x: p.x + sn * k, z: p.z + cs * k }; g.position.set(p.x, Y0, p.z); } }
   const own = (fn, mat) => { const m = W.part(fn, mat); W.root.remove(m); g.add(m); return m; };
-  own(B => { B.lod = 1; V.f(B, c); const a = [(hashS(p.id) % 2 ? 1 : -1) * 1.35, 1.5, -.62], b = [0, .8, 0]; let q = a; for (let i = 1; i <= 7; i++) { const u = i / 7, t = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - .5 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; B.rod(q, t, .014, R, { n: 4, emi: .7 }); q = t; } });
+  own(B => { B.lod = 1; V.f(B, c); });
   own(B => { B.lod = 1; B.push(0, 0, .1); out = (RH.PROP[k] || RH.PROP.card)(B, { light: (o) => { const [a, b] = w(o.x || 0, (o.z || 0) + .1); return W.light({ ...o, x: a, y: Y0 + (o.y ?? 3), z: b }); }, part: own, tick: (f) => W.tick(f), W, B, r: RH.rng(id) }, {}) || {}; B.pop(); });
   // and a bit of coloured air over it, that you can see from the far end of the road
   { const H = V.h + 1.5, a = CONE[H] ||= (() => { const q = new T.CylinderGeometry(.12, 1.75, H, 16, 1, true); q.translate(0, H / 2, 0); return q; })(), m = new T.Mesh(a, GLOW[V.l] ||= G.coneMat(V.l, .15)); m.position.set(0, .02, -.1); g.add(m); }
@@ -93,10 +93,10 @@ RH.deeper = () => RH.out();
 C0.D.push(function arrivals(C) { C.W.spawn('g_fly', -8, 0, 84.4, PI); });
 // going to have a look at something. Anywhere you've been, you know the way to. Anywhere you haven't, it's out there somewhere
 RH.travel = async (id) => {
-  const s = S(), n = s.nodes[id], W = RH.W; if (!n || RH.going || W.nodeId === id) return; s.cur = id; const set = RH.theory(n).set, hs = setOf(W), far = RH.FAR.includes(set) && !SPOT[set], by = hs && (hs === set || RH.VIA[hs] === set || RH.VIA[set] === hs); RH.thin(); RH.save();
+  const s = S(), n = s.nodes[id], W = RH.W; if (!n || RH.going || W.nodeId === id) return; s.cur = id; s.job = null; const set = RH.theory(n).set, hs = setOf(W), far = RH.FAR.includes(set) && !SPOT[set], by = hs && (hs === set || RH.VIA[hs] === set || RH.VIA[set] === hs); RH.thin(); RH.save();
   if (n.seen || far && by) { if (W.id === 'home') await RH.areas.home.leave(W); return RH.go(id, 'in', { slow: !n.seen }); }
   if (far && W.nodeId && RH.FAR.includes(hs)) return RH.go('plane', 'in', { slow: true });
-  if (W.id === 'home') await TR.leave(W); else if (W.nodeId) await RH.out(1); setTimeout(() => { if (!ui.open) ui.toast(far ? 'It’s a flight. It’s Departures, at the airport.' : TR.next(n), 5); }, W === RH.W ? 0 : 1300);
+  if (W.id === 'home') await TR.leave(W); else if (W.nodeId) await RH.out(1); s.job = null; ui.refresh && ui.refresh(); setTimeout(() => { if (!ui.open) ui.toast(far ? 'It’s a flight. It’s Departures, at the airport.' : TR.next(n), 5); }, W === RH.W ? 0 : 1300);
 };
 // there isn't a way down any more, only ways in
 { const A = RH.areas; delete A.dive; const f = RH.load; if (f) RH.load = (...a) => { const r = f(...a); fix(RH.S); return r; }; }
@@ -106,7 +106,7 @@ const fix = (s) => { if (s && s.area === 'dive') { s.area = s.nodes && s.nodes[s
 const near = (W) => { const m = RH.me; let b = null, bd = 1e9; for (const [k, s] of Object.entries(W.spawns || {})) { if (/^(hid|sill|flat|in$|bt_)/.test(k)) continue; const d = hyp(s.x - m.x, s.z - m.z) + Math.abs((s.y || 0) - m.y) * 4; if (d < bd) { bd = d; b = [k, s]; } } return b; };
 { const go0 = RH.go; RH.go = async (a, sp, o) => {
   if (a === 'dive') { a = S().cur; sp = 'in'; } const W = RH.W, s = S();
-  if (a === 'home' && W && !RH.going && W.id !== 'home' && s && s.f) { let q = null; if (W.id === 'city' || W.id === 'under') { const b = near(W); if (b) q = [W.id, b[0], TR.where(b[1].x, b[1].z, W.id), b[1].x, b[1].z]; } else if (W.nodeId && s.nodes[W.nodeId]) { const k = setOf(W), t = RH.spotFor(k); if (t) q = ['city', SPOT[k] ? 'g_' + k : 'g_fly', TR.where(t.x, t.z), t.x, t.z]; } if (q) s.f.bk = q; s.f.hv = (s.f.hv || 0) + 1; TR.fresh(); }
+  if (a === 'home' && W && !RH.going && W.id !== 'home' && s && s.f) { let q = null; if (W.id === 'city' || W.id === 'under') { const b = near(W); if (b) q = [W.id, b[0], TR.where(b[1].x, b[1].z, W.id), b[1].x, b[1].z]; } else if (W.nodeId && s.nodes[W.nodeId]) { const k = setOf(W), t = RH.spotFor(k); if (t) q = ['city', SPOT[k] ? 'g_' + k : 'g_fly', TR.where(t.x, t.z), t.x, t.z]; } if (q) s.f.bk = q; if (s.f.out) s.f.hv = (s.f.hv || 0) + 1; TR.fresh(); }
   if (W && W.id === 'home' && a === 'city' && s && s.f && s.f.phone) TR.first(); const r = await go0(a, sp, o); if (a === 'home') ui.refresh(); return r;
 }; }
 TR.leave = async (W) => {

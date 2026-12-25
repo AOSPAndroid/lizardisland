@@ -402,7 +402,7 @@ RH.job('polstand', { n: 'Stand yourself', area: 'in_polcount', who: ['polclerk',
   { area: 'in_polmayor', t: 'Go through to your office. Sit down', at: [1.45, 0, -5.5], r: 1.3, label: 'SIT IN YOUR CHAIR', act: async () => { me.place({ x: 0, y: .64, z: -5.2, face: 0 }); RH.shot = { pos: [1.7, 2.1, -2], look: [0, 1.5, -5.4], k: 9, fov: 46 }; await wait(600); await tell('*It’s still warm. There’s a rock on it. You move the rock. The rock’s warm.|*There’s a card on the desk. “Good luck. The left drawer sticks. Don’t let it get light. L.”|*You ring your mother. It’s engaged. You ring everybody. “You’re the Mayor,” they say. “Course you are. Go to bed.”'); me.place({ x: 1.5, y: 0, z: -5.2, face: 0 }); RH.tip('polres'); } },
   { area: 'in_polmayor', t: 'You can pass anything. Sign one', at: [0, 0, -2.6], r: 1.4, label: 'PICK UP THE PEN', act: async () => { await E.sign(); } },
   { area: 'in_polmayor', t: (J) => `See who’s waiting. ${J && J.data ? Math.min(3, st().pet || 0) : 0} of 3`, hint: 'They’ll come to you. Everybody comes to you.', tick(dt, W, J) { if ((st().pet || 0) >= 3) J.next(); } }],
-  end: async () => { await tell('*You go to the window, to look at your town. It’s painted on.|*You’re in charge of New Avalon. You’ve told them about the Hole, and the lizards, and the voice in the lamps. It’s all in the minutes.|*They’ve been filed under JOKES, MAYOR’S.'); RH.coins(12); } });
+  end: async () => { await tell('*You go to the window, to look at your town. It’s painted on.|*You’re in charge of New Avalon. You’ve told them about the statue, and the lizards, and the voice in the lamps. It’s all in the minutes.|*They’ve been filed under JOKES, MAYOR’S.'); RH.coins(12); } });
 })();
 
 // ================= on the phone, at the door, on the board

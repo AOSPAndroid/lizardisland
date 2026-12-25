@@ -232,7 +232,7 @@ RH.travel = async (id) => {
 };
 RH.kids = (n) => Object.values(RH.S.nodes).filter(q => q.up === n.id);
 RH.deeper = () => {
-  const S = RH.S, n = S.nodes[RH.W.nodeId], q = RH.shots(n).length; if (!RH.proved(n)) return RH.ui.toast(q < 2 ? `You can’t go deeper until you’ve proved something. ${2 - q} more ${q ? 'photograph' : 'photographs'}.` : 'You’ve got the photographs. Join two of them up on the BOARD.');
+  const S = RH.S, n = S.nodes[RH.W.nodeId], q = RH.shots(n).length; if (!RH.proved(n)) return RH.ui.toast(q < 2 ? `They won’t let you out until you’ve proved something. ${2 - q} more ${q ? 'photograph' : 'photographs'}.` : 'You’ve got the photographs. Join two of them up on the BOARD.');
   const l = [...RH.kids(n).reverse(), ...Object.values(S.nodes).reverse()], t = l.find(k => !k.seen) || l.find(k => k.id !== n.id && RH.proved(k) < 3) || l[0]; RH.ui.burrow(t.id);
 };
 // Dana always picks up

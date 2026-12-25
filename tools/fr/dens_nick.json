@@ -144,5 +144,10 @@
  "When it’s white, you’re behind something. When it’s gone, you’re quick.": "Quand c’est blanc, on est derrière quelque chose. Quand c’est passé, on est rapide.",
  "It can only see what it’s on. It’s like the public.": "Elle ne voit que ce qu’elle éclaire. Comme le public.",
  "It comes past, it stops, it goes. While it’s on you, it can see you.": "Elle passe, elle s’arrête, elle repart. Tant qu’elle est sur toi, elle te voit.",
- "It goes left, and it’s back. It stops in the middle. It goes right, and it’s back. You could set your watch by it. They’ve taken the watches.": "Elle va à gauche, elle revient. Elle s’arrête au milieu. Elle va à droite, elle revient. On pourrait régler sa montre dessus. Ils ont pris les montres."
+ "It goes left, and it’s back. It stops in the middle. It goes right, and it’s back. You could set your watch by it. They’ve taken the watches.": "Elle va à gauche, elle revient. Elle s’arrête au milieu. Elle va à droite, elle revient. On pourrait régler sa montre dessus. Ils ont pris les montres.",
+ "position:fixed;inset:0;pointer-events:none;": "-",
+ "90deg": "-",
+ "270deg": "-",
+ "#sms,#ring": "-",
+ "position:fixed;inset:0;background:#07090d;pointer-events:none;transition:opacity .3s": "-"
 }

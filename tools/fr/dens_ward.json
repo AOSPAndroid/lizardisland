@@ -46,7 +46,6 @@
 "BED SEVEN: ASLEEP (SINCE 1961)": "LIT SEPT : DORT (DEPUIS 1961)",
 "BED EIGHT: YOURS": "LIT HUIT : LE VÔTRE",
 "BED NINE: DON’T": "LIT NEUF : NON",
-"STRAIGHT ON. KEEP GOING STRAIGHT ON": "TOUT DROIT. ENCORE TOUT DROIT",
 "TODAY IS: YESTERDAY": "AUJOURD’HUI : HIER",
 "THE WEATHER IS: INDOORS": "TEMPS PRÉVU : INTÉRIEUR",
 "BED SIX. IT’S A CHAIR": "LIT SIX. C’EST UNE CHAISE",
@@ -55,8 +54,6 @@
 "PLEASE TOUCH IT": "MERCI D’Y TOUCHER",
 "SOMETHING HERE’S BEEN": "ICI, UNE CHOSE A ÉTÉ",
 "PUT BACK WRONG": "MAL REMISE EN PLACE",
-"CLOSED 1961": "FERMÉ EN 1961",
-"IT WASN’T TOLD": "IL N’EN SAIT RIEN",
 "OPENED 1887": "OUVERT EN 1887",
 "FROM THE INSIDE": "DE L’INTÉRIEUR",
 "IT’S ALL WRONG NOW": "TOUT CLOCHE, ICI",
@@ -165,5 +162,12 @@
 "Behind you, four chairs all move up one.": "Derrière toi, quatre chaises avancent toutes d’une place.",
 "I’m on the mend. It’s on me.": "Je me remets. On ne sait pas où.",
 "They’ve sent me a card. It’s from me.": "On m’a envoyé une carte. Elle est de moi.",
-"No running. It runs as well.": "On ne court pas. Ça court aussi."
+"No running. It runs as well.": "On ne court pas. Ça court aussi.",
+"KEEP GOING STRAIGHT ON": "CONTINUEZ TOUT DROIT",
+"IT’S ONLY WRONG": "ÇA NE CLOCHE",
+"WITH A LIGHT ON IT": "QU’À LA LUMIÈRE",
+"SOMETHING OUT THERE’S BEEN": "UNE CHOSE DEHORS EST",
+"PUT BACK WRONG. TOUCH IT": "MAL REMISE. TOUCHEZ-LA",
+"Too dark to tell. It could be anything. It’d like that.": "Trop sombre pour savoir. Ça pourrait être n’importe quoi. Ça lui plairait.",
+"Up you get. Something’s been put back wrong out there. Find it and touch it, and the doors’ll let you by.|YOU: And if I don’t?|Then it’s round again, love.": "Allez, debout. Il y a une chose mal remise, dehors. Trouvez-la, touchez-la, et les portes vous laisseront passer.|YOU: Et sinon ?|Sinon c’est reparti pour un tour, mon chou."
 }
