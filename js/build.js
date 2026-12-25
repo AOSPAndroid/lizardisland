@@ -10,6 +10,20 @@ const fitted = new Set();
 // a letter's edge without the points that hardly turn it
 const few = (p) => { if (p.length < 6) return p; const q = p.slice(); for (let i = 0; i < q.length && q.length > 4;) { const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < .16) q.splice(i, 1); else i++; } return q; };
 const W = { n: 0, id: 0, h: new Map() }, half = (v) => { let r = W.h.get(v); if (r === undefined) W.h.set(v, r = T.DataUtils.toHalfFloat(v)); return r; };
+// two flat things in the same place at the same height take it in turns to be seen, and it flickers. So whichever's smaller goes on top, by the
+// thickness of a coat of paint. Only what's level or upright, and big enough to notice. fl: everything flat so far in this lot, by which way it faces, how far along, and where
+const EPS = .004, CL = 6;
+const flat = (B, A, D, E, F, q, ar, sig) => {
+  const ax = Math.abs(q.y) > .9995 ? 1 : Math.abs(q.x) > .9995 ? 0 : Math.abs(q.z) > .9995 ? 2 : -1; if (ax < 0) return 0; const sg = (ax === 1 ? q.y : ax ? q.z : q.x) > 0 ? 1 : -1, P = (ax === 1 ? A.y : ax ? A.z : A.x) * sg, U = ax === 0 ? 'z' : 'x', V = ax === 1 ? 'z' : 'y';
+  const u0 = Math.min(A[U], D[U], E[U], F[U]), u1 = Math.max(A[U], D[U], E[U], F[U]), v0 = Math.min(A[V], D[V], E[V], F[V]), v1 = Math.max(A[V], D[V], E[V], F[V]), i0 = Math.floor(u0 / CL), i1 = Math.floor(u1 / CL), j0 = Math.floor(v0 / CL), j1 = Math.floor(v1 / CL); if ((i1 - i0 + 1) * (j1 - j0 + 1) > 900 || !(P < 4e3 && P > -4e3)) return 0;
+  const K = (n, i, j) => (((n + 5e5) * 6 + ax * 2 + (sg > 0 ? 1 : 0)) * 1024 + (i & 1023)) * 1024 + (j & 1023); const M = B.fl ||= new Map(); let off = 0;
+  for (let t = 0; t < 4; t++) {
+    const p = P + off, n = Math.round(p / EPS); let hi = -1e9, lo = 1e9;
+    for (let m = n - 1; m <= n + 1; m++) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = M.get(K(m, i, j)); if (l) for (const o of l) { if (o.g === sig && o.a === u0 && o.b === u1 && o.c === v0 && o.d === v1 && o.P === P) return o.p - P; if (o.g === sig || Math.abs(o.p - p) > .0022 || Math.min(u1, o.b) - Math.max(u0, o.a) < .03 || Math.min(v1, o.d) - Math.max(v0, o.c) < .03) continue; if (ar <= o.r) hi = Math.max(hi, o.p); else lo = Math.min(lo, o.p); } }
+    if (hi > -1e8) off = hi + EPS - P; else if (lo < 1e8 && t < 3) off = lo - EPS - P; else break; if (Math.abs(off) > .017) { off = 0; break; }
+  }
+  const o = { a: u0, b: u1, c: v0, d: v1, P, p: P + off, r: ar, g: sig }, n = Math.round(o.p / EPS); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = K(n, i, j), l = M.get(k); if (l) l.push(o); else M.set(k, [o]); } return off;
+};
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
@@ -21,6 +35,7 @@ class Builder {
     if (!this.R) { // the quick way: there are a hundred thousand of these in a city
       const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z), q = l > 1e-7 ? new T.Vector3(x / l, y / l, z / l) : new T.Vector3().crossVectors(new T.Vector3(vx, vy, vz), new T.Vector3(F.x - A.x, F.y - A.y, F.z - A.z)).normalize(), // (a and b and c in one line: it's the other half that says which way it faces, or it's black)
         N = [q, q, q], C = L(col), s0 = dim(C, k[0]), s1 = k[1] === k[0] ? s0 : dim(C, k[1]), s2 = dim(C, k[2]), s3 = k[3] === k[2] ? s2 : dim(C, k[3]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+      if (l > .3) { const w = flat(this, A, D, E, F, q, l, col * 16 + f[3]); if (w) for (const p of [A, D, E, F]) p.addScaledVector(q, w); }
       this.tri(A, D, E, N, s0, s1, s2, f); this.tri(A, E, F, N, s0, s2, s3, f); return this;
     }
     const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
@@ -122,7 +137,7 @@ class Builder {
 }
 // everything in a world knows how big it is, so the small things can be left out from far away
 for (const [k, s] of [['box', (a) => Math.max(a[3], a[4], a[5])], ['cyl', (a) => Math.max(a[3] * 2 * Math.max(1, (a[6] || NONE).taper ?? 1), a[4])], ['blob', (a) => Math.max(a[3], a[4], a[5])], ['rod', (a) => Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2])]]) { const f = Builder.prototype[k]; Builder.prototype[k] = function (...a) { if (!this.lod || this.sz !== undefined) return f.apply(this, a); this.sz = this.size(s(a)); try { return f.apply(this, a); } finally { this.sz = undefined; } }; }
-RH.Builder = Builder; Builder.fitted = fitted;
+RH.Builder = Builder; Builder.fitted = fitted; Builder.flat = flat;
 
 // ---- shaders. Asked for one at a time, each has to be finished before the next is begun, and the picture stands still for all of it. So everything a place needs is begun at once, and nothing's drawn until the phone says they're done.
 // three.js asks what's in a program the moment it's made, and that's what waits: it's told "nothing" at first, and the truth afterwards
