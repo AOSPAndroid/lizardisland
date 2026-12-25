@@ -180,6 +180,8 @@ RH.pose = (J, st, t, dt) => {
   }
   if (k === 'bound') { const w = Math.sin(t * 24); p.aL = [.1, 0, .12]; p.aR = [.1, 0, -.12]; p.fL = [-.3, 0, .5]; p.fR = [-.3, 0, -.5]; p.chest = [.1 + .06 * w, .1 * w, .09 * w]; p.head = [.1, -.2 * w, 0]; }
   if (k === 'sleep') { p.neck = [.25, 0, .1]; p.head = [.25, 0, .15]; }
+  // the torch is held up in front, in the other hand. Somebody with a bat in both has to let go with one
+  if (st.torch && (k === 'idle' || k === 'run' || k === 'walk' || k === 'air' || k === 'skid' || k === 'hurt')) { const b = loco ? Math.sin(J.gp * PI * 2) : 0; off = 0; HL = [-.17, Y0 - .20 + Math.abs(b) * .025 + br * .006, .40 + b * .02]; PL = [-.9, -1, -.25]; }
   if (st.look !== undefined && !loco) { const l = clamp(st.look, -1.1, 1.1); p.neck[1] += l * .4; p.head[1] = l * .55; p.rib[1] += l * .12; }
 
   // ---- being hit, landing: springs on top of whatever else is going on
