@@ -162,7 +162,7 @@ A.ray = function (a, b, pad = .25, all = false) { const d = [b.x - a.x, b.y - a.
 A.sees = function (a, b) { const d = [b.x - a.x, b.y - a.y, b.z - a.z]; for (const s of this.along(a, b)) { if (s.off) continue; const t = cut(s, a, d, 0, 0); if (t && t[0] < .97 && t[1] > .03) return false; } return true; };
 // with a roof over your head you don't get up on top of it: that's how you'd end up outside the walls
 A.ledge = function (x, y, z, dx, dz, up, near = .5) {
-  const lid = Math.max(this.ceil(x, y + 1, z, .04), this.ceil(x - dx * .6, y + 1, z - dz * .6, .04)); // half a step back and there's sky: that's only an edge
+  const lid = Math.max(this.ceil(x, y + 1, z, .04), this.id === 'under' ? -999 : this.ceil(x - dx * .6, y + 1, z - dz * .6, .04)); // half a step back and there's sky: that's only an edge
   for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5 || lid < g + .9) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + 1.4 && over(s, X, Z, .12) && top(s, X, Z) > g + .1) { ok = false; break; } if (ok) return { x: X, y: g, z: Z }; } return null;
 };
 
