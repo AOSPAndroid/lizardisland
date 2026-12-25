@@ -793,7 +793,7 @@
 "Both of them have stopped. The roofs are yours.": "Ils ont arrêté tous les deux. Les toits sont à toi.",
 "Two of Larry’s lads. Knock one down and he sits. Twice, and he goes home.": "Deux gars de Larry. Mets-en un par terre, il s’assoit. Deux fois, il rentre.",
 "NOBODY: Those are mine. I ironed them.|*There’s three strips. They’re beautifully flat.": "PERSONNE: Celles-là sont à moi. Je les ai repassées.|*Il y a trois bandes. Elles sont magnifiquement plates.",
-"<div class=\"say\"></div><div class=\"how\">Tip it while he’s talking. Let go when it goes yellow.</div><div class=\"bars\"><div>THE GLASS<i class=\"g\"></i></div><div>HIS MOUTH<i class=\"m\"></i></div></div><button>HOLD TO TIP</button>": "<div class=\"say\"></div><div class=\"how\">Penche tant qu’il parle. Lâche quand ça passe au jaune.</div><div class=\"bars\"><div>LE VERRE<i class=\"g\"></i></div><div>SA BOUCHE<i class=\"m\"></i></div></div><button>TENIR : VERSER</button>",
+"<div class=\"say\"></div><div class=\"tp\">Tip it while he’s talking. Let go when it goes yellow.</div><div class=\"bars\"><div>THE GLASS<i class=\"g\"></i></div><div>HIS MOUTH<i class=\"m\"></i></div></div><button>HOLD TO TIP</button>": "<div class=\"say\"></div><div class=\"tp\">Penche tant qu’il parle. Lâche quand ça passe au jaune.</div><div class=\"bars\"><div>LE VERRE<i class=\"g\"></i></div><div>SA BOUCHE<i class=\"m\"></i></div></div><button>TENIR : VERSER</button>",
 "THE TELLERS’ URN": "LE CAFÉ DES SCRUTATEURS",
 "It keeps them counting": "Ça les fait compter",
 "One each. You’ve had yours. It says so here.": "Un chacun. Tu as eu le tien. C’est écrit là."

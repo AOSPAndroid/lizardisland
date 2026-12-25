@@ -7,6 +7,7 @@ RH.ang = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math
 RH.$ = (s) => document.querySelector(s);
 RH.el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 
+Math.hypot = (a, b = 0, c = 0, d = 0) => Math.sqrt(a * a + b * b + c * c + d * d); // the browser's own is very careful, very slow, and leaves something to throw away every time
 const KEY = 'rabbithole207';
 RH.fresh = () => ({ v: 2, f: {}, nodes: {}, cur: null, nn: 0, salt: 1 + Math.floor(Math.random() * 1e6), clues: {}, area: 'home', spawn: 'bed', ob: 8, t: 0, read: {}, opt: { sound: true, shake: true } });
 RH.S = RH.fresh();

@@ -698,7 +698,7 @@ RH.job('wdhens', { n: 'Night collection', area: 'loch', who: ['wdegg', 'SECOND E
 }
 
 // ---- it only says it was a flight if it was a flight
-{ const p0 = RH.place; RH.place = (id) => { const a = p0(id), q = a && a.th && a.th.set; if (q !== 'loch' && q !== 'wdtwin') return a; const p = F().wdto, w = RH.W && RH.W.id; a.sub = p ? (p[0] < -100 ? 'By rail. You weren’t waiting.' : p[1] < -5 ? 'By the plug. It’s all gone.' : 'By the plughole. A bit damp.') : w === 'plane' ? 'Flight 207. It’s stopped, anyway.' : `Depth −${a.node.d}. It’s still damp.`; return a; }; }
+{ const p0 = RH.place; RH.place = (id) => { const a = p0(id), q = a && a.th && a.th.set; if (q !== 'loch' && q !== 'wdtwin') return a; const p = F().wdto, w = RH.W && RH.W.id; a.sub = p ? (p[0] < -100 ? 'By rail. You weren’t waiting.' : p[1] < -5 ? 'By the plug. It’s all gone.' : 'By the plughole. A bit damp.') : w === 'plane' ? 'Flight 207. It’s stopped, anyway.' : 'It’s still damp.'; return a; }; }
 
 // ================= and there's a halt in town, if you know not to look for it
 RH.CITY.wdHalt = 1; RH.CITY.D.push(function wdhalt(C) {

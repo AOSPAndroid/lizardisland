@@ -105,7 +105,6 @@
 "The dark has been asked to wait outside.": "L’obscurité est priée d’attendre dehors.",
 "The lamps have been thanked.": "On a remercié les réverbères.",
 "CURFEW": "COUVRE-FEU",
-"Everybody’s indoors. That includes you. It’s for the streets’ own good.": "Tout le monde est chez soi. Toi aussi. C’est pour le bien des rues.",
 "You may go out again. You already had.": "Tu peux ressortir. C’était déjà fait.",
 "FREE BUSES": "BUS GRATUITS",
 "The buses have been recaptured.": "Les bus ont été recapturés.",
@@ -399,5 +398,6 @@
 "You thought about it! I saw!": "Vous y avez réfléchi ! J’ai vu !",
 "They’re RIGHT, you know.": "C’est VRAI, ce qu’on nous dit là.",
 "YOU ": "TOI",
-"They go everywhere now. The drivers are free as well. They’ve gone.": "Ils vont partout. Les chauffeurs aussi sont libres. Ils sont partis."
+"Everybody’s indoors. That includes you.": "Tout le monde est chez soi. Toi aussi.",
+"They’re free. So are the drivers. They’ve gone.": "Ils sont libres. Les chauffeurs aussi. Partis."
 }

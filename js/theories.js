@@ -183,7 +183,7 @@ const made = {};
 RH.theory = (n) => {
   if (T[n.k]) return T[n.k]; const mk = n.id + ':' + n.seed; if (made[mk]) return made[mk]; const r = rng(n.seed), a = party(n.a), b = party(n.b), R = REL[n.rel], pick = (l) => l.splice(Math.floor(r() * l.length), 1)[0], f = (s) => fill(s, a, b), F = (s) => tidy(f(s));
   const ev = [...EV], also = [...ALSO], e = [pick(ev), pick(ev), pick(ev)].map(q => [q[0], q[1], q[0] === 'mug' ? f(q[2]).replace(/BEST [^.]*/, m => m.toUpperCase()) : F(q[2])]), x = pick(also), y = pick(also), folk = FOLK[Math.floor(r() * FOLK.length)], W = folk[1], talk = (l) => l[Math.floor(r() * l.length)].map(([who, s]) => [fill(who, a, b, W), tidy(fill(s, a, b, W))]);
-  const meds = [...MEDS], rep = [['a', pick(meds)], ['a', f(['i’ve always said this about {A}', 'my dad worked with {A}. he came home different. taller', 'wait. {B}? THE {B}?', '{B} can’t even find {B:its:their} own shoes', 'i asked {A} about this and they laughed for eleven minutes'][Math.floor(r() * 5)]).replace(/THE the /, 'THE ')], ['a', '>>2\n' + pick(meds)], ['a', ['it goes deeper than this', 'nobody’s asking who’s UNDER them', 'someone go and look', 'I’d go and look but I’ve got work at 2:08'][Math.floor(r() * 4)]], ['r', ['keep going.', 'you’re close. you’re always close.', 'warmer.', 'further down.', 'yes. and?', 'don’t stop on this floor.'][Math.floor(r() * 6)]]];
+  const meds = [...MEDS], rep = [['a', pick(meds)], ['a', f(['i’ve always said this about {A}', 'my dad worked with {A}. he came home different. taller', 'wait. {B}? THE {B}?', '{B} can’t even find {B:its:their} own shoes', 'i asked {A} about this and they laughed for eleven minutes'][Math.floor(r() * 5)]).replace(/THE the /, 'THE ')], ['a', '>>2\n' + pick(meds)], ['a', ['it’s bigger than this', 'nobody’s asking who’s UNDER them', 'someone go and look', 'I’d go and look but I’ve got work at 2:08'][Math.floor(r() * 4)]], ['r', ['keep going.', 'you’re close. you’re always close.', 'warmer.', 'look behind it.', 'yes. and?', 'don’t go home yet.'][Math.floor(r() * 6)]]];
   return made[mk] = { gen: 1, n: a.n, set: r() < .5 ? a.set : b.set, mix: r() < .5 ? b.set : a.set, g: a.g, g2: b.g !== a.g ? b.g : null, s: f(R[0]).replace(/the the /g, 'the '), op: f(R[1]), r: rep, ev: e, l: { '01': [F(R[2]), F(R[3]), '*'], '02': [F(x[0]), F(x[1]), '*'], '12': [F(y[0]), F(y[1]), '*'] }, who: folk, a: talk(NOPE), b: talk(DENY), up: GUP[Math.floor(r() * GUP.length)] };
 };
 
@@ -227,12 +227,12 @@ RH.story = {
     [['DANA', 'I looked up that thing you said. There’s nothing about it anywhere.'], ['YOU', 'EXACTLY.'], ['DANA', 'No. Not exactly. That’s how nothing works.']],
     [['DANA', 'Your landlord rang me. He says there’s string on the outside of the building.'], ['YOU', 'I needed an anchor point.'], ['DANA', 'He says it goes down.']],
     [['DANA', 'I told my mum about you. She said, “Is that the one in the scarf?”'], ['YOU', 'How does she know about the scarf?'], ['DANA', 'Everybody knows about the scarf. You’re wearing it right now, aren’t you?']],
-    [['DANA', 'I got you an appointment. She’s very nice. She doesn’t mind about the string.'], ['YOU', 'Is it further down?'], ['DANA', 'It’s on Fifth Street.'], ['YOU', 'So it’s a little further down.']],
+    [['DANA', 'I got you an appointment. She’s very nice. She doesn’t mind about the string.'], ['YOU', 'Is it under anything?'], ['DANA', 'It’s on Fifth Street.'], ['YOU', 'So that’s a yes.']],
     [['DANA', 'I went to your flat. There’s a hole in the floor.'], ['YOU', 'Don’t look in it.'], ['DANA', '…There’s another flat.'], ['DANA', 'I’m tired. It’s the light. Ring me tomorrow.']],
     [['DANA', 'I had a dream you were right about all of it.'], ['YOU', 'And?'], ['DANA', 'I woke up and it was 2:07. I’m going back to sleep.']],
     [['DANA', 'Say something only you would know.'], ['YOU', 'The pigeons are charging.'], ['DANA', 'Yeah. It’s you.'], ['DANA', 'Come home when you’ve finished.'], ['YOU', 'I don’t think it does finish.']],
-    [['DANA', 'How deep are you now?'], ['YOU', '{D} floors.'], ['DANA', 'The building’s got four.']],
-    [['DANA', 'You’ve been gone eleven minutes. I counted.'], ['YOU', 'It’s been {D} floors.'], ['DANA', 'Is it nice down there, at least?'], ['YOU', 'Everything’s true down here.'], ['DANA', 'That’s not what I asked.']]
+    [['DANA', 'Where are you now?'], ['YOU', 'Under a chemist’s.'], ['DANA', 'They’re shut.']],
+    [['DANA', 'You’ve been gone eleven minutes. I counted.'], ['YOU', 'I’ve been to three different places.'], ['DANA', 'Is it nice out, at least?'], ['YOU', 'Everything’s true out here.'], ['DANA', 'That’s not what I asked.']]
   ],
   hash, party
 };

@@ -40,10 +40,10 @@ const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B 
 const IN = 100, OUT = 165;
 const stream = (W) => {
   const m = RH.me, TS = W.id === 'under' ? UNDER : TOWNS; W.towns ||= {}; let busy = false; for (const k in TS) {
-    const t = TS[k], q = W.towns[k] ||= { st: 0, i: 0, far: skyline(W, t) }, d = off(t.core || t.b, m.x, m.z), l = [...t.p, t.w ? RH.waysIn : inside]; if (q.st === 2) { if (d > OUT) down(W, t); continue; } if (q.st === 1 && d > OUT) { down(W, t); continue; }
-    if (d > (t.near || IN) || busy && d >= 14) continue; q.st = 1; busy = true;
+    const t = TS[k], q = W.towns[k] ||= { st: 0, i: 0, far: skyline(W, t) }, d = off(t.core || t.b, m.x, m.z); if (q.st === 2) { if (d > OUT) down(W, t); continue; } if (q.st === 1 && d > OUT) { down(W, t); continue; }
+    if (d > (t.near || IN) || busy && d >= 14) continue; q.st = 1; busy = true; const l = [...t.p, t.w ? RH.waysIn : inside];
     // stood in the middle of it already: all of it, now
-    if (d < 14) { while (q.i < l.length) if (!one(W, t, l[q.i])) q.i++; } else { const t0 = performance.now(); do { if (!one(W, t, l[q.i])) q.i++; } while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
+    if (d < 14) { while (q.i < l.length) if (!one(W, t, l[q.i])) q.i++; } else { const t0 = performance.now(); do { if (!one(W, t, l[q.i])) q.i++; } while (q.i < l.length && performance.now() - t0 < 5 * RH.room); } if (q.i >= l.length) up(W, t);
   }
 };
 RH.streamTowns = (W) => { if (W.id === 'city' || W.id === 'under') { stream(W); W.index(); } }; RH.streamTowns.step = stream;

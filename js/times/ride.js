@@ -274,7 +274,7 @@ const slope = (h, dt) => { const s = Math.sin(h.face), c = Math.cos(h.face), a =
 const mind = (h, dt, W) => {
   if (!h.J.root.parent) { h.remove(); return; } const e = G.cam.position, dc = hyp(h.x - e.x, h.z - e.z), J = h.J; h.t += dt; if (h.ridden) return;
   J.root.visible = h.on && dc < 90; if (h.rope) h.rope.visible = J.root.visible && dc < 30; if (h.s1.off !== !h.on) h.s1.off = h.s2.off = !h.on; if (!h.on) return;
-  if (h.pull ? dc > 60 : dc > 50 && h.n > 3 && !h.come) { if (h.pull) attach(h); return; } if (J.mesh.castShadow !== dc < 24) J.mesh.castShadow = dc < 24; h.acc += dt; const every = dc < 20 || h.come ? 1 : dc < 34 ? 2 : 3; if (h.n++ % every) { if (h.pull) attach(h); return; } const D = Math.min(h.acc, .08); h.acc = 0;
+  if (h.pull ? dc > 60 : dc > 50 && h.n > 3 && !h.come) { if (h.pull) attach(h); return; } if (J.mesh.castShadow !== dc < 24) J.mesh.castShadow = dc < 24; h.acc += dt; const every = dc < 20 || h.come ? 1 : dc < 34 ? 2 : 3; h.n++; if (every > 1 && h.acc < every / 60 - .004) { if (h.pull) attach(h); return; } const D = Math.min(h.acc, .08); h.acc = 0;
   const st = h.st, dm = hyp(me.x - h.x, me.z - h.z), near = dm < 5.5 && Math.abs(me.y - h.y) < 2 && !me.hidden;
   if ((h.see -= D) < 0) { h.see = .4 + rnd(h.t) * .3; const was = h.seen; h.seen = dc < 40 ? what(W, h.x, h.y, h.z, 16) : null; if (h.seen && !was && dc < 22) { h.st0 = h.t; if (Math.random() < .6) snort(h.x, h.z); } }
   let look = 0, up = 0, ears = .25, gz = 0, v = 0, w = 0; const at = (p) => clamp(ang(h.face, Math.atan2(p.x - h.x, p.z - h.z)), -1.7, 1.7);

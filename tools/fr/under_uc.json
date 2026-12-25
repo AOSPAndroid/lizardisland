@@ -225,7 +225,7 @@
 "She’s holding still. I think it’s a lift.": "Elle ne bouge plus. Je crois qu’elle t’emmène.",
 "She doesn’t do that for just anybody.": "Elle ne fait pas ça pour n’importe qui.",
 "GET ON SUSAN": "MONTER SUR SUSAN",
-"MISS PLIMSOLL: Nobody’s ever asked for a second go before.|YOU: I didn’t ask.|MISS PLIMSOLL: You were shouting “AGAIN”, dear.": "MLLE PLIMSOLL: On n’avait encore jamais demandé un deuxième tour.|YOU: Je n’ai rien demandé.|MLLE PLIMSOLL: Vous criiez « ENCORE », mon petit.",
+"MISS PLIMSOLL: Nobody’s ever asked for a second go before.|YOU: I didn’t ask.|MISS PLIMSOLL: You were shouting “AGAIN”, dear.": "MLLE PLIMSOLL: On n’avait encore jamais demandé un deuxième tour.|YOU: Je n’ai rien demandé.|MLLE PLIMSOLL: Vous criiez « ENCORE », mon chou.",
 "Nobody’d said it. That was all it was.": "Personne ne l’avait dit. Ce n’était que ça.",
 "She’s asked after you. In her way. There’s a wet patch by the door.": "Elle a demandé de vos nouvelles. À sa façon. Il y a une flaque devant la porte.",
 "She sleeps on her back now. It’s a whole new ceiling to paint, for her.": "Elle dort sur le dos, maintenant. Ça lui fait tout un plafond à regarder.",
@@ -478,5 +478,11 @@
 "MR. PUNT: One of the ducks has asked for Saturdays off.": "M. PUNT: Un des canards a demandé ses samedis.",
 "Do you ever breathe in, and hear next door do it as well?|All the time. It’s a thin wall.|It’s a DETACHED HOUSE.": "Ça t’arrive d’inspirer, et d’entendre le voisin faire pareil ?|Tout le temps. Le mur est fin.|C’est un PAVILLON.",
 "under/uc.js|TONIGHT:": "CE SOIR :",
-"under/uc.js|v  THE SAME MAN": "c.  LE MÊME HOMME"
+"under/uc.js|v  THE SAME MAN": "c.  LE MÊME HOMME",
+"VOTES (USED)": "VOTES (USAGÉS)",
+"Under the counter": "Sous le comptoir",
+"Can we count on you? You’d be surprised who we count on.|YOU: What are you for?|Same again, please.|YOU: Of what?|I’m only on until ten.": "On peut compter sur vous ? Vous seriez surpris de savoir sur qui on compte.|YOU: Vous êtes pour quoi ?|La même chose, s’il vous plaît.|YOU: La même chose que quoi ?|Moi, je finis à dix heures.",
+"THE CANVASSER: Can I count on you?|YOU: You can count for them.|THE CANVASSER: In! And out! In! Same again! And out! Same again!|*It’s annoying. It’s so annoying that up there people have started breathing just to spite him.": "LE DÉMARCHEUR: Je peux compter sur vous ?|YOU: Vous pouvez compter pour eux.|LE DÉMARCHEUR: On inspire ! On souffle ! On inspire ! Et la même chose ! On souffle ! Et la même chose !|*C’est agaçant. Si agaçant que là-haut, des gens se mettent à respirer rien que pour l’embêter.",
+"*In! And out! It’s a bit quick. Somebody’s window goes up.|*“WHO KEEPS SAYING SAME AGAIN?” shouts somebody.|*It’s the first question anybody’s asked on this street in years.": "*On inspire ! On souffle ! C’est un peu rapide. Une fenêtre s’ouvre.|*« QUI N’ARRÊTE PAS DE DIRE LA MÊME CHOSE ? » crie quelqu’un.|*C’est la première question qu’on pose dans cette rue depuis des années.",
+"*IT IS YOU, AT A WEDDING, SAYING WHAT EVERYBODY ELSE WAS THINKING.|*IT CAN BE COLLECTED ANY TIME.": "*C’EST VOUS, À UN MARIAGE, EN TRAIN DE DIRE CE QUE TOUT LE MONDE PENSAIT.|*À RETIRER QUAND VOUS VOULEZ."
 }

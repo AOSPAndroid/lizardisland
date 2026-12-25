@@ -34,7 +34,7 @@ RH.areas.home = {
     B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); B.box(4.42, 1.44, -2.885, .1, .03, .01, 0xf2c230);
     W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
 
-    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'OUT OF THE WINDOW', locked: (s) => !s.f.phone ? 'Check 5chan first. It’s 2:07. There’ll be something.' : '', fn: async () => { await RH.areas.home.leave(W); RH.go('city', 'sill'); } });
+    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'OUT OF THE WINDOW', locked: (s) => !s.f.phone ? 'Check 5chan first. It’s 2:07. There’ll be something.' : '', fn: () => RH.TRAIL.leave(W) });
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'THE BOARD', when: (s) => s.f.phone, fn: () => RH.ui.board() });
     W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LOOK AT IT', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });

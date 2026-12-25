@@ -104,7 +104,7 @@ ui.board = (at) => {
   const focus = S().nodes[at] || S().nodes[RH.W.nodeId] || nodes.filter(open).pop() || nodes[nodes.length - 1]; let k = 1, tx = 0, ty = 0, busy = false; const place = (sm) => { web.style.transition = sm ? 'transform .45s cubic-bezier(.3,1.1,.4,1)' : 'none'; web.style.transform = `translate(${tx}px,${ty}px) scale(${k})`; web.style.setProperty('--w', Math.min(3.4, 1 / k)); };
   const span = () => { const q = Object.values(pos), x = q.map(a => a[0]), y = q.map(a => a[1]); return [Math.min(...x) - cw * 1.8, Math.max(...x) + cw * 1.8, -cw * .3, Math.max(...y) + (P ? cw * 2.75 : cw * 1.75)]; };
   const centre = (n, sm) => { const [a, b, c, d] = span(), fk = Math.min(1, v.clientWidth / (b - a), v.clientHeight / (d - c)), one = (t, lo, hi, w) => (hi - lo) * k <= w ? w / 2 - (lo + hi) / 2 * k : Math.max(w - hi * k, Math.min(-lo * k, t)); if (fk > .6) { k = fk; tx = one(0, a, b, v.clientWidth); ty = one(0, c, d, v.clientHeight); e.querySelector('.all').style.display = 'none'; return place(sm); } const [x, y] = pos[n.id]; k = 1; tx = v.clientWidth / 2 - x; ty = v.clientHeight / 2 - y - cw * (P ? 1.42 : .78); tx = one(tx, a, b, v.clientWidth); ty = one(ty, c, d, v.clientHeight); place(sm); };
-  const hint = (n) => { const q = RH.shots(n).length; tip.innerHTML = open(n) ? RH.proved(n) ? 'Another two of these are connected.' : '<b>Drag string</b> from one photograph to another.' : q < 2 ? `Photograph ${q ? 'one more thing' : 'the evidence'} and it can go up here.` : RH.proved(n) > 2 ? 'All of it’s true. It goes further down.' : 'It’s true. It goes further down.'; };
+  const hint = (n) => { const q = RH.shots(n).length; tip.innerHTML = open(n) ? RH.proved(n) ? 'Another two of these are connected.' : RH.hub() ? '<b>Drag string</b> from one photograph to another.' : 'You’ve got enough. The string’s at home.' : q < 2 ? `Photograph ${q ? 'one more thing' : 'the evidence'} and it can go up here.` : RH.proved(n) > 2 ? 'All of it’s true.' : 'It’s true. It’s not the only one.'; };
   const draw = () => {
     web.querySelectorAll('.pol, .nm').forEach(q => q.remove()); let s = '';
     for (const n of nodes) { if (!pos[n.id]) continue; const th = RH.theory(n), [x, y] = pos[n.id], t = el('button', `nm${n.id === RH.W.nodeId ? ' here' : ''}${S().read[n.id] ? '' : ' new'}`, `${esc(th.s)}`); t.style.left = x + 'px'; t.style.top = y + 'px'; t.style.width = cw * (P ? 2.2 : 3.1) + 'px'; t.dataset.n = n.id; web.append(t);
@@ -121,7 +121,7 @@ ui.board = (at) => {
   v.onpointerup = v.onpointercancel = async (ev) => {
     if (!d || ev.pointerId !== d.id) return; const q = d; d = null; web.querySelectorAll('.lit').forEach(w => w.classList.remove('lit')); line.setAttribute('d', ''); if (ev.type === 'pointercancel') return;
     if (q.mv < 9) { RH.audio.fx('tap'); if (q.p) tip.textContent = RH.clue(q.p.dataset.id).d; else if (q.t) { const n = q.t.dataset.n; ui.close(); ui.burrow(n); } return; } if (!q.p) return; const b = hit(ev.clientX, ev.clientY, '.pol[data-id]'); if (!b || b === q.p) return;
-    const [n0, i] = q.p.dataset.id.split(':'), [n1, j] = b.dataset.id.split(':'), n = S().nodes[n0], pr = [i, j].sort().join(''); RH.audio.pluck(6); if (n0 !== n1) { RH.audio.fx('snap'); tip.textContent = WRONG[Math.floor(Math.random() * WRONG.length)]; return; } if (n.l[pr]) { tip.textContent = RH.theory(n).l[pr][0]; return; }
+    const [n0, i] = q.p.dataset.id.split(':'), [n1, j] = b.dataset.id.split(':'), n = S().nodes[n0], pr = [i, j].sort().join(''); RH.audio.pluck(6); if (!RH.hub()) { RH.audio.fx('snap'); tip.textContent = 'Not out here. The string’s at home.'; return; } if (n0 !== n1) { RH.audio.fx('snap'); tip.textContent = WRONG[Math.floor(Math.random() * WRONG.length)]; return; } if (n.l[pr]) { tip.textContent = RH.theory(n).l[pr][0]; return; }
     busy = true; svg.innerHTML += `<path class="hot" d="${curve(ph(n, +pr[0]), ph(n, +pr[1]), 18)}"/>`; await wait(620); if (ui.open !== 'board') return; const kid = RH.prove(n, pr); RH.police.add(.35); n.news = pr; S().ob = Math.min(80, S().ob + 6); RH.save(); ui.close(); await RH.reveal(RH.W, n, pr); void kid; RH.save(); await wait(250); if (!RH.busy()) ui.burrow(n.id);
   };
   v.onwheel = (ev) => { ty -= ev.deltaY; tx -= ev.deltaX; place(); };
@@ -131,7 +131,7 @@ ui.board = (at) => {
 // ---- title, menu, how to play
 const how = () => {
   const t = I.touch, tap = t ? 'Tap' : 'Click';
-  return `<div class="how"><div><b>Dig</b>Read a thread. Go and look. Photograph three things, and join any two of them up on the BOARD. It’ll be true. There’ll be another thread.</div>
+  return `<div class="how"><div><b>Look</b>Read a thread, at home. Go out and photograph what you find. Take it home, and join any two of them up on the BOARD. It’ll be true. There’ll be another thread.</div>
   <div><b>Get about</b>${t ? 'Drag on the left side to walk. Drag on the right to look round.' : 'WASD or arrows. The mouse looks round. Esc gives you the mouse back.'} ${t ? 'HOP' : 'SPACE'} is a somersault. Next to something you could climb, you climb it. Near a bar, you swing off it. If there’s a roof, there’s a way up. You can swim. ${t ? 'HOP' : 'SPACE'} dives, and gets you out at an edge.</div>
   <div><b>Get in</b>Locks want a hairpin, safes want an ear, terminals want asking nicely. What’s inside is yours.</div>
   <div><b>Fight</b>They keep their guard up, so bashing away gets you hit. Wait for the “!”. When it turns yellow, ${t ? 'HIT' : 'click'}: that stops them, and they’re open. If it’s red, ${t ? 'ROLL (it’s where HOP was)' : 'press Space to roll'}, and they’re open when they miss. Then hit in time, one after the other, for the big one. From behind always works. Hearts come back once they leave you alone; tea’s quicker. There are things lying about you could swing. ${t ? 'Tap the name of what you’re holding' : 'R'} to swap.</div>
@@ -190,6 +190,7 @@ ui.menu = () => {
     if (RH.in.canFull()) b('Full screen: ' + (RH.in.isFull() ? 'on' : 'off'), () => { RH.in.full(!RH.in.isFull()); draw(); });
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
     { const nm = ['Looking round: slow', 'Looking round: normal', 'Looking round: quick', 'Looking round: very quick'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b(nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
+    b(S().opt.slow ? 'Picture: easy on the battery' : 'Picture: as smooth as it goes', () => { S().opt.slow = !S().opt.slow; draw(); });
     if (RH.in.touch && navigator.vibrate) b('Vibration: ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Go home', () => { ui.close(); RH.go('home', 'bed'); });
     b('Back to the title', () => { ui.close(); RH.toTitle(); });

@@ -13,19 +13,22 @@ RH.known = () => {
 };
 
 // ---- who says what
-const BY = new Map(), ALL = {}, DU = [], ST = [0, 1, 2, 3, 4];
+const BY = new Map(), ALL = {}, DU = [], ST = [0, 1, 2, 3, 4, 5];
 const V = RH.voice = (who, sets) => {
   const l = one(who), id = sets.id || l[0], old = ALL[id]; if (old) { for (const k of [...ST, 'meet', 'again', 'if', 'hit', 'look', 'long', 'sore']) if (sets[k]) old[k] = [...one(old[k]), ...one(sets[k])]; return old; }
-  const v = ALL[id] = { ...sets, id, who: l, in: sets.in ? one(sets.in) : null }; for (const n of l) BY.set(n, [...(BY.get(n) || NIL), v]); return v;
+  const v = ALL[id] = { ...sets, id, who: l, in: sets.in ? one(sets.in) : null }; for (const n of l) { BY.set(n, [...(BY.get(n) || NIL), v]); if (n[0] === '*') ALL[n] = v; } return v;
 };
 RH.duet = (a, b, sets) => { DU.push({ a: one(a), b: one(b), ...sets, in: sets.in ? one(sets.in) : null }); };
 // where are they? 'cap' (a district), 'old' (the old town), 'city' (all of it), 'under', 'in_cafe', or the set a place was made from
 const spots = (n) => { const W = RH.W, l = [W.id]; if (n && n.tw) l.push(n.tw); else if (W.id === 'city') l.push('old'); if (W.def && W.def.set) l.push(W.def.set); return l; };
 const fits = (v, l) => !v.in || v.in.some(q => l.includes(q));
 const of = V.of = (n) => { if (n.vo !== undefined) return n.vo; const c = BY.get(n.name); if (!c) return n.vo = null; const l = spots(n); return n.vo = c.find(v => v.in && fits(v, l)) || c.find(v => !v.in) || null; };
-// lines for anybody who's got none: '*cap', then '*'
-const pool = (n, k) => { for (const q of spots(n).reverse()) { const v = ALL['*' + q]; if (v && lines(v, k)) return v; } return ALL['*'] && lines(ALL['*'], k) ? ALL['*'] : null; };
-const lines = (v, k, own) => { for (let i = k; i >= (own ? k : 0); i--) if (v[i]) return one(v[i]); return null; };
+// lines for anybody who's got none: what they say round here ('*cap') and what anybody says ('*')
+const pool = (n, k) => { const sp = spots(n), l = []; for (const q of [...sp, '']) { const v = ALL['*' + q]; if (v) l.push(...(lines(v, k) || NIL)); } return l.length ? ['*' + (n.tw || sp[sp.length - 1]) + k, l] : null; };
+// people who can join in with that, though they weren't made with C.folk. Nobody who's fibreglass, a robot or a bird
+const AL = new Set(); V.also = (l) => { for (const n of l) AL.add(n); }; const odd = (n) => /^(dummy|penguin|_|rb|you$|higoat)/.test(n.who || '');
+// 5: what's only said out loud once you've been to the real place
+const lines = (v, k, own) => { if (k === 4 && v[5] && F().awake) return [...(v[4] ? one(v[4]) : NIL), ...one(v[5])]; for (let i = k; i >= (own ? k : 0); i--) if (v[i]) return one(v[i]); return null; };
 
 // ---- what's remembered: [times met, times hit, how far through, at which stage, what's been said, still sore]
 const mem = (id) => ((S().vo ||= {})[id] ||= [0, 0, 0, 0, 0, 0]);
@@ -67,12 +70,13 @@ const next = (n, v, k, own) => {
     if (m && k < 2) return m;
   }
   if (!own && (k > 3 ? 0 : k === 3 ? n.vk % 3 === 2 : n.vk % 2)) return null;
-  const l = lines(v, k); if (!l) return null; const i = s[2]++; if (i < l.length) return l[i]; const g = one(v.again && !Array.isArray(v.again) && typeof v.again === 'object' && !v.again.l ? lines(v.again, k) || NIL : v.again), a = [...g, ...l]; return a[(i - l.length) % a.length];
+  const l = lines(v, k); if (!l) return null; const i = s[2]++; if (i < l.length) return l[i]; if (!own && l.length < 3 && !v.again && (i - l.length) % 2 === 0) return null; const g = one(v.again && !Array.isArray(v.again) && typeof v.again === 'object' && !v.again.l ? lines(v.again, k) || NIL : v.again), a = [...g, ...l]; return a[(!own && l.length < 3 && !v.again ? (i - l.length) >> 1 : i - l.length) % a.length];
 };
 const line = (n) => {
-  if (hot() || wanted(n)) return null; const J = RH.jobs; if (n.job && J && !J.done(n.job)) return null; if (n.fresh && n.fresh()) return null; const k = RH.known(), v = of(n);
-  if (v) { const act = v.act || errand(); if (act && n.vt !== undefined && RH.W.t - n.vt < 70 && RH.W.t >= n.vt) { n.vt = RH.W.t; return null; } const q = next(n, v, k, act); return q ? [q, act] : null; }
-  if (!n.plain || n.stay || n.quiet) return null; const p = pool(n, k); if (!p) return null; n.vk = (n.vk ?? -1) + 1; if (k < 4 ? n.vk % 2 === (k ? 1 : 0) : n.vk % 3 === 2) return null; if (n.J.mask && !n.J.want && n.vk < 3) return null; const q = deal(p.id + k, lines(p, k)); return q ? [q, errand()] : null;
+  if (hot() || wanted(n)) return null; const J = RH.jobs; if (n.job && J && !J.done(n.job)) return null; if (typeof n.fresh === 'function' && n.fresh()) return null; const k = RH.known(), v = of(n);
+  // got a voice, but nothing for this stage and nothing below it: they talk like everybody else round here
+  if (v && !(n.plain && !v.act && !(k < 2 && v.meet) && !lines(v, k))) { const act = v.act || errand(); if (act && n.vt !== undefined && RH.W.t - n.vt < 70 && RH.W.t >= n.vt) { n.vt = RH.W.t; return null; } const q = next(n, v, k, act); return q ? [q, act] : null; }
+  if (!n.plain && !AL.has(n.name) || n.quiet || odd(n)) return null; const p = pool(n, k); if (!p) return null; n.vk = (n.vk ?? -1) + 1; if (k < 4 ? n.vk % 2 === (k ? 1 : 0) : n.vk % 3 === 2) return null; if (n.J.mask && !n.J.want && n.vk < 3) return null; const q = deal(p[0], p[1]); return q ? [q, errand()] : null;
 };
 
 // ---- the tap. Same camera, same box, same everything: only the words are ours
@@ -115,11 +119,11 @@ let run = null, dt0 = 0, amb = 9, pw = null, pn = -1, pairs = NIL, stand = null,
 const talker = (n) => n && n.on !== false && !n.gone && n.J && n.J.body && n.J.root.visible && n.talk, gap = (n) => hyp(n.x - me.x, n.z - me.z);
 const couples = (W) => {
   if (W === pw && W.npcs.length === pn) return pairs; pw = W; pn = W.npcs.length; pairs = []; const used = new Set(), l = W.npcs.filter(n => n.talk && n.name);
-  for (const d of DU) for (const a of l) if (d.a.includes(a.name) && fits(d, spots(a)) && !used.has(a)) { const b = l.find(q => q !== a && !used.has(q) && d.b.includes(q.name) && hyp(q.x - a.x, q.z - a.z) < 7 && Math.abs(q.y - a.y) < 2); if (b) { used.add(a); used.add(b); pairs.push({ a, b, d }); } }
-  for (const a of l) if (a.plain && !used.has(a)) { const b = l.find(q => q !== a && q.plain && !used.has(q) && hyp(q.x - a.x, q.z - a.z) < 3.4 && Math.abs(q.y - a.y) < 1); if (b) { used.add(a); used.add(b); pairs.push({ a, b, d: null }); } } return pairs;
+  for (const d of DU) for (const a of l) if (d.a.includes(a.name) && fits(d, spots(a)) && !used.has(a)) { const b = l.find(q => q !== a && !used.has(q) && d.b.includes(q.name) && hyp(q.x - a.x, q.z - a.z) < 13 && Math.abs(q.y - a.y) < 2); if (b) { used.add(a); used.add(b); pairs.push({ a, b, d }); } }
+  for (const a of l) if (a.plain && !odd(a) && !used.has(a)) { const b = l.find(q => q !== a && q.plain && !odd(q) && !used.has(q) && hyp(q.x - a.x, q.z - a.z) < 5 && Math.abs(q.y - a.y) < 1); if (b) { used.add(a); used.add(b); pairs.push({ a, b, d: null }); } } return pairs;
 };
 const turn = (n) => { if (n.stay || n.pose !== 'idle' && n.pose !== 'talk' || n.vb) return; n.vb = [n.base, n.pose]; n.base = Math.atan2(me.x - n.x, me.z - n.z); n.pose = 'watch'; setTimeout(() => { if (n.vb) { [n.base, n.pose] = n.vb; n.vb = null; } }, 4200); };
-const talkOf = (p, k, after) => { const sp = spots(p.a), src = p.d ? [p.d] : [...DU.filter(d => d.any && fits(d, sp))]; const l = src.flatMap(d => after ? one((d.after || NIL)[k]) : one(lines(d, k))); return deal('du' + (after ? 'a' : '') + (p.d ? p.d.id || p.d.a[0] : sp[sp.length - 1]) + k, l); };
+const talkOf = (p, k, after) => { const sp = spots(p.a), own = p.d && lines(p.d, k), src = own ? [p.d] : DU.filter(d => d.any && fits(d, sp)); const l = src.flatMap(d => after ? one((d.after || NIL)[k]) : one(lines(d, k))); return deal('du' + (after ? 'a' : '') + (own ? p.d.id || p.d.a[0] : sp[sp.length - 1]) + k, l); };
 const duet = (dt, W, k) => {
   const r = run; if (r) {
     if (r.W !== W) { run = null; return; } const d = Math.min(gap(r.a), gap(r.b)); if (d > 19) { run = null; return; }
@@ -144,5 +148,5 @@ const tick = (W, dt) => {
 const step0 = A.step; A.step = function (dt) { const r = step0.call(this, dt); if (this === RH.W) try { tick(this, dt); } catch (e) { if (!V.err) { V.err = e; console.warn('voices', e); } } return r; };
 // hit somebody who's only stood there
 const knock0 = A.knock; A.knock = function (m, a) { if (knock0) knock0.call(this, m, a); if (m !== me || me.threat(this) || RH.busy()) return; for (const n of this.npcs) { const d = gap(n); if (d > (a.r || 1.6) + .3 || !talker(n) || n.quiet || Math.abs(n.y - me.y) > 1.6 || d > .5 && Math.abs(ang(me.face, Math.atan2(n.x - me.x, n.z - me.z))) > .9 || n.vh > this.t) continue; n.vh = this.t + 1.6; run = null; const v = of(n); if (v) { const s = mem(v.id); s[1]++; s[5] = 1; } RH.audio.fx('huh'); turn(n); bub(n, word(n, 'hit', HIT)); break; } };
-V.all = ALL; V.duets = DU; V.line = line; V.hot = hot; hook();
+V.all = ALL; V.duets = DU; V.line = line; V.hot = hot; V.pairs = () => couples(RH.W); V.tick = tick; hook();
 })();

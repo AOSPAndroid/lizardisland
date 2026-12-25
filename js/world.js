@@ -10,14 +10,14 @@ RH.areas = {};
 const M1 = new T.Matrix4(), M2 = new T.Matrix4();
 
 // Most of a town never moves. What's where it was last time needs no sums, and what isn't shown needs none until it is. Every matrix knows its number, and which number its parent had when it was worked out
-// mw: place, turn, size as they were, then its own number and its parent's
+// mw: place, turn, size as they were, then its own number and its parent's, and how many times in a row there's been nothing to do for it or anything on it. (More than forty, and at more than eighty pictures a second it's only asked every other time)
 let MV = 1; const OWN = Object.prototype.hasOwnProperty;
 let ahead = null; const settle = RH.settle = (o, up, self) => {
-  if (up && OWN.call(o, 'updateMatrixWorld')) { o.updateMatrixWorld(true); return; } // has its own way of doing it
-  const c = o.mw ||= new Float64Array(12), p = o.position, q = o.quaternion, s = o.scale;
+  if (up && OWN.call(o, 'updateMatrixWorld')) { o.updateMatrixWorld(true); ++MV; return; } // has its own way of doing it
+  const c = o.mw ||= new Float64Array(13), p = o.position, q = o.quaternion, s = o.scale;
   if (o.matrixAutoUpdate && (c[0] !== p.x || c[1] !== p.y || c[2] !== p.z || c[3] !== q._x || c[4] !== q._y || c[5] !== q._z || c[6] !== q._w || c[7] !== s.x || c[8] !== s.y || c[9] !== s.z)) { c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.updateMatrix(); }
   if (o.matrixWorldNeedsUpdate || c[11] !== up || !o.matrixAutoUpdate && !o.isBone && !o.userData.still) { if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; c[10] = ++MV; c[11] = up; if (o.isSkinnedMesh) o.bindMatrixInverse.copy(o.matrixWorld).invert(); }
-  if (self) return; const l = o.children, v = c[10], fast = o.userData.fast; for (let i = 0, n = l.length; i < n; i++) { const k = l[i]; if (k !== ahead && !(fast && k.mw && k.mw[11] === v)) { if (k.visible !== false || k.isBone) settle(k, v); else if (!fast || !k.children.length) settle(k, v, 1); } } // fast: the walls and floors, which stay put. What's hidden has its own place worked out and no more: some of them are hidden or shown by where they are
+  if (self) return; const l = o.children, v = c[10], fast = o.userData.fast; for (let i = 0, n = l.length; i < n; i++) { const k = l[i]; if (k !== ahead && !(fast && k.mw && k.mw[11] === v)) { const w = k.mw; if (k.visible !== false || k.isBone) { if (!RH.b2 && w && (w[12] > 40 || k.lz) && w[11] === v) continue; const m = MV; settle(k, v); if (w) w[12] = m === MV ? w[12] + 1 : 0; } else if (RH.b2 && (!fast || !k.children.length)) { settle(k, v, 1); if (w) w[12] = 0; } } } // fast: the walls and floors, which stay put. What's hidden has its own place worked out and no more: some of them are hidden or shown by where they are
 };
 // thrift.js has to know where everything is before it takes anything away: what's hidden isn't settled, and would never be found again. So the place goes first, and isn't asked twice
 RH.ahead = (on) => { ahead = null; const r = on && RH.W && RH.W.root, s = G.scene; if (r && r.parent === s && s.mw && OWN.call(s, 'updateMatrixWorld')) { settle(r, s.mw[10]); ahead = r; } };
