@@ -543,7 +543,7 @@ job('z5len', {
 
 // ================================================================ 7. MATTERS ARISING
 const tapeGame = () => RH.play({
-  title: 'PRENDS NOTE', go: 'ENREGISTRER', tries: 4, tip: 'Ce n’est clair que quand il inspire. Appuie quand les deux traits se touchent.', won: '« …et il fut convenu de ne pas convenir. » C’est dans la boîte.', lose: 'Neuf minutes de vent. Il te regarde. Il reprend à « Présents ».',
+  title: 'PRENDS NOTE', go: 'NOTER', tries: 4, tip: 'Ce n’est clair que quand il inspire. Appuie quand les deux traits se touchent.', won: '« …et il fut convenu de ne pas convenir. » C’est dans la boîte.', lose: 'Neuf minutes de vent. Il te regarde. Il reprend à « Présents ».',
   init(m) { m.n = 0; m.f = 0; }, tick(m, dt) { m.f = Math.max(0, m.f - dt); m.o = Math.sin(m.t * (1.35 + m.n * .3)) * (1 - .1 * m.n) + Math.sin(m.t * .7) * .22; },
   press(m) { if (Math.abs(m.o) < .2) { m.n++; m.f = .7; fx('reel'); if (m.n >= 3) return m.win(); m.say(['« Présents : onze. Excusés : aucun. » Tout le problème est là.', '« Point deux. Le chapeau du visiteur. » Il s’éclaircit la gorge.'][m.n - 1]); } else m.miss('Ça, c’est juste un coyote.'); },
   draw(x, w, h, m) {
