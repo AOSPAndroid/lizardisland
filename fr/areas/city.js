@@ -7,7 +7,18 @@ const COLS = [[-87.5, -50.5], [-41.5, -4.5], [4.5, 41.5], [50.5, 87.5]], ROWS = 
 const BLOCKS = [...COLS.flatMap(c => ROWS.map(r => [c[0], r[0], c[1], r[1]])), [-87.5, -27.5, -50.5, 27.5], [-41.5, -27.5, 41.5, 27.5], [50.5, -27.5, 87.5, 27.5]];
 const sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 // the lie of the land: flat streets, rough woods to the west, a hill to the north with the mast on it
-const land = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 4) / 5) * sm((-97 - x) / 9) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)); return Math.max(0, y); };
+const lie = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 6) / 5) * sm((-97 - x) / 9) * (1 - sm((z - 90) / 16)) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)) * (1 - sm((42 - x) / 12) * sm((-100 - z) / 16)); return Math.max(0, y); };
+// where a road goes over rough ground, the ground's been cut level for it, from verge to verge, and joined up again either side. So there's never grass on a road, and
+// your feet are on what you can see. h: how high the road is, that far along it. w: half its width, and room for the squares the ground's made in
+const HC = lie(-116, -86), cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const WAYS = [
+  { x0: 92, z0: -121, x1: 92, z1: -80, w: 6.6, s: 7, h: (x, z) => lie(92, z) },
+  { x0: -116, z0: -86, x1: -97, z1: -86, w: 7.6, s: 5, h: (x) => { const k = sm((-104 - x) / 7); return lie(x, -86) * (1 - k) + HC * k; } },
+  { x0: -116, z0: -126, x1: -116, z1: -86, w: 7.6, s: 5, h: (x, z) => { const k = sm((z + 99) / 7); return lie(-116, z) * (1 - k) + HC * k; } }
+];
+const land = (x, z) => { const y = lie(x, z); if (z > -68 || x > -96 && x < 78) return y; let a = 0, b = 0, r = 1; for (const q of WAYS) { const px = cl(x, q.x0, q.x1), pz = cl(z, q.z0, q.z1), k = 1 - sm((Math.hypot(x - px, z - pz) - q.w) / q.s); if (k > 0) { a += k * q.h(px, pz); b += k; r *= 1 - k; } } return b ? (a + y * r) / (b + r) : y; };
+// what's under a road is drawn a bit lower than the road, so the two are never fighting over which is on top
+const bed = (x, z) => x < -95 && Math.abs(z - 32) < 6 || WAYS.some(q => Math.hypot(x - cl(x, q.x0, q.x1), z - cl(z, q.z0, q.z1)) < q.w - .4) ? .1 : 0;
 const SINK = [22, 32, 2.5];
 // the districts round the outside, in towns.js
 RH.TOWNS = {};
@@ -62,7 +73,7 @@ class City {
   // the way down to a set of places, whatever's been found out so far
   way(set, o = {}) { const s = SPOT[set], y = s.y = s.y ?? Math.max(0, this.fl(s.x, s.z)); this.W.spawn('g_' + set, o.sx ?? s.x, o.sy ?? Math.max(0, this.fl(o.sx ?? s.x, o.sz ?? s.z + 1.6)), o.sz ?? s.z + 1.6, o.f ?? 0); if (!o.fall) this.W.door({ x: s.x, z: s.z, y, r: o.r || 2, label: o.label || 'DESCENDRE', fn: () => o.fn && o.fn() || RH.goDown(set) }); }
 }
-RH.CITY = { City, D: [], at, land, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
+RH.CITY = { City, D: [], at, land, bed, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
 
 // ---- the way things are at 2:07
 RH.areas.city = {

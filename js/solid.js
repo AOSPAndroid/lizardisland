@@ -163,8 +163,10 @@ A.sees = function (a, b) { const d = [b.x - a.x, b.y - a.y, b.z - a.z]; for (con
 // with a roof over your head you don't get up on top of it: that's how you'd end up outside the walls
 A.ledge = function (x, y, z, dx, dz, up, near = .5) {
   const lid = Math.max(this.ceil(x, y + 1, z, .04), this.id === 'under' ? -999 : this.ceil(x - dx * .6, y + 1, z - dz * .6, .04)); // half a step back and there's sky: that's only an edge
-  for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5 || lid < g + .9) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + 1.4 && over(s, X, Z, .12) && top(s, X, Z) > g + .1) { ok = false; break; } if (ok) return { x: X, y: g, z: Z }; } return null;
+  for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5 || lid < g + .9) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + TALL && over(s, X, Z, .12) && top(s, X, Z) > g + .1) { ok = false; break; } if (ok && !between(this, x, z, dx, dz, r + .22, g)) return { x: X, y: g, z: Z }; } return null;
 };
+// a wall stood between you and where you'd come out. A railing you go over
+const between = (W, x, z, dx, dz, l, g) => { for (let t = 0; t < l; t += .12) { const a = x + dx * t, b = z + dz * t; for (const s of W.around(a, b)) if (!s.off && s.y1 > g + 1.25 && s.y0 < g + 1.4 && over(s, a, b, .06) && top(s, a, b) > g + 1.25 && under(s, a, b) < g + 1.4) return true; } return false; };
 
 // ---- things made on their own, that somebody might move: solid once they've been still for a bit, and not while they're going anywhere
 const PT = new T.Matrix4(), same = (a, b, r) => { const q = .06 / Math.max(1, r / 3); for (const i of [0, 2, 5, 8, 10]) if (Math.abs(a[i] - b[i]) > q) return false; return Math.abs(a[12] - b[12]) < .05 && Math.abs(a[13] - b[13]) < .05 && Math.abs(a[14] - b[14]) < .05; };

@@ -19,6 +19,8 @@ const high0 = (x, z) => {
   if (e < 1.2) y = Math.max(y, e < .8 ? PY : e < .88 ? lerp(PY, 1.5, sm((e - .8) / .08)) + .5 * Math.sin(x * .9 + z * .7) * sm((e - .8) / .04) : lerp(1.5, -7, sm((e - .9) / .25)));
   const r = Math.abs(x - CW); if (z > 46 && z < 80 && r < 9) { const y1 = lerp(PY, .4, clamp((z - 49) / 24)); y = r < 5.4 ? y1 : lerp(y1, y, sm((r - 5.4) / 3.6)); } if (z >= 73 && z < 142 && r < 5) y = Math.max(y, .4);
   if (z > 112) { const s = shore(x); let q = z < s ? lerp(-7, -1.2, sm((z - s + 13) / 13)) : lerp(-1.2, 1.5, sm((z - s) / 9)); if (z > 137.5) q = PR3; if (z > 168) q = PR3 + 9 * sm((z - 168 - 9 * sm((x + 47) / 7) * sm((21 - x) / 6)) / 34) + 1.5 * sm((z - 176) / 20) * Math.sin(x * .07) * Math.cos(z * .09); const d = hyp(x - HORN[0], z - HORN[1]); if (d < 40 && z > 112) q = Math.max(q, lerp(12, -7, sm((d - 13) / 22))); const g = hyp(x - RING[0], z - RING[1]); if (g < 22) q = lerp(12.5, q, sm((g - 13) / 9)); if (z > 236) q += (z - 236) * .5; if (x > 42) q = Math.max(q, -7 + (x - 42) * 1.6 * sm((z - 130) / 10)); if (z > 137.5 && z < 141 && r < 5) q = lerp(.4, PR3, clamp((z - 137.5) / 3.5)); y = Math.max(y, q); if (z < 142 && z > 126 && r < 5) y = lerp(.4, PR3, clamp((z - 132) / 9)); }
+  // the front road's level all the way along. The hill comes down to it, and not on to it
+  if (z > 140 && z < 157 && x > -229 && x < 40) y = lerp(y, PR3, 1 - sm((Math.abs(z - 149) - 5) / 3));
   return y;
 };
 const TX0 = -253, TZ0 = -61, TQ = 3, TNX = 105, TNZ = 108; let GR = null;

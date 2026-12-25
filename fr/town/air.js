@@ -79,7 +79,7 @@ A.lie = (B, x, y, z, r, o) => { B.push(x, y + .16, z, r, 1, -Q); DAY.guy(B, 0, 0
 piece('g', (C, W, B) => {
   const as = { pat: 'asph', wet: 1 }, sl = { pat: 'slab', wet: .6 }, gr = { pat: 'leaf' }, X0 = -98, X1 = 216;
   floorq(B, X0, 109.9, 118, 126, -.02, 0x565a6c, sl); floorq(B, X0, 126, 118, 149, -.02, 0x5a5866, { pat: 'conc', wet: .5 }); floorq(B, X0, 149, X1, 200, -.02, 0x6a6878, sl);
-  floorq(B, X0, 200, X1, 209, -.02, 0x3e404e, as); floorq(B, X0, 209, X1, 215, -.02, 0x2c4238, gr); floorq(B, X0, 215, 176, 235, -.02, 0x34363f, as); floorq(B, 176, 215, X1, 235, -.02, 0x44403c, { pat: 'conc' }); floorq(B, X0, 235, X1, 240.5, -.02, 0x2c4238, gr);
+  floorq(B, X0, 200, X1, 209, -.02, 0x3e404e, as); floorq(B, X0, 209, X1, 215, -.02, 0x2c4238, gr); floorq(B, X0, 215, 176, 235, -.02, 0x34363f, as); floorq(B, 176, 215, X1, 235, -.02, 0x44403c, { pat: 'conc' }); floorq(B, X0, 235, X1, 240.5, -.02, 0x2c4238, gr); for (const x of [-43, 59]) floorq(B, x, 234.8, x + 6, 243, .012, 0x3c3e4c, as);
   // where the land stops
   B.box(118, -6, 129.9, .6, 6.3, 40, 0x7a7480, { pat: 'conc' }); B.box(167, -6, 149.8, 98, 6.3, .6, 0x7a7480, { pat: 'conc' }); B.box(216.2, -6, 195, .6, 6.3, 91, 0x7a7480, { pat: 'conc' });
 });

@@ -31,7 +31,7 @@ SC.seat({ id: 'vw_gull', area: 'city', town: 'east', x: 216, y: 1.07, z: -38, f:
 // ================= The Grid, from the roof over the road. Somebody's left their umbrella
 const TX = -32, TZ = -134, TH = 40, FL = 2.2, pane = (X, f) => { // one window, and whoever's in it
   const g = new THREE.Group(), y = 1.2 + TH - (f + .5) * FL - 1; g.position.set(TX + 2.9, y, TZ + 6.2); const w = X.part(b => { b.box(0, 0, 0, 2.1, 1.75, .1, 0xffc878, { emi: .75 }); b.box(-.34, 0, .1, .5, .8, .06, 0x14141c); b.blob(-.34, 1.02, .13, .4, .44, .1, 0x14141c, { e: 1 }); }), a = X.part(b => b.box(0, 0, 0, .13, .72, .06, 0x14141c)); g.add(w, a); a.position.set(-.08, .62, .12); X.W.root.add(g); X.bits.push(g); X.arm = a; return g; };
-SC.seat({ id: 'vw_grid', area: 'city', x: -35.6, y: 13.14, z: -65, f: PI, cam: { back: 3.6, side: 1.5, up: 1.7, dy: 1.7, fov: 50 }, tall: { back: 5, dy: 2.6, fov: 62 },
+SC.seat({ id: 'vw_grid', area: 'city', x: -35.6, y: 13.14, z: -65, f: PI, h: .58, cam: { back: 3.6, side: 1.5, up: 1.7, dy: 1.7, fov: 50 }, tall: { back: 5, dy: 2.6, fov: 62 },
   prop(B) { B.push(-34.75, 13.14, -65.3, -.5, 1, 0, .5); B.cyl(0, .42, 0, .66, .3, 0xe0b030, { n: 9, taper: .08 }); B.rod([0, -.28, 0], [0, .74, 0], .022, 0x2a2420, { n: 4 }); B.pop(); },
   start(X) { if (X.n) { X.win = pane(X, 2 + X.n * 3 % 9); X.arm.visible = false; } },
   stay: [[14, (X) => { if (X.win) { X.lose(X.win); X.win = null; } X.dark = X.part(b => b.box(0, -1, 0, 16.5, 1, 12.1, 0x1c2138)); X.dark.position.set(TX, 1.2 + TH - .4, TZ); X.dark.scale.y = .01; }], [29, (X) => { X.win = pane(X, 5); X.wave = X.t; fx('click'); }], [39, (X) => { X.lit = X.t; }]],
@@ -49,7 +49,7 @@ RH.piece('sky', (C, W, B) => {
   const far = SC.paper(W, (b) => {
     const D = 0x20202c; for (const [x0, z0, x1, z1, h] of HILLS) { const n = 9, w = (x1 - x0) / n, y = (i) => i <= 0 || i >= n ? -.4 : h * (.55 + .45 * Math.sin(i * 1.9 + x0)) * Math.sin(i / n * PI) ** .6; for (let i = 0; i < n; i++) b.quad([x0 + w * (i + 1), -.4, z0], [x0 + w * i, -.4, z0], [x0 + w * i, y(i), z0], [x0 + w * (i + 1), y(i + 1), z0], D); }
     // the lamps that say where the runway is, going out into the water, to where it isn't
-    for (let i = 0; i < 15; i++) { const z = 482 + i * 15 + i * i * .7, s = i < 6 ? 5.2 : 3.4; for (const k of [-1, 1]) b.box(118.5 + k * s * .32, -.5, z, .11, 2.5, .11, D); b.box(118.5, 1.9, z, s, .12, .12, D); for (let j = 0; j < 5; j++) b.blob(118.5 + (j - 2) * s * .22, 2.13, z, .2, .2, .2, i > 11 ? 0xff5a30 : 0xffb050, { e: 1, emi: i % 5 === 3 ? 0 : .9 }); }
+    for (let i = 0; i < 15; i++) { const z = 482 + i * 15 + i * i * .7, s = i < 6 ? 5.2 : 3.4; for (const k of [-1, 1]) b.box(118.5 + k * s * .32, -.5, z, .11, 2.5, .11, D); b.box(118.5, 1.9, z, s, .12, .12, D); for (let j = 0; j < 5; j++) b.blob(118.5 + (j - 2) * s * .22, 2.13, z, .2, .2, .2, i > 11 ? 0xff4a20 : 0xff9838, { e: 1, emi: i % 5 === 3 ? 0 : 2 }); }
     // stairs up to a door that's gone
     b.push(151, -.4, 536, .5); for (let i = 0; i < 12; i++) b.box(-3.2 + i * .52, .5 + i * .38, 0, .56, .16, 1.7, D); for (const s of [-.8, .8]) { b.rod([-3.4, 1.5, s], [2.8, 6.1, s], .07, D, { n: 4 }); for (let i = 0; i < 7; i++) b.rod([-3.2 + i * .95, .5 + i * .69, s], [-3.2 + i * .95, 1.6 + i * .7, s], .04, D, { n: 4 }); } b.box(3.3, 4.9, 0, 1.5, .16, 1.9, D); b.rod([-2.6, 0, 0], [2.6, 4.6, 0], .16, D, { n: 5 }); b.rod([3.2, 0, 0], [3.2, 4.9, 0], .14, D, { n: 5 }); b.box(-.2, 0, 0, 6.4, .5, 1.5, D); b.pop();
     // three that didn't stop in time. They've been there a while

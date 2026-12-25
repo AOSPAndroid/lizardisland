@@ -190,7 +190,7 @@ region('halt', -128, 92, 26, (k, tw) => {
 // ================= the line
 for (let i = 0; i < 9; i++) region('rail' + i, -216 + i * 54, RZ, 30, (k) => {
   const { B } = k, a = -243 + i * 54, b = Math.min(252, a + 54); for (const s of [-1, 1]) B.box((a + b) / 2, 2.32, RZ + s * .75, b - a, .14, .1, 0x9aa0b0); for (let x = a + .8; x < b; x += 1.5) B.box(x, 2.2, RZ, .34, .1, 2.6, 0x4a3a34, { no: 'dew' });
-  if (i === 5) { B.box(34, 1.5, RZ, 34, .7, 3.6, 0x7a7690, { pat: 'conc' }); B.solid(17, .9, RZ - 1.8, 51, 2.2, RZ + 1.8); for (const s of [-1, 1]) for (let j = 0; j < 12; j++) B.box(18.5 + j * 2.8, 2.2, RZ + s * 1.75, 2.6, .5, .14, 0x9a4a3a); for (const x of [26, 42]) { B.box(x, -6, RZ, 1.8, 7.6, 2.8, 0x7a7690, { pat: 'conc' }); B.solid(x - .9, -7, RZ - 1.4, x + .9, 1.6, RZ + 1.4); } board(B, 'ATTENTION LA TÊTE', 34, 1.5, RZ + 1.92, 0, 4, .6, { bg: Y, c: K, emi: 0 }); }
+  if (i === 5) { B.box(34, 1.5, RZ, 34, .72, 3.6, 0x7a7690, { pat: 'conc' }); B.solid(17, .9, RZ - 1.8, 51, 2.2, RZ + 1.8); for (const s of [-1, 1]) for (let j = 0; j < 12; j++) B.box(18.5 + j * 2.8, 2.2, RZ + s * 1.75, 2.6, .5, .14, 0x9a4a3a); for (const x of [26, 42]) { B.box(x, -6, RZ, 1.8, 7.6, 2.8, 0x7a7690, { pat: 'conc' }); B.solid(x - .9, -7, RZ - 1.4, x + .9, 1.6, RZ + 1.4); } board(B, 'ATTENTION LA TÊTE', 34, 1.5, RZ + 1.92, 0, 4, .6, { bg: Y, c: K, emi: 0 }); }
 });
 // ---- and the footbridge over the Narrows, where the old shore path was
 region('narrows', 34, 63, 14, (k, tw) => {

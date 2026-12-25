@@ -155,8 +155,8 @@ piece(-46, -140, (C, W, B) => {
   });
   // ground
   for (let x = -134; x < 33; x += 33.4) for (let z = -262; z < -119; z += 36) { const X = Math.min(33, x + 33.4), Z = Math.min(-118, z + 36), cut = POND.some(p => X > p[0] && x < p[2] && Z > p[1] && z < p[3]); if (!cut) flat(B, x, z, X, Z, 0, 0x5c5876, { pat: 'tile', wet: .8 }); }
-  for (const [x0, z0, x1, z1] of [[-134, -226, -128, -118], [-128, -132, -100.6, -118], [-128, -162, -100.6, -152], [-128, -226, -100.6, -188], [-106, -152, -100.6, -132], [-106, -188, -100.6, -162]]) flat(B, x0, z0, x1, z1, .002, 0x8a86a4, { pat: 'slab', wet: .5 });
-  C.terrain(33, -262, 60, -118, 9, [0x5a5674, 0x504c6a, 0x645f80], { pat: 'slab', edge: 'n' });
+  for (const [x0, z0, x1, z1] of [[-134, -226, -128, -118], [-128, -132, -100.6, -118], [-128, -162, -100.6, -152], [-128, -226, -100.6, -188], [-106, -152, -100.6, -132], [-106, -188, -100.6, -162]]) flat(B, x0, z0, x1, z1, .015, 0x8a86a4, { pat: 'slab', wet: .5 });
+  C.terrain(33, -262, 60, -118, 4.5, [0x5a5674, 0x504c6a, 0x645f80], { pat: 'slab', edge: 'n' });
   for (const b of RH.GRID.blocks) B.box(b.x, 0, b.z, b.w, PV, b.d, 0xa8a4c4, { top: 0x9490b0, topPat: 'slab', topWet: .5, no: 'd' });
   for (const b of RH.GRID.blocks) { const a = hueAt(b.x, b.z)[1]; for (const s of [-1, 1]) { B.box(b.x, .05, b.z + s * (b.d / 2 + .02), b.w, .06, .05, a, { emi: 1.3, no: 'd' }); B.box(b.x + s * (b.w / 2 + .02), .05, b.z, .05, .06, b.d, a, { emi: 1.3, no: 'd' }); } }
 }, 0);

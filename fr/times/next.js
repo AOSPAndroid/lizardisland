@@ -192,7 +192,7 @@ piece(22, 62, (C, W, B) => {
   });
 });
 // the mended bit of road
-piece(22, 32, (C, W, B) => { B.cyl(22, .012, 32, 2.6, .02, 0xffffff, { n: 26 }); for (const r of [0, PI]) { B.push(22, .036, 32, r); B.push(0, 0, 0, 0, 1, -PI / 2); tag(B, 'ÇA VA MIEUX', 0, -1.2, 0, 3.8, 0xe8e0ff, { s: .11 }); B.pop(); B.pop(); } plaq(B, 24.6, PV, 36.9, PI, 'ICI, IL Y AVAIT UN TROU', 'ON LUI A PARLÉ'); note(W, 24.6, PV, 36.4, 'LIRE', '*ICI, IL Y AVAIT UN TROU. ON LUI A PARLÉ.|*Tu colles l’oreille. Quelqu’un compte, très, très bas. Il a perdu le fil. Il a recommencé.'); C.lamp(4.6, 36.9, PI); C.lamp(40.4, 36.9, PI); C.lamp(-18.4, 36.9, PI); });
+piece(22, 32, (C, W, B) => { B.cyl(22, .03, 32, 2.6, .025, 0xffffff, { n: 26 }); for (const r of [0, PI]) { B.push(22, .06, 32, r); B.push(0, 0, 0, 0, 1, -PI / 2); tag(B, 'ÇA VA MIEUX', 0, -1.2, 0, 3.8, 0xe8e0ff, { s: .11 }); B.pop(); B.pop(); } plaq(B, 24.6, PV, 36.9, PI, 'ICI, IL Y AVAIT UN TROU', 'ON LUI A PARLÉ'); note(W, 24.6, PV, 36.4, 'LIRE', '*ICI, IL Y AVAIT UN TROU. ON LUI A PARLÉ.|*Tu colles l’oreille. Quelqu’un compte, très, très bas. Il a perdu le fil. Il a recommencé.'); C.lamp(4.6, 36.9, PI); C.lamp(40.4, 36.9, PI); C.lamp(-18.4, 36.9, PI); });
 // ================= the big ones
 // WHAT ARE YOU FOR?
 piece(69, 47, (C, W, B) => {

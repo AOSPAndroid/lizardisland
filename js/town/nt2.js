@@ -5,7 +5,7 @@ const TH = RH.story.T, PR = RH.PROP, GI = RH.GIANTS, { tx, plinth } = RH.propkit
 const inT = () => { const m = me(); return RH.W && RH.W.id === 'city' && m.x > -262 && m.x < -60 && m.z > -430 && m.z < -240; };
 
 // ================= what you can't see from here isn't there. That's true of everything, but here it's done on purpose
-const OPEN = [[-188.5, -243, -171.5, -243], [-61, -341.4, -61, -328.6]];
+const OPEN = [[-188.5, -243, -171.5, -243], [-61, -341.4, -61, -328.6], [-262, -413.2, -262, -405.4]];
 const JO = 27;
 piece((C, W, B) => {
   let step = 0, cells = null, list = [], ct = 0, g = null; const hid = new Set(); void B;
@@ -21,7 +21,7 @@ piece((C, W, B) => {
   const casts = (c) => { const u = c.userData, g = c.geometry; if ((u.hs0 ??= c.castShadow && !(g.br && !g.br[4][1]) ? 1 : 0) === 0) return false; const b = g.boundingBox || (g.computeBoundingBox(), g.boundingBox), m = me(), L = G.moon, dx = L.position.x - L.target.position.x, dy = L.position.y - L.target.position.y, dz = L.position.z - L.target.position.z, h = b.max.y - m.y + 2; if (h < 0) return false; if (dy < .01) return true; const k = Math.max(0, h) / dy, l = Math.max(0, b.min.y - m.y) / dy, r = 21, X = [b.min.x - dx * k, b.min.x - dx * l, b.max.x - dx * k, b.max.x - dx * l], Z = [b.min.z - dz * k, b.min.z - dz * l, b.max.z - dz * k, b.max.z - dz * l]; return Math.min(...X) < m.x + r && Math.max(...X) > m.x - r && Math.min(...Z) < m.z + r && Math.max(...Z) > m.z - r; };
   const show = (o, v) => { if (v) { if (hid.delete(o)) mask(o, 1); } else if (!hid.has(o)) { hid.add(o); mask(o, 0); } };
   const sweep = () => {
-    const e = G.cam.position, m = me(), deep = m.z < -243 && m.x < -61.5 && m.x > -262 && m.z > -430, low = m.y < 34, in1 = m.z < -262 && m.x < -78;
+    const e = G.cam.position, m = me(), deep = m.z < -243 && m.x < -61.5 && m.x > -262 && m.z > -430, low = m.y < 34, in1 = m.z < -262 && m.x < -78 && !(m.x < -200 && m.z < -404);
     for (const o of W.root.children) { const tw = o.userData.tw, mine = tw === 'nt'; if (o === m.J.root || o.isLight || o.userData.hsfar) continue;
       if (o.userData.still) { if (!o.isGroup) continue; for (const c of o.children) { const s = c.geometry && c.geometry.boundingSphere; if (!s) continue; if (mine) { c.castShadow = casts(c); if (!deep) { show(c, true); continue; } if (c.userData.fine) { show(c, hyp(s.center.x - e.x, s.center.z - e.z) - s.radius < 14 && Math.abs(e.y - s.center.y) < 60); continue; } const v = !low || !behind(e, c.geometry); c.userData.sn = v ? 4 : Math.max(0, (c.userData.sn || 0) - 1); show(c, c.userData.sn > 0); continue; } show(c, !(deep && HS.high) && (!deep || s.radius > 90 || !in1 && hyp(s.center.x - e.x, s.center.z - e.z) - s.radius < (low ? 60 : 40) && (!low || span(s.center.x, s.center.z, s.radius, e)))); } continue; }
       if (!o.isMesh && !o.isGroup || o.isInstancedMesh) continue; const p = o.position; if (o.isMesh && !p.x && !p.z) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); c3.copy(o.geometry.boundingSphere.center); } else c3.copy(p); const d = hyp(c3.x - e.x, c3.z - e.z), r = o.isMesh && o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 2; if (r > 100) continue;

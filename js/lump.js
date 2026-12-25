@@ -34,7 +34,8 @@ let left = 0, full = null;
 const flat = (k) => {
   const l = k.l, w = k.was; let same = l.length === w.length && k.wg === k.gen; if (same) for (let i = 0; i < l.length; i++) if (l[i] !== w[i]) { same = false; break; }
   if (!same) { let m = 0; for (let i = 2; i < l.length; i += 4) m += l[i]; const g = k.m.geometry; if (m > g.index.count) { const o = g.index; g.setIndex(new T.BufferAttribute(new Uint32Array(m * 1.4 | 0), 1)); g.index.usage = T.DynamicDrawUsage; void o; g.dispose(); } const X = g.index.array; let j = 0; for (let i = 0; i < l.length; i += 4) { const b = l[i].at, a = l[i + 1], n = l[i + 2]; if (a) for (let q = 0; q < n; q++) X[j++] = a[q] + b; else for (let q = 0; q < n; q++) X[j++] = q + b; } g.index.updateRange.offset = 0; g.index.updateRange.count = m; g.index.needsUpdate = true; g.setDrawRange(0, m); k.was = l; k.l = w; k.wg = k.gen; }
-  if (k.hi > k.lo) { k.ib.updateRange.offset = k.lo * V; k.ib.updateRange.count = (k.hi - k.lo) * V; k.ib.needsUpdate = true; k.lo = 1e9; k.hi = 0; }
+  if (k.hi > k.lo) { const u = k.ib.updateRange; if (u.count > 0) { k.lo = Math.min(k.lo, u.offset / V); k.hi = Math.max(k.hi, (u.offset + u.count) / V); } // what was asked for last time may not have been sent yet: the ground went missing
+    k.ib.updateRange.offset = k.lo * V; k.ib.updateRange.count = (k.hi - k.lo) * V; k.ib.needsUpdate = true; k.lo = 1e9; k.hi = 0; }
 };
 const shade = (s) => { if (!blobs || blobs.count > 119) return; s.updateMatrixWorld(); S.center.setFromMatrixPosition(s.matrixWorld); S.radius = 2.5 * s.matrixWorld.getMaxScaleOnAxis(); if (FR.intersectsSphere(S)) blobs.setMatrixAt(blobs.count++, s.matrixWorld); };
 // what's in a group: the bits, and the round shadow under it. Asked again now and then, as somebody may have put something in it

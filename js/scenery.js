@@ -100,15 +100,15 @@ SC.zone({ sky: 'rain', area: 'city', secs: 9, when: (m) => { const x = RH.S.wx; 
 let zt = 0, zn = null; const zone = (W, dt) => { if ((zt -= dt) > 0) return zn; zt = .4; zn = null; const m = RH.me, p = place(W); for (const z of Z) if ((z.area === p || z.area === W.id) && (!z.when || z.when(m, W)) && (!zn || z.top)) zn = z; return zn; };
 
 // ================= far lights. A window's too small to see from across the water, so past a certain distance there's one of these instead. All of them, everywhere, are one thing to draw
-const LM = 1500, LV = `attribute vec3 c;attribute vec4 b;varying vec3 vc;uniform float uOn[16],px,uTime,uCut;uniform vec4 uFog;
+const LM = 1500, LV = `attribute vec3 c;attribute vec4 b;varying vec3 vc;uniform float uOn[16],px,uTime,uPow;uniform vec4 uFog;
 void main(){vec4 p=viewMatrix*vec4(position,1.);float d=length(p.xyz),k=uOn[int(b.x+.5)];
 // b: whose, what sort (0 a window, 1 a lamp, 2 the red ones on top), how big, its own number
 if(b.y<.5){k*=smoothstep(105.,190.,d);k*=step(.06,fract(b.w*7.3+uTime*.0045*(.4+b.w)));}else if(b.y>1.5)k*=.25+.75*smoothstep(-.2,.5,sin(uTime*1.5+b.w*6.));
-float ff=1.-exp(-max(0.,d-uFog.x)*uFog.y);k*=(1.-.42*ff)*(.12+.88*uCut);vc=c*k;gl_Position=k<.02?vec4(9.,9.,9.,1.):projectionMatrix*p;gl_PointSize=px*b.z*(1.+.5*smoothstep(260.,110.,d));}`,
+float ff=1.-exp(-max(0.,d-uFog.x)*uFog.y);k*=(1.-.42*ff)*(.12+.88*uPow);vc=c*k;gl_Position=k<.02?vec4(9.,9.,9.,1.):projectionMatrix*p;gl_PointSize=px*b.z*(1.+.5*smoothstep(260.,110.,d));}`,
 LF = `varying vec3 vc;uniform float key;void main(){vec2 q=gl_PointCoord-.5;float a=smoothstep(.5,.16,length(q));gl_FragColor=vec4(vc*a*2.3/key,0.);}`;
 const TW = {}, twn = (id) => { if (id in TW) return TW[id]; const n = Object.keys(TW).length; return TW[id] = n < 16 ? n : 15; }; twn('city');
 const COLD = [[.95, .97, 1], [.84, .92, 1], [1, .98, .9]], WARM = [[1, .72, .34], [1, .58, .22]], HUE = { nt: 1, west: 1, south: 1, farm: 1, eb: 1, north: 1, cap: 1, isle: 1 };
-const L = SC.lights = { on: new Array(16).fill(1), pw: {}, mesh: null, l: [], add: [], power(t, k) { L.pw[t] = k; } };
+const L = SC.lights = { on: new Array(16).fill(1), pow: { value: 1 }, pw: {}, mesh: null, l: [], add: [], power(t, k) { L.pw[t] = k; } };
 // anybody can hang one up: L.add.push([x, y, z, colour, size, town, kind])
 const lamps = (W, tris) => {
   const l = [], put = (x, y, z, c, s, t, k) => { if (l.length < LM) l.push({ x, y, z, c, s, t, k }); };
@@ -127,12 +127,12 @@ const lamps = (W, tris) => {
   for (const a of L.add) put(a[0], a[1], a[2], typeof a[3] === 'number' ? rgb(a[3]) : a[3], a[4] || 1, a[5] || 'city', a[6] ?? 1);
   const n = l.length, P = new Float32Array(n * 3), C = new Float32Array(n * 3), B = new Float32Array(n * 4); l.forEach((q, i) => { P.set([q.x, q.y, q.z], i * 3); C.set(q.c, i * 3); B.set([twn(q.t), q.k, q.s, rnd(i * 3.7)], i * 4); q.i = twn(q.t); });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('c', new T.BufferAttribute(C, 3)); g.setAttribute('b', new T.BufferAttribute(B, 4));
-  const m = L.mesh = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: { uOn: { value: L.on }, px: { value: 2 }, uCut: U.uCut, uTime: U.uTime, uFog: U.uFog, key: U.uKey }, vertexShader: LV, fragmentShader: LF })); m.frustumCulled = false; m.renderOrder = 2; m.onBeforeRender = () => { m.material.uniforms.px.value = Math.max(1.5, G.h / 390 * 2.1) * Math.min(1.7, .48 / Math.tan(G.cam.fov * PI / 360)); }; W.root.add(m); L.l = l; L.W = W;
+  const m = L.mesh = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: { uOn: { value: L.on }, px: { value: 2 }, uPow: L.pow, uTime: U.uTime, uFog: U.uFog, key: U.uKey }, vertexShader: LV, fragmentShader: LF })); m.frustumCulled = false; m.renderOrder = 2; m.onBeforeRender = () => { m.material.uniforms.px.value = Math.max(1.5, G.h / 390 * 2.1) * Math.min(1.7, .48 / Math.tan(G.cam.fov * PI / 360)); }; W.root.add(m); L.l = l; L.W = W;
 };
-const lampsTick = (W, dt) => { if (L.W !== W || W.id !== 'city') return; for (const id in TW) { const q = W.towns && W.towns[id], up = q && q.st === 2 ? 0 : 1, w = up * (L.pw[id] ?? 1), i = TW[id]; L.on[i] += clamp(w - L.on[i], -dt * 1.5, dt * 1.5); } };
+const lampsTick = (W, dt) => { if (L.W !== W || W.id !== 'city') return; L.pow.value = U.uGroup.value[0]; for (const id in TW) { const q = W.towns && W.towns[id], up = q && q.st === 2 ? 0 : 1, w = up * (L.pw[id] ?? 1), i = TW[id]; L.on[i] += clamp(w - L.on[i], -dt * 1.5, dt * 1.5); } };
 
 // ================= water that knows what's behind it. Not a second picture of it all: just how high the roofs come, all the way round, and how much light there is under them
-const MW = 1024, MV = 'varying vec3 vw;void main(){vec4 w=modelMatrix*vec4(position,1.);vw=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', MF = `varying vec3 vw;uniform vec3 top,low,fgc,moon;uniform float key,uTime,uCut,on,nm,calm,mud,op;uniform vec4 uFog;uniform sampler2D sk;
+const MW = 1024, MV = 'varying vec3 vw;void main(){vec4 w=modelMatrix*vec4(position,1.);vw=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', MF = `varying vec3 vw;uniform vec3 top,low,fgc,moon;uniform float key,uTime,uPow,on,nm,calm,mud,op;uniform vec4 uFog;uniform sampler2D sk;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 ${NZ}
 ${HOUR}
@@ -146,7 +146,7 @@ if(on>.001){float t2=t;vec3 c2=vec3(1.);hour(n,el,t2,c2,0.,1.);t=mix(t,min(t2,.9
 vec3 col=-log(1.-min(t,.975))/key*c;
 // what's stood along the far side of it, and what it's left on
 vec4 s=texture2D(sk,vec2(za/6.28318+.5,.5));float te=el/max(.05,sqrt(1.-el*el)),hi=s.a*1.2,in1=1.-smoothstep(hi-.004-.02*(1.-calm),hi+.004+.03*(1.-calm),te+r*.02);col=mix(col,fgc*.42,in1*step(.002,hi)*.92);
-float dash=smoothstep(.02,.34,r1+.5*r2+.12),run=smoothstep(0.,.006,te)*(1.-smoothstep(hi*.7,hi*2.3+.03,te));col+=s.rgb*(dash*1.5+.18)*run*(.12+.88*uCut)*3.4/key;
+float dash=smoothstep(.02,.34,r1+.5*r2+.12),run=smoothstep(0.,.006,te)*(1.-smoothstep(hi*.7,hi*2.3+.03,te));col+=s.rgb*(dash*1.5+.18)*run*(.12+.88*uPow)*3.4/key;
 // the moon, in pieces
 {float a=abs(atan(sin(az-moon.x),cos(az-moon.x)))/(.035+y*.55),g=exp(-a*a*1.6)*smoothstep(.0,.03,y)*(1.-smoothstep(.45,.9,y));col+=vec3(.92,.96,1.)*g*smoothstep(.10,.26,r1+.6*r2)*(1.-in1*.8)*(1.-on*nm)*moon.y*3./key;}
 if(on*gl.w>.01){float sa=atan(sd.x,-sd.z),a=abs(atan(sin(az-sa),cos(az-sa)))/(.05+y*.7),g=exp(-a*a*1.4)*smoothstep(-.05,.02,sd.y);col+=qs*g*smoothstep(.08,.26,r1+.6*r2)*on*1.5/key*(1.-.5*calm);}
@@ -156,7 +156,7 @@ if(mud>.01){float b=vn(vw.xz*vec2(.035,.075)+4.)*.6+vn(vw.xz*vec2(.16,.4))*.28+v
 gl_FragColor=vec4(col,a1);}`;
 const MI = [], MOON = { value: new V3(-.31, 1, 0) };
 SC.mirror = (W, o) => {
-  const [x0, z0, x1, z1] = o.rect, g = new T.PlaneGeometry(x1 - x0, z1 - z0, o.nx || 12, o.nz || 12).rotateX(-PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), a = new Uint8Array(MW * 4), tx = new T.DataTexture(a, MW, 1, T.RGBAFormat); tx.wrapS = T.RepeatWrapping; tx.minFilter = tx.magFilter = T.LinearFilter; tx.needsUpdate = true; const su = RH.sky.material.uniforms, u = { sk: { value: tx }, calm: { value: o.calm ?? .1 }, mud: { value: o.mud || 0 }, op: { value: o.solid ? 1 : 0 }, moon: MOON, uTime: U.uTime, uCut: U.uCut, uFog: U.uFog, key: U.uKey, top: su.top, low: su.low }; for (const k in SU) if (k !== 'und') u[k] = SU[k];
+  const [x0, z0, x1, z1] = o.rect, g = new T.PlaneGeometry(x1 - x0, z1 - z0, o.nx || 12, o.nz || 12).rotateX(-PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2), a = new Uint8Array(MW * 4), tx = new T.DataTexture(a, MW, 1, T.RGBAFormat); tx.wrapS = T.RepeatWrapping; tx.minFilter = tx.magFilter = T.LinearFilter; tx.needsUpdate = true; const su = RH.sky.material.uniforms, u = { sk: { value: tx }, calm: { value: o.calm ?? .1 }, mud: { value: o.mud || 0 }, op: { value: o.solid ? 1 : 0 }, moon: MOON, uTime: U.uTime, uPow: L.pow, uFog: U.uFog, key: U.uKey, top: su.top, low: su.low }; for (const k in SU) if (k !== 'und') u[k] = SU[k];
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, vertexShader: MV, fragmentShader: o.solid ? MF.replace('vec4(col,a1)', 'vec4(col,0.)') : MF, transparent: !o.solid, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, ...(o.solid ? {} : { blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }) }));
   m.position.y = o.y; m.renderOrder = o.solid ? .55 : 1; m.castShadow = m.receiveShadow = false; W.root.add(m); const M = { W, m, o, a, tx, ex: 1e9, ey: 0, ez: 0, acc: new Float32Array(MW * 4) }; MI.push(M); return M;
 };
