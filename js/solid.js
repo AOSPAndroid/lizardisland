@@ -168,7 +168,7 @@ A.sees = function (a, b) { const d = [b.x - a.x, b.y - a.y, b.z - a.z]; for (con
 // with a roof over your head you don't get up on top of it: that's how you'd end up outside the walls
 A.ledge = function (x, y, z, dx, dz, up, near = .5) {
   const lid = Math.max(this.ceil(x, y + 1, z, .04), this.id === 'under' || !this.env.sky && this.def.inside !== 0 || between(this, x, z, -dx, -dz, .66, y) ? -999 : this.ceil(x - dx * .6, y + 1, z - dz * .6, .04)); // half a step back and there's sky: that's only an edge. Unless it's the other side of a wall
-  for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5 || lid < g + .9) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + 1.75 && over(s, X, Z, .12) && top(s, X, Z) > g + .1) { ok = false; break; } if (ok && !between(this, x, z, dx, dz, r + .22, g) && !(shutIn(this) && !roofed(this, X, g, Z))) return { x: X, y: g, z: Z }; } return null;
+  for (const r of [near, near + .3, near + .6]) { const px = x + dx * r, pz = z + dz * r, g = this.ground(px, y + up, pz, .06, 0); if (g < y + .5 || lid < g + .9 || brow(this, x, y, z, dx, dz, r - .1, g)) continue; const X = x + dx * (r + .22), Z = z + dz * (r + .22); if (Math.abs(this.ground(X, y + up, Z, .06, 0) - g) > .3) continue; let ok = true; for (const s of this.around(X, Z)) if (!s.off && s.y1 > g + .1 && s.y0 < g + 1.75 && over(s, X, Z, .12) && top(s, X, Z) > g + .1) { ok = false; break; } if (ok && !between(this, x, z, dx, dz, r + .22, g) && !(shutIn(this) && !roofed(this, X, g, Z))) return { x: X, y: g, z: Z }; } return null;
 };
 // indoors, where there's a ceiling drawn over everything, the top of a wall with nothing over it is outside. It's asked of the picture, once for each spot
 const roofed = RH.solid.roofed = (W, x, y, z) => {
@@ -178,6 +178,8 @@ const roofed = RH.solid.roofed = (W, x, y, z) => {
 };
 // are you? Nine in ten of the places anybody stands or goes in and out have to have one
 const shutIn = (W) => { if (W.shut !== undefined) return W.shut; if (W.env.sky || W.towns || W.R || RH.gfx.R || W.def.fly) return W.shut = false; let n = 0, k = 0; const f = (x, y, z) => { const g = W.ground(x, (y || 0) + .5, z); if (g < -90) return; n++; if (roofed(W, x, g, z)) k++; }; for (const q of [...W.doors, ...W.npcs, ...Object.values(W.spawns)].slice(0, 90)) f(q.x, q.y, q.z); for (const h of W.haunts || []) f(h.x ?? h[0], h.y ?? h[1], h.z ?? h[2]); return W.shut = n > 0 && k >= n * .9; };
+// the ceiling comes down on the way over (it does, all the way down a stair): the same as a roof over your head. A trim under the edge isn't one
+const brow = (W, x, y, z, dx, dz, l, g) => { for (let t = .12; t < l; t += .12) { const a = x + dx * t, b = z + dz * t; for (const s of W.around(a, b)) if (!s.off && s.y1 > g + .2 && over(s, a, b, .04) && top(s, a, b) > g + .2) { const u = under(s, a, b); if (u >= y + 1 && u < g + .9) return true; } } return false; };
 // a wall stood between you and where you'd come out. A railing you go over
 const between = (W, x, z, dx, dz, l, g) => { for (let t = 0; t < l; t += .12) { const a = x + dx * t, b = z + dz * t; for (const s of W.around(a, b)) if (!s.off && s.y1 > g + 1.25 && s.y0 < g + 1.4 && over(s, a, b, .06) && top(s, a, b) > g + 1.25 && under(s, a, b) < g + 1.4) return true; } return false; };
 

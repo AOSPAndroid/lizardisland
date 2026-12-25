@@ -767,7 +767,7 @@ RH.piece('sky', (C, W, B) => {
 });
 // round the back: where the numbers went
 RH.piece('sky', (C, W, B) => {
-  B.lod = 1; B.box(317.7, 0, 400, .2, 3, 139, 0x3a4648); B.solid(317.5, 0, 330, 318, 3.4, 470); B.box(234, 0, 469.7, 168, 3, .2, 0x3a4648); B.solid(150, 0, 469.5, 318, 3.4, 470); for (let i = 0; i < 34; i++) { B.box(317.5, 0, 332 + i * 4.1, .16, 3.4, .16, MT); if (i < 40) B.box(152 + i * 5, 0, 469.5, .16, 3.4, .16, MT); }
+  B.lod = 1; B.box(317.7, 0, 400, .2, 3, 139, 0x3a4648); B.solid(317.5, 0, 330, 318, 9, 470); B.box(234, 0, 469.7, 168, 3, .2, 0x3a4648); B.solid(150, 0, 469.5, 318, 9, 470); for (let i = 0; i < 34; i++) { B.box(317.5, 0, 332 + i * 4.1, .16, 3.4, .16, MT); if (i < 40) B.box(152 + i * 5, 0, 469.5, .16, 3.4, .16, MT); }
   // a skip, full of thirteens
   B.push(314.8, 0, 372, 0); B.box(0, 0, 0, 3, 1.1, 5, 0xc89a2a, { taper: 1.12 }); B.pop(); B.solid(313.1, 0, 369.3, 316.5, 1.5, 374.7); for (let i = 0; i < 9; i++) { B.push(314 + (i % 3) * .8, 1.1 + (i % 4) * .22, 370.4 + i * .42, rnd(i) * 3, 1, -.5 - rnd(i * 3) * .6, rnd(i * 5) - .5); B.box(0, 0, 0, 1.1, .9, .06, WH); B.text('13', 0, .72, .04, .075, 0x2a5a52, { th: .02, emi: .2, top: 1 }); B.pop(); } C.light(314.6, 3.4, 369, 0xffd890, 2, 9);
   W.door({ x: 314.8, y: 0, z: 368, r: 2, label: 'THE SKIP', fn: () => RH.scene(async () => { if (F().hzskip) return tell('*Thirteens. They’ve put another one in.'); F().hzskip = 1; RH.coins(13); fx('coin'); await tell('*It’s full of thirteens. Off doors, off houses, off a birthday cake.|*There’s thirteen buttons in the bottom. Nobody wanted to pick them up.'); RH.tip('hzmiss'); }) });

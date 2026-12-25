@@ -302,7 +302,7 @@ moved(5, (C, W, B) => {
   for (let i = 1; i < 7; i++) { const t = (i + .5) / 7, w = .32 + t * .1; B.solid(QX - w, QY + 1.35 + 1.95 * t - w, QZ - 1.8 + 4.4 * t - .36, QX + w, QY + 1.35 + 1.95 * t + w, QZ - 1.8 + 4.4 * t + .36); }
   // the thing itself: brass, as long as a bus, and warm at the end you look in
   B.cyl(QX, QY, QZ - .2, 1, .4, 0x5a5468, { n: 12, solid: 1 }); B.cyl(QX, QY + .4, QZ - .2, .3, 1.3, IR, { n: 8 }); B.rod([QX, QY + 1.35, QZ - 1.8], [QX, QY + 3.3, QZ + 2.6], .36, BR, { n: 12, taper: 1.35 }); B.rod([QX, QY + 1.2, QZ - 2.2], [QX, QY + 1.36, QZ - 1.8], .2, 0x7a5a2a, { n: 9 }); B.rod([QX, QY + 1.1, QZ - 2.45], [QX, QY + 1.2, QZ - 2.2], .11, K, { n: 8 }); for (const u of [.25, .6, .95]) B.rod([QX, QY + 1.35 + 1.95 * u, QZ - 1.8 + 4.4 * u], [QX, QY + 1.4 + 1.95 * u, QZ - 1.69 + 4.4 * u], .4 + u * .1, WH, { n: 12 }); B.push(QX + .5, QY + 1.75, QZ - .3, 0, 1, 0, PI / 2); B.cyl(0, 0, 0, .34, .07, BR, { n: 12 }); B.pop(); B.box(QX - 3.4, QY, QZ - 2.4, 1.2, .8, 2, WD, { solid: 1 }); for (let i = 0; i < 6; i++) B.box(QX - 3.4 + (i % 2) * .2, QY + .8 + i * .02, QZ - 2.8 + i * .16, .5, .02, .36, WH);
-  C.light(QX, QY + 2.6, QZ - 1, 0xffd090, 1.7, 9); C.light(QX, QY + 3, QZ + 9, 0xa8c0ff, 1.3, 9); C.sign(['OBSERVATORY', 'IT OBSERVES'], QX, QY + 2.71, QZ + R + .06, 0, .06, K, { w: 2.2, emi: .1 });
+  C.light(QX, QY + 2.6, QZ - 1, 0xffd090, 1.7, 9); C.light(QX, QY + 3, QZ + 9, 0xa8c0ff, 1.3, 9); C.sign(['OBSERVATORY', 'IT OBSERVES'], QX, QY + 2.56, QZ + R + .06, 0, .06, K, { w: 2.2, emi: .1 });
   for (const s of [-1, 1]) cyp(B, QX + s * 3, 19, -216.4, 5);
 });
 // ================= 13. the helipad, the lift, and the pool with nothing in it

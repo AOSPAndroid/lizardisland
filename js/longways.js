@@ -51,7 +51,7 @@ LW.carry = (o) => ({ r: 1.8, ...o, t: (J) => `${typeof o.t === 'function' ? o.t(
     if (bad > .5 && cool < 0) { bad = 0; cool = 2.2; J.data.sp++; fx('splash'); me.addOb(2); if (J.data.sp > 3) { J.data.sp = 0; toast(o.lost || 'That’s all of it gone. You go back for some more.', 3.2); RH.scene(async () => { await RH.lids(0, 260); me.place(from); if (RH.cut) RH.cut(); await RH.lids(1, 300); }); } else toast(o.spill[(J.data.sp - 1) % o.spill.length], 2.6); } });
 } });
 // they come with you, the way you went. Get too far in front and they stop and look at something
-LW.lead = (o) => ({ ...o, at: undefined, goal: () => o.to, setup(W, J) {
+LW.lead = (o) => ({ ...o, at: undefined, goal: (W, J0) => { const n = on(J0).n; return n && dist(n.x, n.z) > 14 ? [n.x, n.y, n.z] : o.to; }, setup(W, J) {
   const k = start(W, J), [x, y, z] = o.from, n = k.npc(o.who, o.name, x, y, z, o.face || 0, o.talk, { i: o.i }), crumbs = []; let li = 0, far = 0, lost = 0; J.gone = 0; J.n = n; if (o.set) o.set(W, J, k);
   k.tick((dt) => {
     if (RH.busy()) { n.pose = 'idle'; return; } const l = crumbs[crumbs.length - 1], d = hyp(me.x - n.x, me.z - n.z); if (me.air < .1 && (d < 13 || crumbs.length) && (!l || hyp(me.x - l[0], me.z - l[2]) > .6)) crumbs.push([me.x, me.y, me.z]); while (crumbs.length > 1 && hyp(crumbs[0][0] - n.x, crumbs[0][2] - n.z) < .45) crumbs.shift(); far = d > 15 ? far + dt : 0;
@@ -78,7 +78,7 @@ LW.pick = (o) => ({ ...o, goal: (W, J) => { const l = o.spots.filter((s, i) => !
 // all of these, and in the right order if there is one
 LW.order = (o) => ({ ...o, t: (J) => `${o.t} ${J.data.k || 0} of ${(o.seq || o.spots).length}.`, goal: (W, J) => { if (o.seq) return o.hide ? null : (o.spots[o.seq[J.data.k || 0]] || {}).at; const s = o.spots.find((q, i) => !(J.data.g || {})[i]); return s ? s.at : null; }, setup(W, J) {
   const k = start(W, J), g = J.data.g ||= {}; J.data.k ||= 0; if (o.set) o.set(W, J, k);
-  o.spots.forEach((s, i) => { const [x, y, z] = s.at; k.door({ x, y, z, r: s.r || 1.4, label: s.label, when: () => !g[i] && !J.fo, fn: () => RH.scene(async () => {
+  o.spots.forEach((s, i) => { const [x, y, z] = s.at; k.door({ x, y, z, r: s.r || 1.4, label: s.label, when: () => !J.fo && (!g[i] || !!o.seq && o.seq[J.data.k - 1] !== i && o.seq.includes(i, J.data.k)), fn: () => RH.scene(async () => {
     me.face = Math.atan2(x - me.x, z - me.z); if (o.seq && o.seq[J.data.k] !== i) { fx('buzz'); await tell(o.wrong); J.data.k = 0; for (const q in g) delete g[q]; if (o.reset) o.reset(W, J); return; }
     g[i] = 1; J.data.k++; fx(o.fx || 'tap'); if (s.fn) await s.fn(W, J, k); if (s.say) await tell(s.say); RH.save(); if (J.data.k >= (o.seq || o.spots).length) { J.fo = 1; J.data.g = undefined; J.data.k = 0; await last(o, W, J); } }) }); });
 } });
@@ -114,12 +114,16 @@ LW.longer = (id, o) => {
 // where to point, when it's somewhere else
 // the way to the places that aren't a door in a street
 const SP = { home: [-30, PV, 37.4], under: [57.5, PV, 40.5], in_pzmeter: [54, PV, -70.4] };
+// two of the rooms haven't got a front door in a street. If you walk out half way, there's a way back in
+const BACK = { in_nt13: { at: [-4.6, PV, -45.4], label: 'GET IN THE CRADLE' }, lw_plat: { at: [-13.6, .95, -87.4], label: 'GET ON THE 8:52' } };
+const back = (a) => { const id = RH.jobs.active(), d = id && RH.JOBS[id], i = d && S().jobs[id].i; return !!(d && d.lw && i >= d.lw && d.steps[i] && d.steps[i].area === a); };
+{ const i0 = RH.jobs.into; RH.jobs.into = function (W) { if (W.id === 'in_nt13' && !W.lwback) { W.lwback = 1; W.door({ x: -.9, y: 0, z: 3.9, r: 1.3, label: 'GET IN THE CRADLE', when: () => { const j = S().jobs && S().jobs.cwsleep, d = RH.JOBS.cwsleep; return !!(j && j.i === d.steps.length - 1); }, fn: async () => { await RH.lids(0, 420); await RH.go('city', 'home'); me.place({ x: -13.4, y: PV, z: -30.8, face: PI }); RH.cut(); await RH.lids(1, 500); } }); } if (W.id === 'city' && !W.lwback) { W.lwback = 1; for (const a in BACK) { const [x, y, z] = BACK[a].at; W.door({ x, y, z, r: 2, label: BACK[a].label, when: () => back(a), fn: () => RH.go(a, 'in') }); } } return i0.call(this, W); }; }
 const outs = (W) => { let b = null, bd = 1e9; for (const d of W.doors) { let l = ''; try { l = typeof d.label === 'function' ? d.label(S()) : d.label || ''; } catch (e) { } if (!/^(LEAVE|EXIT|OUT|BACK|GO OUT|GO UP|GO HOME|GO BACK|HOME|FLY HOME|DEHORS|PARTIR|REMONTER|RENTRER|RETOUR|SORT|QUITTER|REPART)/i.test(l) || d.when && !d.when(S())) continue; const q = dist(d.x, d.z) + Math.abs((d.y || 0) - me.y) * 2; if (q < bd) { bd = q; b = [d.x, d.y || 0, d.z]; } } return b; };
 const route = LW.route = (W) => {
   const id = W && S() && RH.jobs.active(); if (!id) return null; const d = RH.JOBS[id], i = S().jobs[id].i, q = d.steps[i]; if (!q) return null; const a = q.area || d.area;
   // somebody underground can text you while you're up here. So: which way's down, and then where they are
   if (!d.lw || i < d.lw) { if (a !== 'under') return null; if (W.id === 'city') return SP.under; return W.id === a && !i && d.at && dist(d.at[0], d.at[2]) + Math.abs(d.at[1] - me.y) > 26 ? d.at : null; } if (W.id === a || (W.def && W.def.set === a) || /^(title|lw_ride)$/.test(W.id)) return null;
-  const w = q.way && q.way[W.id]; if (w) return typeof w === 'function' ? w(W) : w; if (W.id === 'city') { const s = RH.CITY.SPOT[a], p = W.spawns && W.spawns[a]; if (p && p.y !== undefined) return [p.x, p.y, p.z]; return s ? [s.x, s.y ?? PV, s.z] : SP[a] || null; } return outs(W);
+  const w = q.way && q.way[W.id]; if (w) return typeof w === 'function' ? w(W) : w; if (W.id === 'city') { const s = RH.CITY.SPOT[a], p = W.spawns && W.spawns[a]; if (BACK[a]) return BACK[a].at; if (p && p.y !== undefined) return [p.x, p.y, p.z]; return s ? [s.x, s.y ?? PV, s.z] : SP[a] || null; } return outs(W);
 };
 { const g0 = RH.jobs.goal, t0 = RH.jobs.task; let c = null, ct = 0, cw = null; RH.jobs.goal = function (W) { const g = g0.call(this, W); if (g) return g; const n = performance.now(); if (n - ct > 300 || cw !== W) { ct = n; cw = W; try { c = route(W); } catch (e) { c = null; } } return c ? { x: c[0], y: c[1], z: c[2], quiet: 1 } : null; };
   RH.jobs.task = function (W) { const t = t0.call(this, W); if (t) return t; let r = null; try { r = route(W); } catch (e) { r = null; } return r ? RH.jobs.text(RH.jobs.active()) : ''; }; }
