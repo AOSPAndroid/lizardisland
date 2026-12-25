@@ -173,7 +173,7 @@ const personal = (n = 6) => {
     { q: 'Il y a trois personnes sur cette image. Laquelle est vous ?', fig: 'people', a: ['CELLE DE GAUCHE', 'LE MILIEU', 'CELLE DE DROITE'], then: ['Non. Mais elle le croit aussi.', 'Pas encore.', 'Il va être si content.'] },
     { q: 'Il y a quelqu’un derrière vous. Ne regardez pas. Ça vous va, s’il reste ?', a: ['OUI', 'NON'], slip: 1, as: 'OUI', at: 2.2, then: ['Il va rester.', 'Il va rester.'] },
     { q: 'Si tout pouvait être réglé d’ici le matin, voudriez-vous savoir ce que c’était, « tout » ?', a: ['OUI', 'RÉGLEZ ÇA'], then: ['C’est noté. Ça ne changera rien.', 'Bien.'] },
-    { q: 'Vous avez le pouce sur la vitre. C’est à qui de lâcher ?', a: ['À MOI', 'LE VÔTRE'], then: ['Allez-y, alors.', 'Pas nous.'] },
+    { q: 'Vous avez le pouce sur la vitre. C’est à qui de lâcher ?', a: ['À MOI', 'LE TIEN'], then: ['Allez-y, alors.', 'Pas nous.'] },
     { q: 'Lequel est le plus léger à porter ?', a: ['UN OUI', 'UN NON'], slip: 1, as: 'UN OUI', at: 1.2, then: ['Oui.', 'Oui.'] },
     { q: pick(['Combien de temps leur avez-vous tenu la porte ?', 'Il est à qui, ce manteau ?', 'Vous avez fermé à clé, ou vous avez pensé à le faire ?']), a: ['OUI', 'JE NE SAIS PLUS'], then: ['Merci.', 'Ce n’est rien. Nous l’avons par écrit.'] });
   const first = out.shift(); while (out.length > n - 1) out.splice(Math.floor(Math.random() * out.length), 1); return [first, ...out].slice(0, n);

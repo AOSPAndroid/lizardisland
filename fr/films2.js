@@ -302,7 +302,7 @@ const HALLWAY = {
   }
 };
 FILMS.hand = {
-  t: 'CINQ PERSONNES, À LA MAIN', n: 7, music: 'hand', hit: 21, look: Y61, when: (s) => s.f.c4held || RH.has('c4five'), not: (W) => /^c4|forty|bunker/.test((W.def || {}).set || '') || /^(c4|forty|bunker)/.test(W.id), wall: 'Cinq personnes tenaient une ville en dormant. L’une a eu soif, et il y avait eu une mer.',
+  t: 'CINQ PERSONNES, À LA MAIN', n: 7, tag: [[.9, '1961', 2.6]], music: 'hand', hit: 21, look: Y61, when: (s) => s.f.c4held || RH.has('c4five'), not: (W) => /^c4|forty|bunker/.test((W.def || {}).set || '') || /^(c4|forty|bunker)/.test(W.id), wall: 'Cinq personnes tenaient une ville en dormant. L’une a eu soif, et il y avait eu une mer.',
   sets: { ward: ROOM, street: STREET, sill: SILL, passage: HALLWAY },
   lines: [[21.8, 'QUATRE', 'Je me suis juste levé boire un verre d’eau.', 2.4], [24.4, 'L’HOMME EN MANTEAU GRIS', 'Remettez-la.', 1.8], [26.4, 'QUATRE', 'Remettre quoi ?', 2.3], [30, 'L’HOMME EN MANTEAU GRIS', 'Il nous faudrait quelqu’un qui n’a jamais soif.', 3.6]],
   shots: [
@@ -469,9 +469,9 @@ const T0 = (i) => .75 + [0, .45, 1.1, 1.65, 2.05][i];
 // when it gets the better of him, and by how much
 const SOBS = [[.45, .9], [1.0, .7], [2.0, .8], [2.55, .6], [5.55, 1], [6.15, .75], [6.95, 1]], sob = (t) => SOBS.reduce((m, [a, k]) => { const u = (t - a) / .5; return u > 0 && u < 1 ? Math.max(m, k * Math.sin(Math.pow(u, .6) * PI)) : m; }, 0);
 FILMS.yes = {
-  t: 'PEUX-TU GARDER TOUT LE MONDE À L’ABRI ?', n: 8, music: 'yes', hit: 20, look: '1999', when: (s) => s.f.update || s.f.mclull, wall: 'Il a endormi un bébé. Puis on lui a demandé tout le monde.',
+  t: 'PEUX-TU GARDER TOUT LE MONDE À L’ABRI ?', n: 8, tag: [[12.4, 'Vendredi 19 novembre 1999, 14:06', 3.2]], music: 'yes', hit: 20, look: '1999', when: (s) => s.f.update || s.f.mclull, wall: 'Il a endormi un bébé. Puis on lui a demandé tout le monde.',
   sets: { nursery: NURSERY, bigward: WARD, town: TOWN, lab: LAB, eye: EYE },
-  lines: [[3, 'QUELQUE CHOSE SUR L’ÉTAGÈRE', 'Chut, dodo.', 2.6], [16, 'AMBROSE', 'Peux-tu garder tout le monde à l’abri ?', 3.4], [20, KIND, 'Oui.', 2.6], [30.1, KIND, '…Oui.', 2.4]],
+  lines: [[3, KIND, 'Chut, dodo.', 2.6], [16, 'AMBROSE', 'Peux-tu garder tout le monde à l’abri ?', 3.4], [20, KIND, 'Oui.', 2.6], [30.1, KIND, '…Oui.', 2.4]],
   shots: [
     { s: 6, set: 'nursery', cam: EY(0, 1.77, .26, 1), creep: 1, up: [[0, [-.27, 1.4, .3]], [3.4, [-.27, 1.4, .3]], [5.4, [0, 1.4, .3]]], wide: 1.5, fx: [[2.9, 'click'], ...[.1, .9, 1.8].map(t => [t, (st, f) => { f.tone(520, .5, { to: 700, v: .035, type: 'sawtooth', lp: 1500, a: .06 }); f.tone(690, .3, { to: 430, v: .03, type: 'sawtooth', lp: 1300, dl: .45, a: .03 }); }])],
       init(st) { small(); st.mum.do([[0, 'at', { at: [-1.32, .7], face: PI / 2 }], [0, 'sit', { h: .46 }], [0, 'reach', { to: [-.62, 1.12, .5], at2: [-.64, 1.12, .9], hand: 'B', s: .01 }]]); after(st.mum, (a, t) => { const v = sm(3.6, 5, t); add(a, 'chest', .42 + .16 * v + .05 * Math.sin(t * 14) * (1 - v) * .2); add(a, 'rib', .22 + .1 * v); add(a, 'head', .1 + .2 * v, -1.0, .2 + .25 * v); }); },
@@ -570,7 +570,7 @@ const LINE = (i) => [-1.84 + i * .92, 1.86, PI];
 // wringing wet, and he doesn't know what to do with his hands. He looks at her, and then he tells her
 const HIM = (st, t, f) => { const D = st.dv, u = t - 3.35, no = u > 0 && u < 1 ? Math.sin(u * PI * 2.5) * Math.sin(u * PI) : 0; D.tor.rotation.set(.3 + .02 * Math.sin(t * 1.2) + .06 * sm(2.9, 3.5, t), 0, 0); D.hd.rotation.set(f.key([[0, .5], [1, .28], [2.9, .26], [3.4, .4]], t), f.key([[0, .5], [.8, .5], [1.5, 0]], t) + .2 * no, .1); for (const [A, q] of [[D.L, -1], [D.R, 1]]) { A.a.rotation.set(-.55, 0, q * -.05); A.f.rotation.set(-1.25, -q * .75, 0); } st.drip.forEach((m, i) => { const u = ((t * .9 + rnd(i * 13)) % 1); m.position.set(m.d[0], lerp(m.d[3], -.2, u * u), m.d[2]); }); st.rings.forEach((r, i) => { r.scale.setScalar(2 + ((t * .5 + i / 3) % 1) * 5); }); st.wv.forEach((m, i) => { m.position.set(Math.sin(t * .5 + i * 2) * .6, -.06 + .03 * Math.sin(t * 1.4 + i), i ? -1.8 - i * 1.5 : -.7 + .35 * Math.sin(t * .9)); }); };
 FILMS.no = {
-  t: 'LE BOUT QU’ILS ONT ENLEVÉ', n: 9, music: 'no', hit: 17, look: '1999', when: (s) => s.f.hi1 || RH.has('hidev'), not: (W) => { const m = RH.me, t = !m ? null : W.id === 'city' ? RH.townAt && RH.townAt(m.x, m.z) : W.id === 'under' ? RH.underAt && RH.underAt(m.x, m.z) : null; return /^(isle|ud)$/.test(W.id) || !!t && /^(isle|ud)$/.test(t.id); }, wall: 'Il a dit non, une fois, à neuf heures deux. Tout le monde a été très gentil.',
+  t: 'LE BOUT QU’ILS ONT ENLEVÉ', n: 9, tag: [[.9, 'Vendredi 19 novembre 1999, 9:02', 3.4]], music: 'no', hit: 17, look: '1999', when: (s) => s.f.hi1 || RH.has('hidev'), not: (W) => { const m = RH.me, t = !m ? null : W.id === 'city' ? RH.townAt && RH.townAt(m.x, m.z) : W.id === 'under' ? RH.underAt && RH.underAt(m.x, m.z) : null; return /^(isle|ud)$/.test(W.id) || !!t && /^(isle|ud)$/.test(t.id); }, wall: 'Il a dit non, une fois, à neuf heures deux. Tout le monde a été très gentil.',
   sets: { morning: LAB, bench: BENCH, under: SEA, beach: BEACH },
   lines: [[7.4, 'PRIM', 'C’est sûr ?', 2.4], [17.2, KIND, 'Non. Je préférerais que vous vous posiez la question entre vous.', 3.6], [21.6, 'DR ORRIS', 'Charmant. On va juste enlever ce bout-là.', 3], [25.4, '', 'C’était le matin. L’après-midi, il ne lui restait que l’autre mot.', 4.2], [33, 'WREN', 'Tu as fait une bêtise ?', 2.2], [35.4, 'LUI', 'Non.', 1]],
   shots: [

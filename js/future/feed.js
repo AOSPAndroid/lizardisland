@@ -321,7 +321,7 @@ const tray = (B) => { B.box(0, 0, 0, .6, .06, .42, 0xd84a68); B.cyl(0, .06, 0, .
 const front = (B) => { B.box(0, .06, 0, .6, .82, .016, 0xe85a78); B.blob(0, .52, .008, .4, .46, .012, 0xffd8c0, { e: 1, emi: .7, u: 18, v: 10 }); B.blob(0, .42, .016, .15, .2, .006, 0x7a2a40, { e: .8 }); B.blob(0, .57, .016, .13, .14, .006, 0x7a2a40, { e: 1 }); tx(B, 'LITTLE', 0, .278, .014, .0125, WH, { emi: .25, th: .004 }); tx(B, 'SOMEBODIES', 0, .17, .014, Math.min(.0115, .5 / B.measure('SOMEBODIES')), WH, { emi: .25, th: .004 }); };
 FU.somebody = (W, id, x, y, z) => {
   id = ALSO[id] || id; if (!WHO[id] || id === 'you' || !W || !W.root) return null; if ((FU.s().som || {})[id] || ((W.ffb ||= {})[id])) return null; W.ffb[id] = 1;
-  const g = new T.Group(); g.position.set(x, y, z); const mk = (f) => { const m = W.part(f); W.root.remove(m); g.add(m); return m; }, a = mk(tray), fr = mk(front), li = mk(lid); fr.position.z = .2; li.position.y = .88; W.root.add(g); const l = W.light({ x, y: y + .9, z, col: 0xff9a90, int: 1.5, range: 4.2 }), o = { id, x, y, z, g, done: 0, off: 0 }; void a;
+  const g = new T.Group(); g.position.set(x, y, z); { const q = W.id === 'city' && RH.townAt(x, z); if (q) g.userData.tw = q.id; } const mk = (f) => { const m = W.part(f); W.root.remove(m); g.add(m); return m; }, a = mk(tray), fr = mk(front), li = mk(lid); fr.position.z = .2; li.position.y = .88; W.root.add(g); const l = W.light({ x, y: y + .9, z, col: 0xff9a90, int: 1.5, range: 4.2 }), o = { id, x, y, z, g, done: 0, off: 0 }; void a;
   const face = () => Math.atan2(RH.me.x - x, RH.me.z - z); g.rotation.y = face();
   // it's always the way round that you can read it. You'd have to be quick
   W.tick((dt, t) => { if (o.off) return; const d = hyp(RH.me.x - x, RH.me.z - z); if (o.done !== 2) { g.visible = d < 60; } if (!o.done) { l.int = 1.3 + .35 * Math.sin(t * 2.1); if (d > 5 || !RH.me.seen) { const w = face(), q = Math.atan2(Math.sin(w - g.rotation.y), Math.cos(w - g.rotation.y)); if (Math.abs(q) > .6 && d > 6) g.rotation.y = w; } } });
@@ -340,10 +340,9 @@ FU.somebody = (W, id, x, y, z) => {
   return o;
 };
 // where they've been left
-const SITES = [['city', 'booth', 61.8, -40.6], ['city', 'side', 3.6, 67.6], ['city', 'twelve', -207.6, -21.2], ['city', 'nt', -181, -320], ['city', 'air', -72, 186], ['city', 'lawn', 96, -222], ['city', 'farm', -383, 101], ['a2207', 'noodle', -168.4, -314.6], ['a2207', 'long', -213, -187]];
+const SITES = [['city', 'booth', 61.8, -40.6], ['city', 'side', 3.6, 67.6], ['city', 'twelve', -207.6, -21.2], ['city', 'nt', -181, -320], ['city', 'air', -72, 186], ['city', 'lawn', 96, -222], ['city', 'farm', -383, 101], ['a2207', 'long', -213, -187]];
 const boxes = (W, m) => {
   if (!FU.at(1)) return; const som = FU.s().som || {}; for (const [a, id, x, z] of SITES) { if (a !== W.id || som[id] || (W.ffb && W.ffb[id])) continue; const d = hyp(x - m.x, z - m.z); if (d > 34) continue; const y = W.ground(x, m.y + 5, z, .1, 3); if (y < -50 || Math.abs(y - m.y) > 9) continue; const o = FU.somebody(W, id, x, y, z); if (o) live = o; return; }
-  if (/^fu_bell$/.test(W.id) && !som.bell && !(W.ffb && W.ffb.bell)) { const q = W.spawns && (W.spawns.in || Object.values(W.spawns)[0]); if (q) { const x = q.x + 1.6, z = q.z + .4; FU.somebody(W, 'bell', x, W.ground(x, q.y + .5, z), z); } }
 };
 
 // ================= 5chan. How many of you there are, and who else has got a board
@@ -406,7 +405,7 @@ FU.late(() => {
   on('mat', () => FU.at(1) && (F().hv || 0) >= 1, (B, W) => { FU.somebody(W, 'mat', 2.72, 0, 2.5); });
   // and where they go. Every time you're back they've turned a bit more
   on('shelf', () => nSom() > 0, (B, W, s) => {
-    const som = FU.s().som, room = SITES.every(([a, id]) => som[id] || !RH.areas[a]) && som.mat && (som.bell || !RH.areas.fu_bell); if (room && !som.you) { som.you = 1; RH.save(); }
+    const som = FU.s().som, room = IDS.every(id => som[id] || id === 'you'); if (room && !som.you) { som.you = 1; RH.save(); }
     for (const y of SH.y) { B.box(-3.13, y - .05, -2.8, 2.34, .045, .34, WD, { pat: 'plank', top: 0x9a6a40 }); for (const q of [-1, 0, 1]) B.box(-3.13 + q * 1.05, y - .17, -2.88, .04, .12, .14, 0x5a3426); } B.box(-3.13, 3.12, -2.78, 2.2, .04, .1, 0x5a3426); B.box(-3.13, 3.105, -2.76, 2.1, .016, .05, 0xffe0b0, { emi: 1.8 }); W.light({ x: -3.13, y: 2.8, z: -2.1, col: 0xffd8a8, int: .95, range: 2.6 });
     const t = [0, .05, .18, .4, .7, 1.05, 1.35][st()], ids = IDS.filter(k => som[k]); for (const id of IDS) { const i = IDS.indexOf(id), [x, y, z] = shelfAt(i); B.cyl(x, y - .004, z, .12, .016, WH, { n: 14 }); if (!som[id]) continue; const J = small(WHO[id].c, id === 'you' ? .45 : .43); J.root.position.set(x, y + .012, z); J.root.rotation.y = t + (rnd(i) - .5) * (st() > 3 ? .06 : .3); W.root.add(J.root); J.root.traverse(q => { q.castShadow = false; }); RH.pose(J, { k: 'idle', v: 0 }, i, .016); if (id === 'you') W.tick((dt, tt) => RH.pose(J, { k: 'idle', v: 0 }, tt * .6, dt)); }
     // when you're not looking. You can only ever tell afterwards
@@ -438,15 +437,15 @@ FU.late(() => {
   // ---- nine leads, and where they are
   const been = (s) => !!(FU.has('t1') || ((s.ti || {}).seen || {}).a2207), late1 = ['ffbot', 'fffour', 'fflaugh', 'ffdead', 'ffother'];
   for (const [k, from] of [['ffchit', 1], ['ffsom', 1], ['ffbot', 2], ['fffour', 2], ['ffsun', 3], ['ffwarm', 4], ['fflaugh', 5], ['ffdead', 6], ['ffother', 7]]) RH.newLead(k, { later: 1, from, when: late1.includes(k) ? been : undefined });
-  const OURS = { a2207: '2207', fu_four: 'Enquiries, in 2207', fu_bell: 'The laundry, in 2207', fu_eb: 'Eastbank, in 2207', fu_tram: 'The night tram, in 2207', fu_nine: 'The boardroom, in 2207', fu_tail: 'The tailor’s, in 2207' }, w0 = RH.TRAIL.where; RH.TRAIL.where = function (x, z, a) { return OURS[a] || w0.apply(this, arguments); };
+  const OURS = { a2207: '2207', fu_four: 'Enquiries, in 2207', fu_bell: 'The laundry, in 2207', fu_eb: 'Eastbank, in 2207', fu_nine: 'The boardroom, in 2207', fu_tail: 'The tailor’s, in 2207' }, w0 = RH.TRAIL.where; RH.TRAIL.where = function (x, z, a) { return OURS[a] || w0.apply(this, arguments); };
   const put = (id, a, x, z, r, v, o = {}) => { if (a !== 'city' && !RH.areas[a]) return null; RH.spot(id, a, x, z, r, v, { only: 1, ...o }); return id; }, fix = (k, o) => { for (const i in o) if (!o[i]) delete o[i]; RH.TRAIL.fixed[k] = o; };
   fix('ffchit', { 0: put('ffa0', 'city', -3.4, 60.5, 0, 'stall'), 1: put('ffa1', 'city', -216, -83, PI, 'wall') });
   fix('ffbot', { 0: put('ffb0', 'city', 62, -3, -Q, 'tellys'), 2: put('ffb2', 'fu_bell', ...(FU.at_bell || [0, 0]), 0, 'tellys', { y: 0 }) });
-  fix('fffour', { 0: put('ffc0', 'city', -210, -30, PI, 'here'), 2: put('ffc2', 'fu_four', ...(FU.at_four || [0, 0]), 0, 'shrine', { y: 0 }) });
+  fix('fffour', { 0: put('ffc0', 'city', -210, -30, PI, 'here'), 2: put('ffc2', 'fu_four', 8, 13.2, PI, 'shrine', { y: 0 }) });
   fix('ffsom', { 0: put('ffd0', 'city', -181, -296, 0, 'shrine'), 2: put('ffd2', 'city', -385, 99, 0, 'stall') });
   fix('ffsun', { 0: put('ffe0', 'city', 84, -230, 0, 'grow'), 1: put('ffe1', 'city', 210, 28, -Q, 'tent') });
-  fix('ffwarm', { 0: put('fff0', 'city', -238, -84, 0, 'tent'), 1: put('fff1', 'city', 75, -11, 0, 'here', { y: 15.1 }), 2: put('fff2', 'city', -84, 180, 0, 'wall') });
-  fix('fflaugh', { 0: put('ffg0', 'city', -16, -363, 0, 'watch'), 1: put('ffg1', 'fu_tram', 0, 0, 0, 'watch', { y: 0 }), 2: put('ffg2', 'a2207', 20, -345, 0, 'tent') });
+  fix('ffwarm', { 0: put('fff0', 'city', -238, -84, 0, 'tent'), 1: put('fff1', 'city', 75, -11, 0, 'here', { y: 15.1 }), 2: put('fff2', 'city', -80, 180, 0, 'wall') });
+  fix('fflaugh', { 0: put('ffg0', 'city', -16, -363, 0, 'watch'), 2: put('ffg2', 'a2207', 20, -345, 0, 'tent') });
   fix('ffdead', { 0: put('ffh0', 'city', -181, -326, PI, 'here'), 2: put('ffh2', 'fu_nine', ...(FU.at_nine || [0, 0]), 0, 'shrine', { y: 0 }) });
   fix('ffother', { 0: put('ffi0', 'city', 97, -233, 0, 'here'), 1: put('ffi1', 'fu_tail', ...(FU.at_tail || [0, 0]), 0, 'wall', { y: 0 }) });
 
@@ -455,16 +454,12 @@ FU.late(() => {
 });
 
 // ================= and everything that happens on its own
-let slow = 0; const eight = async (W) => {
-  F().ff_rang = 1; RH.save(); const e = el('div', '', `<u class="fc" style="background:#17130f">?</u><span><b>${esc('NO NUMBER')}</b><em>${esc('is ringing')}</em></span>`), b = el('button', 'yes', esc('ANSWER')); e.id = 'ring'; e.append(b); $('#ui').append(e); let got = 0; b.onclick = () => { got = 1; };
-  for (let i = 0; i < 8 && !got && RH.W === W; i++) { fx('ring2'); for (let k = 0; k < 17 && !got; k++) await wait(100); } e.remove(); if (RH.W !== W) return; if (got && !RH.busy()) RH.scene(async () => { await RH.say(['YOU', 'Hello?'], ['', 'It’s stopped. It stopped a bit before you said it.']); }); else ui.toast('Eight rings. Then it stopped.', 3.4);
-};
+let slow = 0;
 const beat = (dt, W) => {
   const s = S(); if (!W || !W.def || W.id === 'title' || !s || !s.f || !s.f.phone || !s.f.out) return; guide(dt, W);
   for (let i = 0; i < soon.length; i++) if ((soon[i].in -= dt) < 0) { const q = soon.splice(i--, 1)[0]; P.push(q.f, q.t, { id: q.id }); }
   if (ui.open === 'phone') for (const m of document.querySelectorAll('#phone .mb:not(.sm9)')) { m.classList.add('sm9'); if (m.textContent.startsWith('SUMMARY:')) m.classList.add('fusum'); }
-  if ((slow -= dt) > 0) return; slow = .5; if (!RH.going) boxes(W, RH.me); if (W.id !== 'home') return; W.ffh = (W.ffh || 0) + .5; if (RH.busy() || W.ffh < 7 || W.ffr || P.ringing() || (s.ph || {}).off) return; const n = st();
-  if (FU.has('four') >= 10 && !s.f.ff_rang) { W.ffr = 1; return void eight(W); }
+  if ((slow -= dt) > 0) return; slow = .5; if (W.id === 'city' && W.trail && RH.me.z < -240) for (const k in W.trail) { const g = W.trail[k].g; if (g && !g.userData.tw) { const q = RH.townAt(g.position.x, g.position.z); if (q && q.id === 'nt') g.userData.tw = 'nt'; } } if (!RH.going) boxes(W, RH.me); if (W.id !== 'home') return; W.ffh = (W.ffh || 0) + .5; if (RH.busy() || W.ffh < 7 || W.ffr || P.ringing() || (s.ph || {}).off) return; const n = st();
   if (n >= 4 && n < 6 && FU.has('word') && !s.f.ff_two) { P.ring('ff_two'); if (P.ringing()) W.ffr = 1; return; }
   if (n < 6 && s.f.ff_two && !s.f.ff_two2 && (s.f.hv || 0) >= (s.f.ff_twoh || 0) + 3) { P.ring('ff_two2'); if (P.ringing()) { W.ffr = 1; s.f.ff_two2 = 1; } }
 };

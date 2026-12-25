@@ -20,7 +20,7 @@ const puff = (B, x, y, z, k, c = CL, o = NS) => { for (const [a, b, d, w] of [[0
 // l: circles you can stand on, [x, z, r]
 const cloud = (B, y, l, o = {}) => {
   let n = 0; for (const [x, z, r] of l) {
-    B.cyl(x, y - .5, z, r + 1.15, .5, CL, { n: 26, solid: 0, top: CL }); B.round(x, y - 1.1, z, r + 1.2, 1.1);
+    B.cyl(x, y - .5, z, r + 1.15, .5, CL, { n: 26, solid: 0, top: CL }); B.round(x, y - 1.1, z, r + 1.75, 1.1);
     const m = Math.max(7, Math.round(r * 1.5)); for (let i = 0; i < m; i++) { const a = i / m * TAU + n * .7, q = r + .5, X = x + sin(a) * q, Z = z + cos(a) * q; if (l.some(([p, s, e]) => (p !== x || s !== z) && hyp(X - p, Z - s) < e - .4)) continue; const w = 2.5 + rnd(n * 3.1 + i) * 1.9; B.blob(X, y - w * .41 + .1 + rnd(n + i * 7) * .16, Z, w, w * .82, w, CL, { e: 1, u: 10, v: 7, solid: 0 }); if (i % 2) B.blob(X * .94 + x * .06, y - 2.3, Z * .94 + z * .06, w * 1.2, w * .8, w * 1.2, CL2, { e: 1, u: 9, v: 6, solid: 0 }); }
     for (let i = 0; i < 4; i++) { const a = i * 1.7 + n, q = r * .42; B.blob(x + sin(a) * q, y - 2.4 - rnd(i + n) * .9, z + cos(a) * q, r * .98, r * .62, r * .98, i % 2 ? CL2 : CL3, { e: 1, u: 11, v: 8, solid: 0 }); } n++;
   }

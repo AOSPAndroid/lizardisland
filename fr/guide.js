@@ -9,6 +9,8 @@ let NET = null; const WT = [1, 1.35, 1, 8];
 const net = () => {
   if (NET) return NET; const A = X.A.slice(3), n = A.length, V = {}; for (let i = 0; i < n; i++) V[A[i]] = i; const two = (s, i) => V[s[i]] * n + V[s[i + 1]] - 4000, N = [], E = []; const off = {};
   for (const w of ['city', 'under']) { const [a, b] = X[w].map(s => s.slice(3)), o = off[w] = N.length; for (let i = 0; i < a.length; i += 7) { N.push([two(a, i) / 2, two(a, i + 2) / 2, two(a, i + 4) / 2, WT[V[a[i + 6]]]]); E.push([]); } let p = o; for (let i = 0; i < b.length; i += 9) { p += V[b[i]]; const q = p + two(b, i + 1), x = N[p][0] + two(b, i + 3) / 2, z = N[p][2] + two(b, i + 5) / 2, d = hyp(N[p][0] - x, N[p][2] - z) + V[b[i + 7]], e = hyp(N[q][0] - x, N[q][2] - z) + V[b[i + 8]], c = d * N[p][3] + e * N[q][3]; E[p].push([q, c, x, z, d + e, e]); E[q].push([p, c, x, z, d + e, d]); } }
+  // by the Evermore there's a hedge: through the gap, not over the post, and not down the kerb
+  { const f = (x, z) => N.findIndex((q, i) => i < off.under && hyp(q[0] - x, q[2] - z) < 1), p = f(-266, 184.5), q = f(-262, 195); if (p >= 0) { N[p][2] = 180.5; if (q >= 0) { E[p] = E[p].filter(e => e[0] !== q); E[q] = E[q].filter(e => e[0] !== p); } } }
   // squares by where they are, to look one up
   const H = {}; N.forEach((q, i) => { const k = (i < off.under ? 'c' : 'u') + Math.floor(q[0] / 10) + '_' + Math.floor(q[2] / 10); (H[k] ||= []).push(i); }); X.city = X.under = null; return NET = { N, E, H, u: off.under };
 };
@@ -27,7 +29,7 @@ const field = (from) => {
 const BIG = ['air', 'mall', 'sky', 'nt', 'cap'], C0 = { x: 0, y: 0, z: 40 };
 const P = {}; // id -> { t, a, x, y, z, k: kind, on(S) }
 const places = () => {
-  if (P.n) return P; const L = {}, put = (id, o) => { L[id] = o; };
+  if (P.n && (P.city || RH.W.id !== 'city')) return P; const L = {}, put = (id, o) => { L[id] = o; };
   put('old', { t: 'LA VIEILLE VILLE', a: 'city', ...C0, k: 'd', on: () => 1 }); put('grid', { t: 'LA GRILLE', a: 'city', x: -46, y: 0, z: -150, k: 'd', on: () => 1 }); put('flat', { t: 'CHEZ TOI', a: 'city', x: RH.W.spawns.flat ? RH.W.spawns.flat.x : 0, y: 0, z: RH.W.spawns.flat ? RH.W.spawns.flat.z : 34, k: 's', on: () => 1 });
   const TG = { air: [-1, 0, 116], isle: [262, 1, -121] }, UG = { uh: [-198, -9, -130], um: RH.WAYS.um_e.dn }; for (const id in RH.TOWNS) { const t = RH.TOWNS[id], s = TG[id] ? { x: TG[id][0], y: TG[id][1], z: TG[id][2] } : RH.W.spawns['bus_' + id]; if (s) put(id, { t: t.t, a: 'city', x: s.x, y: s.y, z: s.z, k: 'd', on: (S) => id !== 'isle' || (S.f.towns || {}).isle }); }
   for (const k in RH.CITY.SPOT) { const s = RH.CITY.SPOT[k]; if (s.t) put('s_' + k, { t: s.t, a: 'city', x: s.x, y: s.y ?? 0, z: s.z, k: 's', on: (S) => (S.found || {})[k] }); }
@@ -37,11 +39,11 @@ const places = () => {
   { const q = RH.IN.l.find(o => o.id === 'marks'); if (q && RH.MARKS) for (const o of RH.MARKS.l) put('m_' + o.key, { t: (o.n || o.t).toUpperCase(), a: o.key, mk: 1, k: 'l', x: q.at[0], y: Math.max(0, RH.CITY.floor(q.at[0], q.at[1])), z: q.at[1], on: (S) => S.f.in_marks || S.f['mk_' + o.key] }); } // the landmarks: through the picture. New ones turn up by themselves
   put('subway', { t: 'LE SOUTERRAIN', a: 'city', k: 'h', x: 0, y: 0, z: 0, sub: 1, on: (S) => S.f.subway }); for (const [id, n] of RH.WALK.YR) put('y_' + id, { t: n, a: id, k: 'l', sub: 1, on: (S) => S.f.subway });
   for (const id in RH.UNDER) { const t = RH.UNDER[id], c = t.core || t.b, M = net(); let b = UG[id] ? nearest('under', UG[id][0], UG[id][2], UG[id][1]) : -1, bd = 1e9; if (b < 0) for (let i = M.u; i < M.N.length; i++) { const q = M.N[i]; if (q[0] < c[0] || q[0] > c[2] || q[2] < c[1] || q[2] > c[3]) continue; const d = hyp(q[0] - (c[0] + c[2]) / 2, q[2] - (c[1] + c[3]) / 2); if (d < bd) { bd = d; b = i; } } if (b >= 0) put('u_' + id, { t: t.t, a: 'under', x: M.N[b][0], y: M.N[b][1], z: M.N[b][2], k: 'u', on: (S) => (S.f.unders || {})[id] }); }
-  P.n = L; return P;
+  P.n = L; P.city = RH.W.id === 'city'; return P;
 };
 const door = ([x, z, r]) => { const [a, b] = at(x, z, r)(0, .4); return [a, b]; };
 let fld = null, fkey = '', to = null, plan = [], pt = 0, tgt = null, dist = 0, crumb = {}, stp = 0;
-const cur = () => { const m = RH.S && RH.S.mk; if (!m) return null; if (m.id) { const p = places().n[m.id]; return p ? { id: m.id, ...p } : null; } return { id: '', t: m.t || 'TON REPÈRE', a: 'city', x: m.x, y: m.y, z: m.z }; };
+const cur = () => { const m = RH.S && RH.S.mk; if (!m) return null; if (m.id) { const p = places().n[m.id]; return p ? { id: m.id, ...p } : null; } return { id: '', t: m.t || 'TON REPÈRE', a: 'city', x: m.x, y: ((f) => (m.y || 0) < f - 2 ? f : m.y || 0)(RH.CITY.floor(m.x, m.z)), z: m.z }; }; // a mark under a hill means on it
 const guide = RH.guide = {
   places: () => places().n, set(id, o) { RH.S.mk = id ? { id } : o; fld = null; fkey = ''; pt = 0; stp = 0; RH.save(); chip(); }, clear() { RH.S.mk = null; plan = []; tgt = null; RH.save(); chip(); }, cur, far: () => dist, get tgt() { return tgt; }, get plan() { return plan; }, field: () => fld, net
 };
@@ -55,7 +57,7 @@ const wayOut = (W, p) => {
   if (W.id === 'longdown') { const l = RH.LONG2.find(l => l.set === p.a); return l ? near(W.doors.filter(d => lab(d) === l.go)) : { x: .8, y: 0, z: 0 }; }
   if (W.id === 'in_marks' && p.mk) { const d = q('p_' + p.a); if (d) return near(W.doors.filter(e => hyp(e.x - d.x, e.z - d.z) < 1.4)) || d; }
   if (W.id === 'longway') { if (p.mk) return near(W.doors.filter(d => lab(d) === 'ALLER AUX IMAGES À PIED')); if (p.low) return { x: 91, y: 0, z: 3.5 }; if (p.a !== 'city' && RH.LONG.some(l => l.set === p.a)) return near(W.doors.filter(d => lab(d) === RH.LONG.find(l => l.set === p.a).go)); const e = p.id === 'sky' ? 't2' : p.id === 'air' ? 'air' : p.a === 'city' && p.z > 236 ? 't2' : p.a === 'city' && p.z > 100 && p.x > -98 ? 'air' : 'park'; return e === 'park' ? { x: .8, y: 0, z: 0 } : e === 't2' ? { x: 103.2, y: 0, z: 0 } : { x: 58.5, y: 0, z: -1.9 }; }
-  if (W.id === 'subway') { const y = RH.WALK.YR.findIndex(l => l[0] === p.a); if (y >= 0) return { x: -15 + y * 10, y: 0, z: -20 }; return { x: 0, y: 0, z: 3 }; }
+  if (W.id === 'subway') { const y = RH.WALK.YR.findIndex(l => l[0] === p.a); const m = RH.me, X = -15 + y * 10; if (m.z < -4 && (y < 0 || Math.abs(m.x - X) > 3)) return { x: m.x, y: 0, z: -1.5 }; if (y >= 0) return { x: X, y: 0, z: -20 }; return { x: 0, y: 0, z: 3 }; }
   if (RH.WALK.YR.some(l => l[0] === W.id)) { const [a, b] = door(RH.WALK.SUB); return { x: a, y: 0, z: b }; }
   const h = W.doors.filter(d => ['RENTRER À PIED', 'RETOUR DANS L’IMAGE'].includes(lab(d))); if (h.length) return near(h); if (W.lwdoor) return W.lwdoor;
   const c = near(W.doors.filter(d => d.to ? d.to[0] === 'city' : d.hm ??= /\bgo\('city'|\bleave\(W, 'v/.test(String(d.fn)))); if (c) return c; const k = crumb[W.id]; return k || q('in') || null;

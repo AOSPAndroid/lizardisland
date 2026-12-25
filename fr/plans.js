@@ -9,7 +9,7 @@ const track = (k, x0, x1, z, y) => { k.slab(x0, z - 2, x1, z + 2, y, { c: 0x4a46
 const mouth = (k, x, z, y, w) => { k.box(x, y, z, 1.4, 6.4, w, k.wc, { pat: k.wp }); k.box(x, y, z, 1.5, 4.4, w - 1, 0x08070a); k.solid(x - .7, y - 2, z - w / 2, x + .7, y + 9, z + w / 2); };
 L.metro = (k) => {
   const U = 3.6, T = 2.3; k.sides = 'wall';
-  k.room('1', 0, 0, U).room('3', 34, 0, U, { l: 1 }).pit(76, U, 0, { sign: 'GARE AU VIDE', board: 0xe8b030 });
+  k.room('1', 0, 0, U).room('3', 34, 0, U, { l: 1 }).pit(76, U, 0, { sign: 'ATTENTION À LA MARCHE', board: 0xe8b030 });
   k.slab(-4, -6, 0, 11, U).slab(20, -5, 34, 11, U).slab(54, -5, 66, 11, U).slab(0, 4.5, 20, 11, U).slab(34, 4.5, 54, 11, U).slab(66, 4.5, 90, 11, U).slab(86, -5, 90, 4.5, U); k.wall(20, -6, 34, -5, U, 5.6).wall(54, -6, 66, -5, U, 5.6).wall(86, -6, 91, -5, U, 5.6); k.shut(-5, -7, -4, 26).shut(90, -7, 91, 50);
   k.at(27, U, -4.9, B => { B.push(0, 2.9, 0, 0, 1, PI / 2); B.cyl(0, 0, 0, 1.7, .14, R, { n: 28 }); B.cyl(0, .1, 0, 1.15, .1, WH, { n: 28 }); B.pop(); B.box(0, 2.45, .3, 5.6, .9, .1, 0x2a4a8a); }); k.text(k.t.name, 27, U + 2.92, -4.5, 5, .6, WH); k.at(60, U, -4.9, B => { B.box(0, 1.2, .06, 6, 2.8, .1, WH); for (const [a, c, z] of [[1.8, R, 0], [2.4, 0x3a7ab0, .3], [3, 0x4a9a5a, .6]]) for (let i = 0; i < 5; i++) { B.box(-2.4 + i * 1.2, a + Math.sin(i * 2 + z * 9) * .16, .13, 1.2, .08, .02, c); B.cyl(-2.4 + i * 1.2, a + Math.sin(i * 2 + z * 9) * .16, .14, .09, .1, K, { n: 7 }); } });
   for (const x of [24, 30, 57, 63]) k.at(x, U, -3.9, B => { B.box(0, .42, 0, 2.2, .1, .6, 0x8a5a34, { pat: 'plank', solid: 1 }); for (const q of [-.9, .9]) B.box(q, 0, 0, .1, .42, .5, K); });

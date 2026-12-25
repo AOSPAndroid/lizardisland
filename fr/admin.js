@@ -83,7 +83,7 @@ A.ready = () => {
   RH.downed = (f, o) => { if (A.on && A.god) { S().hp = RH.hpMax(); return; } return down(f, o); };
   RH.blackout = (h) => { if (A.on && (A.god || A.calm) && !h) { S().ob = 6; return; } return black(h); };
   RH.Area.prototype.strike = function (f, m, w, who) { if (A.on && A.ko && who === RH.me && f.J.body) { f.gap = 1; m = { ...m, d: 99, big: 1 }; } return strike.call(this, f, m, w, who); };
-  const b = el('button', 'key off', 'ADMIN'); b.id = 'bAdmin'; b.onclick = () => A.open(); $('#ui').append(b); setInterval(() => b.classList.toggle('off', !A.on || RH.busy()), 150);
+  const b = el('button', 'key off', 'ADMIN'); b.id = 'bAdmin'; b.onclick = () => A.open(); $('#ui').append(b); const r = el('small'); let rt = 0; b.append(r); setInterval(() => { b.classList.toggle('off', !A.on || RH.busy()); if (A.on && ++rt % 3 === 0) { const P = RH.pace; r.textContent = Math.round(P.fps) + ' / ' + Math.round(P.hz); } }, 150); // pictures a second, and how many the screen would take
   addEventListener('keydown', (e) => { if (A.on && e.code === 'Backquote') { if (RH.ui.open === 'admin') RH.ui.close(); else A.open(); } });
 };
 })();

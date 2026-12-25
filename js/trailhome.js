@@ -101,10 +101,10 @@ const safe = (B, W, q) => {
   const sit = async () => { const m = RH.me, e = at(1.15, 2.5), k = at(-.35, .5); if (q.say && !S().f['safe_' + W.id]) { S().f['safe_' + W.id] = 1; RH.save(); await RH.say(['', q.say]); } m.x = dx; m.z = dz; m.face = q.r + PI; RH.shot = { pos: [e[0], 1.85, e[1]], look: [k[0], 1.05, k[1]], k: 5 }; RH.locked = true; await RH.wait(550); RH.locked = false; await RH.ui.burrow(); if (RH.going || RH.W !== W) return; RH.shot = null; };
   W.door({ x: dx, z: dz, y: 0, r: 1, label: '5CHAN', fn: sit }); W.door({ x: bx, z: bz, y: 0, r: .9, label: 'THE BOARD', when: (s) => s.f.phone, fn: () => RH.ui.board() });
 };
-RH.saferoom('in_skyhotel', -5.88, 1.5, PI / 2, 'It’s the guests’ computer. It’s already on /207/. It’s already logged in as you.');
+RH.saferoom('in_skyhotel', -2, 6.88, PI, 'It’s the guests’ computer. It’s already on /207/. It’s already logged in as you.');
 RH.saferoom('in_eagrand', -4.5, 5.88, PI, 'The hotel’s put a computer in the corner. There’s a card on it. The card says WELCOME BACK.');
-RH.saferoom('in_ebflat', -2, -3.88, 0, 'Somebody’s kept this corner clear. There’s a fresh cup of tea on it.');
-RH.saferoom('in_dsbunk', 1, -3.88, 0, 'There’s no signal in the Dead Spot. The forum loads straight away.');
+RH.saferoom('in_ebflat', -.8, 4.08, PI, 'Somebody’s kept this corner clear. There’s a fresh cup of tea on it.');
+RH.saferoom('in_dsbunk', -5.44, 2.5, PI / 2, 'There’s no signal in the Dead Spot. The forum loads straight away.');
 RH.saferoom('in_phcafe', -5.88, -2, PI / 2, 'Nobody uses the computer in here. The chair’s warm.');
 for (const f of RH.late || []) try { f(); } catch (e) { console.warn('late', e); } RH.late = { push: (f) => f() };
 })();
