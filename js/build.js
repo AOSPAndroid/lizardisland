@@ -11,12 +11,12 @@ const fitted = new Set();
 const few = (p) => { if (p.length < 6) return p; const q = p.slice(); for (let i = 0; i < q.length && q.length > 4;) { const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < .16) q.splice(i, 1); else i++; } return q; };
 const W = { n: 0, id: 0, h: new Map() }, half = (v) => { let r = W.h.get(v); if (r === undefined) W.h.set(v, r = T.DataUtils.toHalfFloat(v)); return r; };
 // two flat things in the same place at the same height take it in turns to be seen, and it flickers. So whichever's smaller goes on top, by the
-// thickness of a coat of paint. Only what's level or upright, and big enough to notice. fl: everything flat so far in this lot, by which way it faces, how far along, and where
+// thickness of a coat of paint. Only what's level or upright, and big enough to notice. fl: everything flat so far in this lot (or the whole place, till that’s sixty thousand), by which way it faces, how far along, and where
 const EPS = .004, CL = 6;
 const flat = (B, A, D, E, F, q, ar, sig) => {
   const ax = Math.abs(q.y) > .9995 ? 1 : Math.abs(q.x) > .9995 ? 0 : Math.abs(q.z) > .9995 ? 2 : -1; if (ax < 0) return 0; const sg = (ax === 1 ? q.y : ax ? q.z : q.x) > 0 ? 1 : -1, P = (ax === 1 ? A.y : ax ? A.z : A.x) * sg, U = ax === 0 ? 'z' : 'x', V = ax === 1 ? 'z' : 'y';
   const u0 = Math.min(A[U], D[U], E[U], F[U]), u1 = Math.max(A[U], D[U], E[U], F[U]), v0 = Math.min(A[V], D[V], E[V], F[V]), v1 = Math.max(A[V], D[V], E[V], F[V]), i0 = Math.floor(u0 / CL), i1 = Math.floor(u1 / CL), j0 = Math.floor(v0 / CL), j1 = Math.floor(v1 / CL); if ((i1 - i0 + 1) * (j1 - j0 + 1) > 900 || !(P < 4e3 && P > -4e3)) return 0;
-  const K = (n, i, j) => (((n + 5e5) * 6 + ax * 2 + (sg > 0 ? 1 : 0)) * 1024 + (i & 1023)) * 1024 + (j & 1023); const M = B.fl ||= new Map(); let off = 0;
+  const K = (n, i, j) => (((n + 5e5) * 6 + ax * 2 + (sg > 0 ? 1 : 0)) * 1024 + (i & 1023)) * 1024 + (j & 1023); const M = Builder.fl && Builder.fl.size < 6e4 ? Builder.fl : (B.fl ||= new Map()); let off = 0;
   for (let t = 0; t < 4; t++) {
     const p = P + off, n = Math.round(p / EPS); let hi = -1e9, lo = 1e9;
     for (let m = n - 1; m <= n + 1; m++) for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const l = M.get(K(m, i, j)); if (l) for (const o of l) { if (o.g === sig && o.a === u0 && o.b === u1 && o.c === v0 && o.d === v1 && o.P === P) return o.p - P; if (o.g === sig || Math.abs(o.p - p) > .0022 || Math.min(u1, o.b) - Math.max(u0, o.a) < .03 || Math.min(v1, o.d) - Math.max(v0, o.c) < .03) continue; if (ar <= o.r) hi = Math.max(hi, o.p); else lo = Math.min(lo, o.p); } }
