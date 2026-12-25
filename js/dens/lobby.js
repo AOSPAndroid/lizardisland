@@ -238,7 +238,7 @@ const ABOUT = {
   polfili: { ch: 1, set: 'speech', ev: ['G', 'C', 'E'],                 // the light's come down to listen
     far: { i: 1, s: 'speech', x: 22.4, z: 9, r: PI }, say: [1, 'watcher', 'THE OPPOSITION', 22.4, .3, 9.4, PI, ['.on yas I ,dneirf elbaruonoh ym oT', 'He’s for it. I’m against it.|YOU: What is it?|Neither of us has got to that.']] },
   staff: { pow: 1, lift: 0, set: 'staff', in: [5.4, 0, 29.3, PI / 2], ev: ['A', 'D', 'E'], // you come up in the lift, with the laundry
-    far: { i: 2, s: 'staff', x: 25.7, z: 43.4, r: PI }, say: [2, 'rbgreeter', 'W-W-WELCOME', 25, .11, 43.4, PI, ['W—|*You wait.|—w—|*It’s got ice in it. It’s been saying this one since the Friday.', '*It’s holding somebody’s bag. There’s a hand on the bag.']], more: [[2, 'rbgreeter', 'WELCOME (3)', 27.6, .11, 43.4, PI, ['Mind the floor.|YOU: There isn’t one.|Thank you for your patience.']]] },
+    far: { i: 2, s: 'staff', x: 25.7, z: 43.4, r: PI }, say: [2, 'rbgreeter', 'W-W-WELCOME', 25, .11, 43.4, PI, ['W—|*You wait.|—w—|*He’s reading it off a card, and the card’s frozen. He’s been on this one since the Friday.', '*He’s holding somebody’s bag. There’s a blue glove shut in it, waving.']], more: [[2, 'rbgreeter', 'WELCOME (3)', 27.6, .11, 43.4, PI, ['Mind the floor.|YOU: There isn’t one.|Thank you for your patience.']]] },
   nxphoto: { ch: 1, gate: 1, set: 'photo', ev: ['B', 'D', 'E'],         // there's a gap in the middle
     far: { i: 3, s: 'photo', x: 22.7, z: 9.6, r: PI }, say: [3, 'marg', 'SOMEBODY IN THE NEGATIVE', 24.7, 0, 7.6, PI, ['We’re the negative.|YOU: Of what?|Of the nice one.', 'You held ever so still. You’re the only one who did. Look.']] },
   ndwall: { crk: 1, set: 'wall', in: [4.9, 5, 21.6, -PI * .7], ev: ['D', 'C', 'E'], // somebody's already been through the cracked one. So that's the way in
@@ -352,7 +352,7 @@ const map = (s) => {
   });
   // ---- where next
   const way = wayTo(L, st, me), D = W.def, t0 = D.task; let g = null, gt = -9, gc = -1; const next = (S) => { const c = Object.keys(S.clues).length; if (W.t - gt < .3 && c === gc) return g; gt = W.t; gc = c; const l = RH.proved(n) ? W.exit ? [W.exit] : [] : W.spots.filter((p, i) => p && !S.clues[n.id + ':' + i]); return g = l.length ? way(l) : null; };
-  D.goal = (S) => next(S || RH.S); D.task = (S, w) => { const a = t0 ? t0.call(D, S, w) : ''; return g && g.t && !RH.proved(n) && RH.shots(n).length < 2 ? a + '. ' + g.t : a; };
+  D.goal = (S) => next(S || RH.S); D.task = (S, w) => { const a = t0 ? t0.call(D, S, w) : ''; return g && g.t && !RH.proved(n) && RH.shots(n).length < 2 ? a.replace(/\.$/, '') + '. ' + g.t : a; };
 };
 // ================= the same ten things, and what they do. Each gives back where the one who'll tell you it isn't true is stood
 const near0 = (r) => me0().y > -.6 && me0().y < 9 && me0().x > 0 && me0().z > 0 && Math.hypot(me0().x - CX, me0().z - CZ) < r, me0 = () => RH.me;
@@ -373,7 +373,7 @@ const LIVE = {
     return [20, .31, 24.6, 0];
   },
   staff: ({ W }, c, who) => {
-    const l = [0, 2].map(k => who(0, 'rbgreeter', ['WELCOME', 'WELCOME', 'WELCOME (2)'][k], CX - 1.95 + k * 1.3, .11, CZ, 0, [['Welcome.|YOU: I’ve been.|Welcome.', '*It bends down to get your bag. It bends down the wrong way.'], ['Welcome.', 'My shift ends at eight minutes past.|YOU: Past what?|Welcome.'], ['Welcome. Welcome.|YOU: You’ve said.|That was the other one.']][k], { stay: 1, turny: 0 })); for (const q of l) q.J.root.traverse(o => { if (o.isMesh) o.castShadow = o.userData.cs = false; });
+    const l = [0, 2].map(k => who(0, 'rbgreeter', ['WELCOME', 'WELCOME', 'WELCOME (2)'][k], CX - 1.95 + k * 1.3, .11, CZ, 0, [['Welcome.|YOU: I’ve been.|Welcome.', '*He bends down to get your bag. You haven’t got a bag. He stays down there, to be polite.'], ['Welcome.', 'My shift ends at eight minutes past.|YOU: Past what?|Welcome.'], ['Welcome. Welcome.|YOU: You’ve said.|That was the other one.']][k], { stay: 1, turny: 0 })); for (const q of l) q.J.root.traverse(o => { if (o.isMesh) o.castShadow = o.userData.cs = false; });
     let was = 0; W.tick(() => { if (!near0(26)) return; let a = Math.round(Math.atan2(me0().x - CX, me0().z - CZ) / .35) * .35; if (a !== was) { was = a; fx('tick'); } for (const q of l) { q.base = q.face = a; } }); return [CX + 1.95, .11, CZ, 0, { stay: 1 }];
   },
   photo: ({ W }, c, who) => {

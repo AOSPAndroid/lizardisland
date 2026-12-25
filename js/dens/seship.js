@@ -234,7 +234,7 @@ const map = (s) => {
      s.phone(22.4, YB, 5.4, Q); 
     look('IT’S ALL YOUR COAT', 33, YB + 4, -11, 0, 7, .2); look('SOMEBODY’S STILL SAT HERE', 40, YB + 1.9, 10.7, PI, 3); ghost(40.4, YB + .06, 11.3, PI, 1);
     s.light(33, YB + 2, 10.6, 0xff9a50, 2.4, 10); s.light(26, YB + 3, 5, LAMP, 2, 10); s.light(41, YB + 3, 4, LAMP, 2, 10);
-    if (down) { B.push(42.2, YB, 7, Q); B.box(0, .1, .2, 1.5, 2.1, .05, MH3, { pat: 'plank', solid: 0 }); B.box(0, 1.0, .24, 1.3, .1, .05, GO, NS); B.pop(); }
+    if (down) { B.push(42.2, YB, 7, Q); B.push(0, .7, .06, 0, 1, .07); B.box(0, 0, 0, 1.68, 2.06, .06, MH3, { pat: 'plank', solid: 0 }); for (const y of [.06, 1.9]) B.box(0, y, .03, 1.68, .1, .05, GO, NS); for (const e of [-1, 1]) B.box(e * .79, .06, .03, .1, 1.94, .05, GO, NS); B.box(0, .7, .03, .8, .6, .03, CP, NS); B.pop(); B.pop(); }
     if (up) { curtain(43.4, YB, 12.2, PI, 2.4, 2.7); boots(43.4, YB, 12.2, PI, 4, 2.2); }
   });
   for (const [x, z, c] of [[29.6, 3, 0x8a2f42], [36.4, 8, 0x2f6a5c]]) slide({ x, y: YB, z, w: 1.1, d: 1.1, h: .56, z0: 2.6, z1: 10.2, word: 'ARMCHAIR', snd: 'thump', where: 'b', draw: (b) => { b.blob(0, .36, 0, 1.1, .5, 1.05, c, { e: .5, u: 12, v: 6, solid: 0 }); b.blob(-.42, .8, 0, .34, 1.2, 1, c, { e: .55, u: 9, v: 8, solid: 0 }); for (const e of [-1, 1]) { b.blob(.04, .62, e * .5, .95, .34, .24, c, { e: .7, u: 9, v: 6, solid: 0 }); b.cyl(.36, 0, e * .36, .05, .16, BRS, { n: 6, solid: 0 }); } } });

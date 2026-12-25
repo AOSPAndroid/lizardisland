@@ -146,7 +146,7 @@ RH.Builder = Builder; Builder.fitted = fitted;
   G.stock = async () => {
     const s = [], as = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
     for (const moon of [1, 0]) { const q = new T.Scene(), l = []; for (const o of G.scene.children) if (o.isLight) { const c = new o.constructor(); if (o.castShadow) c.castShadow = true; if (!o.isDirectionalLight || moon) q.add(c); }
-      for (const [m, sk] of [[G.mat], [G.matVeil], [G.matFlat], [G.matGlow], [G.matFlat, 1], [G.matVeil, 1], [G.matGlow, 1], [G.coneMat(0xffffff)], [G.ghostMat()], [G.ghostMat(), 1], [G.glowMat(0xffffff)], [G.shade().material]]) l.push(new (sk ? T.SkinnedMesh : T.Mesh)(g3, as(m))); l.push(...cast()); for (let i = 0; i < l.length; i += 2) s.push([q, G.cam, l.slice(i, i + 2)]); }
+      for (const [m, sk] of [[G.mat], [G.matVeil], [G.matFlat], [G.matGlow], [G.matFlat, 1], [G.matVeil, 1], [G.matGlow, 1], [G.coneMat(0xffffff)], [G.ghostMat()], [G.ghostMat(), 1], [G.glowMat(0xffffff)], [G.shade().material], ...(RH.lump ? RH.lump.mats : []).map(m => [m])]) l.push(new (sk ? T.SkinnedMesh : T.Mesh)(g3, as(m))); l.push(...cast()); for (let i = 0; i < l.length; i += 2) s.push([q, G.cam, l.slice(i, i + 2)]); }
     { const q = new T.Scene(); q.add(new T.HemisphereLight(), new T.DirectionalLight()); s.push([q, G.cam, [new T.Mesh(g3, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))]]); } // the little pictures of what you're carrying
     for (const j of s) { if (RH.going) return; await G.brew([j], 0); await RH.wait(30); }
   };

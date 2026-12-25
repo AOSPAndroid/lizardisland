@@ -583,9 +583,9 @@ piece((C, W, B) => { // OVERNIGHT's machine, behind the post office counter
     RH.chem.vend(C, 'crate', X + .2, Z + 1.9, Q, { y, items: ['spirit'], label: 'SEE WHAT’S IN THE CRATE', n: 'Parish Reserve', foot: 'Made from turnips. They volunteered.', bg: 0x3a4a2a }); }
 });
 piece((C, W) => {
-  // it does the round now. It isn't sure whose
-  if (RH.robots && RH.robots.npc) { let k = 0; RH.robots.npc(W, 'porter', -305.6, HY + .1, 42.8, Q, { name: 'PORTER', label: 'TALK', route: [[-305.6, 42.8, 5], [-298.4, 42.8, 6], [-312, 42.8, 6]], talk: async () => chat([
-    'DELIVERY. PLEASE BE IN.|YOU: I’m out. I’m out here.|PORTER: THANK YOU. I WILL LEAVE YOU WITH A NEIGHBOUR.', 'I HAVE FORTY CARDS. THEY SAY “SORRY WE MISSED YOU”.|YOU: Did you miss them?|PORTER: EVERY NIGHT.', 'THE TRUNK IS FOR MR. PENNY. IT IS FROM MR. PENNY.|*Something in the trunk says “not known at this address”, quite quietly.', 'NOBODY HAS EVER SEEN A LORRY.|YOU: So how did you get here?|PORTER: SIGNED FOR.'][k++ % 4], 'PORTER') }); }
+  // they do the round now. They're not sure whose
+  { let k = 0; RH.hired(W, 'hdport', -305.6, HY + .1, 42.8, Q, { i: 3, hold: 'trolley', name: 'PORTER', label: 'TALK', route: [[-305.6, 42.8, 5], [-298.4, 42.8, 6], [-312, 42.8, 6]], talk: async () => chat([
+    'Delivery! Please be in.|YOU: I’m out. I’m out here.|PORTER: Oh. I’ll leave you with a neighbour.', 'I’ve forty cards here. They all say “sorry we missed you”.|YOU: Did you miss them?|PORTER: Every night.', 'The case is for Mr. Penny. It’s from Mr. Penny.|*Something in the case says “not known at this address”, quite quietly.', 'Nobody’s ever seen a lorry, have they?|YOU: So how did you get here?|PORTER: Signed for.'][k++ % 4], 'PORTER') }); }
 });
 
 // ================= what the lamps do to the ground. There's only so many lamps to go round, so the rest is painted on

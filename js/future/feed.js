@@ -334,9 +334,10 @@ const front = (B) => { B.box(0, .06, 0, .6, .82, .016, 0xe85a78); B.blob(0, .52,
 FU.somebody = (W, id, x, y, z) => {
   id = ALSO[id] || id; if (!WHO[id] || id === 'you' || !W || !W.root) return null; if ((FU.s().som || {})[id] || ((W.ffb ||= {})[id])) return null; W.ffb[id] = 1;
   const g = new T.Group(); g.position.set(x, y, z); { const q = W.id === 'city' && RH.townAt(x, z); if (q) g.userData.tw = q.id; } const mk = (f) => { const m = W.part(f); W.root.remove(m); g.add(m); return m; }, a = mk(tray), fr = mk(front), li = mk(lid); fr.position.z = .2; li.position.y = .88; W.root.add(g); const l = W.light({ x, y: y + .9, z, col: 0xff9a90, int: 1.5, range: 4.2 }), o = { id, x, y, z, g, W, done: 0, off: 0 }; void a;
+  const thick = () => { o.th = 1; const s = { x0: x - .27, x1: x + .27, y0: y, y1: y + .9, z0: z - .27, z1: z + .27 }; W.solids.push(s); if (W.grid) for (let i = Math.floor((s.x0 - 1) / 10); i <= Math.floor((s.x1 + 1) / 10); i++) for (let j = Math.floor((s.z0 - 1) / 10); j <= Math.floor((s.z1 + 1) / 10); j++) { const c = i * 1000 + j, q = W.grid.get(c); if (q) q.push(s); else W.grid.set(c, [s]); } };
   const face = () => Math.atan2(RH.me.x - x, RH.me.z - z); g.rotation.y = face();
   // it's always the way round that you can read it. You'd have to be quick
-  W.tick((dt, t) => { if (o.off) return; const d = hyp(RH.me.x - x, RH.me.z - z); if (o.done !== 2) { g.visible = d < 60; } if (!o.done) { l.int = 1.3 + .35 * Math.sin(t * 2.1); if (d > 5 || !RH.me.seen) { const w = face(), q = Math.atan2(Math.sin(w - g.rotation.y), Math.cos(w - g.rotation.y)); if (Math.abs(q) > .6 && d > 6) g.rotation.y = w; } } });
+  W.tick((dt, t) => { if (!o.th && W.solids) thick(); if (o.off) return; const d = hyp(RH.me.x - x, RH.me.z - z); if (o.done !== 2) { g.visible = d < 60; } if (!o.done) { l.int = 1.3 + .35 * Math.sin(t * 2.1); if (d > 5 || !RH.me.seen) { const w = face(), q = Math.atan2(Math.sin(w - g.rotation.y), Math.cos(w - g.rotation.y)); if (Math.abs(q) > .6 && d > 6) g.rotation.y = w; } } });
   W.door({ x, y, z, r: 1.9, label: 'OPEN IT', when: () => !o.done, fn: () => RH.scene(async () => {
     o.done = 1; const m = RH.me, w = WHO[id], r = face(); g.rotation.y = r; const sx = Math.sin(r), sz = Math.cos(r); m.held = 1; m.hideMe = 1; RH.shot = { pos: [x + sx * 1.65 + sz * .35, y + .95, z + sz * 1.65 - sx * .35], look: [x, y + .36, z], k: 5, fov: 42 };
     try {
@@ -463,6 +464,9 @@ FU.late(() => {
   fix('ffdead', { 0: put('ffh0', 'city', -167, -320.4, PI, 'here'), 2: put('ffh2', 'fu_nine', 5.4, -6.4, 0, 'shrine', { y: 0 }) });
   fix('ffother', { 0: put('ffi0', 'city', 97, -233, 0, 'here'), 1: put('ffi1', 'fu_tail', -3.2, 5.8, PI, 'wall', { y: 0 }) });
 
+  // whoever's come round steps out of the way of the window when there's something in it
+  const rv = RH.reveal; RH.reveal = Object.assign(function (W) { if (W && W.id === 'home') for (const q of W.npcs) if (q.z > .2 && q.x > -.8 && q.x < 2.2) { q.x = 2.5; q.z = .7; q.J.root.position.x = q.x; q.J.root.position.z = q.z; } return rv.apply(this, arguments); }, rv);
+
   // the computer would like to know if you're you. It only asks the once
   const A = RH.areas.home, c0 = A.computer; A.computer = async function (...a) { if (FU.at(5) && !F().ff_sq && FU.squares) { F().ff_sq = 1; try { await FU.squares('you'); } catch (e) { console.warn('feed', e); } } return c0.apply(this, a); };
 });
@@ -474,7 +478,7 @@ const beat = (dt, W) => {
   for (let i = 0; i < soon.length; i++) if ((soon[i].in -= dt) < 0) { const q = soon.splice(i--, 1)[0]; P.push(q.f, q.t, { id: q.id }); }
   if (ui.open === 'phone') for (const m of document.querySelectorAll('#phone .mb:not(.sm9)')) { m.classList.add('sm9'); if (m.textContent.startsWith('SUMMARY:')) m.classList.add('fusum'); }
   if ((slow -= dt) > 0) return; slow = .5; if (W.id === 'city' && W.trail && RH.me.z < -240) for (const k in W.trail) { const g = W.trail[k].g; if (g && !g.userData.tw) { const q = RH.townAt(g.position.x, g.position.z); if (q && q.id === 'nt') g.userData.tw = 'nt'; } } if (!RH.going) boxes(W, RH.me); if (W.id !== 'home') return; W.ffh = (W.ffh || 0) + .5; if (RH.busy() || W.ffh < 7 || W.ffr || P.ringing() || (s.ph || {}).off) return; const n = st();
-  if (n >= 4 && n < 6 && FU.has('word') && !s.f.ff_two) { P.ring('ff_two'); if (P.ringing()) W.ffr = 1; return; }
+  if (n >= 4 && n < 6 && FU.has('word') && !s.f.ff_two && !W.npcs.some(q => q.who === 'dana')) { P.ring('ff_two'); if (P.ringing()) W.ffr = 1; return; }
   if (n < 6 && s.f.ff_two && !s.f.ff_two2 && (s.f.hv || 0) >= (s.f.ff_twoh || 0) + 3) { P.ring('ff_two2'); if (P.ringing()) W.ffr = 1; }
 };
 { const t0 = P.tick; P.tick = function (dt, W) { const r = t0.apply(this, arguments); try { beat(dt, W); } catch (e) { if (!beat.no) { beat.no = 1; console.warn('feed', e); } } return r; }; }

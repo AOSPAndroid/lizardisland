@@ -267,7 +267,7 @@ SET.point = { ...base,
     if (P2) W.env.floor = P2.floor; W.water(P2 ? (x, z) => P2.floor(x, z) > SEA ? null : SEA : () => SEA, { lim: P2 ? [-246, -72, 64, 150] : [-64, -72, 64, 62], say: 'It’s all the same sea, after this. You go back to the bit you know.' });
     for (const k of ['land', 'lid', 'ways', 'dish', 'rooms', 'top', 'quay', 'ship', 'odds']) if (MAP[k]) MAP[k](s);
     s.city(() => 0); if (P2) P2.build(s);
-    s.spawn(-6, 0, 50, PI); s.evidence(P2?.ev(s) || [[-6.2, 0, 18.4, 0], [-35, H, -14, .3], [-22.4, H, -53, .2], [8.6, H, -8.4, -.2], [-30, L, 7, .4], [18.4, L, -6.6, -.5], [-10.4, L, -9, .9], [21.6, 0, 20.4, -.3], [-20.6, L, -7, -.5], [2.4, H, -52, .3], [-38.4, H, -53, .5]]);
+    s.spawn(-6, 0, 50, PI); P2?.wakes?.(s); s.evidence(P2?.ev(s) || [[-6.2, 0, 18.4, 0], [-35, H, -14, .3], [-22.4, H, -53, .2], [8.6, H, -8.4, -.2], [-30, L, 7, .4], [18.4, L, -6.6, -.5], [-10.4, L, -9, .9], [21.6, 0, 20.4, -.3], [-20.6, L, -7, -.5], [2.4, H, -52, .3], [-38.4, H, -53, .5]]);
     if (MAP.folk) MAP.folk(s);
     s.phone(-.6, 0, 17.6, .2); s.home(-7.3, 0, 52.8, { label: 'THE NIGHT FERRY', r: 2 }); W.doors[W.doors.length - 1].fn = () => RH.go('city', 'ptf');
     s.exit(-36.2, 0, 31.4, { r: 1.9 }); { const x = -36.2, z = 31.4; B.box(x, .01, z, 2.6, .03, 2.6, K); for (let i = 0; i < 4; i++) B.box(x, .03 - i * .001, z - .9 + i * .55, 2.1 - i * .25, .02, .4, [0x5e645c, 0x40463f, 0x282c28, 0x161916][i]); for (const [a, b, w, d] of [[0, -1.35, 2.9, .2], [-1.35, 0, .2, 2.6], [1.35, 0, .2, 2.6]]) B.box(x + a, 0, z + b, w, .5, d, CN, { pat: 'conc' }); B.push(x + 1.9, 0, z - 1.6, -.4); B.box(0, 0, 0, .1, 1.7, .1, WD); B.box(0, 1.3, .06, 1.5, .5, .06, WH); tf(B, 'DOWN AGAIN', 0, 1.68, .11, 1.3, 0xa83a28, .1); B.pop(); }

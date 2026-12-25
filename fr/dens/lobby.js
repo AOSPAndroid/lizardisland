@@ -238,7 +238,7 @@ const ABOUT = {
   polfili: { ch: 1, set: 'speech', ev: ['G', 'C', 'E'],                 // the light's come down to listen
     far: { i: 1, s: 'speech', x: 22.4, z: 9, r: PI }, say: [1, 'watcher', 'L’OPPOSITION', 22.4, .3, 9.4, PI, ['.non sid ej ,elbaronoh ertê’uq rueisnom A', 'Il est pour. Je suis contre.|YOU: De quoi s’agit-il ?|Aucun de nous n’en est encore là.']] },
   staff: { pow: 1, lift: 0, set: 'staff', in: [5.4, 0, 29.3, PI / 2], ev: ['A', 'D', 'E'], // you come up in the lift, with the laundry
-    far: { i: 2, s: 'staff', x: 25.7, z: 43.4, r: PI }, say: [2, 'rbgreeter', 'B-B-BIENVENUE', 25, .11, 43.4, PI, ['B—|*Tu attends.|—b—|*Il a de la glace dedans. Il en est à celui-là depuis le vendredi.', '*Il tient le sac de quelqu’un. Il y a une main sur le sac.']], more: [[2, 'rbgreeter', 'BIENVENUE (3)', 27.6, .11, 43.4, PI, ['Attention au sol.|YOU: Il n’y en a pas.|Merci de votre patience.']]] },
+    far: { i: 2, s: 'staff', x: 25.7, z: 43.4, r: PI }, say: [2, 'rbgreeter', 'B-B-BIENVENUE', 25, .11, 43.4, PI, ['W—|*You wait.|—w—|*He’s reading it off a card, and the card’s frozen. He’s been on this one since the Friday.', '*He’s holding somebody’s bag. There’s a blue glove shut in it, waving.']], more: [[2, 'rbgreeter', 'BIENVENUE (3)', 27.6, .11, 43.4, PI, ['Attention au sol.|YOU: Il n’y en a pas.|Merci de votre patience.']]] },
   nxphoto: { ch: 1, gate: 1, set: 'photo', ev: ['B', 'D', 'E'],         // there's a gap in the middle
     far: { i: 3, s: 'photo', x: 22.7, z: 9.6, r: PI }, say: [3, 'marg', 'QUELQU’UN DANS LE NÉGATIF', 24.7, 0, 7.6, PI, ['Nous sommes le négatif.|YOU: De quoi ?|De la jolie.', 'Vous n’avez pas bougé d’un cil. Vous êtes bien le seul. Regardez.']] },
   ndwall: { crk: 1, set: 'wall', in: [4.9, 5, 21.6, -PI * .7], ev: ['D', 'C', 'E'], // somebody's already been through the cracked one. So that's the way in
@@ -373,7 +373,7 @@ const LIVE = {
     return [20, .31, 24.6, 0];
   },
   staff: ({ W }, c, who) => {
-    const l = [0, 2].map(k => who(0, 'rbgreeter', ['BIENVENUE', 'BIENVENUE', 'BIENVENUE (2)'][k], CX - 1.95 + k * 1.3, .11, CZ, 0, [['Bienvenue.|YOU: Je suis déjà venu.|Bienvenue.', '*Il se penche pour prendre ton sac. Il se penche du mauvais côté.'], ['Bienvenue.', 'Je finis à huit.|YOU: Huit quoi ?|Bienvenue.'], ['Bienvenue. Bienvenue.|YOU: Vous l’avez déjà dit.|C’était l’autre.']][k], { stay: 1, turny: 0 })); for (const q of l) q.J.root.traverse(o => { if (o.isMesh) o.castShadow = o.userData.cs = false; });
+    const l = [0, 2].map(k => who(0, 'rbgreeter', ['BIENVENUE', 'BIENVENUE', 'BIENVENUE (2)'][k], CX - 1.95 + k * 1.3, .11, CZ, 0, [['Bienvenue.|YOU: Je suis déjà venu.|Bienvenue.', '*He bends down to get your bag. You haven’t got a bag. He stays down there, to be polite.'], ['Bienvenue.', 'Je finis à huit.|YOU: Huit quoi ?|Bienvenue.'], ['Bienvenue. Bienvenue.|YOU: Vous l’avez déjà dit.|C’était l’autre.']][k], { stay: 1, turny: 0 })); for (const q of l) q.J.root.traverse(o => { if (o.isMesh) o.castShadow = o.userData.cs = false; });
     let was = 0; W.tick(() => { if (!near0(26)) return; let a = Math.round(Math.atan2(me0().x - CX, me0().z - CZ) / .35) * .35; if (a !== was) { was = a; fx('tick'); } for (const q of l) { q.base = q.face = a; } }); return [CX + 1.95, .11, CZ, 0, { stay: 1 }];
   },
   photo: ({ W }, c, who) => {

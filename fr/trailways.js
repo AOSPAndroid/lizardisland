@@ -21,7 +21,7 @@ const MOUTH = {
   duct: { up: 1, w: 1.5, d: 1.5, c: 0xff6a4a, f(B) {
     B.box(0, -1.4, 0, 1.8, 1.45, 1.8, 0x7a7398, { pat: 'conc' }); B.push(0, .05, 0); rim(B, 1.5, 1.5, .3, .16, 0x9a5230, { pat: 'metal' }); rungs(B, .1, -.4, 0xd04a3a); for (let i = 0; i < 5; i++) B.rod([-.5 + i * .11, .1, .3], [-.62 + i * .06, .34 + i * .02, .86 + i * .05], .035, [0xd02c1c, K, 0x3f7a58, K, 0xf0c23a][i]);
     for (let i = 0; i < 26; i++) { const a = i * 2.4; B.rod([Math.sin(a) * .6, .3, Math.cos(a) * .6], [Math.sin(a) * .84, .1 + rnd(i) * .2, Math.cos(a) * .84], .009, i % 3 ? 0x4a2f22 : 0xa86a3a, { n: 3 }); } B.pop();
-  }, lid: { p: [0, .35, -.7], ax: 'x', to: -1.9, f(B) { B.box(0, 0, .7, 1.4, .06, 1.4, 0xb0683c, { pat: 'metal' }); B.push(0, .07, .7, 0, 1, -Q); fit(B, 'DO NOT LISTEN', 0, .1, 0, 1.1, .05, WH); B.pop(); } } },
+  }, lid: { p: [0, .35, -.7], ax: 'x', to: -1.9, f(B) { B.box(0, 0, .7, 1.4, .06, 1.4, 0xb0683c, { pat: 'metal' }); B.push(0, .07, .7, 0, 1, -Q); fit(B, 'NE PAS ÉCOUTER', 0, .1, 0, 1.1, .05, WH); B.pop(); } } },
   plat: { up: 1, w: 1.5, d: 1.5, c: 0xffd890, f(B) {
     rim(B, 1.5, 1.5, .28, .13, 0x1f7350, { pat: 'tile' }); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { B.box(-.62 + i * .25, .281, s * .685, .12, .006, .12, i % 2 ? K : Y); B.box(s * .685, .281, -.62 + i * .25, .12, .006, .12, i % 2 ? K : Y); } rungs(B, .1, -.45);
     for (const s of [-1, 1]) B.cyl(s * .86, 0, .86, .035, 1.05, 0xe0b04a, { n: 6 }); B.rod([-.86, .95, .86], [-.2, .72, .9], .02, 0xb01208); B.rod([.86, .95, .86], [.2, .6, .9], .02, 0xb01208);
@@ -57,12 +57,12 @@ const MOUTH = {
   cabin: { bk: 1, w: 1.7, d: .8, c: 0x9fe8ff, f(B) {
     dark(B, 1.4, 1.9, .7, 0xdfe4e4); for (const s of [-1, 1]) B.box(s * .76, 0, -.36, .14, 2.1, .78, 0xf2f3ef); B.box(0, 1.9, -.36, 1.66, .2, .78, 0xf2f3ef); B.box(0, 2.1, -.3, 1.3, .1, .3, 0xe8f8ff, { emi: 2 }); for (const [x, c] of [[-.52, 0xf08a2c], [.5, 0x1c63d8]]) { B.cyl(x, 0, -.42, .15, .62, c, { n: 10 }); B.cyl(x, .62, -.42, .1, .1, WH, { n: 10 }); B.box(x, .2, -.26, .2, .24, .02, WH); }
     B.box(0, 1.42, -.5, 1.36, .05, .36, 0xb8ccd4); for (const [x, c] of [[-.48, 0xd65600], [-.18, 0x1c63d8], [.42, 0x3a9a5a]]) { B.box(x, 1.47, -.5, .05, .34, .05, c); B.box(x, 1.72, -.455, .07, .1, .05, WH); } fit(B, 'LE TIEN', .13, 1.7, -.31, .24, .03, 0xd65600);
-    B.push(1.1, 0, .3, .7, 1, 0, .1); B.box(0, 0, 0, .3, .16, .3, WH); B.box(0, .16, 0, .44, 1.2, .16, 0x6ae0c0, { taper: .9 }); fit(B, 'MINT', 0, 1.0, .1, .32, .06, WH); fit(B, 'FOR THE SMELL', 0, .66, .1, .34, .03, WH); B.pop();
+    B.push(1.1, 0, .3, .7, 1, 0, .1); B.box(0, 0, 0, .3, .16, .3, WH); B.box(0, .16, 0, .44, 1.2, .16, 0x6ae0c0, { taper: .9 }); fit(B, 'MENTHE', 0, 1.0, .1, .32, .06, WH); fit(B, 'POUR L’ODEUR', 0, .66, .1, .34, .03, WH); B.pop();
   }, lid: { p: [-.7, 0, .02], ax: 'y', to: -1.95, f(B) { B.box(.7, .02, 0, 1.4, 1.88, .05, 0xf2f3ef); B.box(.7, .1, .03, 1.24, 1.7, .01, 0x9ac0cc, { wet: 1 }); B.push(.5, .8, .042, 0, 1, 0, -.5); B.box(0, 0, 0, .06, .7, .004, 0xe0f0f4, N); B.box(.14, .1, 0, .03, .5, .004, 0xe0f0f4, N); B.pop(); } } },
   // made, with hospital corners, and a ladder in it
   bed: { up: 1, w: 1.3, d: 2.1, h: .42, c: 0xff9fb0, f(B) {
     for (const x of [-.6, .6]) for (const z of [-1, 1]) B.cyl(x, 0, z, .04, z < 0 ? 1.15 : .8, WH, { n: 6 }); for (const [z, h] of [[-1, 1.05], [1, .7]]) { B.box(0, h, z, 1.2, .05, .05, WH); for (let i = 0; i < 4; i++) B.box(-.36 + i * .24, .3, z, .03, h - .3, .03, WH); }
-    B.push(0, .12, 0); rim(B, 1.24, 1.98, .3, .1, 0xb4c6d2, { pat: 'metal' }); B.box(0, .15, 0, 1.04, .008, 1.78, BK); rungs(B, .16, -.4, 0xe8e0d0, .6); B.pop(); B.box(0, .52, 1.035, .46, .26, .02, 0xf0e8c8); fit(B, 'NIL BY MOUTH', 0, .7, 1.05, .4, .03, K); B.rod([.85, 0, -.7], [.85, 1.7, -.7], .025, 0xb4c6d2); B.blob(.85, 1.62, -.7, .16, .26, .1, 0xc2303a, { e: .7 }); B.rod([.85, 1.5, -.7], [.5, .5, -.1], .012, 0xc2303a, { n: 4 });
+    B.push(0, .12, 0); rim(B, 1.24, 1.98, .3, .1, 0xb4c6d2, { pat: 'metal' }); B.box(0, .15, 0, 1.04, .008, 1.78, BK); rungs(B, .16, -.4, 0xe8e0d0, .6); B.pop(); B.box(0, .52, 1.035, .46, .26, .02, 0xf0e8c8); fit(B, 'À JEUN', 0, .7, 1.05, .4, .03, K); B.rod([.85, 0, -.7], [.85, 1.7, -.7], .025, 0xb4c6d2); B.blob(.85, 1.62, -.7, .16, .26, .1, 0xc2303a, { e: .7 }); B.rod([.85, 1.5, -.7], [.5, .5, -.1], .012, 0xc2303a, { n: 4 });
   }, lid: { p: [0, .43, -.98], ax: 'x', to: -1.15, f(B) { B.box(0, 0, .98, 1.2, .2, 1.94, 0xf3eeea, { pat: 'carpet' }); B.box(0, .02, 1.2, 1.26, .2, 1.5, 0x7f97aa, { pat: 'carpet' }); B.blob(0, .28, .3, .8, .2, .42, WH, { e: .5 }); B.blob(0, .22, 1.2, .56, .3, 1.3, 0x7f97aa, { e: .9 }); } } },
   // there's no glass in it. You check twice
   glass: { w: 1.9, d: .8, c: 0xffe0a0, f(B) {
@@ -71,7 +71,7 @@ const MOUTH = {
   } },
   spoil: { up: 1, w: 1.6, d: 1.6, c: 0xfff3d0, f(B) {
     for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; if (Math.cos(a) > .8) continue; B.blob(Math.sin(a) * .95, .06, Math.cos(a) * .95, .75, .5 + rnd(i) * .3, .65, i % 2 ? 0x8a4e2c : 0xe4dfd2, { e: .8 }); } B.cyl(0, .02, 0, .78, .1, 0xe4dfd2, { n: 14 }); B.cyl(0, .125, 0, .64, .004, BK, { n: 14 }); rungs(B, .1, -.45, 0x9a6a3e, .95);
-    B.push(1.25, 0, .5, -.3); B.cyl(0, 0, 0, .04, .8, WD, { n: 5 }); B.box(0, .7, .03, .74, .36, .05, WH); fit(B, 'L’AUTRE FACE', 0, .99, .06, .66, .04, K); fit(B, 'OF THIS', 0, .84, .06, .5, .03, 0xb8662a); B.pop(); B.rod([-1.1, .3, .3], [-.95, 1.35, .1], .03, WD); B.box(-1.12, 0, .33, .24, .36, .04, 0x6a7690, { taper: .8 });
+    B.push(1.25, 0, .5, -.3); B.cyl(0, 0, 0, .04, .8, WD, { n: 5 }); B.box(0, .7, .03, .74, .36, .05, WH); fit(B, 'L’AUTRE FACE', 0, .99, .06, .66, .04, K); fit(B, 'DE CECI', 0, .84, .06, .5, .03, 0xb8662a); B.pop(); B.rod([-1.1, .3, .3], [-.95, 1.35, .1], .03, WD); B.box(-1.12, 0, .33, .24, .36, .04, 0x6a7690, { taper: .8 });
   } },
   brine: { up: 1, w: 1.5, d: 1.5, c: 0x5ad0e0, f(B) {
     B.cyl(0, 0, 0, .78, .3, 0x2a5a6a, { n: 18, top: 0x1c3a48 }); B.cyl(0, .3, 0, .6, .006, 0x04222c, { n: 18, wet: 1 }); for (let i = 0; i < 10; i++) { const a = i / 5 * PI; B.cyl(Math.sin(a) * .69, .3, Math.cos(a) * .69, .035, .03, 0xc89a3a, { n: 6 }); } rungs(B, .2, -.4, 0x9a5230, .7);
@@ -85,7 +85,7 @@ const MOUTH = {
   } },
   flat: { w: 2.6, d: .5, c: 0xfff0d0, f(B) {
     const s0 = 0xb85a44; for (const s of [-1, 1]) { B.box(s * .98, 0, -.06, .84, 2.9, .06, s0, { pat: 'brick' }); B.rod([s * 1.2, 2.2, -.1], [s * 1.2, 0, -1.0], .035, WD); } B.box(0, 2.1, -.06, 1.12, .8, .06, s0, { pat: 'brick' }); for (const s of [-1, 1]) B.box(s * .58, 0, -.01, .1, 2.14, .08, 0xf4ecdc); B.box(0, 2.1, -.01, 1.26, .1, .08, 0xf4ecdc); dark(B, 1.06, 2.1, .5, 0x9a7a50);
-    B.box(-.98, 1.3, -.02, .5, .62, .02, 0x9fd0f0, { emi: .5 }); B.box(-.98, 1.3, 0, .04, .62, .02, WH); B.box(-.98, 1.6, 0, .5, .04, .02, WH); B.box(-.98, 1.22, .03, .6, .07, .12, WH); B.push(.98, 1.4, 0, 0, 1, 0, .1); B.box(0, 0, 0, .62, .42, .015, WH); fit(B, 'THEIR SIDE', 0, .32, .015, .54, .05, K); B.pop(); for (const s of [-1, 1]) B.box(s * 1.2, 0, -.9, .4, .16, .3, 0x8a7a60);
+    B.box(-.98, 1.3, -.02, .5, .62, .02, 0x9fd0f0, { emi: .5 }); B.box(-.98, 1.3, 0, .04, .62, .02, WH); B.box(-.98, 1.6, 0, .5, .04, .02, WH); B.box(-.98, 1.22, .03, .6, .07, .12, WH); B.push(.98, 1.4, 0, 0, 1, 0, .1); B.box(0, 0, 0, .62, .42, .015, WH); fit(B, 'LEUR CÔTÉ', 0, .32, .015, .54, .05, K); B.pop(); for (const s of [-1, 1]) B.box(s * 1.2, 0, -.9, .4, .16, .3, 0x8a7a60);
   }, lid: { p: [-.52, 0, 0], ax: 'y', to: -1.8, f(B) { B.box(.52, .02, 0, 1.03, 2.07, .05, 0x2f6a5a, { pat: 'plank' }); B.box(.52, 1.1, .03, .3, .06, .02, GO); fit(B, '13', .52, 1.75, .032, .3, .06, GO); B.blob(.92, 1.0, .06, .08, .08, .08, GO, { e: 1 }); } } },
   tomb: { up: 1, w: 1.3, d: 2.1, h: .4, c: 0x7fe0b0, f(B) {
     const c = 0xa89a7e; B.box(0, 0, 0, 1.5, .1, 2.3, 0x857962, { pat: 'slab' }); B.push(0, .1, 0); rim(B, 1.3, 2.1, .32, .16, c, { pat: 'slab' }); rungs(B, .16, -.55, 0x6a4028, .7); B.pop(); fit(B, 'JE REVIENS', 0, .36, 1.056, 1.1, .05, 0x4a4234); for (const s of [-1, 1]) { B.cyl(s * .62, .1, 1.15, .05, .16, WH, { n: 7 }); B.blob(s * .62, .32, 1.15, .06, .11, .06, 0xffa64a, { e: 1, emi: 2.4 }); }
@@ -94,14 +94,14 @@ const MOUTH = {
   spoon: { bk: 1, w: 2.0, d: .7, c: 0xffb050, f(B) {
     for (const s of [-1, 1]) B.box(s * .8, 0, -.3, .5, 2.5, .6, 0x7394b8, { pat: 'brick' }); B.box(0, 1.65, -.3, 1.12, .85, .6, 0x7394b8, { pat: 'brick' }); dark(B, 1.12, 1.66, .58, 0x6a4632); for (let i = 0; i < 12; i++) { const a = i / 11 * PI; B.push(-Math.cos(a) * .52, .62 + Math.sin(a), 0, 0, 1, 0, i * 1.7); B.box(0, -.09, 0, .3, .18, .1, i % 2 ? 0x5f7a9a : 0x46678f); B.pop(); }
     for (let i = 0; i < 8; i++) { B.push(-.9 + rnd(i) * 1.8, 0, .25 + rnd(i * 3) * .5, i); B.box(0, 0, 0, .24, .1, .12, i % 2 ? 0x5f7a9a : 0x9a7a5a); B.pop(); } B.push(.95, .02, .55, .6); B.rod([0, .02, 0], [.3, .03, 0], .02, 0xd8dce4); B.blob(-.08, .03, 0, .2, .05, .13, 0xd8dce4, { e: 1 }); B.pop(); for (let i = 0; i < 20; i++) B.box(.62 + (i % 5) * .06 + (i > 9 ? .02 : 0), 1.9 - Math.floor(i / 5) * .16, .004, .012, .11, .006, WH);
-  }, lid: { p: [-.55, 1.98, .06], ax: 'z', to: -1.25, f(B) { B.box(.55, -1.5, 0, 1.1, 1.5, .012, 0xe8d8b0); B.box(.55, -.95, .008, .94, .84, .006, 0x3a7a9a); B.blob(.55, -.6, .012, .3, .34, .01, 0xe0b898, { e: 1 }); B.blob(.55, -.86, .012, .5, .3, .01, 0xc0503a, { e: .8 }); fit(B, 'NICE WEATHER', .55, -1.12, .008, .95, .06, K); } } },
+  }, lid: { p: [-.55, 1.98, .06], ax: 'z', to: -1.25, f(B) { B.box(.55, -1.5, 0, 1.1, 1.5, .012, 0xe8d8b0); B.box(.55, -.95, .008, .94, .84, .006, 0x3a7a9a); B.blob(.55, -.6, .012, .3, .34, .01, 0xe0b898, { e: 1 }); B.blob(.55, -.86, .012, .5, .3, .01, 0xc0503a, { e: .8 }); fit(B, 'BEAU TEMPS', .55, -1.12, .008, .95, .06, K); } } },
   booth: { w: 1.8, d: 1.2, c: 0xffc860, f(B) {
     dark(B, 1.1, 2.0, 1.1, 0x5a2436); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) B.box(s * (.62 + i * .13), 0, -.55, .13, 2.3, 1.2, i % 2 ? WH : 0xc83a3a); B.box(0, 2.0, -.55, 1.12, .3, 1.2, 0xc83a3a); B.cyl(0, 2.3, -.5, 1.3, 1.0, 0xe8b84a, { n: 8, taper: .05 }); B.blob(0, 3.38, -.5, .24, .24, .24, 0xffe0a0, { e: 1, emi: 2 });
-    for (let i = 0; i < 9; i++) B.blob(-.92 + i * .23, 2.24, .1, .09, .09, .09, 0xffe0a0, { e: 1, emi: i % 2 ? 2.4 : .6 }); B.box(0, 2.42, .74, 1.5, .44, .05, 0x3a1a34); fit(B, 'ADMIT NONE', 0, 2.76, .77, 1.36, .07, 0xffe0a0, 1.5); for (let i = 0; i < 7; i++) { B.push(.5 + i * .09, .004 + (i % 2) * .02, .3 + i * .1, .7); B.box(0, 0, 0, .16, .006, .08, i % 2 ? 0xf0c0c0 : WH); B.pop(); }
+    for (let i = 0; i < 9; i++) B.blob(-.92 + i * .23, 2.24, .1, .09, .09, .09, 0xffe0a0, { e: 1, emi: i % 2 ? 2.4 : .6 }); B.box(0, 2.42, .74, 1.5, .44, .05, 0x3a1a34); fit(B, 'ENTRÉE : NON', 0, 2.76, .77, 1.36, .07, 0xffe0a0, 1.5); for (let i = 0; i < 7; i++) { B.push(.5 + i * .09, .004 + (i % 2) * .02, .3 + i * .1, .7); B.box(0, 0, 0, .16, .006, .08, i % 2 ? 0xf0c0c0 : WH); B.pop(); }
   }, lid: { p: [-.55, 0, -.02], ax: 's', to: .22, f(B) { for (let i = 0; i < 9; i++) B.box(.06 + i * .122, .02, i % 2 ? .03 : -.02, .126, 1.96, .03, i % 2 ? 0x8a2a4a : 0x6a1f3a); } } },
   slot: { w: 1.7, d: 1.2, c: 0xff4ab0, f(B) {
     const c = 0x14121e, P = 0xff4ab0, L = 0x46f0b0; dark(B, .8, 1.5, 1.1, 0x2a1030); for (const s of [-1, 1]) { B.box(s * .62, 0, -.55, .42, 1.6, 1.2, c); B.box(s * .85, 0, .08, .04, 3.3, .04, P, { emi: 2 }); B.box(s * .44, 0, .08, .03, 1.52, .03, L, { emi: 1.8 }); } B.box(0, 1.5, .08, .9, .03, .03, L, { emi: 1.8 }); B.box(0, 1.6, -.55, 1.66, 1.7, 1.2, c);
-    B.box(0, 1.85, .06, 1.3, .9, .03, 0x0a2a24, { emi: .5 }); fit(B, 'INSERT', 0, 2.58, .09, 1.1, .07, L, 1.8); fit(B, 'ON T’AIDERA PAS', 0, 2.24, .09, 1.1, .07, P, 1.8); B.box(0, 3.3, -.5, 1.76, .05, 1.2, P, { emi: 1.6 }); B.box(0, 2.88, .07, 1.5, .34, .04, P, { emi: 1 }); fit(B, 'À TOI', 0, 3.15, .1, 1.3, .05, WH, 1.6); for (const [x, z] of [[.5, .4], [-.36, .55], [.2, .7]]) B.cyl(x, .003, z, .12, .03, Y, { n: 12, emi: .4 });
+    B.box(0, 1.85, .06, 1.3, .9, .03, 0x0a2a24, { emi: .5 }); fit(B, 'INSÈRE', 0, 2.58, .09, 1.1, .07, L, 1.8); fit(B, 'ON T’AIDERA PAS', 0, 2.24, .09, 1.1, .07, P, 1.8); B.box(0, 3.3, -.5, 1.76, .05, 1.2, P, { emi: 1.6 }); B.box(0, 2.88, .07, 1.5, .34, .04, P, { emi: 1 }); fit(B, 'À TOI', 0, 3.15, .1, 1.3, .05, WH, 1.6); for (const [x, z] of [[.5, .4], [-.36, .55], [.2, .7]]) B.cyl(x, .003, z, .12, .03, Y, { n: 12, emi: .4 });
   }, lid: { p: [-.4, 0, .06], ax: 'y', to: -1.8, f(B) { B.box(.4, .02, 0, .8, 1.46, .04, 0x3a3a46, { pat: 'metal' }); B.box(.4, .72, .025, .2, .36, .01, 0xff4ab0, { emi: 1.4 }); B.box(.4, .75, .03, .08, .3, .02, BK); } } },
   // the middle of it's been turned back, from underneath
   under: { up: 1, w: 1.5, d: 1.5, h: .07, c: 0xffa850, f(B) {
@@ -112,32 +112,32 @@ RH.MOUTH = MOUTH;
 
 // ---- where, in each of them
 const WAYS = RH.WAYIN = {
-  street: { m: 'fire', at: [[18.8, 25.28, 26.8, Q], [-21.4, 15.1, 19.2, 0]], say: 'You come out of somebody’s fireplace. They’ve left the street lights on in it.', back: 'UP THE CHIMNEY' },
-  wave: { m: 'duct', hill: 1, at: [[-43.6, 0, 3.4, Q]], say: 'You come up out of a cable duct. There’s hair in this one as well.', back: 'DOWN THE DUCT' },
-  metro: { m: 'plat', at: [[-63.2, 5, -15.4, 0], [72.6, 0, -3.8, 0], [-2.6, 2.5, .4, 0]], say: 'You come up through the platform. There’s an announcement. It’s an apology, for you.', back: 'DESCENDRE PAR LA TRAPPE' },
-  mall: { m: 'cubi', at: [[-12.8, .02, 15.8, Q], [-20, .02, 16.6, Q], [12.8, .02, 22.2, 0, 'yellow'], [4, 12, 18.2, 0]], say: 'You come out of a changing room. You’re wearing you. It suits you.', back: 'IN THE CUBICLE' },
-  airport: { m: 'trunk', at: [[9.4, 9.2, 22.2, 0], [16.8, 0, 1.1, 0], [-6.3, .72, -36.2, 0], [-55.8, 0, -11.5, 0]], say: 'You come out of a suitcase. You packed it yourself. You’ve said so twice.', back: 'GET IN THE CASE' },
-  office: { m: 'files', at: [[9.4, 0, 3, Q], [-9.4, 0, 4.6, -Q], [-13.6, 0, 12.6, 0], [-1.2, 48, 8, 0], [6, -6, 8.8, 0]], say: 'You come out of a filing cabinet. Somebody’d put you under “Later”.', back: 'FILE YOURSELF' },
-  server: { m: 'skirt', at: [[-12, 0, 2, 0], [2.6, 0, 1.8, 0], [28.8, 0, 1.6, 0], [28.8, 0, -35.2, 0]], say: 'You come out of a mouse hole. The mouse says you’re letting the warm out.', back: 'IN THE MOUSE HOLE' },
-  clock: { m: 'tock', at: [[-16.8, 22, 7.7, PI], [-1.8, 0, -18.2, 0]], say: 'You come out of a grandfather clock. It’s been expecting you since 2:07.', back: 'GET IN THE CLOCK' },
-  lab: { m: 'cabin', at: [[-14, 0, 28.2, 0], [16.4, -6, -24.6, 0]], say: 'You come out of a bathroom cabinet. There’s a toothbrush in it with your name on. It’s been used.', back: 'IN THE CABINET' },
-  ward: { m: 'bed', at: [[-11.4, 0, 3.4, -Q]], say: 'You come up through a bed. It’s been made, with you in it.', back: 'UNDER THE COVERS' },
-  lobby: { m: 'glass', at: [[8.8, 0, 21, 0], [7.2, 0, 33.4, 0]], say: 'You step out of a mirror. You didn’t see anybody going the other way. You should have.', back: 'INTO THE MIRROR' },
-  dig: { m: 'spoil', at: [[-32.4, 24, 46.4, 0], [51.3, 18, -14, 0]], say: 'You come up out of a hole. You were going down it.', back: 'DOWN THE HOLE' },
-  sea: { m: 'brine', at: [[-3, 5, 29.8, 0], [198.5, 1.7, -197, 0], [-200.2, 7.4, -168.8, 0]], say: 'You come up through the deck. The water comes up as well, to see who it is.', back: 'DESCENDRE PAR LA TRAPPE' },
-  grove: { m: 'tree', at: [[-4.8, .53, 53.2, 0]], say: 'You come out of a tree. The tree lets you know it noticed.', back: 'INTO THE TREE' },
-  studio: { m: 'flat', at: [[7.2, 0, 22, 0]], say: 'You come out through the scenery. Nobody shouts “Cut”.', back: 'BEHIND THE SET' },
-  crypt: { m: 'tomb', at: [[7.8, 8.9, -48.3, 0], [4.8, 8.9, 51.8, Q], [12, 2.2, 10.2, 0], [0, 0, -36, 0], [0, -6.5, 13.4, 0]], say: 'You come up out of a tomb. It’s got your size on it, not your name. They measured.', back: 'LIE BACK DOWN' },
-  nick: { m: 'spoon', at: [[6.2, 0, -5.6, 0], [9.5, 4, -5.5, 0], [45.2, -4, -8.8, 0]], say: 'You come out from behind a poster. That’s a lot of hole for a spoon.', back: 'BEHIND THE POSTER' },
-  mdfair: { m: 'booth', at: [[-34, 0, -9, 0], [-38, 0, -10, 0]], say: 'You come out of the ticket booth. You’ve been sold.', back: 'INTO THE BOOTH' },
-  hngame: { m: 'slot', at: [[-15.2, 0, -1.8, Q], [-9.6, 0, 5.4, Q]], say: 'You come out of the machine. It gives you your change.', back: 'IN THE SLOT' },
-  hnrug: { m: 'under', lift: .16, at: [[-43.6, 0, 51, 0], [-40, 0, 52, 0]], say: 'You come out from under a rug. It’s a much bigger rug.', back: 'UNDER THE RUG' }
+  street: { m: 'fire', at: [[18.8, 25.28, 26.8, Q], [-21.4, 15.1, 19.2, 0]], say: 'Tu sors de la cheminée de quelqu’un. Les réverbères sont restés allumés dedans.', back: 'PAR LA CHEMINÉE' },
+  wave: { m: 'duct', hill: 1, at: [[-43.6, 0, 3.4, Q]], say: 'Tu remontes d’une gaine de câbles. Il y a des cheveux dans celle-là aussi.', back: 'DANS LA GAINE' },
+  metro: { m: 'plat', at: [[-63.2, 5, -15.4, 0], [72.6, 0, -3.8, 0], [-2.6, 2.5, .4, 0]], say: 'Tu sors par le sol du quai. Il y a une annonce. Ce sont des excuses, pour toi.', back: 'DESCENDRE PAR LA TRAPPE' },
+  mall: { m: 'cubi', at: [[-12.8, .02, 15.8, Q], [-20, .02, 16.6, Q], [12.8, .02, 22.2, 0, 'yellow'], [4, 12, 18.2, 0]], say: 'Tu sors d’une cabine d’essayage. Tu portes toi. Ça te va bien.', back: 'DANS LA CABINE' },
+  airport: { m: 'trunk', at: [[9.4, 9.2, 22.2, 0], [16.8, 0, 1.1, 0], [-6.3, .72, -36.2, 0], [-55.8, 0, -11.5, 0]], say: 'Tu sors d’une valise. Tu l’as faite toi-même. Tu l’as déjà dit deux fois.', back: 'DANS LA VALISE' },
+  office: { m: 'files', at: [[9.4, 0, 3, Q], [-9.4, 0, 4.6, -Q], [-13.6, 0, 12.6, 0], [-1.2, 48, 8, 0], [6, -6, 8.8, 0]], say: 'Tu sors d’un classeur. Quelqu’un t’avait rangé à « Plus tard ».', back: 'SE CLASSER' },
+  server: { m: 'skirt', at: [[-12, 0, 2, 0], [2.6, 0, 1.8, 0], [28.8, 0, 1.6, 0], [28.8, 0, -35.2, 0]], say: 'Tu sors d’un trou de souris. La souris dit que tu fais sortir la chaleur.', back: 'DANS LE TROU' },
+  clock: { m: 'tock', at: [[-16.8, 22, 7.7, PI], [-1.8, 0, -18.2, 0]], say: 'Tu sors d’une horloge de parquet. Elle t’attend depuis 2:07.', back: 'DANS L’HORLOGE' },
+  lab: { m: 'cabin', at: [[-14, 0, 28.2, 0], [16.4, -6, -24.6, 0]], say: 'Tu sors d’une armoire de toilette. Il y a une brosse à dents à ton nom. Elle a servi.', back: 'DANS L’ARMOIRE' },
+  ward: { m: 'bed', at: [[-11.4, 0, 3.4, -Q]], say: 'Tu remontes par un lit. Il est fait, avec toi dedans.', back: 'SOUS LES DRAPS' },
+  lobby: { m: 'glass', at: [[8.8, 0, 21, 0], [7.2, 0, 33.4, 0]], say: 'Tu sors d’un miroir. Tu n’as croisé personne dans l’autre sens. Tu aurais dû.', back: 'DANS LE MIROIR' },
+  dig: { m: 'spoil', at: [[-32.4, 24, 46.4, 0], [51.3, 18, -14, 0]], say: 'Tu remontes d’un trou. Tu étais en train d’y descendre.', back: 'DANS LE TROU' },
+  sea: { m: 'brine', at: [[-3, 5, 29.8, 0], [198.5, 1.7, -197, 0], [-200.2, 7.4, -168.8, 0]], say: 'Tu remontes par le pont. L’eau monte aussi, pour voir qui c’est.', back: 'DESCENDRE PAR LA TRAPPE' },
+  grove: { m: 'tree', at: [[-4.8, .53, 53.2, 0]], say: 'Tu sors d’un arbre. L’arbre te fait savoir qu’il a remarqué.', back: 'DANS L’ARBRE' },
+  studio: { m: 'flat', at: [[7.2, 0, 22, 0]], say: 'Tu sors à travers le décor. Personne ne crie « Coupez ».', back: 'DERRIÈRE LE DÉCOR' },
+  crypt: { m: 'tomb', at: [[7.8, 8.9, -48.3, 0], [4.8, 8.9, 51.8, Q], [12, 2.2, 10.2, 0], [0, 0, -36, 0], [0, -6.5, 13.4, 0]], say: 'Tu remontes d’une tombe. Il y a ta taille dessus, pas ton nom. Ils ont mesuré.', back: 'SE RECOUCHER' },
+  nick: { m: 'spoon', at: [[6.2, 0, -5.6, 0], [9.5, 4, -5.5, 0], [45.2, -4, -8.8, 0]], say: 'Tu sors de derrière une affiche. Ça fait beaucoup de trou pour une cuillère.', back: 'SOUS L’AFFICHE' },
+  mdfair: { m: 'booth', at: [[-34, 0, -9, 0], [-38, 0, -10, 0]], say: 'Tu sors de la billetterie. Tu es vendu.', back: 'DANS LA GUÉRITE' },
+  hngame: { m: 'slot', at: [[-15.2, 0, -1.8, Q], [-9.6, 0, 5.4, Q]], say: 'Tu sors de la machine. Elle te rend ta monnaie.', back: 'DANS LA FENTE' },
+  hnrug: { m: 'under', lift: .16, at: [[-43.6, 0, 51, 0], [-40, 0, 52, 0]], say: 'Tu sors de sous un tapis. C’est un bien plus grand tapis.', back: 'SOUS LE TAPIS' }
 };
 // ---- the far end of each, where RH.out() brings you: the same things, in somebody else's room. Not there until you've come out of them
 const ROOMS = RH.WAYOUT = {
-  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'You come out of a changing room, in somebody’s garage. They nod. They’ve stopped asking.']], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
-  in_film: [['studio', 'flat', [2.3, 0, -7.8, 0], 'You come out through the scenery, at the pictures. Somebody claps.']], in_ebward: [['ward', 'bed', [.2, 0, -3, 0]]], in_law: [['nick', 'spoon', [4.9, 0, -3.3, 0], 'The hole comes out at a solicitor’s. He’s already billed you for the wall.']],
-  in_chpub: [['mdfair', 'booth', [3.1, 0, -2.4, 0], 'You come out of a ticket booth, in a pub. Nobody looks round. It’s that sort of pub.']], in_game: [['hngame', 'slot', [-6.5, 0, -6.3, 0]]], in_museum: [['hnfar', 'glass', [6.5, 0, -7.5, 0]]], in_hotel: [['hnrug', 'under', [-5, 0, -5.3, 0]]]
+  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'Tu sors d’une cabine d’essayage, dans le garage de quelqu’un. On te salue. On ne demande plus.']], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
+  in_film: [['studio', 'flat', [2.3, 0, -7.8, 0], 'Tu sors à travers le décor, au cinéma. Quelqu’un applaudit.']], in_ebward: [['ward', 'bed', [.2, 0, -3, 0]]], in_law: [['nick', 'spoon', [4.9, 0, -3.3, 0], 'Le trou débouche chez un avocat. Il t’a déjà facturé le mur.']],
+  in_chpub: [['mdfair', 'booth', [3.1, 0, -2.4, 0], 'Tu sors d’une billetterie, dans un pub. Personne ne se retourne. C’est ce genre de pub.']], in_game: [['hngame', 'slot', [-6.5, 0, -6.3, 0]]], in_museum: [['hnfar', 'glass', [6.5, 0, -7.5, 0]]], in_hotel: [['hnrug', 'under', [-5, 0, -5.3, 0]]]
 };
 for (const a in ROOMS) for (const [set, , , t] of ROOMS[a]) { const o = RH.TRAIL.outs[set]; if (o) RH.TRAIL.outs[set] = [a, 'up_' + set, t || o[2]]; }
 
@@ -165,14 +165,16 @@ const mouth = RH.mouth = (W, B, key, at, o) => {
   });
   return st;
 };
+// which way to be looking once you're out: straight ahead, or whichever way there's more to see
+const open = (W, [x, z], y, r) => { let b = 0, bd = -9; for (const o of [0, -.45, .45, -.9, .9, -1.3, 1.3]) { let k = 0; for (const e of [-.3, 0, .3]) k += W.ray({ x, y: y + 1.5, z }, { x: x + Math.sin(r + o + e) * 11, y: y + 1.7, z: z + Math.cos(r + o + e) * 11 }, .1) / 3; k += W.ray({ x, y: y + 1.5, z }, { x: x - Math.sin(r + o) * 3.8, y: y + 2, z: z - Math.cos(r + o) * 3.8 }, .15, true) * .5 - Math.abs(o) * .16; if (k > bd + .04) { bd = k; b = o; } } return b; };
 // and out you come
 const out = (W, st, p, o) => RH.scene(async () => {
   const { M, x, y, z, r } = st, m = RH.me, wait = RH.wait, P = innerHeight > innerWidth, [c0, c1] = p(0, .7); let best = [p(1.4, 4.6), .35]; for (const [u, v] of [[1.4, 4.6], [-1.4, 4.6], [2.6, 3.8], [-2.6, 3.8], [0, 3.6], [3.4, 2.6], [-3.4, 2.6]]) { const [X, Z] = p(u, v), k = W.ray({ x: c0, y: y + 1.3, z: c1 }, { x: X, y: y + 1.7, z: Z }, .25) - (W.npcs.some(n => { const a = n.x - c0, b = n.z - c1, L = hyp(X - c0, Z - c1), f = (a * (X - c0) + b * (Z - c1)) / L; return f > 0 && f < L + .6 && Math.abs(a * (Z - c1) - b * (X - c0)) / L < .7; }) ? .4 : 0); if (k > best[1] + .05) best = [[X, Z], k]; }
   const k = Math.min(1, best[1]) - .05, X = c0 + (best[0][0] - c0) * k, Z = c1 + (best[0][1] - c1) * k; try {
-    m.hideMe = true; RH.shot = { pos: [X, y + (M.up ? 1.95 : 1.6), Z], look: [x, y + (M.up ? .7 : 1.15), z], cut: true, k: 1, fov: P ? 66 : 50 }; await wait(420); fx('knock'); RH.shake(.08); await wait(430); fx('knock'); RH.shake(.1); await wait(260); fx(M.up ? 'gate' : 'door'); st.on = 1; await wait(M.lid ? 480 : 200);
+    m.hideMe = true; RH.ui.hush(); RH.shot = { pos: [X, Math.max(y + (M.up ? 1.95 : 1.6), o.hill ? W.ground(X, y + 9, Z) + 1.8 : -99), Z], look: [x, y + (M.up ? .7 : 1.15), z], cut: true, k: 1, fov: P ? 66 : 50 }; await wait(420); fx('knock'); RH.shake(.08); await wait(430); fx('knock'); RH.shake(.1); await wait(260); fx(M.up ? 'gate' : 'door'); st.on = 1; await wait(M.lid ? 480 : 200);
     const [bx, bz] = p(0, M.up ? .1 : -.15), [ex, ez] = p(0, M.up ? M.d / 2 + .75 : 2), n = M.up ? 620 : 950, t0 = performance.now(); m.place({ x: bx, y: y + (M.up ? (M.h || .28) : 0) + .02, z: bz, face: r }); m.hideMe = false; if (M.up) { m.vy = 4.6; m.air = .02; fx('hop'); } else fx('steps');
     await new Promise(q => { const f = () => { const u = Math.min(1, (performance.now() - t0) / n), v = u < 1 ? 1000 / n : 0; m.x = bx + (ex - bx) * u; m.z = bz + (ez - bz) * u; m.vx = (ex - bx) * v; m.vz = (ez - bz) * v; u < 1 && RH.W === W ? requestAnimationFrame(f) : q(); }; f(); }); await wait(480);
-  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) W.view.yaw = r + PI + (M.up || M.bk ? 0 : best[0][0] === p(1.4, 4.6)[0] ? -.6 : .6); } if (o.say) setTimeout(() => RH.W === W && RH.ui.toast(o.say, 5), 250);
+  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) W.view.yaw = r + PI + open(W, p(0, 2), y, r); } if (o.say) setTimeout(() => RH.W === W && RH.ui.toast(o.say, 5), 250);
 });
 
 const HOME = {}; for (const a in RH.HIDE || {}) for (const o of RH.HIDE[a]) if (/^tr_/.test(o.id)) HOME[o.id.slice(3)] = a;
@@ -180,7 +182,7 @@ const HOME = {}; for (const a in RH.HIDE || {}) for (const o of RH.HIDE[a]) if (
   if (d0) d0(B, W, s); try {
     const set = W.nodeId && W.def.set, q = WAYS[set]; if (q && HOME[set] && !W.spawns.hid) {
       const had = W.solids; W.solids = B.solids; const i = W.spawns.in || Object.values(W.spawns)[0], M = MOUTH[q.m], far = (a) => hyp(a[0] - i.x, a[2] - i.z) + Math.abs(a[1] - i.y) * 4, l = q.at.filter(a => !a[4] || s.nodes[W.nodeId].k === a[4]).map(a => q.hill ? [a[0], W.ground(a[0], 60, a[2]), a[2], a[3]] : a).filter(a => q.hill || room(W, M, a)).sort((a, b) => far(a) - far(b))[0], at0 = l && snug(W, M, l); W.solids = had;
-      if (l) mouth(W, B, q.m, at0, { k: 'hid', lift: q.lift, say: q.say, back: q.back, fn: () => { const id = 'tr_' + set; (S().hd ||= {})[id] = 2; RH.go(HOME[set], 'hd_' + id); } }); else { console.warn('no way out', set, W.nodeId); W.spawn('hid', i.x, i.y, i.z, i.face); }
+      if (l) mouth(W, B, q.m, at0, { k: 'hid', hill: q.hill, lift: q.lift, say: q.say, back: q.back, fn: () => { const id = 'tr_' + set; (S().hd ||= {})[id] = 2; RH.go(HOME[set], 'hd_' + id); } }); else { console.warn('no way out', set, W.nodeId); W.spawn('hid', i.x, i.y, i.z, i.face); }
     }
     for (const [set, m, at] of ROOMS[W.id] || []) if (s.f['up_' + set] || s.spawn === 'up_' + set) { s.f['up_' + set] = 1; mouth(W, B, m, at, { k: 'up_' + set, back: 'REPASSER DEVANT', fn: () => RH.goDown(set, 'hid') }); }
   } catch (e) { console.warn('ways', W.id, e); }

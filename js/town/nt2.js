@@ -204,7 +204,7 @@ IN.add('nt13', { n: 'Thirteen', s: ['There’s no such floor', 'You’ve not got
   const n = k.folk('hs/13', 'THE NIGHT PORTER', 9, 0, -17.2, -Q, ['There’s no thirteenth floor, sir. Madam. There’s been a mistake with the walls.|YOU: Then where are we?|Between.', 'Superstition, they said. So they left it out. You can’t just leave a floor OUT. Where’s it going to go?', 'I’ve carried the same bag since the Friday. I daren’t put it down. It’s stopped being heavy, and started being warm.'], { r: 2 }); if (!RH.crt) void n;
   RH.devil?.mark(B, 13.8, 1.3, -18, -Q, 1); k.loot('nt13t', 12.8, 0, -17, 'THE TEA TROLLEY', 5, '*Five buttons, and thirteen cups. Twelve are clean.'); k.seen('FLOOR: YES', 0, 2.6, -15.84, 2.4, .3, 0xff5a4a, 0, { free: 1 }); k.read(0, 0, -17, 'THE FIRE NOTICE', ['*“IN THE EVENT OF A FIRE, THERE IS NO THIRTEENTH FLOOR. KINDLY BURN ON TWELVE.”']);
   // something comes along behind you with a trolley, only while you aren't looking
-  const g = RH.robots?.npc(W, 'porter', 0, 0, -15, 0, { name: 'ROOM SERVICE', creep: 4, sight: 9, talk: async () => tell('ROOM SERVICE: Yes.|YOU: I didn’t order anything.|ROOM SERVICE: Yes.|*It takes the lid off. It’s a very small lift.') }); void g;
+  RH.hired(W, 'hdport', 0, 0, -15, 0, { i: 0, hold: 'trolley', hk: 'tea', name: 'ROOM SERVICE', creep: 4, talk: async () => tell('ROOM SERVICE: Yes.|YOU: I didn’t order anything.|ROOM SERVICE: Yes.|*They take the lid off. It’s a very small lift.') });
 });
 
 // ================= THE PLAUSIBLE. You've missed the start. You always miss the start
@@ -280,8 +280,8 @@ const seller = (C, x, z, r, w, n, l, o) => { const [a, b] = at(x, z, r)(0, -1); 
 piece((C, W, B) => {
   W.spawn('hslift', -141, PV, -323, PI); W.spawn('hspool', -141, HS.pool.y, -314.6, 0); W.spawn('hspodb', -152, PV, -411.4, 0); B.box(-152, PV, -413.8, 1.7, 2.7, .2, 0x3a4a6a, { pat: 'metal' }); word(B, 'STAFF', -152, 3.4, -413.6, 0, .05, BL); W.door({ x: -152, y: PV, z: -412.4, r: 1.4, label: 'THE BACK WAY IN', when: () => F().hspod || done('hscrowd'), fn: () => RH.go('in_ntpods', 'in') });
   // the Halcyon's front door, and what holds it
-  const dl = ['Yes.|YOU: I haven’t asked you anything.|Yes.', 'Welcome back.|YOU: I’ve not been before.|Welcome back.', '*It holds the door. It’s holding it a bit too hard. The door’s started to bend.', ...(F().awake ? ['We preferred you before.|*It says it quite kindly. It means the four hundred and eleven others.'] : [])]; let k = 0;
-  if (RH.robots) RH.robots.npc(W, 'greeter', -144.2, PV, -320.8, PI, { skin: 3, name: 'THE DOORMAN', sight: 7, body: { top: 0x5a1a2a, legs: 0x3a1420, coat: .7, collar: Y }, talk: async () => tell(dl[k++ % dl.length], 'THE DOORMAN') }); else C.folk('hs/13', 'THE DOORMAN', -144.2, -320.8, PI, dl);
+  const dl = ['Yes.|YOU: I haven’t asked you anything.|Yes.', 'Welcome back.|YOU: I’ve not been before.|Welcome back.', '*He holds the door. He’s holding it a bit too hard. The door’s started to bend.', ...(F().awake ? ['We preferred you before.|*He says it quite kindly. He means the four hundred and eleven others.'] : [])]; let k = 0;
+  RH.hired(W, 'hddoor', -144.2, PV, -320.8, PI, { name: 'THE DOORMAN', talk: async () => tell(dl[k++ % dl.length], 'THE DOORMAN') });
 });
 piece((C, W, B) => { void B;
   // windows
