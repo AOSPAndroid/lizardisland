@@ -276,7 +276,7 @@ void main(){
   if(wake<1.){ vec2 o=(v-hole)*res/res.y; float a=atan(o.y,o.x),R=wake*wake*(.62+.62*max(1.,res.x/res.y)),r=length(o)+.012*sin(a*7.+2.)+.008*sin(a*13.); c=mix(c,ink,smoothstep(-.002,.002,r-R)); if(wake>.001) c=mix(c,paper,(1.-smoothstep(.003,.006,abs(r-R-.022)))*.9); if(wake<=.001) c=ink; }
   gl_FragColor=vec4(c*fade,1.);
 }`, { t: { value: null }, px: { value: new T.Vector2() }, res: { value: new T.Vector2() }, scr: { value: new T.Vector2() }, hole: { value: new T.Vector2(.5, .5) }, uTime: U.uTime, uNz: U.uNz, ob: { value: 0 }, bel: { value: 0 }, fade: { value: 1 }, dawn: { value: 0 }, shock: { value: 0 }, wake: { value: 1 }, dot_: { value: 7 }, glt: { value: 0 }, ...PR });
-  R.shadowMap.autoUpdate = !PH; sheet(R); canvas.addEventListener('webglcontextrestored', () => sheet(R)); G.canvas = canvas; G.q = 1; try { const q = +localStorage.getItem('rh207res'); if (q) G.q = Math.max(.8, Math.min(1.5, q)); } catch (e) { } G.resize();
+  R.shadowMap.autoUpdate = false; sheet(R); canvas.addEventListener('webglcontextrestored', () => sheet(R)); G.canvas = canvas; G.q = 1; try { const q = +localStorage.getItem('rh207res'); if (q) G.q = Math.max(.8, Math.min(1.5, q)); } catch (e) { } G.resize();
 };
 // scene and plate are drawn at one size, the press at the size of the screen, so dots and edges stay sharp
 G.resize = () => {
@@ -338,7 +338,7 @@ G.draw = () => {
   M0.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
   // the moon's frame walks in steps of two metres, so what stands still in it can be kept
   U.uSh.value.set(0, 0, G.scene === HOME ? .475 : .5); if (!G.R && G.scene === HOME) { const t = G.moon.target.position; if (Math.max(Math.abs(t.x - SHC.x), Math.abs(t.y - SHC.y), Math.abs(t.z - SHC.z)) > 1.2) SHC.set(Math.round(t.x / 2) * 2, Math.round(t.y / 2) * 2, Math.round(t.z / 2) * 2); F0.copy(G.moon.position).sub(t).normalize(); F1.set(F0.z, 0, -F0.x).normalize(); t.sub(SHC); U.uSh.value.set(t.dot(F1) / 40, t.dot(F0.cross(F1)) / 40, .475); G.moon.position.sub(t); t.copy(SHC); } // uSh: where its middle would have been, so that its edge still goes along with you and doesn't jump
-  U.uEye.value.copy(c.position); if (PH && (G.fr = !G.fr)) R.shadowMap.needsUpdate = true; R.setRenderTarget(G.rt); R.setClearColor(BG.setRGB(...U.uFogCol.value.toArray()), 0); R.render(G.scene, c);
+  U.uEye.value.copy(c.position); if (PH ? (G.fr = (G.fr || 0) + RH.dt) > .028 : RH.b1) { G.fr = 0; R.shadowMap.needsUpdate = true; } R.setRenderTarget(G.rt); R.setClearColor(BG.setRGB(...U.uFogCol.value.toArray()), 0); R.render(G.scene, c);
   const p = (P, t) => { R.setRenderTarget(t); R.render(P.s, G.dummy); };
   G.pBright.u.t.value = G.rt.texture; G.pBright.u.px.value.set(1.5 / G.w, 1.5 / G.h); p(G.pBright, G.b1);
   for (const [a, b, x, y] of [[G.b1, G.b2, 1, 0], [G.b2, G.b1, 0, 1], [G.b1, G.b2, 2.2, 0], [G.b2, G.b1, 0, 2.2]]) { G.pBlur.u.t.value = a.texture; G.pBlur.u.d.value.set(x / a.width, y / a.height); p(G.pBlur, b); }
@@ -347,11 +347,11 @@ G.draw = () => {
   o.t.value = G.pl.texture; o.px.value.set(1 / G.w, 1 / G.h); o.res.value.set(G.cw, G.ch); p(G.pOut, null);
 };
 // light the nearest lamps with a fixed pool, fading as they change hands
-let AX = 1e9, AZ = 0, AN = 0;
+let AX = 1e9, AZ = 0, AN = 0, LD = 0;
 const near = [];
 G.lights = (list, at, dt) => {
   // got off a bus: the lights were on already
-  const jump = Math.hypot(at.x - AX, at.z - AZ) > 12; AX = at.x; AZ = at.z; if (jump) AN = 3; if (AN > 0 && RH.W) { AN--; RH.W.ct = 0; } // and what's stood there's looked for from where you are now
+  const jump = Math.hypot(at.x - AX, at.z - AZ) > 12; AX = at.x; AZ = at.z; if (jump) AN = 3; LD += dt; if (!AN && !RH.b2) return; dt = LD; LD = 0; if (AN > 0 && RH.W) { AN--; RH.W.ct = 0; } // and what's stood there's looked for from where you are now
   let n = 0; for (const l of list) { const d = l.d = Math.hypot(l.x - at.x, (l.y - at.y) * .7, l.z - at.z) - l.range * .5; if (l.off || d >= 60 || (n === LIGHTS && d >= near[n - 1].d)) continue; let i = n < LIGHTS ? n++ : n - 1; while (i && near[i - 1].d > d) { near[i] = near[i - 1]; i--; } near[i] = l; } near.length = n;
   for (const l of list) if (l.slot >= 0 && !near.includes(l)) { G.points[l.slot].intensity = 0; l.slot = -1; }
   let used = 0; for (const l of near) if (l.slot >= 0) used |= 1 << l.slot;

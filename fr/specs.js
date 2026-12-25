@@ -173,7 +173,7 @@ addEventListener('resize', () => { D.rs = 1; });
 // ---- you're not the first. Theirs are still about, where they took them off. LOOK, and they haven't
 const FOUND = {
   201: '*Bon marché. Noires. Fêlées du même côté que les tiennes.|*À l’intérieur de la branche : 52, un petit carré, 18, et 201.|*Sur les tiennes, il y a 207. Tu as toujours cru que c’était une taille.',
-  202: '*202. La fêlure va plus loin que la tienne. Eux aussi.|*Un des verres regarde encore le Trou.',
+  202: '*202. La fêlure va plus loin que la tienne. Eux aussi.|*Un des verres regarde encore le socle.',
   203: '*203. Posées au bord, pour la vue.|*Il y a une plume noire dessous. Elle ne vient pas d’un pigeon.',
   204: '*204. Un billet est plié dans la branche : 2:08, aller simple.|*Et des empreintes, en caoutchouc bleu. Les gants, ça ne laisse pas d’empreintes.',
   205: '*205. Elles sentent la menthe et la salle d’attente. ATTENTION, AGRÉABLE.|*Pas une trace sur les verres. Il n’y en avait plus besoin.',

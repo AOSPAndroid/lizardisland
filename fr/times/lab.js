@@ -601,9 +601,9 @@ job('lb_cake', { n: 'Ne rien dire', pay: 20, done: 'Il a demandé à cause de to
 ], end: () => friday('cake') });
 
 // where the five of them start: by looking at the thing
-piece(-1, -229, (C, W) => { offer(W, 'lb_key', -1, Y0, -231.6, 'REGARDER LES CLÉS', 'YOU', 'Neuf clés. Le crochet MACHINE est vide. Elle doit l’avoir sur elle, et elle promène le chien à deux heures six.', 'La voler', 'Laisser tomber'); W.door({ x: -1, y: Y0, z: -231.6, r: 1.2, label: 'REGARDER LES CLÉS', when: () => done('lb_key'), fn: () => toast('Neuf clés et un crochet vide. Quelqu’un y a noué un bout de ruban, pour que ce soit moins triste.') }); });
-piece(4, -249, (C, W) => { offer(W, 'lb_plug', 3.4, PIT, -249.4, 'REGARDER LA PRISE', 'YOU', 'Elle est grosse comme une poubelle. Elle bourdonne quand tu approches. Ce n’est qu’une prise.', 'L’arracher', 'Laisser tomber'); });
-piece(-13, -236, (C, W) => { offer(W, 'lb_burn', -13, Y0, -236.4, 'REGARDER DANS LES CARTONS', 'YOU', 'Tout ce qu’ils ont écrit sur elle, mot pour mot, en cinq cartons. Et il y a une cheminée sur le côté.', 'Tout brûler', 'Laisser tomber'); });
+piece(-1, -229, (C, W) => { offer(W, 'lb_key', -1, Y0, -231.6, 'REGARDER LES CLÉS', 'YOU', 'Neuf clés. Le crochet MACHINE est vide. Elle doit l’avoir sur elle, et elle promène le chien à deux heures six.', 'La voler', 'Le laisser'); W.door({ x: -1, y: Y0, z: -231.6, r: 1.2, label: 'REGARDER LES CLÉS', when: () => done('lb_key'), fn: () => toast('Neuf clés et un crochet vide. Quelqu’un y a noué un bout de ruban, pour que ce soit moins triste.') }); });
+piece(4, -249, (C, W) => { offer(W, 'lb_plug', 3.4, PIT, -249.4, 'REGARDER LA PRISE', 'YOU', 'Elle est grosse comme une poubelle. Elle bourdonne quand tu approches. Ce n’est qu’une prise.', 'L’arracher', 'Le laisser'); });
+piece(-13, -236, (C, W) => { offer(W, 'lb_burn', -13, Y0, -236.4, 'REGARDER DANS LES CARTONS', 'YOU', 'Tout ce qu’ils ont écrit sur elle, mot pour mot, en cinq cartons. Et il y a une cheminée sur le côté.', 'Tout brûler', 'Le laisser'); });
 piece(25, -255, (C, W) => { offer(W, 'lb_hand', 23, Y0, -256.4, 'PENSER À LA MAIN', 'YOU', 'S’ils voyaient ce que ça donne. S’il y en avait un ICI. Il y a une presse, et il y a un téléphone.', 'Appeler', 'Non'); });
 
 // ================= smaller things, for people who aren't stopping anything

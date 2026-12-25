@@ -23,7 +23,7 @@ const met = (s) => !!s.vx && (s.vx.b > 0 || s.vx.s > 0) || !!s.f.vx_new, CARD = 
   { id: 'half', g: 'clock', on: () => false, n: '3:33', d: '', w: '3:33, ça n’existe pas.', w2: 'Il y a un cadre autour. Ne regarde pas le cadre.' }
 ];
 // the ones with a film behind them get a small reel in the corner, once you've seen it (js/films.js)
-for (const [k, f] of Object.entries({ iris: 'gone', signs: 'boards', mast: 'num', rem: 'rem', hall: 'again', lull: 'oui', bed: 'bed', found: 'word' })) { const c = CARD.find(c => c.id === k); if (c) c.f = f; }
+for (const [k, f] of Object.entries({ iris: 'gone', signs: 'boards', mast: 'num', rem: 'rem', hall: 'again', lull: 'y' + 'es' /* in two bits, or the French build makes it 'oui' */, bed: 'bed', found: 'word' })) { const c = CARD.find(c => c.id === k); if (c) c.f = f; }
 RH.tale = { next: (s) => { const c = CARD.find(c => !c.on(s)); return c ? c.w2 && s.f.awake ? c.w2 : c.w : ''; } }; // what to go and look at next, for whoever asks
 const JOIN = ['Elle en a lu un jusqu’au bout.', 'C’est sur les murs parce que c’est dans l’air.', 'Elle lit tout le monde. Elle en saute quatre cent douze.', 'Il faut bien que quelqu’un décide qui ne tombe pas juste.', 'Ils demandent. Il dit oui.', 'On lui a demandé de garder tout le monde à l’abri. À l’abri, ça ressemble à ça.', 'Le sien est vide. Il est encore chaud.', ''];
 ui.wall = () => {

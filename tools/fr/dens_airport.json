@@ -194,5 +194,12 @@
  "FOURTEEN": "QUATORZE",
  "IT’S THE SAME ROOM. IT’S ALWAYS THE SAME ROOM": "C’EST LA MÊME PIÈCE. C’EST TOUJOURS LA MÊME PIÈCE",
  "Somebody’s chalked I. WAS HERE on the end of the belt.": "Quelqu’un a écrit I. ÉTAIT LÀ à la craie, au bout du tapis.",
- "varying vec2 vBl;\n": "-"
+ "varying vec2 vBl;\n": "-",
+ "cubic-bezier(.2,.9,.3,1)": "-",
+ "Once round, and it’ll let you go. It’s let everybody else think that.": "Un tour, et il te relâche. C’est ce qu’il a laissé croire à tous les autres.",
+ "White tag. It’s showing you round. Get off when something’s yours.": "Étiquette blanche. On te fait visiter. Descends quand quelque chose est à toi.",
+ "COACH. HOME": "CAR. MAISON",
+ "dens/airport.js|THE HOLD": "LA SOUTE",
+ "dens/airport.js|THE FRONT": "LE BOUT",
+ "pat(diffuseColor.rgb,fn);\n{ float q=vBl.x,fw=fwidth(q),a=abs(vBl.y),r=abs(fract(q/.4)-.5)*.4; diffuseColor.rgb*=1.-.55*(1.-smoothstep(.02,.02+fw,r))*(1.-smoothstep(.1,.35,fw)); float c=fract((q+a*.8)/4.)*4.; float y=smoothstep(0.,fw,c)*(1.-smoothstep(.34,.34+fw,c))*step(a,.8); diffuseColor.rgb=mix(diffuseColor.rgb,vCh,y*.95); if(a>.9) diffuseColor.rgb*=1.6; }": "-"
 }

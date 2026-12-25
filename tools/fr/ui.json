@@ -2,6 +2,8 @@
 "<div class=\"more\">↓</div>": "-",
 "<span><b>${0}/${1}</b> ${2}</span>": "-",
 "Looking round: slow": "Vue : lente",
+"Picture: as smooth as it goes": "Image : aussi fluide que possible",
+"Picture: easy on the battery": "Image : ménage la batterie",
 "Looking round: normal": "Vue : normale",
 "Looking round: quick": "Vue : rapide",
 "Looking round: very quick": "Vue : très rapide",

@@ -173,7 +173,7 @@ addEventListener('resize', () => { D.rs = 1; });
 // ---- you're not the first. Theirs are still about, where they took them off. LOOK, and they haven't
 const FOUND = {
   201: '*Cheap. Dark. Cracked on the same side as yours.|*On the inside of the arm: 52, a little square, 18, and 201.|*Yours says 207. You’d always thought that was a size.',
-  202: '*202. The crack goes further than yours does. So did they.|*One of the lenses is still looking at the Hole.',
+  202: '*202. The crack goes further than yours does. So did they.|*One of the lenses is still looking at the plinth.',
   203: '*203. Left by the edge, for the view.|*There’s a black feather under them. It’s not off a pigeon.',
   204: '*204. There’s a ticket folded through them: 2:08, single.|*And fingerprints, in blue rubber. Gloves don’t leave fingerprints.',
   205: '*205. They smell of mint and waiting rooms. CAUTION: NICE.|*There isn’t a mark on the glass. They’d stopped needing them.',

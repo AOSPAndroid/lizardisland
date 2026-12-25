@@ -1,7 +1,7 @@
 // The loop: read input, move the world, place the camera, draw the picture, then draw the marks on top of it.
 (() => {
 const T = THREE, G = RH.gfx, U = G.u, { clamp, lerp, damp, ang, $ } = RH, I = RH.in, V = new T.Vector3();
-let hud, H, last = 0, sh = 0, acc = 0, frames = 0, ema = 16, tune = 0; RH.belief = 0; RH.shock = 0; RH.ready = false; RH.paused = false;
+let hud, H, sh = 0, acc = 0, frames = 0, ema = 16, tune = 0; RH.belief = 0; RH.shock = 0; RH.ready = false; RH.paused = false;
 RH.shake = (v) => { if (RH.S.opt.shake) sh = Math.min(1, sh + v); };
 RH.busy = () => !!(RH.locked || RH.ui.open || RH.going);
 
@@ -152,7 +152,7 @@ const RED = '#e0241b', BONE = '#f7efdd', INK = '#14110f';
 const marks = (dt) => {
   const w = innerWidth, h = innerHeight, r = Math.min(3, devicePixelRatio || 1); if (hud.width !== Math.round(w * r) || hud.height !== Math.round(h * r)) { hud.width = Math.round(w * r); hud.height = Math.round(h * r); hud.style.width = w + 'px'; hud.style.height = h + 'px'; } H.setTransform(r, 0, 0, r, 0, 0); H.clearRect(0, 0, w, h);
   const W = RH.W, t = U.uTime.value, busy = RH.busy(); bangs(dt, w, h);
-  if (busy) return; const near = useNow(), m0 = RH.me; RH.near = near;
+  if (busy) return; const near = RH.b2 ? useNow() : RH.near, m0 = RH.me; RH.near = near;
   for (const p of W.pins) { if (!seen(p)) { p.sc = null; continue; } p.d = Math.hypot(p.x - m0.x, p.y - m0.y - 1, p.z - m0.z); const s = p.sc = project(p.x, p.y, p.z); if (!s.ok) continue; const a = clamp(1.6 - p.d / 11) * (p.d < 5.5 ? 1 : .4); if (a < .03) continue; H.globalAlpha = a; const x = Math.round(s.x), y = Math.round(s.y), b = 13 + (Math.sin(t * 4 + p.x) * .5 + .5) * 2.5; H.beginPath(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { H.moveTo(x + i * b, y + j * (b - 7)); H.lineTo(x + i * b, y + j * b); H.lineTo(x + i * (b - 7), y + j * b); } H.strokeStyle = INK; H.lineWidth = 7; H.lineCap = 'square'; H.stroke(); H.strokeStyle = p.veil ? RED : BONE; H.lineWidth = 3; H.stroke(); H.lineCap = 'butt'; } H.globalAlpha = 1;
   // the bar your hands would find
   const br = !m0.leap && !m0.lad && m0.bar(W, Math.sin(m0.face), Math.cos(m0.face)); if (br) { const s = project(br.x, br.y, br.z); if (s.ok) { H.strokeStyle = INK; H.lineWidth = 7; ring(s.x, s.y, 13); H.strokeStyle = BONE; H.lineWidth = 3; ring(s.x, s.y, 13); } }
@@ -165,7 +165,7 @@ const marks = (dt) => {
   const g = RH.goal; if (g) { const s = project(g.x, (g.y || 0) + 1, g.z), m = Math.hypot(g.x - RH.me.x, g.z - RH.me.z); G.at(g.x, (g.y || 0) + 1, g.z, V).applyMatrix4(G.cam.matrixWorldInverse); const front = V.z < 0; if (!s.ok || !front) { let a = Math.atan2(-V.y, V.x); if (!front && Math.abs(V.x) < 1) a = Math.PI / 2; const rx = w / 2 - (I.touch && w > h ? 116 : 34), ry = h / 2 - 40, k = Math.min(rx / Math.abs(Math.cos(a) || 1e-6), ry / Math.abs(Math.sin(a) || 1e-6)), x = w / 2 + Math.cos(a) * k, y = h / 2 + Math.sin(a) * k; ears(x, y, a); } else if (m > 12) { ears(s.x, s.y - 24, null, clamp((m - 12) / 6)); } }
   if (I.touch && !RH.busy() && !(RH.S.f.thumb > 2.2)) {
     const f = RH.S.f, m = RH.me, t = performance.now() / 1000, lx = Math.max(96, innerWidth * .15), rx = innerWidth * .6, y = innerHeight - (innerHeight > innerWidth ? 190 : 105), k = (t % 2.2) / 2.2, e = k < .7 ? Math.sin(Math.min(1, k / .5) * PI / 2) : 1 - (k - .7) / .3, tag = (s, x, y2) => { H.font = '21px Cut'; H.textAlign = 'center'; const w = H.measureText(s).width + 18; H.fillStyle = INK; H.fillRect(x - w / 2, y2 - 13, w, 27); H.fillStyle = BONE; H.fillText(s, x, y2 + 8); };
-    f.thumb = (f.thumb || 0) + Math.min(.05, Math.hypot(m.vx, m.vz) * .004); const dot = (x, y2) => { H.beginPath(); H.arc(x, y2, 17, 0, 7); H.fillStyle = BONE; H.fill(); H.strokeStyle = INK; H.lineWidth = 3; H.stroke(); };
+    f.thumb = (f.thumb || 0) + Math.min(.05, Math.hypot(m.vx, m.vz) * .004) * dt * 60; const dot = (x, y2) => { H.beginPath(); H.arc(x, y2, 17, 0, 7); H.fillStyle = BONE; H.fill(); H.strokeStyle = INK; H.lineWidth = 3; H.stroke(); };
     if (!I.stick) { H.setLineDash([9, 8]); H.strokeStyle = INK; H.lineWidth = 6; ring(lx, y, 46); H.strokeStyle = BONE; H.lineWidth = 2.6; ring(lx, y, 46); H.setLineDash([]); dot(lx + e * 38, y - e * 14); tag('WALK', lx, y + 68); }
     else if (RH.W.id !== 'home') { H.strokeStyle = INK; H.lineWidth = 6; H.beginPath(); H.moveTo(rx - 50, y); H.lineTo(rx + 50, y); H.stroke(); H.strokeStyle = BONE; H.lineWidth = 2.6; H.stroke(); dot(rx - 44 + e * 88, y); tag('TURN', rx, y + 40); }
   }
@@ -179,7 +179,7 @@ const bangs = (dt, w, h) => { const due = RH.W.foes.some(f => f.wind > 0 && !f.d
 const ring = (x, y, r) => { H.beginPath(); H.arc(x, y, r, 0, 7); H.stroke(); };
 // a scrap of card, a little crooked
 const tag = (x, y, s, f, c, a = 0, h = s) => { H.save(); H.translate(x, y); H.rotate(a); H.fillStyle = f; H.strokeStyle = c; H.lineWidth = 2.5; H.beginPath(); H.moveTo(-s, -h * .92); H.lineTo(s * .96, -h); H.lineTo(s, h * .94); H.lineTo(-s * .97, h); H.closePath(); H.fill(); H.stroke(); H.restore(); };
-const ears = (x, y, a, al = 1) => { H.globalAlpha = al; H.fillStyle = BONE; H.strokeStyle = INK; H.lineWidth = 6; H.lineJoin = 'round'; H.beginPath(); for (const [i, p] of [[-9, 0], [-9, -8], [-11, -23], [-5, -24], [-2, -9], [2, -9], [6, -24], [11, -22], [9, -8], [9, 0], [5, 9], [-5, 9]].entries()) H[i ? 'lineTo' : 'moveTo'](x + p[0], y + p[1]); H.closePath(); H.stroke(); H.fill(); H.fillStyle = INK; for (const q of [-1, 1]) { H.beginPath(); H.moveTo(x + q * 6.5, y - 4); H.lineTo(x + q * 2, y - 2); H.lineTo(x + q * 5, y + 1.5); H.fill(); } if (a !== null) { H.save(); H.translate(x + Math.cos(a) * 27, y - 6 + Math.sin(a) * 27); H.rotate(a); H.fillStyle = INK; H.beginPath(); H.moveTo(12, 0); H.lineTo(-6, -11); H.lineTo(-6, 11); H.fill(); H.fillStyle = BONE; H.beginPath(); H.moveTo(7, 0); H.lineTo(-3, -6); H.lineTo(-3, 6); H.fill(); H.restore(); } H.globalAlpha = 1; };
+const ears = (x, y, a, al = 1) => { H.globalAlpha = al; H.fillStyle = BONE; H.strokeStyle = INK; H.lineWidth = 6; H.lineJoin = 'round'; H.save(); H.translate(x, y); H.rotate(-.1); H.beginPath(); H.rect(-10.5, -13, 21, 25); H.stroke(); H.fill(); H.fillStyle = INK; H.fillRect(-7.5, -10, 15, 14); H.fillStyle = '#e2352b'; H.beginPath(); H.arc(0, -13, 3.6, 0, 7); H.fill(); H.restore(); if (a !== null) { H.save(); H.translate(x + Math.cos(a) * 27, y - 6 + Math.sin(a) * 27); H.rotate(a); H.fillStyle = INK; H.beginPath(); H.moveTo(12, 0); H.lineTo(-6, -11); H.lineTo(-6, 11); H.fill(); H.fillStyle = BONE; H.beginPath(); H.moveTo(7, 0); H.lineTo(-3, -6); H.lineTo(-3, 6); H.fill(); H.restore(); } H.globalAlpha = 1; };
 
 // somebody with their head in the lens goes thin, and so does anybody stood between it and you. You go last
 const HD = [], HM = [], FM = []; let close = 9, fn = 0, fdt = .016;
@@ -194,7 +194,7 @@ const heads = (W) => {
 };
 const whole = () => { for (const o of HD) o.material = G.matFlat; for (const o of HM) o.visible = true; };
 RH.frame = (dt, draw = true) => {
-  I.read(dt); const W = RH.W, S = RH.S; let g = dt; if (RH.stop > 0) { RH.stop -= dt; g = dt * .05; } const still = RH.halt > 0; if (!still) U.uTime.value += g;
+  PC.tick(dt); I.read(dt); const W = RH.W, S = RH.S; let g = dt; if (RH.stop > 0) { RH.stop -= dt; g = dt * .05; } const still = RH.halt > 0; if (!still) U.uTime.value += g;
   const want = I.eye && !RH.busy() ? 1 : RH.forceEye || 0; RH.belief = damp(RH.belief, want, want ? 7 : 9, dt); if (want && !RH.forceEye && !RH.busy()) RH.me.addOb((S.f.signs ? 1.6 : 3.4) * dt); else if (!RH.busy()) { let c = .22; for (const q of W.calm) if (Math.hypot(q.x - RH.me.x, q.z - RH.me.z) < q.r) c = q.k || 7; if (S.ob > 5) RH.me.addOb(-c * dt); }
   if (want && !RH.eyeWas) RH.audio.fx('eye'); RH.eyeWas = want; U.uBelief.value = RH.belief; RH.shock = damp(RH.shock, 0, 3, dt); const o = G.pOut.u; o.bel.value = RH.belief; o.ob.value = damp(o.ob.value, S.ob / 100, 3, dt); o.shock.value = RH.shock;
   if (!RH.paused) { const n = Math.max(1, Math.ceil(g / .034)); for (let i = 0; i < n; i++) { RH.sub = n > 1 ? n - i : 0; RH.me.step(g / n, W); if (!still) W.step(g / n); } RH.swim.tick(g); } S.t += dt;
@@ -202,20 +202,21 @@ RH.frame = (dt, draw = true) => {
   camera(dt); G.lights(W.L, RH.shot ? look : RH.me, dt); G.bits.tick(still ? 0 : g); W.roll(); W.drawTies(); if (draw) { fdt = dt; heads(W); G.draw(); whole(); if (RH.snap) snapNow(); marks(dt); } RH.dread.tick(g, W); if (RH.weather) RH.weather(g, W); if (RH.wrong) RH.wrong(dt, W); if (!still) RH.police.tick(g, W); RH.phone.tick(dt, W); RH.ui.tick(dt); RH.audio.tick(dt);
 };
 // as sharp as the phone can manage. Slow: fewer dots. If fewer dots didn't help, it wasn't the dots: put them back and leave it alone for a while.
+// How sharp it gets is settled by sixty a second, and how often it's drawn comes after that: more pictures never cost you a dot (js/pace.js)
 // Smooth for long enough: try more, and if that was too many, put them back and don't ask again for a good while
-const COVER = { burrow: 1, board: 1, map: 1, menu: 1, dep: 1 }, tq = { on: 0, q: 1, ms: 0, rest: 0, n: 1, calm: 0, up: 9, l: [], W: null, age: 0, dt: 2.2, all: 16, bad: 0 }; let cov = 0, half = false;
+const COVER = { burrow: 1, board: 1, map: 1, menu: 1, dep: 1 }, tq = { on: 0, q: 1, ms: 0, rest: 0, n: 1, calm: 0, up: 9, l: [], W: null, age: 0, dt: 2.2, all: 16, bad: 0 }; let cov = 0, half = 0; const PC = RH.pace;
 const fit = () => {
-  if (RH.going || RH.ui.open) return; const keep = () => { try { localStorage.setItem('rh207res', G.q.toFixed(3)); } catch (e) { } }, to = (q) => { G.q = q; G.resize(); };
+  if (RH.going || RH.ui.open) return; const k = PC.chase ? 1 : PC.k, keep = () => { try { localStorage.setItem('rh207res', G.q.toFixed(3)); } catch (e) { } }, to = (q) => { G.q = q; G.resize(); };
   if (tq.on === 1) { tq.on = 0; if (ema > tq.ms * .93) { to(tq.q); tq.rest = 60 * tq.n; tq.n *= 3; } else { tq.up = tq.age < 14 ? 9 : 60; tq.calm = 0; } return keep(); }
-  if (tq.on === 2) { tq.on = 0; tq.calm = 0; if (tq.all > Math.max(18.2, tq.ms * 1.07)) { to(tq.q); tq.up = Math.min(900, tq.up * 4 + 200); } else { tq.up = 7; if (G.noWet && G.q > .99) { G.noWet = 0; G.pPlate.u.ssr.value = RH.W.env.ssr; } } return keep(); }
-  tq.rest -= tq.dt; if (tq.all < 17.9) { tq.bad = 0; tq.calm += tq.dt; if (tq.calm > tq.up && G.q < G.top - .01) { Object.assign(tq, { on: 2, q: G.q, ms: tq.all }); to(Math.min(G.top, G.q * 1.15)); } return; }
-  if (ema < 20.5) { tq.bad = 0; return; } tq.calm = 0; if (tq.rest > 0 || ++tq.bad < 2) return; tq.bad = 0; if (tq.age < 10 && G.q < .8) return; /* one step down while a place is new, no more */ if (G.q <= .85 && ema > 24 && !G.noWet && tq.age > 10) { G.noWet = 1; G.pPlate.u.ssr.value = 0; return; } if (G.q > .66) { Object.assign(tq, { on: 1, q: G.q, ms: ema }); to(Math.max(.66, G.q * clamp(19 / ema, .76, .87))); }
+  if (tq.on === 2) { tq.on = 0; tq.calm = 0; if (tq.all > Math.max(18.2 * k, tq.ms * 1.07)) { to(tq.q); tq.up = Math.min(900, tq.up * 4 + 200); } else { tq.up = 7; if (G.noWet && G.q > .99) { G.noWet = 0; G.pPlate.u.ssr.value = RH.W.env.ssr; } } return keep(); }
+  tq.rest -= tq.dt; if (tq.all < 17.9 * k) { tq.bad = 0; tq.calm += tq.dt; if (tq.calm > tq.up && G.q < G.top - .01) { Object.assign(tq, { on: 2, q: G.q, ms: tq.all }); to(Math.min(G.top, G.q * 1.15)); } return; }
+  if (ema < 20.5 * k || PC.chase) { tq.bad = 0; return; } tq.calm = 0; if (tq.rest > 0 || ++tq.bad < 2) return; tq.bad = 0; if (tq.age < 10 && G.q < .8) return; /* one step down while a place is new, no more */ if (G.q <= .85 && ema > 24 * k && !G.noWet && tq.age > 10) { G.noWet = 1; G.pPlate.u.ssr.value = 0; return; } if (G.q > .66) { Object.assign(tq, { on: 1, q: G.q, ms: ema }); to(Math.max(.66, G.q * clamp(19 * k / ema, .76, .87))); }
 };
 const loop = (now) => {
-  requestAnimationFrame(loop); const raw = now - last; if (I.touch && raw > 0 && raw < 9.5) return; last = now; if (document.hidden || !RH.W || RH.manual || RH.brewing) return; const dt = clamp(raw / 1000, .001, .05); { const o = RH.ui.open; cov = o in COVER ? cov + dt : 0; if (cov > .4 || (o === 'phone' && (half = !half))) { RH.frame(dt, false); return; } } RH.frame(dt);
+  requestAnimationFrame(loop); if (!PC.due(now) || document.hidden || !RH.W || RH.manual || RH.brewing) return; const raw = PC.took(now), dt = clamp(raw / 1000, .001, .05), t0 = performance.now(); { const o = RH.ui.open; cov = o in COVER ? cov + dt : 0; if (cov > .4 || (o === 'phone' && (half += dt) < .028)) { RH.frame(dt, false); return; } half = 0; } RH.frame(dt); PC.spent(performance.now() - t0);
   // judged by the ordinary picture (the slowest fifth left out: those are somebody being made, not the dots; to ask for more dots, nearly all must be quick). Never while a place is still settling in, then often for ten seconds, then seldom
   if (RH.going || RH.W !== tq.W) { tq.W = RH.W; tq.l.length = tq.on = tq.age = tq.bad = 0; tune = -2.5; } else if (raw < 250 && !RH.ui.open && (tune += raw / 1000) > 0) {
-    tq.l.push(raw); if (tune > (tq.on || tq.age < 10 ? .7 : 2.2) && tq.l.length > 9) { const l = tq.l.sort((a, b) => a - b), mean = (k) => { const n = Math.ceil(l.length * k); let s = 0; for (let i = 0; i < n; i++) s += l[i]; return s / n; }; ema = mean(.8); tq.all = mean(.95); tq.dt = tune; tq.age += tune; l.length = tune = 0; fit(); if (tq.on) tune = -.15; }
+    tq.l.push(raw); if (tune > (tq.on || tq.age < 10 || PC.chase ? .7 : 2.2) && tq.l.length > 9) { const l = tq.l.sort((a, b) => a - b), mean = (k) => { const n = Math.ceil(l.length * k); let s = 0; for (let i = 0; i < n; i++) s += l[i]; return s / n; }; ema = mean(.8); tq.all = mean(.95); tq.dt = tune; tq.age += tune; const done = !tq.on && PC.judge(l, tune); l.length = tune = 0; if (!done) fit(); if (tq.on) tune = -.15; }
   }
 };
 const backdrop = () => { RH.W = new RH.Area('title', 'in'); RH.me.J.root.visible = false; RH.locked = true; RH.shot = { pos: [34, 7, 19], look: [22, 1.4, -4], cut: true, k: 1, fit: 1 }; };
@@ -231,11 +232,11 @@ RH.travel = async (id) => {
 };
 RH.kids = (n) => Object.values(RH.S.nodes).filter(q => q.up === n.id);
 RH.deeper = () => {
-  const S = RH.S, n = S.nodes[RH.W.nodeId], q = RH.shots(n).length; if (!RH.proved(n)) return RH.ui.toast(q < 2 ? `You can’t go deeper until you’ve proved something. ${2 - q} more ${q ? 'photograph' : 'photographs'}.` : 'You’ve got the photographs. Join two of them up on the BOARD.');
+  const S = RH.S, n = S.nodes[RH.W.nodeId], q = RH.shots(n).length; if (!RH.proved(n)) return RH.ui.toast(q < 2 ? `They won’t let you out until you’ve proved something. ${2 - q} more ${q ? 'photograph' : 'photographs'}.` : 'You’ve got the photographs. Join two of them up on the BOARD.');
   const l = [...RH.kids(n).reverse(), ...Object.values(S.nodes).reverse()], t = l.find(k => !k.seen) || l.find(k => k.id !== n.id && RH.proved(k) < 3) || l[0]; RH.ui.burrow(t.id);
 };
 // Dana always picks up
-RH.dana = () => RH.scene(async () => { const S = RH.S, l = RH.story.calls, i = S.f.calls = (S.f.calls || 0) + 1, c = l[i <= l.length ? i - 1 : 2 + Math.floor(Math.random() * (l.length - 2))], m = RH.me; m.face = Math.PI; RH.audio.fx('ring'); await wait(500); await RH.chat(c.map(([w, s]) => [w, s.replace('{D}', RH.cur().d * 3 + 1)])); S.ob = 4; RH.ui.toast('You feel a bit better. The eye closes.'); });
+RH.dana = () => RH.scene(async () => { const S = RH.S, l = RH.story.calls, i = S.f.calls = (S.f.calls || 0) + 1, c = l[i <= l.length ? i - 1 : 2 + Math.floor(Math.random() * (l.length - 2))], m = RH.me; m.face = Math.PI; RH.audio.fx('ring'); await wait(500); await RH.chat(c.map(([w, s]) => [w, s])); S.ob = 4; RH.ui.toast('You feel a bit better. The eye closes.'); });
 RH.toTitle = async () => { RH.save(); await lids(0, 700); RH.W.drop(); RH.ui.say(null); RH.me.pose = null; if (RH.admin.on) RH.admin.leave(); backdrop(); RH.audio.scene('title'); RH.ui.title(RH.S.f.start); lids(1, 1400); };
 // the thin look is made ready while nobody's looking, so the first person to walk through the lens doesn't stop the picture
 const warm = () => { try { const o = RH.me.J.root, v = o.visible, b = new RH.Builder(); b.box(0, -99, 0, .1, .1, .1, 0); const r = b.one(G.matFlat); G.scene.add(r); o.visible = true; HD.length = fn = 0; fade(o, 0, 1, 1); fade(r, 0, 1, 1); G.r.compile(G.scene, G.cam); whole(); seeSet(true); G.r.compile(G.scene, G.cam); seeSet(false); o.visible = v; HM.length = 0; G.scene.remove(r); r.geometry.dispose(); } catch (e) { console.warn('warm', e); } };
@@ -247,5 +248,5 @@ RH.boot = async () => {
 };
 let wl = null; RH.awake = async () => { if (!I.touch || document.hidden) return; try { if (!wl || wl.released) wl = await navigator.wakeLock.request('screen'); } catch (e) { } };
 RH.fill = () => { if (I.touch && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !navigator.standalone) try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); p && p.catch(() => { }); } catch (e) { } };
-document.addEventListener('visibilitychange', () => { RH.awake(); last = performance.now(); if (document.hidden) RH.save(); });
+document.addEventListener('visibilitychange', () => { RH.awake(); if (document.hidden) RH.save(); });
 })();

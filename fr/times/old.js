@@ -102,7 +102,7 @@ cut('village', 0, 9, function* (C, W, B) {
   braz(C, 11.6, 13.4); [C, W, B] = yield; braz(C, -11, 4); [C, W, B] = yield; goat(C, 14.4, 7.6, -1.2, { s: .9 }); [C, W, B] = yield; W.haunts.push([14, 0, -12], [-14, 0, -14]); [C, W, B] = yield;
   for (const [x, z] of [[-36, -22], [36, -22], [36, 22], [-34, 22]]) { C.oak(x, z, .8); [C, W, B] = yield; } [C, W, B] = yield; wattle(C, 20, -20, 32, -20); [C, W, B] = yield; wattle(C, 32, -20, 32, -10); [C, W, B] = yield; wattle(C, 20, -20, 20, -10); [C, W, B] = yield; wattle(C, 20, -10, 24, -10); [C, W, B] = yield; for (const [x, z, r] of [[24, -17, .4], [27.6, -15, 2], [29, -12.6, 3.4], [23, -13, 5]]) { sheepB(B, x, 0, z, r); [C, W, B] = yield; B.solid(x - .4, 0, z - .4, x + .4, 1, z + .4);  [C, W, B] = yield; } [C, W, B] = yield;
   read(C, 26, -9, 'COMPTER LES MOUTONS', ['*Un. Deux. Trois. Quatre. Tu as un peu sommeil.|*Quatre. Trois. Deux. Ils te comptent.', '*Il y en a un cinquième. Il est derrière toi. Il regarde du même côté que toi.'], { r: 1.8 }); [C, W, B] = yield;
-  ghost(W, 0, 0, 27, 27, .9, { c: 0xff7a5a, f: [] }); [C, W, B] = yield; vtext(W, 'GARE AU VIDE', 0, 2, 14, 0, .16, 0xff7a5a);
+  ghost(W, 0, 0, 27, 27, .9, { c: 0xff7a5a, f: [] }); [C, W, B] = yield; vtext(W, 'ATTENTION À LA MARCHE', 0, 2, 14, 0, .16, 0xff7a5a);
 });
 
 // ---- your street. There's a step, and a woman who's sure about the rest

@@ -11,7 +11,7 @@ const LAY = ['out', 'shell', 'i0', 'i1', 'i2', 'c', 'u'];
 
 // ================= outside
 const grounds = (k, B, W, S, C) => {
-  const v = W.v, F = S.f, sl = (x0, z0, x1, z1) => B.solid(x0, -1, z0, x1, 0, z1); sl(-74, -13, 74, 86); sl(-74, -72, -33, -13); sl(33, -72, 74, -13); sl(-33, -72, 33, -57);
+  const v = W.v, F = S.f, sl = (x0, z0, x1, z1) => B.solid(x0, -1, z0, x1, 0, z1); sl(-74, -13, 74, 86); sl(-74, -72, -33, -13); sl(33, -72, 74, -13); sl(-33, -72, 33, -57); for (const s of [-1, 1]) B.solid(s < 0 ? -74.6 : 74, -1, -72, s < 0 ? -74 : 74.6, 6, 61); B.solid(-74, -1, -72.6, 74, 6, -72);
   // mown in stripes, by somebody very tidy, with something very sharp
   for (let i = 0; i < 42; i++) for (let z = -72; z < 86; z += 39.5) { const x = -84 + i * 4; B.quad([x, 0, z + 39.5], [x + 4, 0, z + 39.5], [x + 4, 0, z], [x, 0, z], i & 1 ? 0x1f3a2c : 0x264636); }
   const pave = (x0, z0, x1, z1, c = GV, y = .015) => B.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c, { pat: 'conc', wet: .35 });

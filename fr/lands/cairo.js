@@ -74,7 +74,7 @@ EG.map = (s) => {
   slab(-54, 54, 23, 46, 0, 0x7a6e92, { y0: -2 }); slab(-54, 54, 7, 23, Y1, 0x82709a, { y0: 0 }); slab(-54, 54, -9, 7, Y2, 0x8c7494, { y0: Y1 });
   for (const [z, y, a, b] of [[23, Y1, -4, 4], [7, Y2, -4, 4]]) for (const [x0, x1] of [[-52, a], [b, 52]]) B.box((x0 + x1) / 2, y - .02, z + .1, x1 - x0, .16, .34, 0xc8a070);
   const sand = (x0, x1, z0, z1) => slab(x0, x1, z0, z1, PY, 0xa2867c, { y0: 0, pat: 'none', wet: 0, side: 0x8a6858 }); sand(-64, 64, -41, -9); sand(-64, -17, -46, -41); sand(5, 64, -46, -41); sand(-64, -60, -63, -46); sand(-46, -17, -63, -46); sand(5, 64, -63, -46); sand(-64, -60, -70, -63); sand(-46, 64, -70, -63); sand(-64, 64, -80, -70);
-  B.box(0, PY - .3, -8.9, 128, .5, .5, 0xe0b078, { pat: 'slab' }); // the lip of it
+  for (const [a, b] of [[-64, -36.5], [-33.5, -3.7], [3.7, 54.5], [57.9, 64]]) B.box((a + b) / 2, PY - .3, -8.9, b - a, .5, .5, 0xe0b078, { pat: 'slab' }); // the lip of it
   { const st = 5, q = (x0, x1, z0, z1) => { for (let x = x0; x < x1; x += st) for (let z = z0; z < z1; z += st) { const p = (a, b) => [a, dune(a, b), b]; B.quad(p(x, Math.min(z + st, z1)), p(x + st, Math.min(z + st, z1)), p(x + st, z), p(x, z), (x + z) % 2 ? 0xa2867c : 0x967a74); } }; q(-64, 64, -110, -80); }
   // the river
   if (!X.river) B.quad([-130, -.42, 150], [130, -.42, 150], [130, -.42, 46], [-130, -.42, 46], 0x1c4a6a, { wet: 1 }); B.box(0, -2, 46.3, 108, 2.05, .6, 0xb08a68, { pat: 'slab' });

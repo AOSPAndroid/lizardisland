@@ -32,7 +32,7 @@ const offs = (B, l) => { l.push(B.solids[B.solids.length - 1]); };
 // ================= the sea. It's black, and it's nearer than it was
 const sea = (s, o) => {
   const { W } = s, N = o.n || 40, S = o.size || 320, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Q); const p = g.attributes.position, n = p.count, C = new Float32Array(n * 3), X = new Float32Array(n * 4), c = G.lin(o.col), A = new Float32Array(n); for (let i = 0; i < n; i++) { for (const k of ['X', 'Z']) { const v = p['get' + k](i), e = Math.abs(v) / (S / 2); if (e > .72) p['set' + k](i, v * (1 + ((e - .72) / .28) ** 2 * 3.4)); } const x = p.getX(i) + (o.x || 0), z = p.getZ(i) + (o.z || 0); C.set(c, i * 3); X.set([0, 1, 0, 0], i * 4); A[i] = o.amp(x, z); }
-  g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('fx', new T.BufferAttribute(X, 4)); const m = new T.Mesh(g, G.mat); m.frustumCulled = false; m.receiveShadow = true; m.position.set(o.x || 0, o.y, o.z || 0); m.userData.still = 1; W.root.add(m); let k = 0; W.tick((dt, t) => { if (++k % 2) return; const a = p.array; for (let i = 0; i < n; i++) if (A[i]) a[i * 3 + 1] = A[i] * (Math.sin(a[i * 3] * .13 + t * .9) + Math.sin(a[i * 3 + 2] * .17 - t * .7 + a[i * 3] * .06)); p.needsUpdate = true; }); return m;
+  g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('fx', new T.BufferAttribute(X, 4)); const m = new T.Mesh(g, G.mat); m.frustumCulled = false; m.receiveShadow = true; m.position.set(o.x || 0, o.y, o.z || 0); m.userData.still = 1; W.root.add(m); let k = 0; W.tick((dt, t) => { if ((k += dt) < .03) return; k = 0; const a = p.array; for (let i = 0; i < n; i++) if (A[i]) a[i * 3 + 1] = A[i] * (Math.sin(a[i * 3] * .13 + t * .9) + Math.sin(a[i * 3 + 2] * .17 - t * .7 + a[i * 3] * .06)); p.needsUpdate = true; }); return m;
 };
 
 // ================= the Punctual
@@ -71,7 +71,7 @@ MAP.land = (s) => {
   const tp = (a, b, c, d) => turf(B, a, b, c, d, H, GR, g); tp(-46, -58, 26, -20.4);
   crag(B, [[26, 10], [26, 10.01]], 0, 1); crag(B, [[26, -4], [26, -58]], -5, H, { sp: 4.6, am: 2.4, w: 4.6 }); crag(B, [[26, -58], [-46, -58]], -5, H, { sp: 5, am: 2.4, w: 7, h: 6 }); crag(B, [[-46, -58], [-46, -4], [-38, -4]], -5, H, { sp: 4.2, am: 2.2, w: 5 });
   // stacks, where there used to be more cape
-  for (const [x, z, r, h, k] of [[-58, -12, 4.4, 8, 1], [-66, -36, 6, 13, 2], [44, -38, 5, 15, 3], [54, -56, 4, 8, 4], [-60, 44, 3.4, 3.4, 5], [58, 12, 4, 5, 6], [20, 66, 3, 2.4, 7]]) { const p = []; for (let i = 0; i <= 7; i++) { const a = -i * PI * 2 / 7 + k; p.push([x + Math.sin(a) * r * .55, z + Math.cos(a) * r * .55]); } crag(B, p, -5, h, { sp: r * .7, am: 1.4, w: 9, seed: k, h: 3.6 }); for (let i = 0; i < 7; i++) B.quad([x, h + .3, z], [p[i + 1][0], h, p[i + 1][1]], [p[i][0], h, p[i][1]], [x, h + .3, z], GR[i % 4], g); B.solid(x - r * .7, -6, z - r * .7, x + r * .7, h, z + r * .7); }
+  for (const [x, z, r, h, k] of [[-58, -12, 4.4, 8, 1], [-66, -36, 6, 13, 2], [44, -38, 5, 15, 3], [54, -56, 4, 8, 4], [-60, 44, 3.4, 3.4, 5], [58, 12, 4, 5, 6], [20, 66, 3, 2.4, 7]]) { const p = []; for (let i = 0; i <= 7; i++) { const a = -i * PI * 2 / 7 + k; p.push([x + Math.sin(a) * r * .55, z + Math.cos(a) * r * .55]); } crag(B, p, -5, h, { sp: r * .7, am: 1.4, w: 9, seed: k, h: 3.6 }); for (let i = 0; i < 7; i++) B.quad([x, h + .3, z], [p[i + 1][0], h, p[i + 1][1]], [p[i][0], h, p[i][1]], [x, h + .3, z], GR[i % 4], g); B.round(x, -6, z, r * .68, h + 6); }
 };
 // the front of the hill, and the lid of it. It goes when you go in
 MAP.lid = (s) => {

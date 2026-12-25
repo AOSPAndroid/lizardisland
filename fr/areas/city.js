@@ -11,7 +11,7 @@ const land = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 4) 
 const SINK = [22, 32, 2.5];
 // the districts round the outside, in towns.js
 RH.TOWNS = {};
-const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR || Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
+const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR && RH.CITY.sq) return RH.CITY.sq(x, z); if (Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
 // where each theory's way down is. n: in a sentence, t: on the map
 const SPOT = RH.SPOT = {
   street: { n: 'le gouffre d’Elm Street', t: 'LE GOUFFRE', x: 22, z: 32 }, wave: { n: 'le mât sur la colline', t: 'LE MÂT', x: 60, z: -103.4 }, metro: { n: 'Halte Creuse', t: 'HALTE CREUSE', x: 9, z: -85, y: .95 }, mall: { n: 'Avalon Plaza', t: 'AVALON PLAZA', x: 69, z: -46.4 }, airport: { n: 'les arrivées, à l’aéroport', t: 'L’AÉROPORT', x: 6, z: 87.4 }, fly: { n: 'les départs, à l’aéroport', x: -8, z: 87.4 },
@@ -58,7 +58,7 @@ class City {
   hedge(x, z, w, d, h = 1.25) { this.B.box(x, this.fl(x, z), z, w, h, d, 0x35704a, { pat: 'leaf', solid: 1, top: 0x4a8a5a, topPat: 'leaf' }); }
   plate(t, x, y, z, r) { this.B.push(x, y - .55, z, r); this.B.box(0, 0, 0, 4.4, .9, .12, WH); this.B.pop(); const [a, b] = at(x, z, r)(0, .08); this.sign(t, a, y + .02, b, r, .085, 0x9a2a20, { w: 4, emi: 0, col2: K }); }
   // the people who are up at this hour
-  folk(who, name, x, z, f, lines, o = {}) { const [w, i] = who.split('/'), y = this.fl(x, z), pick = Math.floor(rnd(x * 7 + z) * 97), mask = o.mask ?? (/^(op|watcher|marg|pell|tourist|crew|scientist|soldier|teddy)$/.test(w) && rnd(x + z * 3) < .5); let k = 0; const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, ...o, mask, talk: async () => { if (o.fn && await o.fn(n)) return; await RH.chat(lines[k++ % lines.length].split('|').map(s => { const m = s.match(/^YOU: (.*)$/s); return m ? ['YOU', m[1]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; })); if (n.J.mask && !n.J.want) { if (k > 1) { n.J.want = 2; RH.shake(.15); await RH.act(RH.DROPS[pick % RH.DROPS.length], name); } else { n.J.want = 1; await RH.act(RH.SLIPS[pick % RH.SLIPS.length], name); n.J.want = 0; } } } }); return n; }
+  folk(who, name, x, z, f, lines, o = {}) { const [w, i] = who.split('/'), y = this.fl(x, z), pick = Math.floor(rnd(x * 7 + z) * 97), mask = o.mask ?? (/^(op|watcher|marg|pell|tourist|crew|scientist|soldier|teddy)$/.test(w) && rnd(x + z * 3) < .5); let k = 0; const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, plain: o.fn || o.talk ? 0 : 1, ...o, mask, talk: async () => { if (o.fn && await o.fn(n)) return; await RH.chat(lines[k++ % lines.length].split('|').map(s => { const m = s.match(/^YOU: (.*)$/s); return m ? ['YOU', m[1]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; })); if (n.J.mask && !n.J.want) { if (k > 1) { n.J.want = 2; RH.shake(.15); await RH.act(RH.DROPS[pick % RH.DROPS.length], name); } else { n.J.want = 1; await RH.act(RH.SLIPS[pick % RH.SLIPS.length], name); n.J.want = 0; } } } }); return n; }
   // the way down to a set of places, whatever's been found out so far
   way(set, o = {}) { const s = SPOT[set], y = s.y = s.y ?? Math.max(0, this.fl(s.x, s.z)); this.W.spawn('g_' + set, o.sx ?? s.x, o.sy ?? Math.max(0, this.fl(o.sx ?? s.x, o.sz ?? s.z + 1.6)), o.sz ?? s.z + 1.6, o.f ?? 0); if (!o.fall) this.W.door({ x: s.x, z: s.z, y, r: o.r || 2, label: o.label || 'DESCENDRE', fn: () => o.fn && o.fn() || RH.goDown(set) }); }
 }
@@ -73,22 +73,22 @@ RH.areas.city = {
   build(B, W, S) {
     const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = RH.in.touch ? 150 : 190;
     W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .0125 * (1 - .4 * up);
-      if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
+      if (m.y < -5 && !RH.going) { if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
       // the edges of town bring you back
       if (!RH.busy()) { if (RH.inTown(m.x, m.z)) { if ((W.okt = (W.okt || 0) - dt) < 0 && m.y > -3) { W.okt = .5; W.ok1 = W.ok0; W.ok0 = [m.x, m.z]; } } else { const q = W.ok1 || W.ok0 || [0, 20]; RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Bizarre. Tu marchais dans l’autre sens.', 2.6); }); } }
       // the map fills in as you go
       if ((W.mt = (W.mt || 0) - dt) < 0) { W.mt = .4; const c = S.map ||= {}; c[Math.floor((m.x + 140) / 14) + '_' + Math.floor((m.z + 252) / 14)] = 1; for (const [k, s] of Object.entries(SPOT)) if (s.t && !(S.found ||= {})[k] && Math.hypot(s.x - m.x, s.z - m.z) < 13) { S.found[k] = 1; { let h = 8; for (const q of W.around(s.x, s.z)) if (Math.hypot((q.x0 + q.x1) / 2 - s.x, (q.z0 + q.z1) / 2 - s.z) < 16) h = Math.max(h, q.y1); if (m.y < 10) RH.glance(s.x, s.z, Math.min(60, h)); } RH.audio.fx('theory'); RH.ui.place(s.t, 'C’est sur ta carte'); RH.save(); } }
     });
   },
-  enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-7, 21, 33], look: [0, -4, -4], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. C’est construit autour d’un trou. Personne ne parle du trou.']); }); } }
+  enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-6, 9, 27], look: [0, 4.4, 0], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. Il y a une statue au milieu. Personne ne dit où il est parti.']); }); } }
 };
 // ---- going down, from up here
 RH.goDown = (set) => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
   if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), 5200); }
-  S.cur = n.id; RH.save(); return RH.go(n.seen ? n.id : 'dive', 'in', { slow: !n.seen });
+  S.cur = n.id; RH.save(); return RH.go(n.id, 'in', { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
-RH.fallIn = () => { if (RH.going) return; const S = RH.S, l = Object.values(S.nodes), ok = (n) => n && (n.seen || !RH.FAR.includes(RH.theory(n).set)); let n = RH.cur(); if (!ok(n)) n = l.filter(ok).pop() || l[0]; S.cur = n.id; return RH.go(n.seen ? n.id : 'dive', 'in', { slow: !n.seen }); };
+RH.fallIn = () => RH.go('city', 'square');
 })();

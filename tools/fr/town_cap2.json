@@ -9,7 +9,6 @@
 "If you want something doing, you’ve got to live here. If you live here, you don’t want anything doing.": "Pour obtenir quelque chose, il faut vivre ici. Quand on vit ici, on ne veut plus rien obtenir.",
 "MISS QUILL": "MLLE PLUME",
 "Rain. I represent the rain.|YOU: What does it want?|It wants to stop. They keep telling me it’s popular.": "La pluie. Je représente la pluie.|YOU: Elle veut quoi ?|S’arrêter. On n’arrête pas de me dire qu’elle est populaire.",
-"Is that your own coat? They’ll want to know who gave it to you. Say nobody.|YOU: Nobody gave it to me.|Oh, he’s GOOD to people, isn’t he?": "Il est à vous, ce manteau ? On va vous demander qui vous l’a donné. Dites personne.|YOU: Personne ne me l’a donné.|Oh, il est GÉNÉREUX, hein ?",
 "It went quiet, the other night. Forty-five seconds. Everybody in this hall put down their suitcase.|Then we picked them up again. I’ve been wondering what’s in mine.": "Il y a eu un silence, l’autre nuit. Quarante-cinq secondes. Tout le hall a posé sa valise.|Et puis on les a reprises. Depuis, je me demande ce qu’il y a dans la mienne.",
 "I don’t open the case. You carry it, you get listened to. Nobody’s ever asked me to open it.": "Je n’ouvre pas la valise. On la porte, on vous écoute. Personne ne m’a jamais demandé de l’ouvrir.",
 "KEITH, TABLES": "-",
@@ -304,7 +303,6 @@
 "*“MR. CHANGE. AT LAST. AGAIN.” It’s been screwed on over another one. You can see the L.": "*« M. CHANGE. ENFIN. ENCORE. » C’est vissé sur une autre plaque. On voit le L.",
 "*“YES. YOU ASKED FOR THIS.” It isn’t anybody. It’s got a very firm handshake.": "*« OUI. C’EST VOUS QUI L’AVEZ VOULU. » Ce n’est personne. Il a une poignée de main très ferme.",
 "*“NOBODY.” There isn’t anybody on it. There’s a pair of footprints, and they’re wet.": "*« PERSONNE. » Il n’y a personne dessus. Il y a deux traces de pieds, et elles sont mouillées.",
-"*It’s you. They’ve done the coat. They’ve done it from a photograph of the back of your head.": "*C’est toi. Ils ont fait le manteau. Ils ont travaillé d’après une photo de l’arrière de ton crâne.",
 "*It’s blank.": "*Il n’y a rien.",
 "*You put your ear to the stone. Somebody in there’s practising a speech.": "*Tu colles l’oreille à la pierre. Là-dedans, quelqu’un répète un discours.",
 "*There’s a catch at the ankle, like on a wardrobe.": "*Il y a un loquet à la cheville, comme sur une armoire.",
@@ -611,5 +609,8 @@
 "Parliament desk": "Rubrique Parlement",
 "A STRINGER: Desk.|YOU: Did they print it?|A STRINGER: Page one. “WAKE”. Only it came out as “YES, AND MORE ON PAGE TWO”.": "UN PIGISTE: Rédaction.|YOU: Ils l’ont imprimé ?|UN PIGISTE: En une. « RÉVEILLER ». Sauf que c’est sorti « OUI, ET SUITE PAGE DEUX ».",
 "A STRINGER: Desk. If you’re a source, cough.|*You cough.|A STRINGER: Lovely. “A senior figure.”": "UN PIGISTE: Rédaction. Si vous êtes une source, toussez.|*Tu tousses.|UN PIGISTE: Parfait. « Une personnalité de premier plan. »",
-"*It rings four hundred and twelve times. You know because you counted.|A LOT OF PEOPLE: Hello?": "*Ça sonne quatre cent douze fois. Tu le sais parce que tu as compté.|BEAUCOUP DE GENS: Allô ?"
+"*It rings four hundred and twelve times. You know because you counted.|A LOT OF PEOPLE: Hello?": "*Ça sonne quatre cent douze fois. Tu le sais parce que tu as compté.|BEAUCOUP DE GENS: Allô ?",
+"Is that your own face? They’ll want to know who gave it to you. Say nobody.|YOU: Nobody gave it to me.|Oh, he’s GOOD to people, isn’t he?": "C’est votre visage à vous ? On va vous demander qui vous l’a donné. Dites personne.|YOU: Personne ne me l’a donné.|Oh, il est GÉNÉREUX, hein ?",
+"NOBODY SOWED IT. IT CAME UP": "PERSONNE NE L’A SEMÉ. ÇA A POUSSÉ",
+"*It’s you. They’ve got the ears right. They’ve done it from a photograph of the back of your head.": "*C’est toi. Ils ont réussi les oreilles. Ils ont travaillé d’après une photo de l’arrière de ton crâne."
 }

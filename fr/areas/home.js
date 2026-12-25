@@ -34,14 +34,13 @@ RH.areas.home = {
     B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); B.box(4.42, 1.44, -2.885, .1, .03, .01, 0xf2c230);
     W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
 
-    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'PAR LA FENÊTRE', locked: (s) => !s.f.phone ? 'Va d’abord voir 5chan. Il est 2:07. Il y aura bien quelque chose.' : '', fn: async () => { await RH.areas.home.leave(W); RH.go('city', 'sill'); } });
+    W.door({ x: -.2, z: -1.9, r: 1.25, label: 'PAR LA FENÊTRE', locked: (s) => !s.f.phone ? 'Va d’abord voir 5chan. Il est 2:07. Il y aura bien quelque chose.' : '', fn: () => RH.TRAIL.leave(W) });
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'LE TABLEAU', when: (s) => s.f.phone, fn: () => RH.ui.board() });
     W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LA REGARDER', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });
     W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'FAIRE DU THÉ', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.S.hp = RH.hpMax(); RH.audio.fx('take'); RH.ui.toast('Du thé. L’œil se referme un peu.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });
 
     W.extra = []; const nail = (i) => { const r = RH.rnd(i * 9.7), q = RH.rnd(i * 4.3); return i % 3 === 0 ? { x: -4.9, y: 1.2 + r * 1.7, z: -2.6 + q * 4 } : i % 3 === 1 ? { x: -4.6 + r * 9.2, y: 2.72 + q * .35, z: -2.93 } : { x: 4.9, y: 1.4 + r * 1.6, z: -2.6 + q * 3 }; };
-    for (let i = 0; i < deep * 5; i++) W.extra.push({ a: nail(i), b: nail(i + 1), sag: .12, w: .022, glow: 1 });
     if (deep > 1) W.npc(['watcher', 'grey', 'dana', 'owl', 'reptile'][RH.truths() % 5], .9, 0, 1.4, 2.8, { talk: () => RH.chat({ watcher: [['LE GRAND', 'Nous ne sommes pas là.'], ['YOU', 'Vous êtes sur mon tapis.'], ['LE GRAND', 'C’est un beau tapis.']], grey: [['LE PETIT', '*Il mange tes céréales. Il lève les yeux, et il continue.'.replace('*', '')]], dana: [['DANA', 'Ta porte était ouverte. Ton plancher aussi.'], ['DANA', 'J’ai fait de la soupe. Assieds-toi onze minutes.'], ['YOU', 'C’est toujours onze minutes.'], ['DANA', 'Qu’est-ce qui est toujours onze minutes ?']], owl: [['HIBOU', 'Hou.'], ['', 'Il laisse un tract sur ton oreiller. Le tract dit HOU.']], reptile: [['CONSEILLER', 'Je fais campagne. Je peux compter sur votre voix ?'], ['YOU', 'Vous êtes un lézard ?'], ['CONSEILLER', 'Ça, c’est aux électeurs d’en décider.']] }[['watcher', 'grey', 'dana', 'owl', 'reptile'][RH.truths() % 5]]) });
   },
   async computer(W, S) {

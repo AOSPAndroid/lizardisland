@@ -153,7 +153,7 @@ const inside = (k, bx, by, bz) => {
   k.swap(b => { b.push(cx, Yb + 3.4, cz - 14.5); word(b, 'WE GO DOWN TO DRINK', 0, 2.2, 0, 7, 0x8a92a0, .11, .6); word(b, 'WHEN NOBODY’S COUNTING', 0, 1.3, 0, 7, 0x8a92a0, .11, .6); b.pop(); }, b => { b.push(cx, Yb + 3.4, cz - 14.5); word(b, 'YOU MAKE THIRTY-ONE', 0, 2.2, .02, 7, HOT, .11, 3.4); word(b, 'SIT DOWN', 0, 1.3, .02, 7, HOT, .11, 3.4); b.pop(); });
   k.loot('stcup', cx + 2.8, Yb + .3, cz + 2.2, 'TAKE THE CUP', 12, '*There’s one cup, and thirty rings on the edge of the pool where it’s been put down.|*You take it. It’s got your name on the bottom. It isn’t new.');
   k.who('op/3', 'MR. TWELVES', cx - 6, Yb, cz + 5.4, 2.6, ['Shh. Twenty-eight. Twenty-nine.|YOU: How long have you been counting?|MR. TWELVES: What’s the date?|YOU: It’s the nineteenth of November, 1999.|MR. TWELVES: Then I’ve only just started.', 'You want to get out before you’re in it. I counted me, once. By accident.|YOU: What happened?|MR. TWELVES: It came out right.'], { stay: 1 });
-  s.exit(cx, Yb + .34, cz - 1.6, { label: 'DRINK. GO DEEPER' }); k.hole([-5.2, 0, -2.8, .8], [cx + 9.8, Yb, cz + 7.4, -2.2], 'PUSH THE STONE WITH THE CUP ON IT', 'CLIMB UP THE ROOTS', { when: () => S.f.mk_stcup, fx: 'groan' });
+  s.exit(cx, Yb + .34, cz - 1.6, { label: 'DRINK IT' }); k.hole([-5.2, 0, -2.8, .8], [cx + 9.8, Yb, cz + 7.4, -2.2], 'PUSH THE STONE WITH THE CUP ON IT', 'CLIMB UP THE ROOTS', { when: () => S.f.mk_stcup, fx: 'groan' });
   B.push(-6.4, 0, -3.8); B.blob(0, .5, 0, 1.5, 1.3, 1.1, ST2, { e: .4, u: 9, v: 6, pat: 'conc' }); B.cyl(0, 1.17, 0, .3, .03, 0x5a606c, { n: 12 }); B.pop(); for (let i = 0; i < 5; i++) B.rod([cx + 11 + i * .2, Yb, cz + 8.6 - i * .3], [cx + 10.6 + i * .2, Yb + 7.6, cz + 8.2 - i * .3], .1, 0x4a3a2a, { n: 5 });
 };
 
