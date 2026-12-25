@@ -18,7 +18,9 @@ const M = RH.MARKS = { l: [], word, talk, back, node, F, fx, wait,
   go(key, sp = 'in') { const n = node(key); RH.S.cur = n.id; RH.S.read[n.id] = 1; F()['mk_' + key] = 1; RH.save(); return RH.go(n.id, sp); } };
 
 class Kit {
-  constructor(s, o) { const top = o.top || (() => 0); Object.assign(this, { s, o, B: s.B, V: s.V, W: s.W, S: s.S, n: s.n, top, C: s.city(top) }); s.W.k = this; s.W.nt = o.env.night || 0; s.W.mk = o.key; }
+  constructor(s, o) { const top = o.top || (() => 0); Object.assign(this, { s, o, B: s.B, V: s.V, W: s.W, S: s.S, n: s.n, top, C: s.city(top) }); s.W.k = this; s.W.nt = o.env.night || 0; s.W.mk = o.key;
+    // something big that's just gone still is made solid a bit at a time, from the feet up, not all in the one frame
+    const W = s.W, p0 = W.part; W.part = function (...a) { const m = p0.apply(this, a), p = (this.parts || []).at(-1); if (!p || p.m !== m || p.l.length <= 40) return m; const l = p.l.sort((a, b) => a[1] - b[1]); this.parts.pop(); for (let i = 0; i * 40 < l.length; i++) { const w = i * .2 + (i && .01); let t = -w; this.parts.push(Object.defineProperty({ ...p, l: l.slice(i * 40, i * 40 + 40), mv: i ? 0 : p.mv }, 't', { get: () => t, set: (v) => { t = v === 0 ? -w : v; }, enumerable: true })); } return m; }; }
   L(x, y, z, c = 0xffc070, i = 2, r = 10, o) { return this.W.light({ x, y, z, col: c, int: i, range: r, ...o }); }
   // the ground, and ground you can walk under
   // cols can be (x, z) => colour
@@ -42,7 +44,7 @@ class Kit {
   // a way in, and the same way out, with the dark in between. a, b: [x, y, z, the way you're facing when you come out]
   hole(a, b, la, lb, o = {}) { const go = (q) => () => RH.scene(async () => { fx(o.fx || 'door'); await RH.lids(0, 240); RH.me.place({ x: q[0], y: q[1], z: q[2], face: q[3] || 0 }); RH.cut(); await wait(160); await RH.lids(1, 320); }), d = o.d ?? .7, p = (q) => [q[0] - Math.sin(q[3] || 0) * d, q[2] - Math.cos(q[3] || 0) * d], [ax, az] = p(a), [bx, bz] = p(b); this.W.door({ x: ax, y: a[1], z: az, r: 1.7, label: la, when: o.when, fn: go(b) }); (this.W.holes ||= []).push([a, b]); this.W.door({ x: bx, y: b[1], z: bz, r: 1.7, label: lb, fn: go(a) }); return this; }
   // a lump of rock, not quite square, with something solid in it that fits
-  rock(x, y, z, w, h, d, c, r = 0, o = {}) { const B = this.B; B.push(x, y, z, r, 1, o.rx || 0, o.rz || 0); B.blob(0, h / 2, 0, w, h, d, c, { e: o.e ?? .34, u: o.u || 9, v: o.v || 6, pat: o.pat ?? 'conc', pinch: o.pinch ?? .12 }); B.solid(-w * .47, 0, -d * .47, w * .47, h * .97, d * .47); B.pop(); return this; }
+  rock(x, y, z, w, h, d, c, r = 0, o = {}) { const B = this.B; B.push(x, y, z, r, 1, o.rx || 0, o.rz || 0); B.blob(0, h / 2, 0, w, h, d, c, { e: o.e ?? .34, u: o.u || 9, v: o.v || 6, pat: o.pat ?? 'conc', pinch: o.pinch ?? .12 }); B.solid(-w * .47, 0, -d * .47, w * .47, h * .74, d * .47); B.solid(-w * .34, 0, -d * .34, w * .34, h * .97, d * .34); B.pop(); return this; }
   lamp(x, y, z, c = 0xff9a4a, o = {}) { const B = this.B, h = o.h || 1.5; B.cyl(x, y, z, .05, h, IR, { n: 5, solid: 0 }); B.box(x, y + h, z, .3, .05, .3, IR); B.blob(x, y + h + .22, z, .22, .3, .22, c, { e: .7, emi: 2.8, u: 7, v: 5 }); B.box(x, y + h + .4, z, .34, .06, .34, IR); if (o.i !== 0) this.L(x, y + h + .4, z, c, o.i || 2.2, o.r || 9, { flick: o.flick }); return this; }
   // it lies about in the low places
   mist(l, c = 0x9ac0e0, a = .1) { for (const [x, z, r, h = 1.5] of l) { const m = this.W.cone(x, this.top(x, z) - .2, z, h, r, c, a); m.scale.set(1, 1, .8); this.W.tick((dt, t) => { m.position.x = x + Math.sin(t * .13 + z) * 2; m.position.z = z + Math.cos(t * .1 + x) * 1.6; }); } return this; }
@@ -51,6 +53,18 @@ class Kit {
   who(cast, name, x, y, z, f, lines, o = {}) { let i = 0; const [c, v] = cast.split('/'), n = this.W.npc(c, x, y, z, f, { i: +v || 0, name, ...o, talk: async () => { if (o.fn && await o.fn(n)) return; const l = typeof lines === 'function' ? lines() : lines; await talk(l[i++ % l.length], name); } }); return n; }
   // once each
   loot(id, x, y, z, label, n, msg, o = {}) { const k = 'mk_' + id, W = this.W; if (o.g !== 0 && !F()[k]) { const m = W.part(b => b.blob(0, 0, 0, .15, .15, .15, Y, { e: 1, emi: 1.8, u: 6, v: 4 })); m.position.set(x, y + (o.gy ?? .95), z); if (o.gz) m.position.z += o.gz; W.tick((dt, t) => { m.visible = !F()[k] && (!o.when || o.when()) && Math.sin(t * 3 + x) > -.6; }); } return W.door({ x, y, z, r: o.r || 1.5, label, when: () => !F()[k] && (!o.when || o.when()), fn: () => RH.scene(async () => { F()[k] = 1; fx('take'); if (o.w) RH.take(o.w); if (msg) await talk(msg); if (n) RH.coins(n); if (o.fn) await o.fn(); RH.save(); }) }); }
+  // a few of the same sort of thing, a long way apart, and something when you've got them all.
+  // o: at [[x, z, y?, r?]], label, make(b, i, x, y, z), done, look: the same, abs: they're drawn where they are, rd, h: how much of it's solid (late: only once it's done), up: how high it's stood, move(a, d, u, t, i): u goes 0 to 1 when you've done it, lines, end, n: buttons
+  hunt(id, o) {
+    const W = this.W, key = 'mk_h_' + id, got = () => F()[key] || [], P = o.at.map(([x, z, y, r]) => [x, y ?? this.top(x, z), z, r || 0]), put = (b, f, i) => { const [x, y, z, r] = P[i]; if (o.abs) return f(b, i, x, y, z); b.push(x, y, z, r); f(b, i); b.pop(); };
+    P.forEach(([x, y, z, r], i) => {
+      const one = (f, m) => { const q = W.part(b => o.abs ? f(b, i, x, y, z) : f(b, i), m); if (!o.abs) { q.position.set(x, y, z); q.rotation.y = r; } return q; }, a = one(o.make), d = o.done && one(o.done); let u = got().includes(i) ? 1 : 0; const s = o.rd && this.B.round(x, y, z, o.rd, o.h);
+      W.tick((dt, t) => { const g = got().includes(i); if (s && o.late) s.off = !g; const near = hyp(RH.me.x - x, RH.me.z - z) < 95; if (g && u < 1) u = Math.min(1, u + dt * (o.k || 1.5)); a.visible = near && (!g || !!o.keep); if (d) d.visible = near && u > 0; if (near && o.move) o.move(a, d, u, t, i, y); });
+      W.door({ x, y: y - (o.up || 0), z, r: o.r || 1.9, label: o.label, when: () => !got().includes(i), fn: () => RH.scene(async () => { (F()[key] ||= []).push(i); const n = got().length, all = n === P.length; RH.save(); fx(o.fx || 'take'); await wait(o.wait || 500); await talk(o.lines[i]); if (!all) return RH.ui.toast(`${n} sur ${P.length}`, 2); await wait(300); fx(o.efx || 'groan'); RH.shake(.2); await talk(o.end); RH.coins(o.n || 12); F()[key + 'x'] = 1; RH.save(); }) });
+    });
+    if (o.look) { const l = W.part(b => P.forEach((_, i) => put(b, o.look, i)), G.matGlow); l.castShadow = false; W.tick(() => { l.visible = RH.belief > .06; }); }
+    return this;
+  }
   read(x, y, z, label, lines, o = {}) { let i = 0; const l = [lines].flat(); return this.W.door({ x, y, z, r: o.r || 1.5, label, when: o.when, fn: () => RH.scene(async () => { if (o.look) RH.shot = { k: 2, fov: 40, ...o.look }; await talk(l[i++ % l.length]); if (o.fn) await o.fn(); }) }); }
   // a big postcard of home, stood up on end. It's how you got here
   card(x, y, z, r = 0) {

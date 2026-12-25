@@ -120,7 +120,7 @@ const strip = (a, fn) => a.J.root.traverse(o => { const c = o.isMesh && o.geomet
 
 const S3P = [.04, 1.22, 3.02], S3L = [-.02, 1.25, -.6];
 FILMS.gone = {
-  t: 'THE LAST BROADCAST', n: 1, music: 'gone', hit: 15, when: (s) => s.f.vx_tv && s.f.out, wall: 'Iris was about to tell everybody. She got half a word out.', hold: 1.5,
+  t: 'THE LAST BROADCAST', n: 1, music: 'gone', hit: 15, when: (s) => s.f.out && (s.f.vx_tv || RH.truths() > 0), wall: 'Iris was about to tell everybody. She got half a word out.', hold: 1.5,
   sets: {
     tape: { is: 'room', env: { inks: [0x100c16, 0xe8944a, 0xf7edd9, 8, .2], hemi: [0x5a64b0, 0x3a2430, .2], bed: { tape: .035, room: .04 } }, build(B, st) {
       B.box(0, -.1, 0, 7, .1, 6, 0x3a3038); B.box(0, 0, -2.2, 7, 3.4, .1, 0x3a3350, { pat: 'slab' }); B.push(0, 0, -.5); B.box(-3, 0, 0, .1, 3.4, 6, 0x30283c);
@@ -305,7 +305,7 @@ const DORA = () => RH.person({ skin: SK.a, hair: 0xb8683a, do: 'long', top: 0xe8
 const SIX = [{ skin: SK.a, hair: 0x6a3a22, do: 'bun', top: 0x3a80b0, coat: .9 }, { skin: SK.d, hair: K, do: 'short', top: 0xe0b040, legs: 0x4a4a5a, glasses: 1 }, { skin: SK.c, hair: 0x2a1a14, do: 'long', top: 0x4a9a78, legs: 0x3a3a5a }, { skin: SK.a, hair: 0x8a8480, do: 'sides', tache: 0x8a8480, top: 0x8a6a9a, shirt: WH }, { skin: SK.e, hair: K, do: 'afro', top: 0xd8604a, legs: 0x4a5a7a }, { skin: SK.b, hair: 0x2a1f1a, do: 'short', top: 0x54687a, shirt: WH, tie: R9, legs: 0x3a4258 }];
 const IP = 2.1; // where along it the small print gets good
 FILMS.boards = {
-  t: 'WHAT THE ADVERTS ARE FOR', n: 3, music: 'boards', hit: 18, free: 1, when: (s) => { const j = s.jobs && s.jobs.signs; return !!j && (j.i >= 1 || j.done); }, wall: 'Wake up and you leave a hole. He papers over it.',
+  t: 'WHAT THE ADVERTS ARE FOR', n: 3, music: 'boards', hit: 18, free: 1, during: 'signs', when: (s) => { const j = s.jobs && s.jobs.signs; return !!j && (j.i >= 1 || j.done); }, wall: 'Wake up and you leave a hole. He papers over it.',
   sets: {},
   lines: [[13.6, 'IRIS VOX', 'Oh. It’s not static.', 2.4], [21.6, 'WOMAN IN A DRESSING GOWN', 'Is that the morning?', 1.8], [23.6, 'NOBODY', 'No, love. It’s an advert.', 1.8], [25.6, 'WOMAN IN A DRESSING GOWN', 'Oh, good.', 1.3], [30.2, 'NOBODY', 'Keep still.', 1.5]],
   shots: [
@@ -389,7 +389,7 @@ FILMS.num = {
       const a = st.w = st.actor(RH.person({ skin: SK.c, hair: 0x2a1a14, do: 'long', top: 0x4a9a88, collar: WH, coat: 1 }), { at: [x - .26, y, -1.06], hands: 0 }); a.fc = face(st, a, { nose: 1 }); st.v1 = new V3();
     } }
   },
-  lines: [[3.6, 'THE NUMBERS LADY', 'Five. Three. Five. Seven.', 4], [9, 'THE NUMBERS LADY', 'Six. Four. Two. Nought. Seven.', 4.6], [26.25, 'THE NUMBERS LADY', said('Three. One. Nought.', .5), 4.2], [31.25, 'THE NUMBERS LADY', said('Three. One. One.', .4), 1.7], [33.05, 'THE NUMBERS LADY', ['…', '…', '…'].join(' ' + '\u200b'.repeat(14)), 1.15], [34.3, 'THE NUMBERS LADY', said('Three. One. Three.', .4), 1.6]],
+  lines: [[3.6, 'THE NUMBERS LADY', 'Five. Three. Five. Seven.', 4], [9, 'THE NUMBERS LADY', 'Six. Four. Two. Nought. Seven.', 4.6], [26.25, 'A KIND VOICE', said('Three. One. Nought.', .5), 4.2], [31.25, 'A KIND VOICE', said('Three. One. One.', .4), 1.7], [33.05, 'A KIND VOICE', ['…', '…', '…'].join(' ' + '\u200b'.repeat(14)), 1.15], [34.3, 'A KIND VOICE', said('Three. One. Three.', .4), 1.6]],
   shots: [
     { s: 3, set: 'booth', creep: 1, cam: [[0, [.16, 1.34, 1.42], [.05, 1.10, -.5], 40], [3, [.10, 1.32, 1.12], [.03, 1.18, -.6], 37]], up: [0, 1.2, -.6], init(st) { booth(st, 0); st.nl.do([[0, 'at', { at: [0, -.72], face: 0 }], [0, 'sit', { h: .5 }], [0, 'look', [0, .8, .1]], [.3, 'reach', { hand: 'R', to: () => { const a = st.nl; return a.J.head.getWorldPosition(st.v1).add(st.v2.set(.0, .04, .22)); }, s: .4, elbow: [.8, -.7, .1] }], [.3, 'reach', { hand: 'L', to: [-.24, .86, -.18], s: .2 }], [1.35, 'reach', { hand: 'R', to: [.22, .87, -.12], s: .4 }], [1.9, 'look', [.5, 1.2, .3]]]); }, tick(st, t) { const a = st.nl; lean(a, .16, 0, 0); a.fc.lid = t < 1.9 ? .38 : 0; a.fc.m = t > .6 && t < 1.2 ? 'o' : t > 2.3 ? 'o' : 'flat'; a.fc.big = .6; } },
     { s: 11, set: 'up', look: [0, 1.12, .015, .11, 0, .09, .0032, .55, 1, .985, .95], cam: [[0, [EX(2) + .3, EY(1) + .25, 5.4], [EX(2), EY(1) - .12, -1], 25], [1.9, [EX(2) + .4, EY(1) + .2, 5.2], [EX(2) + .1, EY(1) - .12, -1], 25], [2.7, [EX(3), EY(1) + .2, 5.2], [EX(3), EY(1) - .12, -1], 25], [3.6, [EX(4) - .1, EY(1) + .2, 5.2], [EX(4), EY(1) - .12, -1], 25], [4.6, [EX(4) + .1, EY(1) + .2, 5.2], [EX(4), EY(1) - .12, -1], 25], [5.5, [EX(5), EY(1) + .2, 5.2], [EX(5), EY(1) - .12, -1], 25], [6.4, [EX(5) + .1, EY(1) + .2, 5.2], [EX(5) + .1, EY(1) - .12, -1], 25], [7.3, [EX(6), EY(1) + .2, 5.2], [EX(6), EY(1) - .12, -1], 25], [8.1, [EX(6), EY(1) + .3, 5.6], [EX(6), EY(1), -1], 26], [9.8, [0, 11.5, 20], [-.3, 10.4, 0], 38], [11, [-.4, 11.6, 19.4], [-.8, 10.6, 0], 37]], up: [[0, [EX(2), EY(1) - .1, -1]], [1.9, [EX(2), EY(1) - .1, -1]], [2.7, [EX(3), EY(1) - .1, -1]], [3.6, [EX(4), EY(1) - .1, -1]], [4.6, [EX(4), EY(1) - .1, -1]], [5.5, [EX(5), EY(1) - .1, -1]], [6.4, [EX(5), EY(1) - .1, -1]], [7.3, [EX(6), EY(1) - .1, -1]], [8.1, [EX(6), EY(1), -1]], [9.8, [-4, 12, 0]]], wide: 1.3, fx: DG.filter((_, i) => i !== 3).map(t => [t + .95, 'click']),

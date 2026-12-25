@@ -45,6 +45,8 @@ h1, h2, .key, #use, #pads button, .who, .stamp, #title nav button, #hud .clock {
 #toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 78px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 17px 11px; line-height: 1.26; width: max-content; max-width: min(520px, 84vw); text-align: center; pointer-events: none !important; transition: opacity .25s; clip-path: polygon(0 6%, 99% 0, 100% 95%, 1% 100%); }
 #place { position: absolute; left: var(--sl); bottom: calc(var(--sb) + 6px); pointer-events: none !important; }
 #place h2 { font-size: clamp(50px, 12vmin, 104px); line-height: .92; background: var(--ink); color: var(--paper); padding: .12em .2em .02em; width: fit-content; transform: rotate(-1.4deg); }
+/* a long name keeps off the buttons */
+@media (orientation: landscape) { #place { max-width: calc(100vw - var(--sl) - var(--sr) - 236px); } #place h2 { font-size: clamp(50px, min(12vmin, 6.5vw), 104px); text-wrap: balance; } }
 #place p { background: var(--paper); padding: 7px 14px 8px; margin: 6px 0 0 12px; width: fit-content; }
 #place > * { animation: slap .42s both cubic-bezier(.2, 1.4, .4, 1); } #place > :last-child { animation-name: rise; animation-delay: .22s; }
 @keyframes slap { from { opacity: 0; transform: rotate(-6deg) scale(1.25); } to { opacity: 1; transform: rotate(-1.4deg) scale(1); } }

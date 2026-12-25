@@ -325,7 +325,7 @@ piece([-69, 48], (C, W, B) => {
 });
 // ================= the park
 piece([-69, 0], (C, W, B) => {
-  B.cyl(-72, PV, 11, 7.2, .1, ST, { n: 28 }); B.cyl(-72, PV + .02, 11, 6.6, .12, 0x5ab4d8, { n: 28, wet: 1 }); B.solid(-77, PV, 6, -67, PV + .9, 16);
+  B.cyl(-72, PV, 11, 7.2, .1, ST, { n: 28 }); B.cyl(-72, PV + .02, 11, 6.6, .12, 0x5ab4d8, { n: 28, wet: 1 }); B.cyl(-72, PV, 11, 7.2, .5, ST, { n: 28, open: 1 }); B.round(-72, PV, 11, 7.2, .52);
   const dk = []; for (let i = 0; i < 4; i++) { const m = W.part(b => { b.blob(0, .1, 0, .3, .26, .5, i ? 0x8a6a4a : WH, { e: .9 }); b.blob(0, .34, .2, .2, .2, .22, i ? 0x2f7a4a : WH, { e: 1 }); b.box(0, .31, .34, .1, .05, .12, 0xf0902a); }); dk.push(m); } W.tick((dt, t) => { if (near(-72, 11, 45)) dk.forEach((m, i) => { const a = t * .16 + i * .34, r = 5 - i * .1; m.position.set(-72 + Math.sin(a) * r, PV + .16 + Math.sin(t * 2 + i) * .02, 11 + Math.cos(a) * r); m.rotation.y = a + Q; }); });
   // the bandstand
   B.cyl(-69, PV, -14, 4.6, .7, 0xe8dcc8, { n: 8, solid: 1 }); B.cyl(-69, PV + .7, -14, 4.5, .02, 0xb87848, { n: 8, pat: 'plank' }); for (let i = 0; i < 8; i++) { const a = i * PI / 4 + PI / 8; B.cyl(-69 + Math.sin(a) * 4.1, PV + .7, -14 + Math.cos(a) * 4.1, .09, 3, WH, { n: 6 }); } B.cyl(-69, PV + 3.7, -14, 5, 1.9, RD, { n: 8, taper: .06 }); B.cyl(-69, PV + 5.5, -14, .14, .7, Y, { n: 6 }); for (const s of [-1, 1]) B.box(-69 + s * 1.3, PV, -9.2, .9, .35, .7, 0xe8dcc8, { solid: 1 }); B.box(-69, PV, -10, 1.8, .36, 1.9, 0xe8dcc8, { solid: 1 });

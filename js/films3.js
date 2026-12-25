@@ -160,7 +160,7 @@ const form = (B, st) => {
 const rowsup = (st) => { if (st.tk) { seen(st.tk, 0); seen(st.m.fob, 1); } for (const k in st.units) { seen(st.units[k].cov, 1); seen(st.units[k].head, 1); } seen(st.rail, 1); seen(st.stool, 0); st.m ||= hatman(st, [-9, 0]); for (const a of [st.t1, st.t2, st.t3]) if (a) { a.off = 1; seen(a.J.root, 0); } st.m.off = 0; for (const k of ['tr', 'tl', 'w', 'cp']) st[k] ||= new V3(); };
 const rowsgo = (st, t) => { st.breath(t, 1.4); st.hooks.forEach((h) => { h.rotation.z = 0; }); };
 FILMS.bed = {
-  t: 'BED 207', n: 11, music: 'bed', hit: 22, when: (s, W) => !!s.f.awake && W.id !== 'awake', not: 'awake', wall: 'It was you at the window. You keep getting up. You keep signing to go back.', look: '1999', hold: 1.5,
+  t: 'BED 207', n: 11, tag: [[.9, 'Friday 19 November 1999', 2.6], [12.6, '3:33', 2]], music: 'bed', hit: 22, when: (s, W) => !!s.f.awake && W.id !== 'awake', not: 'awake', wall: 'It was you at the window. You keep getting up. You keep signing to go back.', look: '1999', hold: 1.5,
   sets: {
     landing: { is: 'room', env: { near: 13, den: .045, inks: [0x120f1a, 0xe8944a, 0xf7edd9, 8.2, .24], hemi: [0x7a88d8, 0x3a2430, .20], bed: { room: .05, rain: .02 } }, build: landing },
     form: { is: 'real', env: { inks: [0x0a1014, 0xe8944a, 0xf4f0e4, 8, .2], hemi: [0xa8c8dc, 0x3a3028, .24], focus: [0, 0, 0] }, build: form }
@@ -231,7 +231,7 @@ const den4 = (B, st) => {
   const M = mine(); st.hd = mitt(st, { skin: M.skin, sleeve: M.coat, cuff: M.cuff, arm: 1.3, s: 1.2 }); st.hd.curl([.18, .22, .16, .20, .30]);
 };
 FILMS.word = {
-  t: 'THE REST OF THE WORD', n: 12, music: 'word', hit: 21, when: (s, W) => !!s.f.irisfound && W.id !== 'awake', not: 'awake', wall: 'The word was voicemail. It’s been ringing you since 1999.', hold: 1.5,
+  t: 'THE REST OF THE WORD', n: 12, tag: [[3.6, '3:33', 3.4]], music: 'word', hit: 21, when: (s, W) => !!s.f.irisfound && W.id !== 'awake', not: 'awake', wall: 'The word was voicemail. It’s been ringing you since 1999.', hold: 1.5,
   sets: { yours: { is: 'night', env: { rain: .7, near: 14, den: .03, dry: [-3, 3, -4, .1], hemi: [0x7a8af0, 0x2a2040, .16], focus: [0, 1, -2], bed: { rain: .04 } }, build: den4 } },
   lines: [[1, 'IRIS VOX', 'It’s a voi—', 1.9], [3, 'IRIS VOX', 'MAIL. Voicemail. It’s a VOICEMAIL.', 4.4], [8.4, 'A KIND VOICE', 'Hello? Two hundred and seven? It’s only me.', 3.5], [13, 'IRIS VOX', 'It isn’t counting us, love. It’s ringing round.', 4.2], [24.2, 'A KIND VOICE', 'I’ve left your light on. Could you say something?', 3.5]],
   shots: [

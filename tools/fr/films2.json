@@ -33,7 +33,6 @@
  "films2.js|WAKE US": "RÉVEILLER",
  "films2.js|CAN YOU KEEP EVERYBODY SAFE?": "PEUX-TU GARDER TOUT LE MONDE À L’ABRI ?",
  "films2.js|It got a baby off to sleep. Then somebody asked it to do everybody.": "Il a endormi un bébé. Puis on lui a demandé tout le monde.",
- "films2.js|SOMETHING ON THE SHELF": "QUELQUE CHOSE SUR L’ÉTAGÈRE",
  "films2.js|Hush now.": "Chut, dodo.",
  "films2.js|AMBROSE": "AMBROSE",
  "films2.js|Can you keep everybody safe?": "Peux-tu garder tout le monde à l’abri ?",
@@ -62,5 +61,7 @@
  "films2.js|smoothstep(.98,.3,length(q*vec2(1.,1.1))+.13*sin(q.x*4.6+1.)*sin(q.y*5.2+.6)+.06*sin(q.x*12.)*sin(q.y*10.+1.))*(.64+.05*sin(q.x*41.)*sin(q.y*37.))*(1.-.75*smoothstep(.045,.015,abs(q.x+.22-.05*sin(q.y*7.)))*step(q.y,.0))*(1.-.75*smoothstep(.035,.01,abs(q.x-.3-.04*sin(q.y*9.)))*step(q.y,-.12))": "-",
  "films2.js|smoothstep(.05,.52,length((q-vec2(0.,.02))*vec2(1.,.8)))": "-",
  "films2.js|pow(max(0.,1.-length(q*vec2(1.,.9))),1.5)*.022": "-",
- "films2.js|smoothstep(1.,.1,abs(q.x))*smoothstep(-1.,.9,q.y)*.05": "-"
+ "films2.js|smoothstep(1.,.1,abs(q.x))*smoothstep(-1.,.9,q.y)*.05": "-",
+ "Friday 19 November 1999, 2:06 PM": "Vendredi 19 novembre 1999, 14:06",
+ "Friday 19 November 1999, 9:02 AM": "Vendredi 19 novembre 1999, 9:02"
 }

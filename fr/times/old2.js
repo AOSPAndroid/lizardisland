@@ -715,7 +715,7 @@ RH.job('o2stag', { n: 'Le cerf blanc', area: A7, town: 'wood', pay: 13, done: 'I
   end: async () => { RH.tip('zero'); } });
 
 // ---------------- OTTO FALLS
-RH.job('o2otto', { n: 'Otto tombe', area: A7, town: 'wood', pay: 10, done: 'Ça monte. En général, ça monte.', o2w: 'OTTO', q: 'Vous voulez bien être la personne dedans ?', yes: 'Vas-y, alors', no: 'Après vous', ask: [],
+RH.job('o2otto', { n: 'Otto tombe', area: A7, town: 'wood', pay: 10, done: 'Ça monte. En général, ça monte.', o2w: 'OTTO', q: 'Vous voulez bien être la personne dedans ?', yes: 'Allez, d’accord', no: 'Après vous', ask: [],
   o2a: 'OTTO: C’est une pièce qui monte. Vous entrez, je crie, vous tirez, et vous êtes à l’étage.|YOU: Et si je tire au mauvais moment ?|OTTO: Alors c’est une pièce qui descend.|OTTO: Mon frère est monté mardi. Il a ma cloche. J’ai pas osé la réclamer.',
   o2z: 'OTTO: Un jour il y aura une petite musique dedans. Pour patienter. Je travaille sur l’air.|*Il le fredonne. Tu le connais. On te l’a passé en attente.',
   steps: [{ t: 'Monte sur la plateforme.', goal: () => [OT[0], fl(OT[0], OT[1] + 5), OT[1] + 5], setup(W) { if (W.o2lift) W.o2lift.to = W.o2lift.lo; }, tick(dt, W, J) { const l = W.o2lift; if (l && l.on && l.y < l.lo + .3) J.next(); } },

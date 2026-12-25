@@ -25,10 +25,11 @@ RH.way('um_a', { up: [-369, 221, 0], k: 'door', dn: [-400, S0, 215.2, 0], dk: 's
 RH.way('um_b', { up: [-400, 311, 0], k: 'door', dn: [-400, S0, 307, PI], dk: 'door', label: 'LIVRAISONS', label2: 'VERS LES QUAIS', col: 0x6a7a8a });
 RH.way('um_c', { up: [-368, 300, Q], k: 'lift', dn: [-427, S0, 285.5, Q], ...LF, label: 'LE MONTE-CHARGE', label2: 'LE MONTE-CHARGE, MONTER', col: 0x9aa4a8 });
 RH.way('um_d', { up: [-366, 245.4, Q], k: 'lift', dn: [-313.4, C1, 257, -Q], ...LF, label: 'MONTRER LA CARTE', label2: 'MONTRER LA CARTE', when: (S) => !!S.f.mall_card });
+RH.piece('mall', (C) => C.W.door({ x: -365.3, y: 0, z: 245.4, r: 1.7, label: 'UN ASCENSEUR, DERRIÈRE LES MANTEAUX', when: () => !RH.S.f.mall_card, fn: () => RH.scene(async () => { RH.audio.fx('locked'); await RH.say(['', 'Il n’y a pas de bouton. Il y a une fente, pour une carte. C’est écrit MEMBRES, puis ÉVIDEMMENT.']); await RH.say(['', 'Quelqu’un a gravé à côté : RÉSERVÉ AU PERSONNEL, en bas de l’escalier. Casier marqué « ? ».']); }) }));
 RH.way('um_e', { up: [-271, 300, -Q], k: 'grate', dn: [-268.4, S0, 300, -Q], dk: 'ladder', h: 3.1 });
-RH.way('um_f', { up: [-384, 257, 0], k: null, dn: [-391, C1, 246.4, .7], dk: null, label: 'DESCENDRE PAR LA BONDE', label2: 'GRIMPER À LA CHAÎNE', when: (S) => !!S.f.mall_dry, lc2: 0x8ad0ff });
+RH.way('um_f', { up: [-384, 258.2, 0], k: null, dn: [-391, C1, 246.4, .7], dk: null, label: 'DESCENDRE PAR LA BONDE', label2: 'GRIMPER À LA CHAÎNE', when: (S) => !!S.f.mall_dry, lc2: 0x8ad0ff });
 // the doors that come out in the wrong shop. Nobody's ever put it right. Nobody's ever been late, either
-const WRONG = [['ANIMAUX', [-392, 219.6, 0], -411], ['MATELAS', [-396, 287.4, PI], -390], ['LIVRES', [-379, 290.4, PI], -378], ['MAISON TÉMOIN', [-285.1, 253, -Q], -352], ['ARCADE', [-304, 288.4, PI], -330], ['CINÉMA', [-392, 221.6, 0, 6], -300], ['ARCHIVES', [-290, 213, 0, 12], -290], ['JOUETS', [-366.4, 222, Q, 6], -282]];
+const WRONG = [['ANIMAUX', [-392, 219.6, 0], -411], ['MATELAS', [-396, 287.4, PI], -390], ['LIVRES', [-379, 291.1, PI], -378], ['MAISON TÉMOIN', [-285.1, 253, -Q], -352], ['ARCADE', [-304, 288.4, PI], -330], ['CINÉMA', [-392, 221.6, 0, 6], -300], ['ARCHIVES', [-290, 213, 0, 12], -290], ['JOUETS', [-366.4, 222, Q, 6], -282]];
 // upstairs in the shop the floor's laid a moment after you've come out on it: something to stand on till then
 { const wi = RH.waysIn; RH.waysIn = (C) => { wi(C); for (const [, [x, z, f, y]] of WRONG) if (y) { const X = x + Math.sin(f) * 1.7, Z = z + Math.cos(f) * 1.7; C.B.solid(X - 1.1, y - .25, Z - 1.1, X + 1.1, y, Z + 1.1); } }; }
 WRONG.forEach(([n, u, x], i) => RH.way('um_w' + i, { up: u, k: null, dn: [x, S0, 220.44, 0], dk: null, label: 'PERSONNEL', label2: `VERS ${n}`, lit: 0, lc2: 0xf0f4ff }));

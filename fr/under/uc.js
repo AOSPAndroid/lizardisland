@@ -232,7 +232,7 @@ piece((C, W, B) => {
 // ================= what they'd like doing
 const byName = (W, n) => W.npcs.find(q => q.name === n && q.tw === TK), mus = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.’-]*): (.*)$/s); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
 // ---- the long one: the town breathes in when she does
-job('ucpump', { n: 'Personne ce soir', pay: 16, who: ['marg', 'HENRIETTA', 0], at: [-181.4, U, 127.6, Q], npc: { pose: 'work', stay: 1, mask: 0 }, q: 'Vous voulez bien tenir le levier ?', yes: 'Vas-y, alors', no: 'Je m’arrêterais',
+job('ucpump', { n: 'Personne ce soir', pay: 16, who: ['marg', 'HENRIETTA', 0], at: [-181.4, U, 127.6, Q], npc: { pose: 'work', stay: 1, mask: 0 }, q: 'Vous voulez bien tenir le levier ?', yes: 'Allez, d’accord', no: 'Je m’arrêterais',
   ask: mus('HENRIETTA: On inspire. On souffle. On inspire. Bonsoir. On souffle.|YOU: Vous allez bien ?|HENRIETTA: Ça va. On inspire. Ça va depuis 1999. On souffle.|HENRIETTA: Ils respirent quand elle respire. Tous, là-haut. Ils croient que ça vient d’eux.|YOU: Et si vous arrêtez ?|HENRIETTA: Je n’ai jamais osé demander. On inspire.|HENRIETTA: Vous m’en feriez huit ? C’est que ça me gratte. Depuis le printemps.'),
   steps: [
     { t: () => `Tire quand la lampe est verte. ${dat('ucpump').n || 0}/8`, hint: 'Tirez au vert. On inspire. On souffle. N’y pensez pas. C’est comme ça que je me suis retrouvée là.', at: [-181.2, U, 125.4], setup(W, J) {

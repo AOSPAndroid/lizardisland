@@ -13,5 +13,8 @@
  "no stage called ": "-",
  " cap": "-",
  "translateX(${0}%)": "-",
- "opt flm": "-"
+ "opt flm": "-",
+ "There are more of these. They’re in the menu, under Films.": "Il y en a d’autres. Dans le menu, sous Films.",
+ "Last thing you proved: “${0}”": "Dernière chose prouvée : « ${0} »",
+ "<i>NEW</i>": "<i>NOUVEAU</i>"
 }
