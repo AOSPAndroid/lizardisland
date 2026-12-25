@@ -58,6 +58,8 @@ ui.truth = async (h, p) => { const e = el('div', '', `<div><span class="stamp">V
 RH.tapUI = () => { if (advance) advance(); };
 RH.keyUI = (e) => {
   const k = e.code;
+  // with a mouse you're looking round, so there's nothing to click with: it's Y and N when it rings, P for a message
+  const rung = { KeyY: '#ring .yes', KeyN: '#ring .no', KeyP: ui.open ? '' : '#sms:not(.off)' }[k], bell = rung && document.querySelector(rung); if (bell) { bell.click(); return true; }
   if (k === 'Escape') { if (ui.open) { if (ui.close) ui.close(); } else if (!RH.busy()) ui.menu(); return true; }
   if (['Space', 'Enter', 'KeyE'].includes(k) && advance) { advance(); return true; }
   if (/^Digit[1-4]$/.test(k)) { const b = document.querySelectorAll('.opt')[+k.slice(5) - 1]; if (b) { b.click(); return true; } }

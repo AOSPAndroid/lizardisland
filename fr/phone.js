@@ -21,8 +21,8 @@ P.push = (from, t, o = {}) => {
   const p = st(), open = body && view === 'm:' + from; p.m.push({ f: from, t, nw: o.me || open ? 0 : 1, ...(o.me ? { me: 1 } : {}), ...(o.id ? { id: o.id } : {}) }); if (p.m.length > 170) p.m.splice(0, p.m.length - 170);
   if (!o.me && !open) banner(from, t); if (body) draw(1); badge(); RH.save();
 };
-let ban = 0;
-const banner = (from, t) => { let e = $('#sms'); if (e) e.remove(); e = el('button', '', `${face(from)}<span><b>${esc(from)}</b><em>${esc(t)}</em></span>`); e.id = 'sms'; e.onclick = () => { e.remove(); if (body) go('m:' + from); else P.open('m:' + from); }; $('#ui').append(e); RH.audio.fx('buzz'); ban = 6.5; };
+let ban = 0; const hint = (b, k) => { if (!RH.in.touch) b.append(el('kbd', '', k)); };
+const banner = (from, t) => { let e = $('#sms'); if (e) e.remove(); e = el('button', '', `${face(from)}<span><b>${esc(from)}</b><em>${esc(t)}</em></span>`); e.id = 'sms'; if (!body) hint(e, 'P'); e.onclick = () => { e.remove(); if (body) go('m:' + from); else P.open('m:' + from); }; $('#ui').append(e); RH.audio.fx('buzz'); ban = 6.5; };
 const badge = P.badge = () => { const e = $('#bFone'); if (!e) return; const n = P.unread(), i = e.querySelector('i'); e.classList.toggle('new', n > 0); if (i.textContent !== String(n)) i.textContent = n; };
 const answer = (m, k) => { const d = TX[m.id], r = d.reply[k], b = typeof r === 'string' ? { t: r } : r || {}; m.a = 1; P.push(m.f, k, { me: 1 }); RH.audio.fx('tap'); if (b.do) b.do(S()); if (b.t || b.tip || b.job) st().pend.push({ f: b.from || m.f, t: fn(b.t), in: 4 + Math.random() * 5, tip: b.tip, job: b.job }); draw(1); };
 
@@ -30,7 +30,7 @@ const answer = (m, k) => { const d = TX[m.id], r = d.reply[k], b = typeof r === 
 let rg = null;
 P.ring = (id) => {
   const c = CL[id]; if (!c || rg || body) return; st().cl[id] = 'ring'; if (c.auto) { ui.toast('Ça n’a pas sonné. On a déjà décroché.', 3); return talk(c); }
-  const e = el('div', '', `${face(c.from)}<span><b>${esc(c.from)}</b><em>appelle</em></span><button class="yes">RÉPONDRE</button><button class="no">NON</button>`); e.id = 'ring'; $('#ui').append(e); rg = { c, e, t: 9.5, b: 0 }; e.querySelector('.yes').onclick = () => P.answer(); e.querySelector('.no').onclick = () => miss();
+  const e = el('div', '', `${face(c.from)}<span><b>${esc(c.from)}</b><em>appelle</em></span><button class="yes">RÉPONDRE</button><button class="no">NON</button>`); e.id = 'ring'; hint(e.querySelector('.yes'), 'Y'); hint(e.querySelector('.no'), 'N'); $('#ui').append(e); rg = { c, e, t: 9.5, b: 0 }; e.querySelector('.yes').onclick = () => P.answer(); e.querySelector('.no').onclick = () => miss();
 };
 const stop = () => { if (rg) rg.e.remove(); const c = rg && rg.c; rg = null; return c; }, miss = () => { const c = stop(); if (!c) return; st().cl[c.id] = 'miss'; ui.toast(`Appel manqué : ${c.from}. Il y a un message.`, 3); badge(); RH.save(); };
 P.answer = () => { const c = stop(); if (c) talk(c); }; P.ringing = () => !!rg; P.drop = () => { if (rg) miss(); };
