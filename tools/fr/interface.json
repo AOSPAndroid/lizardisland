@@ -147,6 +147,8 @@
 "<h1>RABBIT<br>HOLE<svg><path pathLength=\"1\"/></svg></h1><nav></nav><p class=\"fic\">A work of fiction. New Avalon’s made up, and so is everybody in it. That’s what they’d say, though.</p>": "<h1>RABBIT<br>HOLE<svg><path pathLength=\"1\"/></svg></h1><nav></nav><p class=\"fic\">Œuvre de fiction. New Avalon est inventée, et tous ses habitants aussi. En même temps, c’est ce qu’ils diraient.</p>",
 "Keep digging": "Continuer à creuser",
 "It’s 2:07. Get up": "Il est 2:07. Debout",
+"Full screen": "Plein écran",
+"Full screen: ": "Plein écran : ",
 "Admin mode": "Mode admin",
 "How to play": "Comment jouer",
 "<header><h1>How to play</h1><button class=\"key x\">BACK</button></header><div class=\"scroll\">${0}</div>": "<header><h1>Comment jouer</h1><button class=\"key x\">RETOUR</button></header><div class=\"scroll\">${0}</div>",

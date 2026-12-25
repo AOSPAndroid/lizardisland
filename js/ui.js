@@ -187,6 +187,7 @@ ui.menu = () => {
     sc.innerHTML = how() + '<div class="in"></div>'; const b = (t, f) => { const w = el('button', 'opt', t); w.onclick = () => f(w); sc.lastChild.append(w); };
     b('Sound: ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b(RH.french ? 'English' : 'Français', () => RH.speak(RH.french ? 'en' : 'fr'));
+    if (RH.in.canFull()) b('Full screen: ' + (RH.in.isFull() ? 'on' : 'off'), () => { RH.in.full(!RH.in.isFull()); draw(); });
     b('Camera shake: ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
     { const nm = ['Looking round: slow', 'Looking round: normal', 'Looking round: quick', 'Looking round: very quick'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b(nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
     if (RH.in.touch && navigator.vibrate) b('Vibration: ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
@@ -204,6 +205,7 @@ ui.title = (cont) => {
   const back = () => { const a = S().area; return S().nodes[a] || ['home', 'city', 'remainder', 'awake'].includes(a) ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
   if (cont) b('Keep digging', () => start(() => { const a = back(); return RH.go(a, a === S().area && !S().nodes[a] ? S().spawn : 'in'); }));
   b(cont ? 'Forget everything' : 'It’s 2:07. Get up', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));
+  if (!RH.in.touch && RH.in.canFull()) b('Full screen', () => RH.in.full(!RH.in.isFull()));
   b('Admin mode', () => start(() => RH.admin.enter()));
   { const w = el('button', 'key', RH.french ? 'English' : 'Français'); w.id = 'lang'; w.onclick = () => RH.speak(RH.french ? 'en' : 'fr'); e.append(w); }
   b('How to play', () => { const s = el('div', 'sheet', `<header><h1>How to play</h1><button class="key x">BACK</button></header><div class="scroll">${how()}</div>`); root.append(s); s.querySelector('.x').onclick = () => s.remove(); });
