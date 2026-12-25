@@ -185,11 +185,12 @@ ui.menu = () => {
   if (ui.open || RH.busy()) return; const e = sheet('menu', '2:07 du matin'), sc = el('div', 'scroll'); e.append(sc); RH.save();
   const draw = () => {
     sc.innerHTML = how() + '<div class="in"></div>'; const b = (t, f) => { const w = el('button', 'opt', t); w.onclick = () => f(w); sc.lastChild.append(w); };
-    b('Son : ' + (S().opt.sound ? 'oui' : 'non'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
+    b('Son : ' + (S().opt.sound ? 'on' : 'off'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b(RH.french ? 'English' : 'Français', () => RH.speak(RH.french ? 'en' : 'fr'));
-    b('Secousses : ' + (S().opt.shake ? 'oui' : 'non'), () => { S().opt.shake = !S().opt.shake; draw(); });
+    if (RH.in.canFull()) b('Plein écran : ' + (RH.in.isFull() ? 'on' : 'off'), () => { RH.in.full(!RH.in.isFull()); draw(); });
+    b('Secousses : ' + (S().opt.shake ? 'on' : 'off'), () => { S().opt.shake = !S().opt.shake; draw(); });
     { const nm = ['Vue : lente', 'Vue : normale', 'Vue : rapide', 'Vue : très rapide'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b(nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
-    if (RH.in.touch && navigator.vibrate) b('Vibrations : ' + (S().opt.buzz !== false ? 'oui' : 'non'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
+    if (RH.in.touch && navigator.vibrate) b('Vibrations : ' + (S().opt.buzz !== false ? 'on' : 'off'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Rentrer chez toi', () => { ui.close(); RH.go('home', 'bed'); });
     b('Retour au titre', () => { ui.close(); RH.toTitle(); });
     let sure = false; b('Tout oublier', (w) => { if (!sure) { sure = true; w.textContent = 'Ça décroche tout ton tableau. Appuie encore pour le faire.'; return; } ui.close(); RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); });
@@ -204,6 +205,7 @@ ui.title = (cont) => {
   const back = () => { const a = S().area; return S().nodes[a] || ['home', 'city', 'remainder', 'awake'].includes(a) ? a : S().nodes[S().cur] && S().nodes[S().cur].seen ? S().cur : 'home'; };
   if (cont) b('Continuer à creuser', () => start(() => { const a = back(); return RH.go(a, a === S().area && !S().nodes[a] ? S().spawn : 'in'); }));
   b(cont ? 'Tout oublier' : 'Il est 2:07. Debout', () => start(() => { RH.wipe(); RH.S.f.start = 1; RH.go('home', 'bed', { mute: true, slow: true }); }));
+  if (!RH.in.touch && RH.in.canFull()) b('Plein écran', () => RH.in.full(!RH.in.isFull()));
   b('Mode admin', () => start(() => RH.admin.enter()));
   { const w = el('button', 'key', RH.french ? 'English' : 'Français'); w.id = 'lang'; w.onclick = () => RH.speak(RH.french ? 'en' : 'fr'); e.append(w); }
   b('Comment jouer', () => { const s = el('div', 'sheet', `<header><h1>Comment jouer</h1><button class="key x">RETOUR</button></header><div class="scroll">${how()}</div>`); root.append(s); s.querySelector('.x').onclick = () => s.remove(); });
