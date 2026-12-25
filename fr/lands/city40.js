@@ -786,6 +786,7 @@ const deal = (W, now) => { W.chess = 1; W.men.forEach((m, n) => { m.gone = 0; co
 
 // ---- four: the last tram. You can't get on it like that
 const blank = (on) => { const J = RH.me.J, f = F(); if (on !== undefined) f.c4blank = on ? 1 : 0; if (f.c4blank && !J.c4b) { const h = J.d.headS, B = new RH.Builder(); B.flat = 1; B.blob(0, h * .5, h * .12, h * .98, h * 1.02, h * .92, 0xe8dccb, { e: .9, u: 12, v: 9 }); J.c4b = B.one(G.matFlat); J.head.add(J.c4b); } if (J.c4b) J.c4b.visible = !!f.c4blank; };
+(RH.leave ||= []).push(() => { if (RH.S && F().c4blank && RH.jobs.active() !== 'c4tram') blank(0); }); // off the tram some other way: you get your face back
 const WAYS = [[-PI / 2, 'GAUCHE', PI / 2], [PI / 2, 'DROITE', -PI / 2], [PI, 'ABSENT', 0], [0, 'PAR ICI', PI]];
 RH.areas.c4tram = {
   name: 'LE DERNIER TRAM', sub: 'Ce n’est pas le dernier tram. C’est juste le dernier où on te verra', inside: 1, plan: 1, noSafe: 1, env: { rain: 0, sky: 0, wet: .4, ssr: 0, floor: 0, near: 30, den: .016, inks: [0x0b0b16, 0x7a3a52, 0xf6ecd8, 9.4, .28], hemi: [0xffe0b8, 0x3a2a4a, .4], moon: [0xffe0b8, .3], dir: [-7, 15, 8], music: 'hollow', cam: { out: 1, cut: 5, yaw: 0, pitch: .5, dist: 13, h: 1 } },
@@ -828,7 +829,7 @@ RH.job('c4tram', {
     { t: 'Laisse ton visage au DÉPÔT VISAGES. Métro, en bas.', at: [-17.3, -12, 31.8], r: 1.5, label: 'LE DÉPOSER', hint: 'Descendez au métro. En bas, à droite. Il vous a préparé une étagère.',
       act: async () => { await say([['GARDIEN', 'Un seul ?'], ['YOU', 'Je n’ai que celui-là.'], ['GARDIEN', 'Ne bougez plus. Pensez à rien. Parfait.']]); await RH.lids(0, 300); RH.audio.fx('rip'); await RH.wait(400); blank(1); RH.shot = { pos: [-14.6, -10, 34.6], look: [-17.2, -10.6, 31.6], cut: true, k: 3, fov: 40 }; await RH.lids(1, 500); await say([['GARDIEN', 'Voilà. Vous ressemblez à tout le monde. Tenez, votre ticket.'], ['', 'Dessus, il y a écrit : BON POUR PERSONNE.']]); } },
     { t: 'Prends le dernier tram. Il s’arrête sur l’avenue.', at: [18.6, 0, 11.6], r: 2.2, label: 'MONTER', hint: 'Il est juste derrière moi. Il n’a pas bougé de là.',
-      setup(W) { blank(); const m = jobPart(W, q => { q.box(0, 0, 0, 2.6, .05, .8, 0xffc070, { emi: 1.6 }); q.cyl(-1.5, 0, 0, .06, 2.8, IR, { n: 5 }); q.box(-1.5, 2.4, 0, .9, .8, .08, 0x1c2648); q.box(-1.5, 2.6, .05, .5, .1, .03, OR, { emi: 2 }); q.box(-1.5, 2.86, .05, .5, .1, .03, OR, { emi: 2 }); }, G.matFlat); m.position.set(18.6, .01, 11.3); },
+      setup(W) { blank(1); const m = jobPart(W, q => { q.box(0, 0, 0, 2.6, .05, .8, 0xffc070, { emi: 1.6 }); q.cyl(-1.5, 0, 0, .06, 2.8, IR, { n: 5 }); q.box(-1.5, 2.4, 0, .9, .8, .08, 0x1c2648); q.box(-1.5, 2.6, .05, .5, .1, .03, OR, { emi: 2 }); q.box(-1.5, 2.86, .05, .5, .1, .03, OR, { emi: 2 }); }, G.matFlat); m.position.set(18.6, .01, 11.3); },
       act: async () => { RH.audio.fx('bell'); setTimeout(() => RH.go('c4tram', 'in'), 200); return false; } }
   ],
   async end() {
