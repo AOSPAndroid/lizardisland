@@ -5,7 +5,7 @@ const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH,
 const ask = async (w, q, l) => { const i = await RH.ui.ask(w, q, l); RH.ui.say(null); return i; };
 const K = 0x17151c, WH = 0xf5ecd9, IR = 0x2a2e3a, YE = 0xf2c230, RD = 0xc8402e, WD = 0x6a4a34, WD2 = 0x8a6440, LAMP = 0xffc070, BR = 0xd8b45a, GN = 0x5affa8, OR = 0xe8762a, TL = 0x2f7a78, VI = 0x8a6ae0, U = -9, S0 = -19, M = -22, D = -36;
 let CW = null;
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.6), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.6), away = (x, z, k = -.1) => Math.cos(ang((RH.W.view ? RH.W.view.yaw : me.face) + PI, Math.atan2(x - me.x, z - me.z))) < k;
 const pick = (l) => l[Math.floor(Math.random() * l.length)], fu = () => RH.PH.fu, UA = RH.UA = {};
 Object.assign(UA, { U, S0, M, D });
 

@@ -50,7 +50,7 @@ const caught = (W, p) => {
 const Y = (x, z, h = 0) => fl(x, z) + h, BX = [[36.6, PV + 8, 42.6], [-12, PV + 13, -63], [82.6, PV + 15, -9]], MZ = [-3, 53.2], MY = fl(60, -107.1) + 27;
 RH.cast.sgdeacon = () => RH.person({ skin: RH.SKIN.d, hair: 0xe8e4dc, do: 'long', beard: 0xe8e4dc, top: 0x2a2622, coat: 1.6, collar: WH, legs: 0x1c1a1a, shoe: 0x3a3028, wide: .38, s: 1.06, top2(B, d) { const h = d.headS; for (const s of [-1, 1]) B.box(s * h * .2, h * .44, h * .47, h * .34, h * .2, h * .06, 0x0a0a0c); B.box(0, h * .54, h * .48, h * .3, h * .05, h * .04, 0x0a0a0c); } });
 RH.cast.sgmoz = () => RH.person({ skin: RH.SKIN.b, hair: 0x2a1c14, do: 'short', beard: 0x2a1c14, top: 0xd8d0c0, bands: [[.3, 0xb04a3a], [.6, 0xb04a3a]], legs: 0x3a4a6a, shoe: 0x6a4a2a, belt: 0x3a2a1a, wide: .5, thick: 1.25, s: 1.14 });
-const talk = (l) => RH.chat(l.map(q => { const m = q.match(/^([A-Z]+): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q]; }));
+const talk = (l) => RH.chat(l.map(q => { const m = q.match(/^([A-ZÀ-ÝŒ]+): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q]; }));
 const ROUND = [
   ['YOU: Regarde ce panneau.', 'MOZ: Je l’ai déjà vu.', 'YOU: Non, REGARDE-le. Sans cligner des yeux.', 'MOZ: Je ne le regarderai pas.', 'YOU: Juste une seconde.', 'MOZ: T’es bizarre depuis ce site.', 'YOU: Regarde-le, Moz.', 'MOZ: Force-moi.'],
   ['Il se relève. Il enlève sa montre et la met dans sa poche.', 'YOU: S’il te plaît.', 'MOZ: Je bosse demain matin.', 'YOU: Y a jamais de matin, Moz.', 'MOZ: C’est ce qui me plaît.'],

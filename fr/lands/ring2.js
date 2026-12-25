@@ -6,7 +6,7 @@ const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH,
 const { bit, hand, word, tt, talk, slab, railing, flight, walker, rim, disc, ink, hole, fence, bale, cow, farmY, flatcap, hush } = N, S = () => RH.S, F = () => RH.S.f, me = RH.me, hyp = Math.hypot, fx = (n) => RH.audio.fx(n), toast = (t, s = 3.4) => RH.ui.toast(t, s), say = (...l) => RH.say(...l), wait = (ms) => RH.wait(ms), pick = (l) => l[Math.floor(Math.random() * l.length)], gap = (p) => hyp(p.x - me.x, p.z - me.z);
 const C = RH.cast, PR = RH.PROP, GI = RH.GIANTS, TH = RH.story.T, SET = RH.SET, SK = RH.SKIN, { tx, plinth, page } = RH.propkit, at = RH.CITY.at, cityAt = at;
 const sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); }, once = (id, t, s = 4) => { const f = F(); if (f[id]) return 0; f[id] = 1; if (t) toast(t, s); return 1; };
-const lines = (n, l) => l.split('|').map(e => { const m = e.match(/^([A-ZÀ-Ý][A-ZÀ-ÝŒ .,’0-9-]*): ([^]*)$/); return m ? [m[1], m[2]] : e[0] === '*' ? ['', e.slice(1)] : [n, e]; });
+const lines = (n, l) => l.split('|').map(e => { const m = e.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([^]*)$/); return m ? [m[1], m[2]] : e[0] === '*' ? ['', e.slice(1)] : [n, e]; });
 const flatText = (B, s, x, y, z, w, c = K, k = 1, o = {}) => { const q = Math.min(k, w / B.measure(s)); return B.text(s, x, o.top ? y : y - q * 2.24, z, q, c, { emi: 0, th: .02, ...o }); };
 const glowText = (B, s, x, y, z, w, c, k = 1, e = 2.2) => { const q = Math.min(k, w / B.measure(s)); return B.text(s, x, y - q * 2.24, z, q, c, { emi: e }); };
 const seen = (x, y, z) => { const p = RH.project(x, y, z); return p && p.ok; }, stopTick = (W, f) => { W.ticks = W.ticks.filter(q => q !== f); }, off = (W, fn) => RH.jobs.clean(W, fn), jq = (id) => S().jobs?.[id], live = (id, i) => RH.jobs.live(id) && (i === undefined || jq(id).i === i), jd = (id) => (q) => q.jobs?.[id]?.i === -1, hf = (k) => (q) => !!q.f[k];
@@ -347,7 +347,7 @@ region('strip', -106, 106, 46, (k) => { const { B, C, V, W } = k, [a0, a1, z] = 
 // Five farms, one under the other, with a hole down the middle and a bucket in the hole. LV[0] is where you come in
 const LV = N.LV = [56, 42, 28, 14, 0], LN = ['ORDRES', 'LE MOUILLÉ', 'LA GENTILLE', 'HOUSSES', 'LA PREMIÈRE'], RO = 31, RH0 = 7.5, polar = (d, r) => [Math.sin(d * PI / 180) * r, Math.cos(d * PI / 180) * r];
 const MD = SET.rgmid = {
-  name: 'LES VIEUX TOURS', drk: .25, sign: 0xffc070, inside: 1, big: 60, fl: [0x4a5a4a, 'leaf', 0], wl: [0x6a6a72, 'conc'], lamp: 0xffd8a0, foe: 'rgspare', obs: ['gap', 'beams', 'gate', 'climb'], gate: 'METTRE LE COUVERCLE', arm: 0x3a4a4a, set: [],
+  name: 'LES ANCIENS TOURS', drk: .25, sign: 0xffc070, inside: 1, big: 60, fl: [0x4a5a4a, 'leaf', 0], wl: [0x6a6a72, 'conc'], lamp: 0xffd8a0, foe: 'rgspare', obs: ['gap', 'beams', 'gate', 'climb'], gate: 'METTRE LE COUVERCLE', arm: 0x3a4a4a, set: [],
   env: { inks: [0x0c0e14, 0xc88a3a, 0xf6ecd6, 8, .16], skyc: 0x05070c, skyl: 0x0c1016, hemi: [0xa8b8d0, 0x5a5040, .8], moon: [0xb0c0e0, 0], sky: 0, rain: 0, wet: .2, ssr: 0, music: 'station', near: 22, den: .016, floor: (x, z) => { const r = hyp(x, z); return r > 33 ? -999 : r < RH0 - .1 ? -3.8 : 0; }, kill: -14 },
   folk: [
     ['rgguard', 'MAGASINIER', 'Une grange. Une grange. Une grange, humide. Une grange, bâchée.|YOU: Laquelle est la vraie ?|Celle qui n’a pas de couvercle.', 'On ne jette jamais rien. On ne sait pas ce qu’elle va demander.|YOU: Qui ça ?|Ça dit juste « comme avant ».'],

@@ -2,7 +2,7 @@
 (() => {
 const V = RH.reveal; if (!V || !V.say) return; const say = V.say;
 const PO = (k, ...l) => l.forEach(p => V.PO.push([...p, k]));
-say('any', { lines: ['CE N’EST PAS FINI', 'C’ÉTAIT SOUS TON NEZ', 'LA REMETTRE', 'ÇA SAIT QUE TU SAIS', 'DIS QUE TOUT VA BIEN', 'PARLE MOINS FORT', 'ICI, C’ÉTAIT UN CHAMP', 'PERSONNE N’A COMMANDÉ ÇA', 'REGARDE MOINS', 'CE N’EST QUE DE LA PEINTURE'] });
+say('any', { lines: ['CE N’EST PAS FINI', 'C’ÉTAIT SOUS TON NEZ', 'REMETTEZ ÇA', 'ÇA SAIT QUE TU SAIS', 'DIS QUE TOUT VA BIEN', 'PARLE MOINS FORT', 'ICI, C’ÉTAIT UN CHAMP', 'PERSONNE N’A COMMANDÉ ÇA', 'REGARDE MOINS', 'CE N’EST QUE DE LA PEINTURE'] });
 
 // ---- town
 say('city', { heart: [0, 30, -2], roost: 'man', who: ['plug', 'zip', 'hole', 'strings', 'clock'], xray: ['beds', 'eyes', 'queue', 'roots'], lines: ['RESTE PRÈS DU TROU', 'C’EST UN ÉGOUT À GENS', 'ON A DÉPLACÉ LA LUNE', 'TU HABITES ICI. NAVRÉ', 'LE TROU ÉCOUTE', 'NE RÉVEILLE PAS LA RUE', 'TU L’AS DÉJÀ FAIT, ÇA'] });

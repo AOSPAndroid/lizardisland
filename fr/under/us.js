@@ -3,14 +3,14 @@
 (() => {
 const T = THREE, G = RH.gfx, P = RH.props, SK = RH.SKIN, { clamp, rnd, lerp, damp, ang } = RH, { at } = RH.CITY, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, me = RH.me, F = () => RH.S.f, fx = (k) => RH.audio.fx(k), toast = (s, t = 3.4) => RH.ui.toast(s, t), wait = (ms) => RH.wait(ms), done = (id) => RH.jobs.done(id), live = (id) => RH.jobs.live(id);
 const K = 0x17151c, WH = 0xf5ecd9, IR = 0x2a2e3a, YE = 0xf2c230, WD = 0x6a4a34, GAS = 0x40260c, Y = -12, C2 = -14, C3 = -18;
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.5), away = (x, z) => Math.cos(ang(RH.W.view.yaw + PI, Math.atan2(x - me.x, z - me.z))) < -.1;
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), near = (x, z, r, y) => hyp(me.x - x, me.z - z) < r && (y === undefined || Math.abs(me.y - y) < 2.5), away = (x, z) => Math.cos(ang(RH.W.view.yaw + PI, Math.atan2(x - me.x, z - me.z))) < -.1;
 const BR = [0x8a4e3e, 0x96583f, 0x7e4a44, 0x8f5a46], DO = [0x2f5a4a, 0x7a2a2a, 0x2a4a6a, 0x5a3a5a], ROCK = { w: 0x5e4e42, wp: 'leaf', f: 0x5a4a3c, fp: 'leaf', c: 0x4a3e34 }, COB = 0x5c5654, SET = 0x77706a, TW = RH.town;
 TW('us', { w: 'under', s: 'C’est le premier essai. On l’a gardé au cas où', s2: 'Personne n’a bougé. Tu aurais entendu', hemi: [0xb89890, 0x30263a, .27], fog: [24, .016], inks: [0x0d0a10, 0x8a5a3a, 0xf0e4cc, 9, .16], near: 60, night: (m) => (m && m.z > 54 ? .82 : m && m.y > -11 && (m.x < -116 || m.x > -29 || m.z < -88) ? .7 : .32),
   spots: { sq: { x: -62, y: Y, z: -12, f: PI }, lane: { x: -98, y: Y, z: -6, f: PI }, row: { x: -52, y: Y, z: -34.6, f: 0 }, cat: { x: -62, y: C2, z: 76, f: 0 }, bell: { x: -62, y: C3, z: 102, f: 0 }, pub: { x: -44, y: Y, z: -21, f: PI }, sew: { x: -22, y: -9, z: -88, f: 0 } } });
 
 // ================= the ways in
 const LADK = { dk: 'ladder', lc: 0xffb870, lc2: 0xa8c0ff };
-RH.way('us_bar', { up: [-43, -58, 0], k: 'cellar', dn: [-40, Y, -32.4, 0], ...LADK, h: 3.3, label: 'DOWN TO THE CELLAR', label2: 'REMONTER À LA CAVE', r: 1.5 });
+RH.way('us_bar', { up: [-43, -58, 0], k: 'cellar', dn: [-40, Y, -32.4, 0], ...LADK, h: 3.3, label: 'DESCENDRE À LA CAVE', label2: 'REMONTER À LA CAVE', r: 1.5 });
 RH.way('us_crypt', { up: [-72, 56, PI], k: 'door', dn: [-84, C2, 76.4, 0], ...LADK, h: 3.3, label: 'DESCENDRE À LA CRYPTE', col: 0x4a3a3a });
 RH.way('us_row', { up: [-50, -66, 0], k: 'manhole', dn: [-42, -9, -101.1, 0], ...LADK, h: 3 });
 RH.way('us_wood', { up: [-118, -70, 0], k: 'hatch', dn: [-113.1, Y, -66, Q], ...LADK, h: 9.4, label: 'OUVRIR LA TRAPPE' });

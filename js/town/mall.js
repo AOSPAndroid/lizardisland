@@ -235,7 +235,7 @@ RH.piece('mall', (C, W, B) => { for (const [i, x, z, sec] of [[0, -384, 248.2, '
 const FX = -384, FZ = 257;
 piece('fo', (C, W, B) => { B.push(FX, 0, FZ); const n = 24, ring = (r0, r1, y0, y1, c, o = {}) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2, b = (i + 1) / n * PI * 2, p = (r, y, t) => [Math.sin(t) * r, y, Math.cos(t) * r]; B.quad(p(r0, y0, a), p(r0, y0, b), p(r1, y1, b), p(r1, y1, a), c, o); } };
   ring(6.4, 6.4, 0, .62, 0xa85a78, { pat: 'tile' }); ring(6.4, 5.8, .62, .62, CR, { pat: 'tile' }); ring(5.8, 5.8, .62, .1, TE, { pat: 'tile' }); ring(6.42, 6.42, .48, .54, TQ, { emi: 2.2 });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; B.solid(Math.sin(a) * 6.1 - .85, 0, Math.cos(a) * 6.1 - .85, Math.sin(a) * 6.1 + .85, .62, Math.cos(a) * 6.1 + .85); } B.solid(-4.8, 0, -4.8, 4.8, .12, 4.8);
+  for (let i = 0; i < 24; i++) { const a = (i + .5) / 24 * PI * 2; B.push(Math.sin(a) * 6.05, 0, Math.cos(a) * 6.05, a); B.solid(-.84, 0, -.3, .84, .62, .3); B.pop(); } B.solid(-4.8, 0, -4.8, 4.8, .12, 4.8);
   B.cyl(0, .1, 0, 5.8, .02, 0x1a4a58, { n: 24, pat: 'tile' }); // bottom
   // coins. They're all from people who aren't here now
   for (let i = 0; i < 90; i++) { const a = rnd(i * 3.3) * 6.28, r = 1.8 + rnd(i * 7.1) * 3.8; B.cyl(Math.sin(a) * r, .13, Math.cos(a) * r, .09, .012, i % 3 ? 0xd8b050 : 0xc8c8d0, { n: 6, emi: .5 }); }

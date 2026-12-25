@@ -52,7 +52,7 @@ let ROOM = null; const roomOf = () => ROOM ||= class extends RH.Dig {
   strip(x0, z0, x1, z1, y, gx, gz, col = 0xfff4c8, e = 1.7, w = 1.8, d = .5) { for (let x = x0 + gx / 2; x < x1; x += gx) for (let z = z0 + gz / 2; z < z1; z += gz) this.B.box(x, y - .06, z, w, .05, d, col, { emi: rnd(x * 3 + z * 7) < .07 ? .15 : e }); }
   // somebody. '|' is the next one to speak. fl: [flag, or a fn, and what they say about it, once]
   who(c, name, x, y, z, f, ls, fl = [], o = {}) {
-    let k = 0; const [w, i] = c.split('/'), seen = {}, one = (l) => RH.chat(l.split('|').map(q => { const m = q.match(/^YOU: (.*)$/s), a = q.match(/^([A-Z][A-Z .’]+): (.*)$/s); return m ? ['YOU', m[1]] : a ? [a[1], a[2]] : q[0] === '*' ? ['', q.slice(1)] : [name, q]; }));
+    let k = 0; const [w, i] = c.split('/'), seen = {}, one = (l) => RH.chat(l.split('|').map(q => { const m = q.match(/^YOU: (.*)$/s), a = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): (.*)$/s); return m ? ['YOU', m[1]] : a ? [a[1], a[2]] : q[0] === '*' ? ['', q.slice(1)] : [name, q]; }));
     const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, ...o, talk: async () => { if (o.fn && await o.fn(k)) { k++; return; } const f0 = F(); for (const [q, l] of fl) if ((typeof q === 'function' ? q(f0) : f0[q]) && !seen[l]) { seen[l] = 1; return one(l); } return one(ls[k++ % ls.length]); } }); this.W.root.remove(n.J.root); this.live.add(n.J.root); return n;
   }
   // a thing nobody's going to talk to: a figure, part of the furniture

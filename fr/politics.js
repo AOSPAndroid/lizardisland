@@ -10,7 +10,7 @@ E.st = st; E.now = () => { const s = S(); return s && s.pol && s.pol.in || 'larr
 // has the player got going yet? Nobody asks for your vote before you've found something out
 E.on = () => !!(S() && S().nodes && RH.truths() >= 1);
 // the word for you when it's painted on something, not when somebody's talking
-const YU = E.YU = ['TOI '][0].trim();
+const YU = E.YU = ['TOI'][0].trim();
 const WHO = E.WHO = {
   larry: { n: 'LARRY', p: 'LE MÊME PARTI', c: 0x2f6a4a, d: 0xf0e4cc, t: 0x2f8a4a }, change: { n: 'M. CHANGE', p: 'LE PARTI DU CHANGE', c: 0xc8603a, d: 0xf6ddb0, t: 0xd8602a }, yes: { n: 'OUI', p: 'LE PARTI DU OUI', c: 0x7a6ab8, d: 0xeee6fa, t: 0x9a8ad8 },
   nobody: { n: 'PERSONNE', p: 'PERSONNE', c: 0x2a2a30, d: 0xf0f0ea, t: 0x55555c }, you: { n: YU, p: 'VOUS, ENTRE TOUS', c: 0x243a6a, d: 0xf2d23a, t: 0xf2c230 }
