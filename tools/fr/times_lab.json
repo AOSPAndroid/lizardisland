@@ -842,7 +842,20 @@
 "Your window. You’re in it. You’re about six. You wave, and then you remember being waved at.": "Ta fenêtre. Tu y es. Tu as six ans, à peu près. Tu fais signe, et tu te souviens qu’on t’a fait signe.",
 "times/lab.js|HELLO": "BONJOUR",
 "OUI": "-",
-"times/lab.js|ARE YOU SURE?": "TU ES SÛRE ?",
+"times/lab.js|ARE YOU SURE?": "TU ES SÛRE ?",
 "radial-gradient(circle at ${0}% ${1}%, #fff 0, #fff ${2}px, #6a6a9a ${3}px, #1c2148 ${4}px, #12163a 100%)": "-",
-"position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply": "-"
+"position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply": "-",
+"Prim leans over and lights the ones that went out. She doesn’t say anything either.": "Prim se penche et rallume celles qui se sont éteintes. Elle ne dit rien non plus.",
+"It looks at the candles for a long time.": "Elle regarde les bougies très longtemps.",
+"All seven go out at once. It’s got no breath. It just wanted to help.": "Les sept s’éteignent d’un coup. Elle n’a pas de souffle. Elle voulait juste aider.",
+"THE ORIGINAL FRONT": "FAÇADE D’ORIGINE",
+"KEPT, WITH THANKS": "GARDÉE, MERCI",
+"LOOK AT THE FRONT": "REGARDER LA FAÇADE",
+"There’s somebody at the window, with a red telephone. You wave. He’s been waving since 1999.": "Il y a quelqu’un à la fenêtre, avec un téléphone rouge. Tu fais signe. Lui, il fait signe depuis 1999.",
+"It’s two storeys of an old brick building, stuck on the bottom of a black one. The light’s on upstairs.": "Deux étages d’un vieil immeuble en brique, collés au pied d’un noir. En haut, c’est allumé.",
+"They knocked it all down but the front. People like a front.": "Ils ont tout rasé, sauf la façade. Les gens aiment bien les façades.",
+"COME IN, it says. It’s the only thing here that ever meant it.": "ENTREZ, ça dit. C’est la seule chose ici qui l’ait jamais pensé.",
+"A whole flock of birds, stopped. They’re not falling. They’ve been told it’ll be fine.": "Toute une volée d’oiseaux, à l’arrêt. Ils ne tombent pas. On leur a dit que ça irait.",
+"You count thirty. You look down, and look up, and count thirty again. You’re not sure it’s the same thirty.": "Tu en comptes trente. Tu baisses les yeux, tu les relèves, tu en recomptes trente. Peut-être pas les mêmes.",
+"One of them’s blinking. It’s very slow. It’ll be shut by the weekend.": "Il y en a un qui cligne de l’œil. Très lentement. Il l’aura fermé d’ici le week-end."
 }

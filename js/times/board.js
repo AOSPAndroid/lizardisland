@@ -475,9 +475,9 @@ FN.up = (C, W, B) => {
 // the arrow goes through the doors, like you'd have to
 const DW = [['hall', 'mir', 8.4, -36, 0, -1], ['ball', 'mir', 24, -36, 0, -1], ['lib', 'kit', -22, -36, 0, -1], ['hall', 'ball', 12, -25, 1, 0], ['lib', 'hall', -12, -25, 1, 0], ['kit', 'mir', -12, -39, 1, 0], ['mir', 'round', 14, -42, 0, -1]];
 const thru = (p) => {
-  const a = zoneAt(me.x, me.y + .2, me.z), b = zoneAt(p[0], p[1] + .2, p[2]), hall = me.z > -47; if (a === 'round' && hall && b === 'round') return [14, Y0, -48]; if (a === b) return p;
+  const a = zoneAt(me.x, me.y + .2, me.z), b = zoneAt(p[0], p[1] + .2, p[2]), hall = me.z > -47; if (a === 'round' && hall && b === 'round') return [14, Y0, -49.2]; if (a === b) return p;
   const from = { [b]: null }, q = [b]; while (q.length && !(a in from)) { const r = q.shift(); for (const d of DW) { const o = d[0] === r ? d[1] : d[1] === r ? d[0] : null; if (o && !(o in from)) { from[o] = d; q.push(o); } } }
-  const d = from[a]; if (!d) return p; if (a === 'round' && !hall) return [14, Y0, -46]; const s = d[0] === a ? 1.3 : -1.3; return [d[2] + d[4] * s, Y0, d[3] + d[5] * s];
+  const d = from[a]; if (!d) return p; if (a === 'round' && !hall) return [14, Y0, -45.4]; const s = d[0] === a ? 1.3 : -1.3; return [d[2] + d[4] * s, Y0, d[3] + d[5] * s];
 };
 const EX = [], N1 = () => RH.W && RH.W.nb, clean = (W, f) => RH.jobs.clean(W, f), hatchGoal = (p) => { const z = zoneAt(me.x, me.y + .2, me.z); if (z === 'under') return p; if (z === 'out') return [0, 1, -11.6]; if (z === 'up') return [0, Y1, -26.4]; if (z === 'back') { const [x, q] = pol(HOLEA, 99); return [x, FL, q]; } return thru([-26, Y0, -49.4]); };
 // from wherever you've got to, the way to somewhere on the ground floor
