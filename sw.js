@@ -1,6 +1,6 @@
 // Lets the game install as an app and play offline. On install it saves the page and every local file
 // index.html names, so there is no list to keep by hand. Network first after that, so a reload gets the newest build.
-const CACHE = 'rabbithole207-v19';
+const CACHE = 'rabbithole207-v20';
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(CACHE); await c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']);
   const html = await (await c.match('index.html')).text(), files = ['style.css']; for (const f of html.match(/const FILES = '([^']+)'/)[1].split(' ')) { const n = f.replace('*', '') + '.js'; files.push('js/' + n); if (f[0] === '*') files.push('fr/' + n); }

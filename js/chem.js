@@ -278,12 +278,14 @@ const COPS = /CONSTABLE|SERGEANT|POLICE|OFFICER|INSPECTOR/, LUSH = /BAR|LANDL|PU
   q: ['*You can see what they come to. They’d rather you didn’t say.', 'Why are you moving your lips?|YOU: Carrying the one.', '*They’ve been rounded down. You don’t mention it.'],
   s: ['H e l l o.|YOU: You can stop there. I’ve heard the rest.', '*You wait for the end of the word. You’ve time to walk round them. You walk round them.'],
   x: ['Who said that?', '*They look straight at you, and then at where you’d be if there was anybody there.', 'I could’ve sworn there was one more of us.'],
-  w: ['*They’re talking the way you talk to a radio. You’re not sure it’s to you.', 'You’re not from round here.|YOU: I live there.|You’ve gone very clear, that’s all. Round the edges.'],
+  w: ['*They’re talking the way you talk to a radio. You’re not sure it’s to you.', 'You’re not from round here.|YOU: I live there.|You’ve gone very clear, that’s all. Round the edges.', 'You’ve got a very loud face tonight.|YOU: I’ve not said anything.|No. It’s the face.', '*They lean in and look at your eyes, one and then the other.|Oh. You’re IN there.', '*They say it was lovely weather. You both look at the rain.|*Only one of you sees it.', 'You want to drink something, love. You’re starting to notice.'],
   t: ['Yes.|YOU: Yes.|*It’s the best chat you’ve had in weeks.', 'You’re looking well. You’re looking the same.']
 };
+// being thirsty isn't drink: it lasts till you do something about it. So it's now and then, not everybody, and nobody says what the last one said
+const RN = {}, RW = { w: 0, t: 0 };
 const react = (n) => {
   if (!n || !n.talk || n.quiet) return null; const nm = n.name || '', k = E.X > .4 ? 'x' : E.Z > .4 ? 's' : E.N > .4 ? 'n' : E.D > .25 ? COPS.test(nm) ? 'dc' : LUSH.test(nm) ? 'dl' : 'd' : E.M > .4 ? 'm' : E.Q > .4 ? 'q' : E.H > .4 ? 'h' : on('tap') > .3 ? 't' : E.W > .5 ? 'w' : 0;
-  if (!k || n.chr === k) return null; n.chr = k; const l = RT[k], i = n.chi = ((n.chi ?? Math.floor(rnd(n.x + n.z) * 9)) + 1) % l.length; return [k, IN.say(l[i], nm)];
+  if (!k || n.chr === k) return null; if (k in RW) { const t = performance.now(); if (t < RW[k]) return null; RW[k] = t + 48e4; } n.chr = k; const l = RT[k], i = RN[k] = ((RN[k] ?? Math.floor(Math.random() * l.length)) + 1) % l.length; return [k, IN.say(l[i], nm)];
 };
 late.push(() => { const t0 = RH.talk; RH.talk = async (n) => { const q = RH.locked ? null : react(n); if (!q) return t0(n); const o = n.talk, w = async (...a) => { n.talk = o; await RH.chat(q[1]); if (q[0] === 'n' && (st().gift = (st().gift || 0) + 1) % 3 === 1) { RH.coins(2); toast('They’ve given you two buttons. They’ve thanked you for it.', 2.8); } return o.apply(n, a); }; n.talk = w; try { return await t0(n); } finally { if (n.talk === w) n.talk = o; } }; });
 
