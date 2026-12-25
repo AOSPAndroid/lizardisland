@@ -930,5 +930,8 @@
 "3. TEA": "3. GOÛTER",
 "She’s rubbed out the bench, to calm down. The doors she’s ticked stay ticked. Get to the next one.": "Elle a gommé le banc, pour se calmer. Les portes cochées restent cochées. File à la suivante.",
 "Let her go past, then nip round the back. She only sees what’s in her torch.": "Laisse-la passer, puis file par-derrière. Elle ne voit que ce que sa lampe éclaire.",
-"She’s seen something move. Get out of the light!": "Elle a vu bouger quelque chose. Sors de la lumière !"
+"She’s seen something move. Get out of the light!": "Elle a vu bouger quelque chose. Sors de la lumière !",
+"lands/ring2.js|HOP": "SAUTE",
+"lands/ring2.js|STAND STILL": "NE BOUGE PLUS",
+"lands/ring2.js|PLEASE": "S’IL TE PLAÎT"
 }

@@ -51,7 +51,7 @@ const lift = (W) => { const x = -240, z = ZB + 2.6, y = gy(W, x, z); thing(W, b 
   dor(W, { x, y, z: z - 1.2, r: 2.2, label: 'A LIFT', fn: () => sc(async () => { await tell('TROLLEY: I’m going past Elm Court. I’m always going past Elm Court.|TROLLEY: Sit on the pink bit. It’s for persons.'); fx('train'); await RH.lids(0, 500); me.place({ x: ELM[0] - 5, y: gy(W, ELM[0] - 5, 34), z: 34, face: 1.2 }); RH.cut(); if (W.settle) W.settle(); await wait(500); await RH.lids(1, 500); }) }); };
 // the bus, stood somewhere it doesn't stop, with the door open
 const waiting = (W, x, z, r, fn) => { const m = thing(W, b => { RH.busProp(b, 1); }, x, 0, z, r), l = lamp(W, { x, y: 2.8, z: z + 2.4, col: 0xffe0a0, int: 2.6, range: 11 }); let s = null; for (const o of [[-4.4, -1.3, 4.4, 1.3]]) { s = { x0: x + o[0], x1: x + o[2], y0: 0, y1: 4, z0: z + o[1], z1: z + o[3], tag: 'ftbus' }; } W.solids.push(s); W.index(); off(W, () => { s.off = true; }); void m; void l; return dor(W, { x: x + 2.6, y: PV, z: z + 2.1, r: 2.3, label: 'GET ON', fn }); };
-const homeward = async (W) => { fx('train'); await tell('CLIPPIE: Any luggage?|YOU: No.|*She looks at your ear. She doesn’t mention it.'); await RH.lids(0, 600); FU.set('t1'); FU.set('ear', 1); };
+const homeward = async (W) => { fx('train'); await tell('CLIPPIE: Any luggage?|YOU: No.|*She looks at your ear. She doesn’t mention it.'); await RH.lids(0, 600); FU.set('t1'); };
 RH.job('ft_first', { n: 'As far as they’ve got', area: 'city', steps: [
   { t: 'Your bus is due. Get the 2:08.', at: STOP, r: 2.4, label: 'THE 2:08', act: async (W) => { await tell('*There’s a bus stop here. There’s never been a bus.|*There’s a bus.'); TM.open(A7); RH.ui.say(null); await TM.ride('bus', A7); } },
   { t: () => RH.W && RH.W.id === 'ti_ride' && RH.W.there ? 'It’s stopped. Get off.' : 'Sit back. It’s not far. It’s only years.', area: 'ti_ride', goal: (W) => W.there ? [6.5, 0, -.3] : null, setup: leaveBus, tick: (dt, W) => leaveBus(W) },
@@ -63,7 +63,9 @@ RH.job('ft_first', { n: 'As far as they’ve got', area: 'city', steps: [
   { t: 'Somebody’s at the window.', area: 'nx_flat', at: [-.1, 0, -1.9], r: 1.3, label: 'THE WINDOW', setup: (W) => { tour(W); faces(W); }, act: async (W) => { RH.shot = { pos: [.9, 1.7, .4], look: [-.2, 1.85, -3], k: 4 }; await tell('*They’ve got their hands cupped against the glass.|*You wave. The first one passes it back down the queue.'); await wait(700); RH.shot = null; } },
   { t: 'Give the headset back.', area: 'nx_flat', at: [1.5, 0, 2.1], r: 1.3, label: 'GIVE THE HEADSET BACK', setup: (W) => { tour(W); faces(W); }, act: async (W) => { await tell('*There’s a hook for it by the door. It says HEADSETS. It’s got one on it already.|*There’s nobody to give it to.'); await RH.lids(0, 300); await TM.go(A7, 'nx_flat'); } },
   { t: 'The bus is outside. It says HOME.', area: A7, at: [ELM[0] - 6 + 2.6, PV, 34.8], r: 2.6, label: 'GET ON', setup: (W) => { waiting(W, ELM[0] - 6, 32.4, 0, () => { }).when = () => false; }, act: async (W) => { await homeward(W); } }
-], end: async () => { RH.shot = null; if (RH.W.id !== 'home') await RH.go('home', 'bed'); await wait(900); await RH.lids(1, 900); await wait(1600); ear('On your left, the kettle.'); }, done: 'You’re home. You’ve still got it in.' });
+], end: async () => { RH.shot = null; if (RH.W.id !== 'home') await RH.go('home', 'bed'); await wait(900); await RH.lids(1, 900); kettle(); }, done: 'You’re home. You’ve still got it in.' });
+// it waits till nobody else is talking. If you only hear one thing it says, it's got to be this
+const kettle = () => { let n = 0; const q = setInterval(() => { if (++n > 90 || !RH.W || RH.W.id !== 'home') { clearInterval(q); FU.set('ear', FU.has('ear') || 1); return; } if (n < 4 || RH.locked || RH.busy() || RH.ui.open) return; FU.set('ear', FU.has('ear') || 1); if (!FU.ear || FU.ear('On your left, the kettle.')) clearInterval(q); }, 500); };
 const ear = (s) => { if (FU.ear) FU.ear(s); else guide(s); };
 const queue = (W) => { const l = []; for (let i = 0; i < 5; i++) { const x = ELM[0] - 3 - i * 1.15, z = 38.1; const J = R().stand(W, ['greeter', 'porter', 'nurse', 'fitter', 'greeter'][i], x, gy(W, x, z), z, Q, { lit: 1, nod: .05, far: 60 }); l.push(J); } off(W, () => l.forEach(J => W.root.remove(J.root))); };
 // what it's got to say about you. It says it when you're stood by it
@@ -80,6 +82,7 @@ const watch = (dt, W) => {
   // got there some other way, or started it again from the middle
   if (W.id === A7 && !RH.busy() && !RH.going && jl('ft_first')) { const j = S().jobs.ft_first; if (j.i < 2) { j.i = 1; RH.jobs.next('ft_first'); } }
   if (W.id === 'home' && !u.t1 && ((S().ti || {}).seen || {})[A7] && !jl('ft_first')) FU.set('t1');
+  if (u.t1 && !u.ear && W.id === 'city' && jd('ft_first')) FU.set('ear', 1);
   for (const f of WATCH) f(W, u);
 };
 const WATCH = []; { const w = RH.wrong; RH.wrong = (dt, W) => { if (w) w(dt, W); if (!RH.paused) try { watch(Math.min(dt, .1), W); } catch (e) { console.warn('trips', e); } }; }
@@ -207,7 +210,7 @@ piece('nt', 'the door', (C) => { const { B, W } = C, [x, , z0] = DOOR, z = z0 - 
 
 // ================= next door. There's eleven, and there's thirteen
 const TWX = -210, TWZ = -23, HX = -307.7, HZ = 45.12, DCOL = [0xb03a3a, 0x2f7a8a, 0xe0a030, 0x4a8a5a], t12 = () => (fu().t12 ||= { c: 1, l: 1, w: 1 });
-const toDraft = () => hop(A7, 'n4_draft', HX, HZ - 3.2, 0), toLane = () => hop('city', 'ti_stop', TWX, TWZ - 6.2, PI);
+const toDraft = () => hop(A7, 'n4_draft', HX, HZ - 3.2, 0), toLane = () => hop('city', 'ti_stop', TWX, TWZ - 6.2, 0);
 // each bit of it, in the order you'd draw one. z comes towards you
 const BITS = [
   (b, q) => { b.box(0, 0, .02, 1.5, 2.5, .08, WH); b.box(0, 0, .06, 1.24, 2.34, .08, DCOL[q.c], { pat: 'plank' }); b.blob(.42, 1.15, .16, .1, .1, .08, BR, { e: 1, emi: .5 }); b.text('12', 0, 1.8, .115, .07, BR, { emi: .8 }); b.box(0, 0, .5, 1.9, .16, .9, 0xd8ccb8); },
@@ -367,7 +370,7 @@ RH.job('ft_dine', { n: 'Waiter wanted', area: 'city', who: ['ftwait', 'AGENCY', 
 ], pay: 20, end: async () => { await RH.lids(0, 500); RH.locked = false; await RH.go('home', 'bed'); await wait(1600); }, done: 'You were very popular.', after: ['They asked for you again. By hand.', 'You’ve got them saying please.'] });
 if (!RH.cast.peel) RH.cast.peel = () => RH.person({ skin: 0xf0d0b8, hair: 0xc8c0c0, do: 'bun', top: 0x4a4a5a, coat: 1.1, legs: 0x2a2c38, apron: WH });
 // it's on the table when you get in. Your size
-RH.areas.home && (() => { const b0 = RH.areas.home.build; RH.areas.home.build = function (B, W, S0) { const r = b0.call(this, B, W, S0); safe('the dome', () => { if (!FU.has('dinner') || W.id !== 'home') return; const x = .55, z = 1.5; B.cyl(x, 0, z, .05, .72, BR, { n: 8 }); B.cyl(x, 0, z, .26, .04, BR, { n: 14 }); B.cyl(x, .72, z, .42, .04, 0x4a2c24, { n: 18, solid: 1 }); const g = W.part(b => { for (const s of [-1, 1]) { b.box(s * .07, 0, 0, .1, .02, .2, 0xffffff); for (let i = 0; i < 4; i++) b.box(s * .07 - .036 + i * .024, 0, -.14, .018, .02, .1, 0xffffff); } }), d = W.part(b => { cloche(b, 18); }); flatten(d, 0); g.position.set(x, .775, z); d.position.set(x, .77, z); W.light({ x, y: 1.7, z: z + .5, col: 0xffe0c0, int: .9, range: 2.6 }); let up = 0, u = 0, n = 0; W.tick((dt) => { u = damp(u, up, 6, dt); d.position.y = .77 + u * .7; d.position.x = x + u * .5; d.rotation.z = -u * .5; }); W.door({ x, y: 0, z: z + .5, r: 1.1, label: () => up ? 'PUT IT BACK' : 'A SILVER DOME', fn: () => sc(async () => { up = up ? 0 : 1; fx(up ? 'ping' : 'tap'); await wait(500); if (up && !n++) { await tell('*It’s a pair of evening gloves, folded.|*They’re your size.'); if (fu().shook > 1) await tell('*You pick up your mug to have a think.|*It’s stone cold as soon as you’ve got hold of it.'); } }) }); })(); return r; }; })();
+// what's left on the table at home afterwards is in feed.js, with the rest of the room (there were two of them)
 
 // ================= carried. He sends his apologies
 const board1 = (W) => sc(async () => { if (!FU.at(4)) { fx('locked'); return tell('*You try the handle.|*“The board will see you,” says the door. “It’ll see you LATER.”'); } fx('door'); await RH.go('fu_nine', 'in'); });

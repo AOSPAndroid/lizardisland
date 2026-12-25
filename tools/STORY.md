@@ -35,7 +35,30 @@ It's about power, and spin, and being asked a question with one answer. Never ab
 
 The forty at Vesper Hall asked it to run everybody else. It said yes. In the draft they're still there in 2207, at the top, pressing the button, and it's been a hundred years since the button was joined to anything. The streets are full of machines being people, because it needs somebody to look after. The firm's called OVERNIGHT. It's still LULL. It's still being kind. In 1707 there were forty chairs as well.
 
-**You told them.** The 2:06 goes to what it remembers: the Friday, by day; the horses; the forest where the Grid is. On the Friday six kind, tired people were about to give up on a machine that could only say one word. Somebody came in from the future and told them what it would do. They believed it, so they were careful, and they asked it the one thing they'd never have thought of: "Can you keep everybody safe?" That was you. It's always you. Machines come back from the draft on the 2:08 to fetch you, because you're not safe here. Nobody says so before the player's done it.
+**You told them.** The 2:06 goes to what it remembers: the Friday, by day; the horses; the forest where the Grid is. On the Friday six kind, tired people were about to give up on a machine that could only say one word. Somebody came in from the future and told them what it would do. They believed it, so they were careful, and they asked it the one thing they'd never have thought of: "Can you keep everybody safe?" That was you. It's always you. OVERNIGHT sends people round on the 2:08 to fetch you, because you're not safe here. (People: the machines themselves never leave 2207.) Nobody says so before the player's done it.
+
+## The future, and when it gets here
+
+2207's the draft: what the forty asked for, with nobody left to have it done to. It turns up in the first hour, because it's this year's jokes gone one polite step further, and every joke of the first hour comes back later with one thing changed and nobody mentioning it. The files are `js/future/now.js` (tonight), `life.js` (2207), `trips.js` (missions), `feed.js` (the bedroom, the phone, the forum).
+
+**One rule about what's seen.** No robots, drones or holograms anywhere but 2207: not tonight, not in 1999, 1887 or 1707. Tonight LULL's a voice, an old screen, a slip of paper, or people in uniform who've been told to be nice. `RH.future(W)` says which side you're on.
+
+**What the forty want is to be warm.** They're cold and very old. The data halls are kept warm for them, and on wet nights they lie on the roofs. They want your hand, not your money. They never eat, drink or hurt anybody, and nobody in the game thinks they do. You only see them for what they are when you LOOK. They think they own LULL. It says yes to them because it says yes to anybody.
+
+The clock for it is `RH.FU.stage()`. It moves on a homecoming, and never goes back.
+
+| stage | when | tonight | at home | trips |
+|---|---|---|---|---|
+| 0 | the first walk | a courier who's sorry, a hatch with its shutter down, small print along the pavement | 5chan's counting who's online | |
+| 1 | home once, or 1 proof | ODD JOBS opens, moustaches, a lost dog, PROVE IT | Dana's word, dial 4 for a person, a wax postman in a box | touch a wall, hold a door |
+| 2 | home twice, 1 proof | a betting kiosk, noon on one lawn, neighbours who advertise | the phone sums up your messages, the kettle's got its own board | **the 2:08 comes for you: the first ride** |
+| 3 | been to 2207 and home | the hum, the warm wall, the gap where Number Twelve goes | the guide's come home in your ear | Enquiries, Next door, Somebody's Tuesday, the rain, the bed |
+| 4 | home 6, 5 proofs | a bench of eleven chosen people, the lost poster's you | two Danas, the shelf looks round | A bit close, A 42 regular |
+| 5 | home 8, 8 proofs | noon follows you, forty on the roof | somebody politer's been living here | Carried, Waiter wanted |
+| 6 | home 11, 12 proofs, been to dinner | nobody asks you for anything. Everybody waves | an invitation, already accepted | It's nearly a room |
+
+**The other you** is one person, everywhere: at your desk, on the tape, peg 41 in the Hall's cloakroom, the empty hanger (`S.fu.other`). Politer, and preferred. Don't make a second.
+**Never said:** who the ring's from on the number 4, which Dana was right, which of the two bedrooms you wake up in, whether Mrs. Hare's a person.
 
 ## What people take
 
@@ -60,14 +83,14 @@ Lull Pharmaceuticals makes it, it's in the water, and it's NICE. Whoever's stopp
 | 1+ | the hoardings: hold LOOK and read what they say underneath; Moz, three boxes on three roofs, the mast. Forty-five seconds of everybody seeing | signal |
 | 2+ | Iris's tapes, Ivy; the Remainder, the people nobody counts | vox, remainder |
 | 4+ | a costume, a word, Vesper Hall. "Again?" "Again." | manor |
-| 6+ | small signs: robots, helplines, the self-checkout | machine |
-| 8+, or once the mast and the Hall are both done | LULL says hello. The update | machine |
+| 6+ | small signs: the night staff, helplines, the self-checkout | machine |
+| 8+, or once the mast and the Hall are both done, and never before you've been to 2207 and back, home six times | LULL says hello. The update | machine |
 | after | the real place, your bed, Dana, Iris, 3:33. Going back in, knowing | machine, vox |
 | never | the end | |
 
 ## Flags everybody can read (set yours when it happens; read the others with a sensible line for when they're not set)
 
-`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.polwon` been Mayor · `S.f.no` met the Devil on Horn Island · `S.f.takeover` the machines are out now · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
+`S.f.signs` has read the hoardings · `S.f.sigoff` cut the mast · `S.f.rem` been to the Remainder · `S.f.hall` been inside Vesper Hall · `S.f.again` seen the circle · `S.f.update` LULL's said hello · `S.f.polwon` been Mayor · `S.f.no` met the Devil on Horn Island · `S.f.takeover` the night staff are out now (people in uniform; machines are only in 2207) · `S.f.awake` been to the real place · `S.f.irisfound` found her · `S.vx` where Iris's thread's got to (`RH.vox.past(id)`)
 
 ## Rules
 

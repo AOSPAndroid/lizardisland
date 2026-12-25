@@ -82,8 +82,11 @@ const ADS = [
   { g: 0xffd84a, g2: 0x2ab8a0, sk: 0xfff0c8, hr: 0x8a6a1a, h: 'curl', a: 'cheek', n: 'GOOD EVENING' },
   { g: 0x6a90ff, g2: 0x4a6ae0, sk: 0xffd2a8, hr: 0xa8623a, h: 'spike', a: 'open', n: 'YOU' } // and this one's you
 ], AG = {};
-const adGeo = (i) => AG[i] ||= (() => {
-  const d = ADS[i], o = VA(), hat = d.h === 'hat'; turned(o, hat ? [[.4, 2.6, 2], [6, 2.5, 1.9], [11, 2.3, 1.7], [14, 2.35, 1.7], [18.5, 3.2, 1.9], [20.4, 3.1, 1.7], [21.4, 1.5, 1.2], [22, 1, 1]] : [[.4, 5.6, 4.6], [4, 3.9, 3.2], [9, 2.5, 2.1], [13.4, 1.7, 1.35], [17.6, 2.55, 1.8], [20.2, 2.6, 1.5], [21.3, 1.2, 1.1], [22, .9, .9]], (u, v) => v < .45 ? d.g2 : d.g, 0, 22, 3);
+// the last one's made to look like whoever you've said you are. It's only light, so dark colours want turning up
+const upTo = (c, v) => { const q = [c >> 16 & 255, c >> 8 & 255, c & 255], k = Math.max(1, v / Math.max(8, ...q)); return q.reduce((a, b) => a * 256 + Math.min(255, Math.round(b * k)), 0); };
+const adWho = (i) => { const d = ADS[i], Y = RH.you; if (d.n !== 'YOU' || !Y || !Y.get) return d; try { const l = Y.get(), sk = (Y.colours('skin').find(q => q[1] === l.skin) || [])[0]; return { ...d, sk: sk ? upTo(sk, 250) : d.sk, hr: upTo((l.hairC || [])[0] ?? d.hr, 160), g: upTo((l.topC || [])[0] ?? d.g, 230) }; } catch (e) { return d; } };
+const adGeo = (i) => { const d = adWho(i); return AG[[i, d.sk, d.hr, d.g]] ||= (() => {
+  const o = VA(), hat = d.h === 'hat'; turned(o, hat ? [[.4, 2.6, 2], [6, 2.5, 1.9], [11, 2.3, 1.7], [14, 2.35, 1.7], [18.5, 3.2, 1.9], [20.4, 3.1, 1.7], [21.4, 1.5, 1.2], [22, 1, 1]] : [[.4, 5.6, 4.6], [4, 3.9, 3.2], [9, 2.5, 2.1], [13.4, 1.7, 1.35], [17.6, 2.55, 1.8], [20.2, 2.6, 1.5], [21.3, 1.2, 1.1], [22, .9, .9]], (u, v) => v < .45 ? d.g2 : d.g, 0, 22, 3);
   ball(o, 0, 21.7, .05, .8, 1.3, .8, d.sk, .35); // the neck
   const HY = 25.3; ball(o, 0, HY, .1, 2.15, 2.75, 2.25, d.sk, .35, 20, 14); // and the head
   for (const s of [-1, 1]) { ball(o, s * .82, HY + .35, 1.98, .5, .36, .2, 0xffffff, 2, 10, 8); ball(o, s * .8, HY + .36, 2.15, .24, .3, .1, d.g2, 3, 10, 6); ball(o, s * .74, HY + .47, 2.24, .08, .09, .04, 0xffffff, 1, 6, 5); tube(o, [[s * .38, HY + .98, 2.08], [s * .85, HY + 1.18, 2.02], [s * 1.34, HY + .98, 1.76]], .09, d.hr, 1, 5); ball(o, s * 1.15, HY - .55, 1.7, .5, .3, .14, d.h === 'spike' ? 0xff9a88 : d.g, .8, 10, 6); tube(o, [[s * .36, HY + .3, 2.15], [s * .82, HY + .66, 2.16], [s * 1.32, HY + .36, 1.92]], .07, d.hr, 1, 5); }
@@ -98,7 +101,7 @@ const adGeo = (i) => AG[i] ||= (() => {
   const L1 = d.a === 'cheek' ? [[2.5, 19.6, 0], [4.4, 16.4, 1.2], [3.9, 18.6, 3], [2.7, 21.9, 2.6]] : d.a === 'cup' ? [[2.5, 19.6, 0], [4, 16, .8], [3, 16.2, 3.4], [1.3, 18, 4.2]] : [[2.7, 19.6, 0], [4.9, 16.8, .4], [6.1, 17, 2.8], [6.9, 18.4, 4.6]], R1 = d.a === 'cup' ? L1.map(p => [-p[0], p[1], p[2]]) : d.a === 'open' ? L1.map(p => [-p[0], p[1], p[2]]) : [[-2.5, 19.6, 0], [-3.7, 16, .3], [-3.4, 12.8, 1.4], [-2.4, 11.4, 2.4]];
   tube(o, L1, sl, d.g, 0, 9); tube(o, R1, sl, d.g, 0, 9); { const e = L1[3], f = R1[3]; hand(e[0], e[1] + .3, e[2], d.a === 'cheek' ? .5 : d.a === 'open' ? -.35 : .9, -1); hand(f[0], f[1] + (d.a === 'cheek' ? -.4 : .3), f[2], d.a === 'cheek' ? 2.6 : d.a === 'open' ? .35 : -.9, 1); } if (d.a === 'cup') { turned(o, [[17.8, .9, .9], [19.6, 1.3, 1.3]], 0xffffff, .8, 12, 1); for (let q = o.p.length - 1, m = q - 13 * 2 * 3 + 1; m <= q; m += 3) o.p[m + 2] += 4.6; }
   const g = new T.BufferGeometry(); for (const [n, l, s] of [['position', o.p, 3], ['normal', o.n, 3], ['color', o.c, 3], ['k', o.k, 1]]) g.setAttribute(n, new T.BufferAttribute(new Float32Array(l), s)); g.setIndex(o.i); g.boundingSphere = new T.Sphere(new T.Vector3(0, 12, 6), 24); g.kept = 1; return g;
-})();
+})(); };
 const adMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: true, side: T.FrontSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: { uTime: U.uTime, key: U.uKey, eye: U.uEye, cr: { value: 0 }, bend: { value: 0 }, nod: { value: 0 }, blink: { value: 1 }, on: { value: 1 }, sway: { value: 0 }, mouth: { value: 0 }, gaze: { value: new T.Vector2() } },
   vertexShader: `attribute float k;attribute vec3 color;varying vec3 c,nn,wp;varying float vk,h;uniform float cr,bend,nod,blink,uTime,sway,mouth;uniform vec2 gaze;
 vec3 rx(vec3 p,float a){float s=sin(a),q=cos(a);return vec3(p.x,p.y*q-p.z*s,p.y*s+p.z*q);}
