@@ -47,8 +47,7 @@ TR.build = (W, p, ev, id) => {
   // clear of the wall behind it, however near that is
   { const a = { x: p.x, y: Y0 + 1, z: p.z }, u = W.ray(a, { x: p.x - sn * 1.1, y: Y0 + 1, z: p.z - cs * 1.1 }), k = Math.max(0, .92 - u * 1.1); if (k && !p.y) { p = { ...p, x: p.x + sn * k, z: p.z + cs * k }; g.position.set(p.x, Y0, p.z); } }
   const own = (fn, mat) => { const m = W.part(fn, mat); W.root.remove(m); g.add(m); return m; };
-  own(B => { B.lod = 1; V.f(B, c); });
-  own(B => { B.lod = 1; B.push(0, 0, .1); out = (RH.PROP[k] || RH.PROP.card)(B, { light: (o) => { const [a, b] = w(o.x || 0, (o.z || 0) + .1); return W.light({ ...o, x: a, y: Y0 + (o.y ?? 3), z: b }); }, part: own, tick: (f) => W.tick(f), W, B, r: RH.rng(id) }, {}) || {}; B.pop(); });
+  own(B => { B.lod = 1; V.f(B, c); B.push(0, 0, .1); out = (RH.PROP[k] || RH.PROP.card)(B, { light: (o) => { const [a, b] = w(o.x || 0, (o.z || 0) + .1); return W.light({ ...o, x: a, y: Y0 + (o.y ?? 3), z: b }); }, part: own, tick: (f) => W.tick(f), W, B, r: RH.rng(id) }, {}) || {}; B.pop(); });
   // and a bit of coloured air over it, that you can see from the far end of the road
   { const H = V.h + 1.5, a = CONE[H] ||= (() => { const q = new T.CylinderGeometry(.12, 1.75, H, 16, 1, true); q.translate(0, H / 2, 0); return q; })(), m = new T.Mesh(a, GLOW[V.l] ||= G.coneMat(V.l, .15)); m.position.set(0, .02, -.1); g.add(m); }
   W.root.add(g); const h = out.h ?? .9, [lx, lz] = w(0, 1.2), [vx, vz] = w((hashS(p.id) % 2 ? 1 : -1) * .9, .7), [cx, cz] = w(0, (out.z || .1) + .2); W.light({ x: lx, y: Y0 + h + .9, z: lz, col: 0xfff0d0, int: .9, range: 3.6 }); W.light({ x: vx, y: Y0 + V.h * .8, z: vz, col: V.l, int: 1.9, range: 7.5 });

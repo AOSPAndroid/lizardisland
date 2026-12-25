@@ -83,11 +83,11 @@ RH.areas.city = {
   enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-6, 9, 27], look: [0, 4.4, 0], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. Il y a une statue au milieu. Personne ne dit où il est parti.']); }); } }
 };
 // ---- going down, from up here
-RH.goDown = (set) => {
+RH.goDown = (set, sp = 'in') => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
   if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), 5200); }
-  S.cur = n.id; RH.save(); return RH.go(n.id, 'in', { slow: !n.seen });
+  S.cur = n.id; RH.save(); return RH.go(n.id, sp, { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
 RH.fallIn = () => RH.go('city', 'square');

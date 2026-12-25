@@ -127,7 +127,7 @@ const LONG = [
   'YOU: Hello?|YOU: Hello. Who’s this?|YOU: I asked first.|*You both wait for the other one to hang up.',
   'SOMEBODY: I’m not meant to say. You’ve been very patient.|SOMEBODY: It’s a chair, a jug of water and a phone, and somebody comes in and sits with the phone by your ear, and it’s me. I ring up. I’ve been ringing every night.|SOMEBODY: You picked up tonight. I don’t mind if you don’t remember.'
 ];
-RH.dial('5357642', [], () => { const k = count('long'); got('long'); const l = LONG[k > LONG.length || k > 5 && K4() < 3 ? 4 : k - 1]; if (k === 6 && K4() < 3) E().n.long = 5; return tell(typeof l === 'function' ? l() : l, 'SOMEBODY'); });
+RH.dial('5357642', [], () => { const k = count('long'); got('long'); const l = LONG[k > LONG.length || k > 5 && !S().f.awake ? 4 : k - 1]; if (k === 6 && !S().f.awake) E().n.long = 5; return tell(typeof l === 'function' ? l() : l, 'SOMEBODY'); });
 
 // ================= under the rugs. They all come out in the same place
 const LAD = [['in_beds', -14, 'DREAMLAND BEDS', 0x3a4a7a], ['in_hotel', -10.4, 'THE BELLWETHER', 0x5a2a44], ['in_ph4', -6.8, 'NUMBER 4', 0x5a7a4a], ['in_eagrand', 4.4, 'THE GRAND', 0x2f5a5a], ['in_ntcas', 8, 'THE HOUSE', 0x7a2a2a], ['in_ebpub', 11.6, 'THE SHORT STRAW', 0x6a4a2a]];

@@ -634,6 +634,16 @@ TM.text(A, 'nxt4', 'INFO FILE D’ATTENTE', 'Vous êtes numéro 1 dans la file. 
 TM.text(A, 'nxt5', 'SECOND CONDUCTEUR', 'Il mord encore la ligne. J’ai écrit 4 lettres. Je ne me suis jamais senti aussi bien.', did('nxpark'));
 TM.text(A, 'nxt6', 'MAMAN', 'On fait quoi du gâteau maintenant. On le met DANS quelque chose', did('nxcand'));
 TM.text(A, 'nxt7', 'M. PIÈCES', 'Bonjour. On prend juste des nouvelles de notre visage. Vous évitez bien le soleil ? Il n’y a pas de soleil. Bien.', () => !!F().nxsold);
+// the bus puts you down and says nothing. If you've not found the people yet, somebody tells you where they are
+const HOLE2 = [114.6, 66.7], lost = (S = RH.S) => did('cm7')(S) && !((S.ti || {}).seen || {}).a2207d, told = (S, W = RH.W) => !!(S || RH.S).f.nxhint && lost(S || RH.S) && !(W && W.note);
+{ const D = RH.areas[A], g0 = D.goal, t0 = D.task;
+  // along the street as far as the front, then round. An arrow through forty buildings is no use to anybody
+  D.goal = (S, W) => { const g = g0 ? g0.call(D, S, W) : null; if (g || !told(S, W)) return g; const [x, z] = me.x < 90 ? [96, 33] : F().nxmet ? HOLE2 : [109.2, 65.4]; return { x, y: PV, z, quiet: 1 }; };
+  D.task = (S, W) => !told(S, W) ? t0.call(D, S, W) : F().nxmet ? 'Il y a une trappe derrière la mer. Ça sent la soupe.' : 'Va à la mer. Passe derrière. Une des poubelles est quelqu’un.';
+}
+TM.always(A, (C) => { const { W } = C; let q = 1, t = 8; W.tick((dt) => { if ((q -= dt) > 0) return; q = .5; if (!lost() || W.note || RH.busy() || RH.going) return;
+  if (!F().nxhint) { if ((t -= .5) > 0 || RH.police.hunting()) return; F().nxhint = 1; if (F().phone && !(RH.S.ph || {}).off) RH.phone.push('NUMÉRO MASQUÉ', 'tu restes là. puis tu passes derrière la mer. tu dis bonjour à une poubelle'); RH.save(); }
+  else if (!F().nxmet && hyp(me.x - 109.2, me.z - 65.4) < 3) F().nxmet = 1; }); });
 RH.call('nx_c1', 'YOU', null, [['TOI ?', 'Allô, c’est vous.'], ['YOU', 'C’est qui ?'], ['TOI ?', 'C’est votre répondeur. Vous ne l’avez jamais éteint. Vous avez quatre messages.'], ['TOI ?', 'Message un. C’est votre mère. Message deux. C’est votre mère. Message trois, on entend juste respirer. Je crois que c’est votre mère.'], ['YOU', 'Et le quatre ?'], ['TOI ?', 'Le quatre, c’est vous. Vous dites : « Ne décroche pas. »']], { area: A }); TM.call(A, 'nx_c1');
 
 // ================= the one in the middle of the picture

@@ -104,7 +104,7 @@ const safe = (B, W, q) => {
 RH.saferoom('in_skyhotel', -2, 6.88, PI, 'C’est l’ordinateur des clients. Il est déjà sur /207/. La session est déjà à ton nom.');
 RH.saferoom('in_eagrand', -4.5, 5.88, PI, 'L’hôtel a mis un ordinateur dans le coin. Il y a un carton dessus. Le carton dit RAVIS DE VOUS REVOIR.');
 RH.saferoom('in_ebflat', -.8, 4.08, PI, 'Quelqu’un a gardé ce coin libre. Il y a une tasse de thé, toute fraîche.');
-RH.saferoom('in_dsbunk', -5.44, 2, PI / 2, 'Il n’y a pas de réseau dans la zone morte. Le forum s’ouvre tout de suite.');
+RH.saferoom('in_dsbunk', -5.44, 2.5, PI / 2, 'Il n’y a pas de réseau dans la zone morte. Le forum s’ouvre tout de suite.');
 RH.saferoom('in_phcafe', -5.88, -2, PI / 2, 'Personne ne se sert de l’ordinateur, ici. La chaise est chaude.');
 for (const f of RH.late || []) try { f(); } catch (e) { console.warn('late', e); } RH.late = { push: (f) => f() };
 })();

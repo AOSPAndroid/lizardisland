@@ -127,7 +127,7 @@ const LONG = [
   'YOU: Allô ?|YOU: Allô. C’est qui ?|YOU: J’ai demandé en premier.|*Vous attendez tous les deux que l’autre raccroche.',
   'QUELQU’UN: Je ne suis pas censé te le dire. Tu as eu tellement de patience.|QUELQU’UN: C’est une chaise, une carafe d’eau et un téléphone. Quelqu’un vient s’asseoir, tient le téléphone contre ton oreille, et c’est moi. J’appelle. J’appelle tous les soirs.|QUELQU’UN: Ce soir, tu as décroché. Ce n’est pas grave si tu ne t’en souviens pas.'
 ];
-RH.dial('5357642', [], () => { const k = count('long'); got('long'); const l = LONG[k > LONG.length || k > 5 && K4() < 3 ? 4 : k - 1]; if (k === 6 && K4() < 3) E().n.long = 5; return tell(typeof l === 'function' ? l() : l, 'QUELQU’UN'); });
+RH.dial('5357642', [], () => { const k = count('long'); got('long'); const l = LONG[k > LONG.length || k > 5 && !S().f.awake ? 4 : k - 1]; if (k === 6 && !S().f.awake) E().n.long = 5; return tell(typeof l === 'function' ? l() : l, 'QUELQU’UN'); });
 
 // ================= under the rugs. They all come out in the same place
 const LAD = [['in_beds', -14, 'LITERIE PAYS DES RÊVES', 0x3a4a7a], ['in_hotel', -10.4, 'LE BELLWETHER', 0x5a2a44], ['in_ph4', -6.8, 'NUMÉRO 4', 0x5a7a4a], ['in_eagrand', 4.4, 'LE GRAND', 0x2f5a5a], ['in_ntcas', 8, 'LA CHAMBRE', 0x7a2a2a], ['in_ebpub', 11.6, 'LA COURTE PAILLE', 0x6a4a2a]];
