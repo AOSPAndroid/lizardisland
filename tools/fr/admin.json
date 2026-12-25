@@ -115,5 +115,9 @@
 "admin.js|The Avalon underneath": "L’Avalon du dessous",
 "admin.js|The middle of the Ring": "Le milieu de l’Anneau",
 "admin.js|Inside the old box": "Dans la vieille boîte",
-"admin.js|Underneath: ": "Dessous : "
+"admin.js|Underneath: ": "Dessous : ",
+"admin.js|How to play": "Comment jouer",
+"admin.js|Any at all?": "Avec ou sans ?",
+"admin.js|No fights, just exploring": "Pas de combats, juste explorer",
+"admin.js|nobody comes after you": "personne ne te poursuit"
 }

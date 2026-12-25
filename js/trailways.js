@@ -135,7 +135,7 @@ const WAYS = RH.WAYIN = {
 };
 // ---- the far end of each, where RH.out() brings you: the same things, in somebody else's room. Not there until you've come out of them
 const ROOMS = RH.WAYOUT = {
-  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'You come out of a changing room, in somebody’s garage. They nod. They’ve stopped asking.']], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
+  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'You come out of a changing room, in somebody’s garage. They nod. They’ve stopped asking.', [-1.4, 4.6]]], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
   in_film: [['studio', 'flat', [2.3, 0, -7.8, 0], 'You come out through the scenery, at the pictures. Somebody claps.']], in_ebward: [['ward', 'bed', [.2, 0, -3, 0]]], in_law: [['nick', 'spoon', [4.9, 0, -3.3, 0], 'The hole comes out at a solicitor’s. He’s already billed you for the wall.']],
   in_chpub: [['mdfair', 'booth', [3.1, 0, -2.4, 0], 'You come out of a ticket booth, in a pub. Nobody looks round. It’s that sort of pub.']], in_game: [['hngame', 'slot', [-6.5, 0, -6.3, 0]]], in_museum: [['hnfar', 'glass', [4.8, 0, -7.5, 0], , [-2.6, 3.8]]], in_hotel: [['hnrug', 'under', [-5, 0, -5.3, 0]]]
 };
@@ -166,7 +166,7 @@ const mouth = RH.mouth = (W, B, key, at, o) => {
   return st;
 };
 // which way to be looking once you're out: straight ahead, or whichever way there's more to see
-const open = (W, [x, z], y, r) => { let b = 0, bd = -9; for (const o of [0, -.45, .45, -.9, .9, -1.3, 1.3]) { let k = 0; for (const e of [-.3, 0, .3]) k += W.ray({ x, y: y + 1.5, z }, { x: x + Math.sin(r + o + e) * 11, y: y + 1.7, z: z + Math.cos(r + o + e) * 11 }, .1) / 3; k += W.ray({ x, y: y + 1.5, z }, { x: x - Math.sin(r + o) * 3.8, y: y + 2, z: z - Math.cos(r + o) * 3.8 }, .15, true) * .5 - Math.abs(o) * .16; if (k > bd + .04) { bd = k; b = o; } } return b; };
+const open = (W, [x, z], y, r, up) => { let b = 0, bd = -9; for (const o of up ? [0, -.45, .45, -.9, .9, -1.4, 1.4, -2.4, 2.4, PI] : [-.85, .85, -1.15, 1.15, -1.5, 1.5]) { let k = 0; for (const e of [-.3, 0, .3]) k += W.ray({ x, y: y + 1.5, z }, { x: x + Math.sin(r + o + e) * 11, y: y + 1.7, z: z + Math.cos(r + o + e) * 11 }, .1) / 3; k += W.ray({ x, y: y + 1.5, z }, { x: x - Math.sin(r + o) * 3.8, y: y + 2, z: z - Math.cos(r + o) * 3.8 }, .15, true) * .5 - Math.abs(o) * .13; if (k > bd + .04) { bd = k; b = o; } } return b; };
 // and out you come
 const out = (W, st, p, o) => RH.scene(async () => {
   const { M, x, y, z, r } = st, m = RH.me, wait = RH.wait, P = innerHeight > innerWidth, [c0, c1] = p(0, .7); let best = [p(1.4, 4.6), .35]; for (const [u, v] of o.cam ? [o.cam] : [[1.4, 4.6], [-1.4, 4.6], [2.6, 3.8], [-2.6, 3.8], [0, 3.6], [3.4, 2.6], [-3.4, 2.6]]) { const [X, Z] = p(u, v), k = W.ray({ x: c0, y: y + 1.3, z: c1 }, { x: X, y: y + 1.7, z: Z }, .25) - (W.npcs.some(n => { const a = n.x - c0, b = n.z - c1, L = hyp(X - c0, Z - c1), f = (a * (X - c0) + b * (Z - c1)) / L; return f > 0 && f < L + .6 && Math.abs(a * (Z - c1) - b * (X - c0)) / L < .7; }) ? .4 : 0); if (k > best[1] + .05) best = [[X, Z], k]; }
@@ -174,7 +174,7 @@ const out = (W, st, p, o) => RH.scene(async () => {
     m.hideMe = true; RH.ui.hush(); RH.shot = { pos: [X, Math.max(y + (M.up ? 1.95 : 1.6), o.hill ? W.ground(X, y + 9, Z) + 1.8 : -99), Z], look: [x, y + (M.up ? .7 : 1.15), z], cut: true, k: 1, fov: P ? 66 : 50 }; await wait(420); fx('knock'); RH.shake(.08); await wait(430); fx('knock'); RH.shake(.1); await wait(260); fx(M.up ? 'gate' : 'door'); st.on = 1; await wait(M.lid ? 480 : 200);
     const [bx, bz] = p(0, M.up ? .1 : -.15), [ex, ez] = p(0, M.up ? M.d / 2 + .75 : 2), n = M.up ? 620 : 950, t0 = performance.now(); m.place({ x: bx, y: y + (M.up ? (M.h || .28) : 0) + .02, z: bz, face: r }); m.hideMe = false; if (M.up) { m.vy = 4.6; m.air = .02; fx('hop'); } else fx('steps');
     await new Promise(q => { const f = () => { const u = Math.min(1, (performance.now() - t0) / n), v = u < 1 ? 1000 / n : 0; m.x = bx + (ex - bx) * u; m.z = bz + (ez - bz) * u; m.vx = (ex - bx) * v; m.vz = (ez - bz) * v; u < 1 && RH.W === W ? requestAnimationFrame(f) : q(); }; f(); }); if (o.say) RH.ui.toast(o.say, 5); await wait(o.say ? 1300 : 480);
-  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) W.view.yaw = r + PI + open(W, p(0, 2), y, r); }
+  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) { const t = open(W, p(0, 2), y, r, M.up); W.view.yaw = r + PI + t; if (Math.abs(t) > 1.5) m.face = r + t; } }
 });
 
 const HOME = {}; for (const a in RH.HIDE || {}) for (const o of RH.HIDE[a]) if (/^tr_/.test(o.id)) HOME[o.id.slice(3)] = a;

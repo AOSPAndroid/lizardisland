@@ -122,7 +122,7 @@ RH.town('west', { s: 'You’ve just missed yourself', s2: 'Nothing’s changed. 
 
 // ---- the way in: grass, the road, and the sign that counts
 RH.piece('west', (C, W, B) => {
-  C.terrain(-150, -108, -134, 110, 4, G1, { up: -.03 }); for (let x = -262; x < -150; x += 14) for (let z = -110; z < 110; z += 13.75) B.quad([x, -.03, z + 13.75], [x + 14, -.03, z + 13.75], [x + 14, -.03, z], [x, -.03, z], G1[Math.abs(Math.round(x * 3 + z)) % 4], { pat: 'leaf' });
+  C.terrain(-150, -110, -134, 110, 4, G1, { f: (x, z) => C.fl(x, z) - (x < -137 ? .03 : RH.CITY.bed(x, z)) }); for (let x = -262; x < -150; x += 14) for (let z = -110; z < 110; z += 13.75) B.quad([x, -.03, z + 13.75], [x + 14, -.03, z + 13.75], [x + 14, -.03, z], [x, -.03, z], G1[Math.abs(Math.round(x * 3 + z)) % 4], { pat: 'leaf' });
 });
 RH.piece('west', (C, W, B) => {
   const main = Array.from({ length: 14 }, (_, i) => [-136.4 - i * 9.662, 32]); rib(B, main, 7, .02, AS, as); for (let x = -139; x > -261; x -= 5) if (Math.abs(x + 164) > 4 && Math.abs(x + 220) > 4) B.box(x, .026, 32, 2, .012, .14, Y, { no: 'd' });

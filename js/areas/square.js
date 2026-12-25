@@ -13,7 +13,7 @@ D.push(function square(C) {
     for (let j = 1; j < RING.length; j++) { const [r, y] = RING[j], [q, h] = RING[j - 1], d = j === RING.length - 1 ? 8.4 : RING[j + 1][0]; B.quad(pt(i, q, y), pt(i, q, h), pt(i + 1, q, h), pt(i + 1, q, y), 0x2c2a38); B.quad(pt(i, d, y), pt(i, q, y), pt(i + 1, q, y), pt(i + 1, d, y), i % 2 ? 0x9a94a0 : 0x86808e, { wet: .8 }); void r; }
     B.quad(pt(i, 0, -.88), pt(i, 8.9, -.88), pt(i + 1, 8.9, -.88), pt(i + 1, 0, -.88), 0x10151f, { wet: 1.6 }); // the water. It's a foot deep, and it's got the wrong sky in it
   }
-  for (const s of [-1, 1]) { B.box(s * (CX - .1), 0, 0, .2, PV, CZ * 2, 0xa8a2ac, { no: 'd' }); B.box(0, 0, s * (CZ - .1), CX * 2, PV, .2, 0xa8a2ac, { no: 'd' }); }
+  for (const s of [-1, 1]) { B.box(s * (CX - .1), 0, 0, .2, PV + .012, CZ * 2, 0xa8a2ac, { no: 'd' }); B.box(0, 0, s * (CZ - .1), CX * 2, PV + .012, .2, 0xa8a2ac, { no: 'd' }); }
   // what he stood on, and what he's left
   B.push(0, POOL, 0, 0); for (const [w, y, h] of [[5.4, 0, .5], [4.5, .5, .4], [3.7, .9, .35]]) B.box(0, y, 0, w, h, w, SD, { pat: 'conc' }); B.box(0, 1.25, 0, 3, 4.5, 3, ST, { pat: 'conc', taper: .93 }); B.box(0, 5.75, 0, 3.4, .32, 3.4, SD); B.box(0, 6.07, 0, 3.05, .2, 3.05, ST);
   for (const r of [0, PI / 2, PI, -PI / 2]) { B.push(0, 0, 0, r); B.box(0, 2.7, 1.44, 2.2, .95, .06, 0x5a4a30); B.text('NOBODY', 0, 3.18, 1.5, .088, Y, { emi: .5, th: .04 }); B.pop(); }

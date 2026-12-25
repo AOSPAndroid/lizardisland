@@ -509,7 +509,7 @@ RH.piece('eb', (C, W, B) => {
   RH.crt?.set?.(W, 66.4, 1.1, -350.9, 0, { on: 'eye', tint: 'green', size: .5, label: 'THE OLD SCREEN', B, fn: () => RH.scene(async () => { await tell(['*It’s the station’s own camera. It’s showing you from behind. You turn round. It’s still from behind.', '*ITEM 412: ONE HOUSE (SMALL). HANDED IN BY: NEIGHBOURS. NOT YET CLAIMED.'][F().eb_scr ? 1 : 0]); F().eb_scr = 1; }) }); B.box(66.4, 0, -350.9, .9, 1.1, .7, IR, { solid: 1 });
 });
 // one of the agency's, with a trolley nobody's told them to put down
-RH.piece('eb', (C, W) => { let k = 0; RH.hired(W, 'hdport', 64.4, 0, -334.6, -Q, { i: 0, hold: 'trolley', hk: 'none', route: [[64.4, -334.6, 4], [57, -334.6, 5]], name: 'A PORTER', talk: async () => { await tell(['May I carry your bag? May I carry your bag? May I carry you?', 'This trolley was full. Then somebody left. I wasn’t told which.', 'The train’s on time.|YOU: It’s not here.|It’s on time somewhere.'][k++ % 3], 'A PORTER'); } }); });
+RH.piece('eb', (C, W) => { let k = 0; RH.hired(W, 'hdport', 64.4, 0, -332.4, -Q, { i: 0, hold: 'trolley', hk: 'none', route: [[64.4, -332.4, 4], [57, -332.4, 5]], name: 'A PORTER', talk: async () => { await tell(['May I carry your bag? May I carry your bag? May I carry you?', 'This trolley was full. Then somebody left. I wasn’t told which.', 'The train’s on time.|YOU: It’s not here.|It’s on time somewhere.'][k++ % 3], 'A PORTER'); } }); });
 
 // ================= the phone
 const E_ = RH.text, was = (k) => () => done(k), here = (s) => !!(s.f.towns && s.f.towns.eb), eb = (k) => (s) => !!s.f[k];

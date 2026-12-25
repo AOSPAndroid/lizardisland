@@ -40,7 +40,7 @@ const JUNK = [
 const UP = RH.THREADS = [], ups = () => UP.filter(t => !t.when || t.when(S()));
 const QR = [['it’s REAL. I was THERE.', ['so was I and it was a balloon', 'nobody’s ever “there”. there’s no such place', 'proof you were there? you’re blurry']], ['I’m not crazy.', ['nobody said you were. we all just thought it', 'that’s in the leaflet. page one', 'my wife says that. she’s a chair']], ['does ANYBODY believe me?', ['no', 'I would, but I’d have to go outside', 'I did for a second. it passed']], ['it said my NAME.', ['it says that to everyone', 'what’s your name', 'mine too. are we the same person']], ['you’re all bots.', ['no im not\nno im not\nno im not', 'beep\n\nI mean “ha ha”', 'that’s hurtful. my mother was a bot']], ['I’m going out again.', ['ok. wear a coat', 'say hi to my dad', 'you say that every time, and every time you’re right, and it’s SO annoying']]];
 
-const NAME = { a: ['Anonymous', ''], r: ['white_rabbit', '!!207wAkEuP'], m: ['Anonymous', '## Mod'], d: ['Dana', ''] }, base = (id) => 2070000 + (id[0] === 'n' ? +id.slice(1) * 61 : 9 + id.slice(1) * 7), HOP = ['Friday Night', 'Paranormal &amp; True', 'It’s 2:07', 'Open Late'];
+const NAME = { a: ['Anonymous', ''], op: ['Anonymous', '(OP)'], r: ['white_rabbit', '!!207wAkEuP'], m: ['Anonymous', '## Mod'], d: ['Dana', ''] }, base = (id) => 2070000 + (id[0] === 'n' ? +id.slice(1) * 61 : 9 + id.slice(1) * 7), HOP = ['Friday Night', 'Paranormal &amp; True', 'It’s 2:07', 'Open Late'];
 // everything in a thread, in order: [who, words, image?, tag]
 const posts = (n) => {
   const th = n.op ? n : RH.theory(n), l = [{ w: n.who === 'mod' ? 'm' : n.who === 'r' ? 'r' : 'a', s: th.op, sub: th.s, img: 'op' }, ...th.r.map(([w, s]) => ({ w, s }))]; if (!n.l) return l; let i = 0;

@@ -1,14 +1,14 @@
 // Admin mode: go anywhere, start anything, have everything. It keeps its own save, so your real one's never touched.
 (() => {
 const { el, $, clamp, damp } = RH, I = RH.in, S = () => RH.S, wait = (ms) => new Promise(r => setTimeout(r, ms));
-const A = RH.admin = { on: false, god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm: 0, tough: null, tab: 'go', many: 1 };
+const A = RH.admin = { on: false, god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm: 0, tough: null, peace: 0, tab: 'go', many: 1 };
 
 // ---- in and out
 A.enter = async () => {
-  RH.slot = '_admin'; if (!RH.load()) RH.S = RH.fresh(); A.on = true; RH.begin(); const s = S(); Object.assign(s.f, { start: 1, up: 1, phone: 1, out: 1, cityin: 1, thumb: 9, city: 1, seen: 1 }); s.weps = {}; for (const k in RH.WEP) s.weps[k] = 1; s.btn = Math.max(500, s.btn || 0); s.hp = RH.hpMax(); s.ob = 8; s.heat = 0;
+  RH.slot = '_admin'; if (!RH.load()) RH.S = RH.fresh(); A.on = true; A.peace = RH.S.f.peace ? 1 : 0; RH.begin(); const s = S(); Object.assign(s.f, { start: 1, up: 1, phone: 1, out: 1, cityin: 1, thumb: 9, city: 1, seen: 1 }); s.weps = {}; for (const k in RH.WEP) s.weps[k] = 1; s.btn = Math.max(500, s.btn || 0); s.hp = RH.hpMax(); s.ob = 8; s.heat = 0;
   s.found = {}; for (const k in RH.SPOT) if (RH.SPOT[k].t) s.found[k] = 1; s.map = {}; for (let i = -22; i < 35; i++) for (let j = -14; j < 36; j++) s.map[i + '_' + j] = 1; RH.save(); await RH.go('city', 'flat'); A.open();
 };
-A.leave = () => { A.on = false; Object.assign(A, { god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm: 0, tough: null }); RH.slot = ''; if (!RH.load()) { RH.S = RH.fresh(); RH.begin(); } const b = $('#bAdmin'); if (b) b.classList.add('off'); };
+A.leave = () => { A.on = false; Object.assign(A, { god: 0, fly: 0, fast: 0, ko: 0, cops: 1, calm: 0, tough: null, peace: 0 }); RH.slot = ''; if (!RH.load()) { RH.S = RH.fresh(); RH.begin(); } const b = $('#bAdmin'); if (b) b.classList.add('off'); };
 
 // ---- getting about
 const idle = async (n = 60) => { for (let i = 0; i < n && RH.busy(); i++) await wait(100); };
@@ -58,6 +58,7 @@ A.open = () => {
   if (RH.ui.open || RH.busy()) return; $('#bAdmin').classList.add('off'); A.era = eraNow(); const e = RH.ui.sheet('admin', 'Admin'), h = e.querySelector('header'), sc = el('div', 'scroll'), tabs = el('nav'); h.insertBefore(tabs, h.lastChild); e.append(sc);
   const run = (f) => async () => { RH.audio.fx('tap'); RH.ui.close(); try { await f(); } catch (err) { console.warn('admin', err); RH.ui.toast('That one didn’t work.'); } RH.save(); };
   let g, chips; const head = (t) => { sc.append(el('h2', '', t)); g = el('div', 'gr'); sc.append(g); }, b = (t, f, on, small) => { const w = el('button', 'opt' + (on ? ' on' : ''), t + (small ? `<small>${small}</small>` : '')); w.onclick = f; g.append(w); }, sw = (t, k, small) => b(t, () => { A[k] = A[k] ? 0 : 1; RH.audio.fx('tap'); if (k === 'fly') fly(); draw(); }, A[k], small);
+  const peace = () => b('No fights, just exploring', () => { A.peace = A.peace ? 0 : 1; S().f.peace = A.peace; if (A.peace) { S().heat = 0; RH.police.calm(RH.W); } RH.save(); RH.audio.fx('tap'); draw(); }, A.peace, 'nobody comes after you');
   const draw = () => {
     const y = sc.scrollTop; sc.innerHTML = ''; tabs.innerHTML = ''; for (const [k, t] of [['go', 'Go'], ['jobs', 'Missions'], ['you', 'Powers'], ['fight', 'Fights']]) { const w = el('button', 'key' + (A.tab === k ? ' on' : ''), t); w.onclick = () => { A.tab = k; RH.audio.fx('tap'); draw(); sc.scrollTop = 0; }; tabs.append(w); }
     if (A.tab === 'go') {
@@ -95,14 +96,15 @@ A.open = () => {
       const k = RH.jobs.active(); if (k) { head(RH.JOBS[k].n); b('Take me there', run(async () => { const j = RH.JOBS[k], q = j.steps[S().jobs[k].i]; await area(q.area || j.area); await idle(); A.next(); })); b('Skip this step', run(() => RH.jobs.next(k))); }
       const by = {}; for (const id in RH.JOBS) { const d = RH.JOBS[id], a = d.area || 'city'; const u = a === 'under' && d.at && Object.keys(RH.UNDER).find(k => { const c = RH.UNDER[k].b; return d.at[0] > c[0] && d.at[0] < c[2] && d.at[2] > c[1] && d.at[2] < c[3]; }); (by[u ? 'u_' + u : a === 'city' && d.at ? 'z_' + zone(d.at[0], d.at[2]) : a] ||= []).push(id); } const rank = (a) => { const z = ZONES.indexOf(a.slice(2)); if (a.startsWith('z_') && z >= 0) return 3000 + z; if (a === 'city') return 3100; if (a === 'under' || a.startsWith('u_')) return 3200; const g = RH.areas[a] && RH.areas[a].age; return g ? +String(g).slice(1, 5) + (g[1] === '2' ? 3000 : 0) : 4000; }, title = (a) => { if (a.startsWith('z_')) return ZN[a.slice(2)] || RH.TOWNS[a.slice(2)].n; if (a.startsWith('u_')) return 'Underneath: ' + RH.UNDER[a.slice(2)].n; if (a === 'city') return 'New Avalon'; const g = RH.areas[a] && RH.areas[a].age, n = NAME[a] || (RH.areas[a] && typeof RH.areas[a].name === 'string' && RH.areas[a].name) || a, y = g ? String(g).slice(1, 5) : ''; return y && !n.includes(y) ? y + ': ' + soft(n) : soft(n); }; for (const a of Object.keys(by).sort((p, q) => rank(p) - rank(q))) { head(title(a)); for (const id of by[a]) b(RH.JOBS[id].n, run(() => job(id)), 0, RH.jobs.done(id) ? 'done' : ''); }
     } else if (A.tab === 'you') {
-      head('You'); sw('Can’t be hurt', 'god'); sw('Fly through walls', 'fly', I.touch ? 'HOP up, HIT down' : 'Space goes up, click goes down'); sw('Run fast', 'fast'); sw('One-hit knockouts', 'ko');
+      head('How to play'); peace(); head('You'); sw('Can’t be hurt', 'god'); sw('Fly through walls', 'fly', I.touch ? 'HOP up, HIT down' : 'Space goes up, click goes down'); sw('Run fast', 'fast'); sw('One-hit knockouts', 'ko');
       b('Fill my hearts', () => { S().hp = RH.hpMax(); RH.audio.fx('coin'); }); b('500 more buttons', () => { RH.coins(500); }); 
       head('What’s after you'); b('No police', () => { A.cops = A.cops ? 0 : 1; if (!A.cops) { S().heat = 0; RH.police.calm(RH.W); } draw(); }, !A.cops); for (const n of [1, 3, 5]) b('Wanted: ' + n, run(() => { A.cops = 1; S().heat = Math.min(5.9, n + .8); RH.ui.toast('They’re after you.'); }), A.cops && Math.floor(S().heat || 0) === n);
       head('What you can see'); b('Never see things', () => { A.calm = A.calm ? 0 : 1; draw(); }, A.calm); b('Open the eye right up', run(() => { A.calm = 0; S().ob = 88; RH.ui.toast('You start seeing things.'); }));
     } else {
+      head('Any at all?'); peace(); if (!A.peace) {
       head('How good are they?'); for (const [t, v] of [['Same as my progress', null], ['Start of the game', 0], ['Halfway', .5], ['Late in the game', 1]]) b(t, () => { A.tough = v; RH.audio.fx('tap'); draw(); }, A.tough === v);
       head('How many?'); for (const n of [1, 2, 3, 5]) b(String(n), () => { A.many = n; RH.audio.fx('tap'); draw(); }, A.many === n);
-      head('Fight them here'); for (const k in FOES) if (RH.FOE[k]) b(FOES[k], run(() => foes(k))); b('Send everybody away', run(() => { for (const f of [...RH.W.foes]) if (!f.custom && !f.keep) RH.W.gone(f, 'quiet'); }));
+      head('Fight them here'); for (const k in FOES) if (RH.FOE[k]) b(FOES[k], run(() => foes(k))); b('Send everybody away', run(() => { for (const f of [...RH.W.foes]) if (!f.custom && !f.keep) RH.W.gone(f, 'quiet'); })); }
       head('What’s in your hand'); for (const k in RH.WEP) b(RH.WEP[k].n[0] + RH.WEP[k].n.slice(1).toLowerCase(), () => { (S().weps ||= {})[k] = 1; S().wep = k; RH.audio.fx('tap'); draw(); }, (S().wep || 'fist') === k);
     }
     sc.scrollTop = y;
@@ -119,11 +121,19 @@ A.ready = () => {
     if (A.fly) { const b = RH.busy(), v = W.view, a = v.yaw + v.off, ix = b ? 0 : I.mx, iy = b ? 0 : I.my, sp = A.fast ? 26 : 13; if (fy === null) fy = this.y; if (!b) { if (I.hop) fy += 3; if (I.hit) fy -= 3; } I.hop = I.hit = 0; fy = clamp(fy, -12, 90); this.vx = (ix * Math.cos(a) + iy * Math.sin(a)) * sp; this.vz = (-ix * Math.sin(a) + iy * Math.cos(a)) * sp; this.x += this.vx * dt; this.z += this.vz * dt; this.y = damp(this.y, fy, 6, dt); this.vy = 0; this.air = .2; this.top = this.y; this.safeT = .3; if (Math.hypot(ix, iy) > .1) this.face = Math.atan2(this.vx, this.vz); return this.show(dt, W); }
     if (!A.fast) return step.call(this, dt, W); const o = W.def.speed; W.def.speed = (o || 5.5) * 1.8; try { return step.call(this, dt, W); } finally { W.def.speed = o; }
   };
-  RH.police.level = () => A.on && !A.cops ? 0 : level(); RH.police.add = (v) => { if (!(A.on && !A.cops)) add(v); };
+  RH.police.level = () => A.on && (!A.cops || A.peace) ? 0 : level(); RH.police.add = (v) => { if (!(A.on && (!A.cops || A.peace))) add(v); };
   RH.tough = () => A.on && A.tough !== null ? A.tough : tough();
   RH.downed = (f, o) => { if (A.on && A.god) { S().hp = RH.hpMax(); return; } return down(f, o); };
   RH.blackout = (h) => { if (A.on && (A.god || A.calm) && !h) { S().ob = 6; return; } return black(h); };
-  RH.Area.prototype.strike = function (f, m, w, who) { if (A.on && A.ko && who === RH.me && f.J.body) { f.gap = 1; m = { ...m, d: 99, big: 1 }; } return strike.call(this, f, m, w, who); };
+  RH.Area.prototype.strike = function (f, m, w, who) { if (A.on && (A.ko || A.peace) && who === RH.me && f.J.body) { f.gap = 1; m = { ...m, d: 99, big: 1 }; } return strike.call(this, f, m, w, who); };
+  // no fights: whoever turns up for one has already lost it, before you've seen them, so whatever was waiting on that carries on
+  const AP = RH.Area.prototype, foe = AP.foe, stepFoes = AP.stepFoes, struck = me.struck, calm = () => A.on && A.peace;
+  AP.foe = function (k, x, y, z, o = {}) { if (!calm()) return foe.call(this, k, x, y, z, o); const f = foe.call(this, k, x, y, z, { ...o, arrive: false }); if (!f.custom) f.J.root.visible = false; return f; };
+  AP.stepFoes = function (dt) { if (calm()) for (const f of [...this.foes]) {
+      // the ones made of metal have minds of their own. Left alone they're scenery. Sent for you, they've already lost
+      if (f.r && !f.dead) { f.J.root.visible = true; if (f.r.sight) { f.r.sight0 = f.r.sight; f.r.sight = 0; } f.again = 0; if (f.state !== 'walk' || f.beatIt || RH.busy()) continue; f.beatIt = 1; f.J.root.visible = false; f.hp = 0; f.state = 'down'; f.dt = 0; if (f.onDown) f.onDown(f); if (!f.dead) { const done = f.onGone; this.gone(f, 'quiet'); if (done) done(f, 'beat'); } continue; }
+      if (f.custom || f.dead) continue; f.J.root.visible = false; if (RH.busy()) continue; if (f.state !== 'down') { f.hp = 0; f.state = 'down'; f.dt = 0; if (f.onDown) f.onDown(f); } if (f.dead || f.state !== 'down') continue; const done = f.onGone; this.gone(f, 'quiet'); if (done) done(f, 'beat'); } else if (A.on) for (const f of this.foes) if (f.r && f.r.sight0) { f.r.sight = f.r.sight0; f.r.sight0 = 0; } return stepFoes.call(this, dt); };
+  me.struck = function (...a) { if (calm()) return; return struck.apply(this, a); };
   const b = el('button', 'key off', 'ADMIN'); b.id = 'bAdmin'; b.onclick = () => A.open(); $('#ui').append(b); const r = el('small'); let rt = 0; b.append(r); setInterval(() => { b.classList.toggle('off', !A.on || RH.busy()); if (A.on && ++rt % 3 === 0) { const P = RH.pace; r.textContent = Math.round(P.fps) + ' / ' + Math.round(P.hz); } }, 150); // pictures a second, and how many the screen would take
   addEventListener('keydown', (e) => { if (A.on && e.code === 'Backquote') { if (RH.ui.open === 'admin') RH.ui.close(); else A.open(); } });
 };
