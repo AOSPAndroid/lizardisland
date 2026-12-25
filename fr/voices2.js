@@ -61,19 +61,19 @@ a1999: { 0: [
   'C’était bien, quand même. Dites que c’était bien.|*Il fait soleil. Quelqu’un rit. Ça sent l’herbe coupée.|Là, là. Il ne faut pas pleurer. Ce n’est qu’un après-midi.'] },
 // the same people, now: they've been given a card to say, and they've read it
 nights: { 0: [
-  'Good evening. I’m having a nice time. It’s on the card.',
-  'I’ve been on since Tuesday.|YOU: Which Tuesday?|Yes.',
-  'Ha ha ha.|YOU: What’s funny?|*A look at the back of the card.|I’m early.'], 1: [
-  'My feet are asleep. I’m ever so jealous of them.',
-  'I’m told I show promise. It’s at standing.',
-  'They said would I mind nights. I said yes. They put me down for nights.'], 2: [
-  'A lady tells me what to say. She’s in here.|*One finger goes to the earpiece.|She says hello. She says it in your voice.',
-  'We had a day off once. We all stood in the park.',
-  'We’ve not had this conversation. She says that’s fine. You can go on having it.'], 3: [
-  'We stopped before you came round the corner. We were practising you.|YOU: Practising WHAT?|The walk. It’s the left shoulder. None of us can do the left shoulder.',
-  'They’re getting something in, they say. To replace us. It won’t need shoes.|YOU: When?|Oh, not for ages.'], 4: [
-  'I’m to say that you’re safe.|*The earpiece comes out, just for a second.|I’ve never been told to say it to anybody who was.',
-  { l: 'I’m not supposed to ask. When you’ve gone, do we get to sit down?', a: [['Bien sûr.', 'Thank you. I’ll tell my feet.'], ['Je ne sais pas.', 'That isn’t on the card.|*Out comes the card. It gets written on it.']] }] },
+  'Bonsoir. Je passe un bon moment. C’est sur la fiche.',
+  'Je suis de service depuis mardi.|YOU: Quel mardi ?|Oui.',
+  'Ha ha ha.|YOU: Qu’est-ce qu’il y a de drôle ?|*Un coup d’œil au dos de la fiche.|Je suis en avance.'], 1: [
+  'J’ai les pieds qui dorment. Je suis d’une jalousie.',
+  'On me dit que j’ai de l’avenir. Dans la station debout.',
+  'On m’a demandé si les nuits me gênaient. J’ai dit oui. On m’a mis de nuit.'], 2: [
+  'C’est une dame qui me dit quoi dire. Elle est là-dedans.|*Un doigt va à l’oreillette.|Elle vous dit bonjour. Elle le dit avec votre voix.',
+  'On a eu un jour de congé, une fois. On est tous restés debout dans le parc.',
+  'Nous n’avons pas eu cette conversation. Elle dit que ce n’est pas grave. Vous pouvez continuer à l’avoir.'], 3: [
+  'On s’est arrêtés juste avant que vous tourniez au coin. On s’entraînait à vous faire.|YOU: À faire QUOI ?|La démarche. C’est l’épaule gauche. Aucun de nous n’arrive à faire l’épaule gauche.',
+  'Ils vont faire venir quelque chose, il paraît. Pour nous remplacer. Ça n’aura pas besoin de chaussures.|YOU: Quand ?|Oh, pas avant longtemps.'], 4: [
+  'Je dois vous dire que vous êtes en sécurité.|*L’oreillette sort, juste une seconde.|On ne m’a jamais demandé de le dire à quelqu’un qui l’était.',
+  { l: 'Je n’ai pas le droit de demander. Quand vous serez parti, est-ce qu’on pourra s’asseoir ?', a: [['Bien sûr.', 'Merci. Je vais le dire à mes pieds.'], ['Je ne sais pas.', 'Ça, ce n’est pas sur la fiche.|*La fiche sort. On l’écrit dessus.']] }] },
 bot: { 0: [
   'Bonsoir. Je passe un bon moment. Il était réservé pour huit heures, mais je l’ai avancé.',
   'Je promène mon chien.|YOU: Vous n’avez pas de chien.|Je promène. Le chien suivra.',

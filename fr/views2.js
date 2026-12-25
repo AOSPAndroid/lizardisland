@@ -82,7 +82,7 @@ seat({ id: 'vl_99', area: 'a1999', x: -23.3, y: 17.64, z: 39.8, f: 5.0, h: .6, c
   stay: [[46, (X) => { X.call = X.t; }]],
   tick(X, dt) { const s = L99(), u = clamp(X.t / 70); s.d = Math.max(s.d, Math.min(1, X.d0 + (1 - X.d0) * u * (.55 + .45 * u))); X.win.u.pr.value = clamp((s.d - .35) / .6);
     // two notes, going down. Every street's got one
-    const c = X.call && [0, .24, 2.8, 3.04][X.said ||= 0]; if (c !== undefined && X.t > X.call + c) RH.audio.voice(X.said++ % 2 ? 'MRS. OKAFOR' : 'DANA');
+    const c = X.call && [0, .24, 2.8, 3.04][X.said ||= 0]; if (c !== undefined && X.t > X.call + c) RH.audio.voice(X.said++ % 2 ? 'MME OKAFOR' : 'DANA');
     const t = X.t, dn = X.call ? ease((t - X.call - 4) / 7) : 0, a = X.s.f - .16 + sin(t * .23) * .10, y = lerp(23 + sin(t * .7) * 2.2 + sin(t * 1.9) * .7, -6, dn); X.kite.position.set(-23.3 + sin(a) * 52, 17.6 + y, 39.8 + cos(a) * 52); X.kite.rotation.set(-.2, X.s.f + PI, sin(t * 1.3) * .32); X.kite.visible = dn < 1; X.str.visible = dn < .92; const P = X.str.geometry.attributes.position, k = X.kite.position; for (let i = 0; i < 12; i++) { const v = i / 11; P.setXYZ(i, lerp(X.hand[0], k.x, v), lerp(X.hand[1], k.y, v) - sin(v * PI) * (2.4 + dn * 6), lerp(X.hand[2], k.z, v)); } P.needsUpdate = true; },
   away() { const q = L99(); q.f ||= {}; const l = [[.3, 'sd0.3'], [.55, 'sd0.55'], [.8, 'sd0.8']]; if (q.d > .55) for (const [k, n] of l) if (q.d > k + .24) q.f[n] = 1; } });
 

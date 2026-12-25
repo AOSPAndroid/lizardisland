@@ -137,7 +137,7 @@ const ASK = [
 ];
 // ================= one that can only say yes, and one that can only say no
 RH.job('himaybe', { n: 'Quelque part entre les deux', area: 'under', town: 'ud', who: ['agback', 'HÔTE, RENVOYÉ', 0], at: [270.8, Y, -193.2, 2.0], npc: { r: 2.2 }, q: 'Tu veux bien l’attraper ?', yes: 'Je vais l’attraper', no: 'Je vous laisse entre vous', pay: 14, need: (s) => !!s.f.hi1, not: 'Oui. Bonsoir. Oui. Vous l’avez rencontré ? Il faudrait. Oui.',
-  ask: [['HÔTE', 'Oui. Bonsoir. Oui.'], ['YOU', 'Qu’est-ce que vous faites ici ?'], ['HÔTE', 'On m’a offert. Il a dit Non. J’ai dit Oui. Nous en discutons.'], ['*', 'There’s a label round their neck. DID NOT ASK FOR. AGREES WITH EVERYTHING.'], ['HÔTE', 'Il y a un autre mot. Il passe au milieu. Ni lui ni moi ne pouvons le ramasser.']].map(q => q[0] === '*' ? ['', q[1]] : q),
+  ask: [['HÔTE', 'Oui. Bonsoir. Oui.'], ['YOU', 'Qu’est-ce que vous faites ici ?'], ['HÔTE', 'On m’a offert. Il a dit Non. J’ai dit Oui. Nous en discutons.'], ['*', 'Une étiquette lui pend au cou. PAS COMMANDÉ. D’ACCORD AVEC TOUT.'], ['HÔTE', 'Il y a un autre mot. Il passe au milieu. Ni lui ni moi ne pouvons le ramasser.']].map(q => q[0] === '*' ? ['', q[1]] : q),
   steps: [
     { t: (j) => (j.data || {}).n ? 'Une moitié. Attrape le reste.' : 'Entre les deux. Attrape ce qui passe.', hint: 'Oui. Au milieu. Oui. Quand il est juste devant vous.', goal: () => [cx, Y, -195.8], setup(W, J) {
       LOW.mb = 1; const m = ['PEUT-', '-ÊTRE'].map(s => { const q = W.part(b => { b.flat = 1; b.text(s, 0, .4, 0, .11, 0xffe0a0, { emi: 1.4 }); }, G.matFlat); q.castShadow = false; q.visible = false; q.userData.tw = 'ud'; return q; }); let u = -1.5, b = 0, x = 0, fly = 0, miss = 0; const n = () => J.data.n || 0;

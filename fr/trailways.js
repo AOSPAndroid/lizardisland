@@ -121,7 +121,7 @@ const WAYS = RH.WAYIN = {
   server: { m: 'skirt', at: [[-12, 0, 2, 0], [2.6, 0, 1.8, 0], [28.8, 0, 1.6, 0], [28.8, 0, -35.2, 0]], say: 'Tu sors d’un trou de souris. La souris dit que tu fais sortir la chaleur.', back: 'DANS LE TROU' },
   clock: { m: 'tock', at: [[-16.8, 22, 7.7, PI], [-1.8, 0, -18.2, 0]], say: 'Tu sors d’une horloge de parquet. Elle t’attend depuis 2:07.', back: 'DANS L’HORLOGE' },
   lab: { m: 'cabin', at: [[-14, 0, 28.2, 0], [16.4, -6, -24.6, 0]], say: 'Tu sors d’une armoire de toilette. Il y a une brosse à dents à ton nom. Elle a servi.', back: 'DANS L’ARMOIRE' },
-  ward: { m: 'bed', at: [[-11.4, 0, 3.4, -Q]], say: 'Tu remontes par un lit. Il est fait, avec toi dedans.', back: 'SOUS LES DRAPS' },
+  ward: { m: 'bed', cam: [-2.6, 3.8], at: [[-11.4, 0, 3.4, -Q]], say: 'Tu remontes par un lit. Il est fait, avec toi dedans.', back: 'SOUS LES DRAPS' },
   lobby: { m: 'glass', at: [[8.8, 0, 21, 0], [7.2, 0, 33.4, 0]], say: 'Tu sors d’un miroir. Tu n’as croisé personne dans l’autre sens. Tu aurais dû.', back: 'DANS LE MIROIR' },
   dig: { m: 'spoil', at: [[-32.4, 24, 46.4, 0], [51.3, 18, -14, 0]], say: 'Tu remontes d’un trou. Tu étais en train d’y descendre.', back: 'DANS LE TROU' },
   sea: { m: 'brine', at: [[-3, 5, 29.8, 0], [198.5, 1.7, -197, 0], [-200.2, 7.4, -168.8, 0]], say: 'Tu remontes par le pont. L’eau monte aussi, pour voir qui c’est.', back: 'DESCENDRE PAR LA TRAPPE' },
@@ -135,9 +135,9 @@ const WAYS = RH.WAYIN = {
 };
 // ---- the far end of each, where RH.out() brings you: the same things, in somebody else's room. Not there until you've come out of them
 const ROOMS = RH.WAYOUT = {
-  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'Tu sors d’une cabine d’essayage, dans le garage de quelqu’un. On te salue. On ne demande plus.']], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
+  in_beds: [['street', 'bed', [7.9, 0, -4.6, 0]]], in_cmgar: [['mall', 'cubi', [4, 0, -7.9, 0], 'Tu sors d’une cabine d’essayage, dans le garage de quelqu’un. On te salue. On ne demande plus.', [-1.4, 4.6]]], in_pharm: [['lab', 'cabin', [3.1, 0, -.3, 0]]],
   in_film: [['studio', 'flat', [2.3, 0, -7.8, 0], 'Tu sors à travers le décor, au cinéma. Quelqu’un applaudit.']], in_ebward: [['ward', 'bed', [.2, 0, -3, 0]]], in_law: [['nick', 'spoon', [4.9, 0, -3.3, 0], 'Le trou débouche chez un avocat. Il t’a déjà facturé le mur.']],
-  in_chpub: [['mdfair', 'booth', [3.1, 0, -2.4, 0], 'Tu sors d’une billetterie, dans un pub. Personne ne se retourne. C’est ce genre de pub.']], in_game: [['hngame', 'slot', [-6.5, 0, -6.3, 0]]], in_museum: [['hnfar', 'glass', [6.5, 0, -7.5, 0]]], in_hotel: [['hnrug', 'under', [-5, 0, -5.3, 0]]]
+  in_chpub: [['mdfair', 'booth', [3.1, 0, -2.4, 0], 'Tu sors d’une billetterie, dans un pub. Personne ne se retourne. C’est ce genre de pub.']], in_game: [['hngame', 'slot', [-6.5, 0, -6.3, 0]]], in_museum: [['hnfar', 'glass', [4.8, 0, -7.5, 0], , [-2.6, 3.8]]], in_hotel: [['hnrug', 'under', [-5, 0, -5.3, 0]]]
 };
 for (const a in ROOMS) for (const [set, , , t] of ROOMS[a]) { const o = RH.TRAIL.outs[set]; if (o) RH.TRAIL.outs[set] = [a, 'up_' + set, t || o[2]]; }
 
@@ -166,15 +166,15 @@ const mouth = RH.mouth = (W, B, key, at, o) => {
   return st;
 };
 // which way to be looking once you're out: straight ahead, or whichever way there's more to see
-const open = (W, [x, z], y, r) => { let b = 0, bd = -9; for (const o of [0, -.45, .45, -.9, .9, -1.3, 1.3]) { let k = 0; for (const e of [-.3, 0, .3]) k += W.ray({ x, y: y + 1.5, z }, { x: x + Math.sin(r + o + e) * 11, y: y + 1.7, z: z + Math.cos(r + o + e) * 11 }, .1) / 3; k += W.ray({ x, y: y + 1.5, z }, { x: x - Math.sin(r + o) * 3.8, y: y + 2, z: z - Math.cos(r + o) * 3.8 }, .15, true) * .5 - Math.abs(o) * .16; if (k > bd + .04) { bd = k; b = o; } } return b; };
+const open = (W, [x, z], y, r, up) => { let b = 0, bd = -9; for (const o of up ? [0, -.45, .45, -.9, .9, -1.4, 1.4, -2.4, 2.4, PI] : [-.85, .85, -1.15, 1.15, -1.5, 1.5]) { let k = 0; for (const e of [-.3, 0, .3]) k += W.ray({ x, y: y + 1.5, z }, { x: x + Math.sin(r + o + e) * 11, y: y + 1.7, z: z + Math.cos(r + o + e) * 11 }, .1) / 3; k += W.ray({ x, y: y + 1.5, z }, { x: x - Math.sin(r + o) * 3.8, y: y + 2, z: z - Math.cos(r + o) * 3.8 }, .15, true) * .5 - Math.abs(o) * .13; if (k > bd + .04) { bd = k; b = o; } } return b; };
 // and out you come
 const out = (W, st, p, o) => RH.scene(async () => {
-  const { M, x, y, z, r } = st, m = RH.me, wait = RH.wait, P = innerHeight > innerWidth, [c0, c1] = p(0, .7); let best = [p(1.4, 4.6), .35]; for (const [u, v] of [[1.4, 4.6], [-1.4, 4.6], [2.6, 3.8], [-2.6, 3.8], [0, 3.6], [3.4, 2.6], [-3.4, 2.6]]) { const [X, Z] = p(u, v), k = W.ray({ x: c0, y: y + 1.3, z: c1 }, { x: X, y: y + 1.7, z: Z }, .25) - (W.npcs.some(n => { const a = n.x - c0, b = n.z - c1, L = hyp(X - c0, Z - c1), f = (a * (X - c0) + b * (Z - c1)) / L; return f > 0 && f < L + .6 && Math.abs(a * (Z - c1) - b * (X - c0)) / L < .7; }) ? .4 : 0); if (k > best[1] + .05) best = [[X, Z], k]; }
+  const { M, x, y, z, r } = st, m = RH.me, wait = RH.wait, P = innerHeight > innerWidth, [c0, c1] = p(0, .7); let best = [p(1.4, 4.6), .35]; for (const [u, v] of o.cam ? [o.cam] : [[1.4, 4.6], [-1.4, 4.6], [2.6, 3.8], [-2.6, 3.8], [0, 3.6], [3.4, 2.6], [-3.4, 2.6]]) { const [X, Z] = p(u, v), k = W.ray({ x: c0, y: y + 1.3, z: c1 }, { x: X, y: y + 1.7, z: Z }, .25) - (W.npcs.some(n => { const a = n.x - c0, b = n.z - c1, L = hyp(X - c0, Z - c1), f = (a * (X - c0) + b * (Z - c1)) / L; return f > 0 && f < L + .6 && Math.abs(a * (Z - c1) - b * (X - c0)) / L < .7; }) ? .4 : 0); if (k > best[1] + .05) best = [[X, Z], k]; }
   const k = Math.min(1, best[1]) - .05, X = c0 + (best[0][0] - c0) * k, Z = c1 + (best[0][1] - c1) * k; try {
     m.hideMe = true; RH.ui.hush(); RH.shot = { pos: [X, Math.max(y + (M.up ? 1.95 : 1.6), o.hill ? W.ground(X, y + 9, Z) + 1.8 : -99), Z], look: [x, y + (M.up ? .7 : 1.15), z], cut: true, k: 1, fov: P ? 66 : 50 }; await wait(420); fx('knock'); RH.shake(.08); await wait(430); fx('knock'); RH.shake(.1); await wait(260); fx(M.up ? 'gate' : 'door'); st.on = 1; await wait(M.lid ? 480 : 200);
     const [bx, bz] = p(0, M.up ? .1 : -.15), [ex, ez] = p(0, M.up ? M.d / 2 + .75 : 2), n = M.up ? 620 : 950, t0 = performance.now(); m.place({ x: bx, y: y + (M.up ? (M.h || .28) : 0) + .02, z: bz, face: r }); m.hideMe = false; if (M.up) { m.vy = 4.6; m.air = .02; fx('hop'); } else fx('steps');
-    await new Promise(q => { const f = () => { const u = Math.min(1, (performance.now() - t0) / n), v = u < 1 ? 1000 / n : 0; m.x = bx + (ex - bx) * u; m.z = bz + (ez - bz) * u; m.vx = (ex - bx) * v; m.vz = (ez - bz) * v; u < 1 && RH.W === W ? requestAnimationFrame(f) : q(); }; f(); }); await wait(480);
-  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) W.view.yaw = r + PI + open(W, p(0, 2), y, r); } if (o.say) setTimeout(() => RH.W === W && RH.ui.toast(o.say, 5), 250);
+    await new Promise(q => { const f = () => { const u = Math.min(1, (performance.now() - t0) / n), v = u < 1 ? 1000 / n : 0; m.x = bx + (ex - bx) * u; m.z = bz + (ez - bz) * u; m.vx = (ex - bx) * v; m.vz = (ez - bz) * v; u < 1 && RH.W === W ? requestAnimationFrame(f) : q(); }; f(); }); if (o.say) RH.ui.toast(o.say, 5); await wait(o.say ? 1300 : 480);
+  } finally { m.hideMe = false; st.on = 1; if (RH.W === W && W.view) { const t = open(W, p(0, 2), y, r, M.up); W.view.yaw = r + PI + t; if (Math.abs(t) > 1.5) m.face = r + t; } }
 });
 
 const HOME = {}; for (const a in RH.HIDE || {}) for (const o of RH.HIDE[a]) if (/^tr_/.test(o.id)) HOME[o.id.slice(3)] = a;
@@ -182,9 +182,9 @@ const HOME = {}; for (const a in RH.HIDE || {}) for (const o of RH.HIDE[a]) if (
   if (d0) d0(B, W, s); try {
     const set = W.nodeId && W.def.set, q = WAYS[set]; if (q && HOME[set] && !W.spawns.hid) {
       const had = W.solids; W.solids = B.solids; const i = W.spawns.in || Object.values(W.spawns)[0], M = MOUTH[q.m], far = (a) => hyp(a[0] - i.x, a[2] - i.z) + Math.abs(a[1] - i.y) * 4, l = q.at.filter(a => !a[4] || s.nodes[W.nodeId].k === a[4]).map(a => q.hill ? [a[0], W.ground(a[0], 60, a[2]), a[2], a[3]] : a).filter(a => q.hill || room(W, M, a)).sort((a, b) => far(a) - far(b))[0], at0 = l && snug(W, M, l); W.solids = had;
-      if (l) mouth(W, B, q.m, at0, { k: 'hid', hill: q.hill, lift: q.lift, say: q.say, back: q.back, fn: () => { const id = 'tr_' + set; (S().hd ||= {})[id] = 2; RH.go(HOME[set], 'hd_' + id); } }); else { console.warn('no way out', set, W.nodeId); W.spawn('hid', i.x, i.y, i.z, i.face); }
+      if (l) mouth(W, B, q.m, at0, { k: 'hid', cam: q.cam, hill: q.hill, lift: q.lift, say: q.say, back: q.back, fn: () => { const id = 'tr_' + set; (S().hd ||= {})[id] = 2; RH.go(HOME[set], 'hd_' + id); } }); else { console.warn('no way out', set, W.nodeId); W.spawn('hid', i.x, i.y, i.z, i.face); }
     }
-    for (const [set, m, at] of ROOMS[W.id] || []) if (s.f['up_' + set] || s.spawn === 'up_' + set) { s.f['up_' + set] = 1; mouth(W, B, m, at, { k: 'up_' + set, back: 'REPASSER DEVANT', fn: () => RH.goDown(set, 'hid') }); }
+    for (const [set, m, at, , cam] of ROOMS[W.id] || []) if (s.f['up_' + set] || s.spawn === 'up_' + set) { s.f['up_' + set] = 1; mouth(W, B, m, at, { k: 'up_' + set, cam, back: 'REPASSER DEVANT', fn: () => RH.goDown(set, 'hid') }); }
   } catch (e) { console.warn('ways', W.id, e); }
 }, d0); }
 })();

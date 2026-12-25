@@ -91,7 +91,7 @@ RI.add('pets', { n: 'Animaux et Pièces', map: 'ANIMAUX & PIÈCES', s: ['Ici, to
 });
 
 // ---- spin cycle. Dryer five's always warm
-RI.add('wash', { n: 'Essorage', map: 'ESSORAGE', s: ['Ce n’est pas hanté. C’est en panne', 'La machine trois ne veut plus d’offrandes'], at: [37.9, 38.6, PI, .9], front: { t: 'LAVERIE', c: 0x2f7a8a, y: 3.5 }, label: 'ENTRER À LA LAVERIE', task: 'Le séchoir cinq est chaud. Il est éteint.',
+RI.add('wash', { n: 'Essorage', map: 'ESSORAGE', s: ['Ce n’est pas hanté. C’est en panne', 'La machine trois ne veut plus d’offrandes'], at: [37.9, 38.6, PI, .9], front: { sign: 0, c: 0x2f7a8a }, label: 'ENTRER À LA LAVERIE', task: 'Le séchoir cinq est chaud. Il est éteint.',
   pal: { wc: 0x8a6c26, wp: 'tile', fc: 0x6a6450, fp: 'check', lc: 0xfff0b0, tr: 0x2f6a7a }, env: { hem: .09, ink: [0x3a7a9a, 0xfff4c8], gr: 0x3a3020 }, lens: (m) => m.y < -1.4 ? [13.5, .46, 1, 40, .1] : [15, .5, 1.1, 39, .1] }, (k, B, W, S) => {
   k.room(-10, -5.5, 6, 5, 0, 3.4, { e: [[.8, 3.6]], wall: { dado: 0x3a8a9a, dp: 'tile' } }); k.slab(6, -2, 10, 5); k.wx(-2, 6, 10, 0, 3.4, [[7, 8.6]]); k.wz(10, -2, 5, 0, 3.4); k.shut(6, 5, 10, 5.3, 0, 4); B.box(8, -.3, 5.08, 4, .42, .16, k.tr);
   // washers along the back
