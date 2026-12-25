@@ -13,7 +13,7 @@ class Builder {
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
   pop() { this.m = this.stack.pop(); this.nm.getNormalMatrix(this.m); return this; }
   // the points of a ball have triangles with nothing in them: those are left out. sz: how big the thing it's part of is
-  tri(a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push(this.sz === undefined ? [a, b, c, n, ca, cb, cc, f] : [a, b, c, n, ca, cb, cc, f, this.sz]); }
+  tri(a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push(this.sz === undefined ? [a, b, c, n, ca, cb, cc, f] : [a, b, c, n, ca, cb, cc, f, f && f[0] > .6 ? this.sz * 3 : this.sz]); } // a light's seen from three times as far off as anything else its size
   // quad a,b,c,d counter-clockwise; k = shade of each corner
   quad(a, b, c, d, col, o = NONE, k = ONES) {
     if (!this.R) { // the quick way: there are a hundred thousand of these in a city
@@ -74,7 +74,7 @@ class Builder {
     for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
     const X = x - (o.left ? 0 : w * k / 2), Y = (o.top ? y - 7 * s * .84 : y - s * .7) + (s * .84 - v) * (o.top ? 7 : 4), emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
     // small print has fewer corners, one shadow instead of two, and isn't there at all from across the city
-    const H = this.lod && !this.R ? this.size(7 * v) : 9, own = this.lod && this.sz === undefined; if (own) this.sz = Math.max(H, this.size(w * k) * .12);
+    const H = this.lod && !this.R ? this.size(7 * v) : 9, own = this.lod && this.sz === undefined; if (own) this.sz = Math.max(H * 1.5, this.size(w * k) * .12);
     const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of H < 1.5 ? g.few ||= g[1].map(few) : g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
     if (emi > .3) for (const d of H < .4 ? [.8] : [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); if (own) this.sz = undefined; return w * k;
   }

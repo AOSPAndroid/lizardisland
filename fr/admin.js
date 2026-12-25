@@ -14,12 +14,14 @@ A.leave = () => { A.on = false; Object.assign(A, { god: 0, fly: 0, fast: 0, ko: 
 const idle = async (n = 60) => { for (let i = 0; i < n && RH.busy(); i++) await wait(100); };
 // somewhere you can stand, as near as it goes
 const stand = (x, y, z, near = 0) => { const W = RH.W; for (const r of near ? [near, near + .7, near + 1.6, 0] : [0, .8, 1.6, 2.6, 4]) for (let i = 0; i < (r ? 12 : 1); i++) { const a = i * Math.PI / 6, q = { x: x + Math.sin(a) * r, y, z: z + Math.cos(a) * r }, g = W.ground(q.x, y + .6, q.z), ox = q.x, oz = q.z; if (g < y - 2.5 || g < -50) continue; q.y = g; W.push(q, .3); if (Math.hypot(q.x - ox, q.z - oz) > .05) continue; return { ...q, face: r ? Math.atan2(x - q.x, z - q.z) : RH.me.face }; } return null; };
-const put = (x, y, z, near) => { const p = stand(x, y, z, near); if (!p) { RH.ui.toast('Il n’y a rien où poser les pieds, là.'); return false; } RH.me.place(p); RH.W.safe = { ...p }; RH.cut && RH.cut(); RH.audio.fx('door'); return true; };
-A.at = (x, z) => { const W = RH.W, top = W.cells ? RH.me.y + 2 : 90; let g = W.ground(x, top, z); if (g < -50) return RH.ui.toast('Il n’y a rien où poser les pieds, là.'); if (RH.ui.open) RH.ui.close(); put(x, g, z); };
+// the place has to be there before you can be stood on it
+const come = (x, y, z) => { const W = RH.W, m = RH.me; if (!W.towns || !W.grid) return; const [a, b, c] = [m.x, m.y, m.z]; m.x = x; m.y = y; m.z = z; try { RH.streamTowns.step(W); } finally { m.x = a; m.y = b; m.z = c; } };
+const put = (x, y, z, near) => { come(x, y, z); let p = stand(x, y, z, near); if (p && RH.W.stuck(p)) p = null; if (!p && RH.W.free) { const f = RH.W.free(x, y, z, { far: 9 }); if (f) p = { ...f, face: RH.me.face }; } if (!p) { RH.ui.toast('Il n’y a rien où poser les pieds, là.'); return false; } RH.me.place(p); RH.W.safe = { ...p }; RH.cut && RH.cut(); RH.audio.fx('door'); return true; };
+A.at = (x, z) => { const W = RH.W, top = W.cells ? RH.me.y + 2 : 90; come(x, RH.me.y, z); let g = W.ground(x, top, z); if (g < -50) return RH.ui.toast('Il n’y a rien où poser les pieds, là.'); if (RH.ui.open) RH.ui.close(); put(x, g, z); };
 const node = (k) => { let n = Object.values(S().nodes).find(q => q.k === k); if (!n) n = RH.addNode({ k, d: 3, up: S().cur || undefined, how: 'found' }); return n; };
 const dig = async (n) => { n.seen = 1; S().cur = n.id; S().read[n.id] = 1; await RH.go(n.id, 'in'); };
 const goCity = async (sp) => { if (RH.W.id !== 'city') await RH.go('city', sp); else { const p = RH.W.spawns[sp]; if (p) { RH.me.place(p); RH.W.safe = { ...p }; RH.cut && RH.cut(); RH.audio.fx('door'); } } };
-const spot = async (k) => { const q = RH.SPOT[k], g = 'g_' + k; if (RH.W.id !== 'city') await RH.go('city', 'flat', { mute: true }); await idle(); if (RH.W.spawns[g]) return goCity(g); put(q.x, q.y ?? Math.max(0, RH.W.ground(q.x, 3, q.z)), q.z); };
+const spot = async (k) => { const q = RH.SPOT[k], g = 'g_' + k; if (RH.W.id !== 'city') await RH.go('city', 'flat', { mute: true }); await idle(); if (RH.W.spawns[g]) return goCity(g); come(q.x, q.y ?? 0, q.z); put(q.x, q.y ?? Math.max(0, RH.W.ground(q.x, 3, q.z)), q.z); };
 
 // ---- missions
 const T = () => RH.story.T, area = async (a) => { if (RH.W.id === a || RH.W.def.set === a) return; if (!a || a === 'city') return RH.go('city', 'flat', { mute: true }); if (RH.areas[a]) return RH.go(a, undefined, { mute: true }); const k = Object.keys(T()).find(k => T()[k].set === a); if (k) await dig(node(k)); };

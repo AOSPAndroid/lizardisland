@@ -130,11 +130,11 @@ ui.board = (at) => {
 const how = () => {
   const t = I.touch, tap = t ? 'Touche' : 'Clique';
   return `<div class="how"><div><b>Creuse</b>Lis un sujet. Va voir. Photographie trois choses, et relie-en deux sur le TABLEAU. Ce sera vrai. Il y aura un autre sujet.</div>
-  <div><b>Déplace-toi</b>${t ? 'Drag on the left side to walk. Drag on the right to look round.' : 'WASD or arrows. The mouse looks round. Esc gives you the mouse back.'} ${t ? 'SAUT' : 'ESPACE'} fait un salto. À côté de quelque chose qui se grimpe, tu grimpes. Près d’une barre, tu te balances. S’il y a un toit, il y a un chemin pour y monter. Tu sais nager : ${t ? 'SAUT' : 'ESPACE'} plonge, et te hisse au bord.</div>
+  <div><b>Déplace-toi</b>${t ? 'Glisse à gauche pour marcher. Glisse à droite pour regarder autour.' : 'ZQSD ou les flèches. La souris regarde autour. Échap te rend la souris.'} ${t ? 'SAUT' : 'ESPACE'} fait un salto. À côté de quelque chose qui se grimpe, tu grimpes. Près d’une barre, tu te balances. S’il y a un toit, il y a un chemin pour y monter. Tu sais nager : ${t ? 'SAUT' : 'ESPACE'} plonge, et te hisse au bord.</div>
   <div><b>Entre</b>Les serrures veulent une épingle, les coffres veulent une oreille, les terminaux veulent qu’on demande gentiment. Ce qu’il y a dedans est à toi.</div>
   <div><b>Bats-toi</b>Ils restent en garde : taper au hasard, c’est prendre des coups. Attends le « ! ». Quand il devient jaune, ${t ? 'COUP' : 'click'} : ça les bloque, et ils sont ouverts. S’il est rouge, ${t ? 'ROULE (à la place de SAUT)' : 'appuie sur Espace pour rouler'}, et ils sont ouverts quand ils ratent. Ensuite frappe en rythme, coup après coup, pour le gros. Par derrière, ça marche toujours. Les cœurs reviennent quand on te laisse tranquille ; le thé va plus vite. Il traîne des choses avec lesquelles on peut frapper. ${t ? 'Touche le nom de ce que tu tiens' : 'R'} pour changer.</div>
-  ${t ? '' : '<div><b>Keys</b>Click to hit, right button or Shift for LOOK, Space to hop, E to use, the wheel or R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>'}
-  <div><b>Regarde</b>${t ? 'Maintiens VOIR' : 'Hold the right button'} pour voir ce qu’il y a vraiment. Ça traverse les masques, et ça les ralentit. Ça ouvre l’œil.</div>
+  ${t ? '' : '<div><b>Touches</b>Clic pour frapper, bouton droit ou Maj pour REGARDER, Espace pour sauter, E pour agir, la molette ou R pour changer, T pour les armes, L pour la lampe, M le plan, P le téléphone, F 5chan, B le tableau. H affiche la liste pendant que tu joues.</div>'}
+  <div><b>Regarde</b>${t ? 'Maintiens VOIR' : 'Garde le bouton droit appuyé'} pour voir ce qu’il y a vraiment. Ça traverse les masques, et ça les ralentit. Ça ouvre l’œil.</div>
   <div><b>L’œil</b>Il s’ouvre à mesure que ça t’obsède, et tu commences à voir des choses. Grand ouvert, tu te réveilles ailleurs. Les lampes, le thé et Dana le referment.</div>
   <div><b>La police</b>Plus tu en sais, plus ils ont envie de te parler. Cache-toi, prends de la hauteur, change de manteau, ou frappe-les. Les frapper n’aide pas longtemps.</div></div>`;
 };
@@ -186,7 +186,7 @@ ui.menu = () => {
     b('Son : ' + (S().opt.sound ? 'oui' : 'non'), () => { S().opt.sound = !S().opt.sound; RH.audio.wake(); RH.audio.mute(); draw(); });
     b(RH.french ? 'English' : 'Français', () => RH.speak(RH.french ? 'en' : 'fr'));
     b('Secousses : ' + (S().opt.shake ? 'oui' : 'non'), () => { S().opt.shake = !S().opt.shake; draw(); });
-    { const nm = ['slow', 'normal', 'quick', 'very quick'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b('Looking round: ' + nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
+    { const nm = ['Vue : lente', 'Vue : normale', 'Vue : rapide', 'Vue : très rapide'], v = [.65, 1, 1.4, 1.9], i = Math.max(0, v.indexOf(S().opt.look || 1)); b(nm[i], () => { S().opt.look = v[(i + 1) % 4]; draw(); }); }
     if (RH.in.touch && navigator.vibrate) b('Vibrations : ' + (S().opt.buzz !== false ? 'oui' : 'non'), () => { S().opt.buzz = S().opt.buzz === false; draw(); });
     if (RH.W.id !== 'home') b('Rentrer chez toi', () => { ui.close(); RH.go('home', 'bed'); });
     b('Retour au titre', () => { ui.close(); RH.toTitle(); });

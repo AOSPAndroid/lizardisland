@@ -296,10 +296,13 @@ G.draw = () => {
   o.t.value = G.pl.texture; o.px.value.set(1 / G.w, 1 / G.h); o.res.value.set(G.cw, G.ch); p(G.pOut, null);
 };
 // light the nearest lamps with a fixed pool, fading as they change hands
+let AX = 1e9, AZ = 0, AN = 0;
 G.lights = (list, at, dt) => {
+  // got off a bus: the lights were on already
+  const jump = Math.hypot(at.x - AX, at.z - AZ) > 12; AX = at.x; AZ = at.z; if (jump) AN = 3; if (AN > 0 && RH.W) { AN--; RH.W.ct = 0; } // and what's stood there's looked for from where you are now
   for (const l of list) l.d = Math.hypot(l.x - at.x, (l.y - at.y) * .7, l.z - at.z) - l.range * .5; const near = list.filter(l => !l.off && l.d < 60).sort((a, b) => a.d - b.d).slice(0, LIGHTS);
   for (const l of list) if (l.slot >= 0 && !near.includes(l)) { G.points[l.slot].intensity = 0; l.slot = -1; }
   const used = new Set(near.filter(l => l.slot >= 0).map(l => l.slot));
-  for (const l of near) { if (!(l.slot >= 0)) { let i = 0; while (used.has(i)) i++; used.add(i); l.slot = i; l.fade = 0; } l.fade = Math.min(1, l.fade + dt * 3); const p = G.points[l.slot], g = U.uGroup.value[l.group || 0]; G.at(l.x, l.y, l.z, p.position); p.color.setRGB(...l.rgb); p.distance = l.range; let f = 1; if (l.flick) f = Math.sin(U.uTime.value * 31 + l.x * 7) + Math.sin(U.uTime.value * 17.3 + l.x) > 1.15 - l.flick ? .25 : 1; p.intensity = l.int * l.fade * g * f; }
+  for (const l of near) { if (!(l.slot >= 0)) { let i = 0; while (used.has(i)) i++; used.add(i); l.slot = i; l.fade = jump ? 1 : 0; } l.fade = Math.min(1, l.fade + dt * 3); const p = G.points[l.slot], g = U.uGroup.value[l.group || 0]; G.at(l.x, l.y, l.z, p.position); p.color.setRGB(...l.rgb); p.distance = l.range; let f = 1; if (l.flick) f = Math.sin(U.uTime.value * 31 + l.x * 7) + Math.sin(U.uTime.value * 17.3 + l.x) > 1.15 - l.flick ? .25 : 1; p.intensity = l.int * l.fade * g * f; }
 };
 })();

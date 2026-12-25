@@ -45,15 +45,17 @@ Object.assign(FO, {
 // ================= how a job runs. Two of them can be on at once, so each one looks after its own doors
 const JB = {}, live = (id) => RH.jobs.live(id);
 class Step {
-  constructor(W, id) { Object.assign(this, { W, id, i: S().jobs[id].i, off: [], n: {} }); this.q = JB[id].steps[this.i]; }
-  get data() { const s = S().jobs[this.id]; return s.d ||= {}; }
-  next() { if (this.over || this.dead || S().jobs[this.id].i !== this.i) return; this.over = 1; return RH.jobs.next(this.id); }
+  constructor(W, id) { const s = S().jobs[id]; Object.assign(this, { W, id, s, i: s.i, off: [], n: {} }); this.q = JB[id].steps[this.i]; }
+  // it belongs to the job you said yes to. If that's been dropped, or it's somebody else's night now, this stops
+  get mine() { return (S().jobs || {})[this.id] === this.s; }
+  get data() { return this.s.d ||= {}; }
+  next() { if (this.over || this.dead || !this.mine || this.s.i !== this.i) return; this.over = 1; return RH.jobs.next(this.id); }
   again(why, t) { if (why) toast(why, t || 3.2); const { W, id } = this; this.kill(); put(W, id); }
-  back(i, why) { S().jobs[this.id].i = i; this.again(why); RH.save(); }
-  door(o) { const { W } = this, w = o.when, d = W.door({ ...o, when: () => !this.dead && (!w || w()) }); this.off.push(() => { W.doors = W.doors.filter(q => q !== d); }); return d; }
+  back(i, why) { if (!this.mine) return; this.s.i = i; this.again(why); RH.save(); }
+  door(o) { const { W } = this, w = o.when, d = W.door({ ...o, when: () => !this.dead && this.mine && (!w || w()) }); this.off.push(() => { W.doors = W.doors.filter(q => q !== d); }); return d; }
   // whatever else you could do on this spot can wait
   mute(x, z, r = .3) { for (const d of this.W.doors) if (Math.hypot(d.x - x, d.z - z) < r) { const w = d.when; d.when = () => false; this.off.push(() => { d.when = w; }); } }
-  tick(f, busy) { const { W } = this, g = (dt, t) => { if (!this.dead && !this.over && (busy || !RH.busy())) f(dt, t); }; W.tick(g); this.off.push(() => { W.ticks = W.ticks.filter(q => q !== g); }); }
+  tick(f, busy) { const { W } = this, g = (dt, t) => { if (!this.dead && !this.mine) return this.kill(); if (!this.dead && !this.over && (busy || !RH.busy())) f(dt, t); }; W.tick(g); this.off.push(() => { W.ticks = W.ticks.filter(q => q !== g); }); }
   npc(...a) { const { W } = this, n = W.npc(...a); this.off.push(() => { W.root.remove(n.J.root); W.npcs = W.npcs.filter(q => q !== n); }); return n; }
   part(f, mat) { const { W } = this, m = W.part(f, mat); this.off.push(() => { W.root.remove(m); m.geometry && m.geometry.dispose(); }); return m; }
   light(o) { const l = this.W.light(o); this.off.push(() => { l.off = true; }); return l; }

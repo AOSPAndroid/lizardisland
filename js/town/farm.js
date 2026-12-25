@@ -96,7 +96,7 @@ const duckB = (b, c = 0xf4efe0) => { b.flat = 1; b.blob(0, .1, 0, .26, .2, .42, 
 // ================= the lie of it: grass, two lanes and the one road out
 const AS = 0x5a6278, asp = { pat: 'asph', wet: 1 }, G1 = [0x3a6a48, 0x35634a, 0x40724a, 0x3c6c52], CO = [0x7a7890, 0x6e6c86, 0x86849a, 0x747290];
 const dash = (B, x, z, w, d) => B.box(x, .018, z, w, .012, d, 0xd8d0b8, { no: 'd' });
-piece((C, W, B) => { HALO = []; POOL = []; W.lhc = []; W.lh = {}; VB = BB = null;
+piece((C, W, B) => { HALO = []; POOL = []; W.lhc = []; W.lh = {}; BB.tris.length = VB.tris.length = 0; for (const k of ['dvq', 'dvg', 'polq']) delete BB[k]; // whatever was left from last time. Not the thing it's in, or this bit's never put down
   C.terrain(-303, 37, -262, 132, 3.45, G1); B.quad([-345, .012, 35.5], [-262, .012, 35.5], [-262, .012, 28.5], [-345, .012, 28.5], AS, asp); for (let x = -264; x > -334; x -= 5) dash(B, x, 32, 2, .13); C.terrain(-345, 35.5, -262, 37, 4.2, G1); C.terrain(-345, 27, -262, 28.5, 4.2, G1);
   C.terrain(-272, 37, -267.6, 85, 1.6, [0x6a6478, 0x625e74], { up: .06, pat: 'asph', wet: .8 }); C.terrain(-300, 85, -267.6, 105, 2.05, CO, { up: .05, pat: 'slab', wet: .75 });
 });

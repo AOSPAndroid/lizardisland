@@ -3,7 +3,7 @@
 (() => {
 const T = THREE, G = RH.gfx, M = RH.MALLP, { LV, SHOP, K, WH, TE, RE, BR, Y, PK, TQ, INK } = M, { clamp, rnd, lerp, damp, ang } = RH, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, me = RH.me, DAY = RH.DAY, A = RH.AIR, C0 = RH.cast;
 const F = () => RH.S.f, fx = (n) => RH.audio.fx(n), wait = (n) => RH.wait(n), toast = (s, t = 3.2) => RH.ui.toast(s, t), ask = (w, q, l) => RH.ui.ask(w, q, l), done = (id) => RH.jobs.done(id), live = (id) => RH.jobs.live(id), pick = (l) => l[Math.floor(Math.random() * l.length)];
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.chat(L(s)), dist = (x, z) => hyp(me.x - x, me.z - z), on = (y) => Math.abs(me.y - y) < 2.6;
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.chat(L(s)), dist = (x, z) => hyp(me.x - x, me.z - z), on = (y) => Math.abs(me.y - y) < 2.6;
 const piece = (fn) => RH.piece('mall', fn), who = (...a) => A.who(...a), P3 = (id, x, z) => { const s = SHOP[id], [X, Z] = s.at(x, z); return [X, s.y, Z]; };
 const unseen = (x, z, k = -.1) => Math.cos(ang(RH.W.view.yaw + PI, Math.atan2(x - me.x, z - me.z))) < k;
 const one = (k, n, fn) => { if (F()[k]) return false; F()[k] = 1; if (n) RH.coins(n); if (fn) fn(); RH.save(); return true; };

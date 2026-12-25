@@ -19,6 +19,8 @@ region('up', [-355, 241, -341, 265]); region('deep', [-402, 239, -366, 275]);
 const MS = new T.Vector3(.16, .5, .92).normalize();
 const EMR = { x: -126, z: 50 };
 const LIVE = [], RD = [-384, 257], PLUG = [-388.4, 261.2];
+// the present isn't to put itself up in here: when you're set down somewhere, the city's stream looks at where you are and not at when
+{ const f = RH.streamTowns.step; RH.streamTowns.step = (W) => W.id === A ? 0 : f(W); }
 const S0 = () => RH.S.em ||= {}, DEEP = -34;
 let SD = 1; const rr = () => rnd(SD += 1.37), r2 = (a, b) => a + (b - a) * rr();
 // every piece starts its dice in the same place, so it's the same ruin tomorrow
@@ -200,7 +202,7 @@ RH.areas[A] = {
     W.spawn('in', -348, 0, 199, 0); W.spawn('hole', -348, 0, 199, 0); W.spawn('rail', -398, 0, 160, 1.2); W.spawn('fount', -384, 0, 244, 0); W.spawn('booth', BOOTH[0], 0, BOOTH[1] + 1.6, 0); W.spawn('round', -373, DEEP, 257, -Q);
     // moonlight goes a good deal further in here than it does in the street
     const sh = G.moon.shadow, sc = sh.camera, was = [sc.left, sc.right, sc.top, sc.bottom, sc.far, sh.normalBias], set = (l) => { [sc.left, sc.right, sc.top, sc.bottom, sc.far, sh.normalBias] = l; sc.updateProjectionMatrix(); }; set([-40, 40, 40, -40, 110, .07]); const drop = W.drop; W.drop = function () { set(was); return drop.call(this); };
-    let on = 0; W.tick((dt) => { TM.stream(W); RH.cull(W, dt, 190); if (!W.emK && Object.keys(IN).length > 15) BACK(W); if (!on && Object.keys(REG).every(k => W.towns[k] && W.towns[k].st === 2)) { on = 1; glaze(W); } for (const [m, x, z] of W.beams || []) m.visible = near(x, z, 75) && G.cam.position.y < 18.6 && G.cam.position.z > 204 && (m.position.y < -20) === (G.cam.position.y < -12); for (const f of LIVE) f(W, dt); });
+    let on = 0; W.tick((dt) => { if (RH.dread) G.pOut.u.dr.value = RH.dread.dr * .3; /* green's what it's for */ TM.stream(W); RH.cull(W, dt, 190); if (!W.emK && Object.keys(IN).length > 15) BACK(W); if (!on && Object.keys(REG).every(k => W.towns[k] && W.towns[k].st === 2)) { on = 1; glaze(W); } for (const [m, x, z] of W.beams || []) m.visible = near(x, z, 75) && G.cam.position.y < 18.6 && G.cam.position.z > 204 && (m.position.y < -20) === (G.cam.position.y < -12); for (const f of LIVE) f(W, dt); });
   },
   enter(W) { const s = S0(); s.n = (s.n || 0) + 1; for (const f of ARR) f(W); }
 };

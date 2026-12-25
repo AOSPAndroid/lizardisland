@@ -12,24 +12,28 @@ const inB = (b, x, z, m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && 
 const townAt = RH.townAt = (x, z) => { for (const k in TOWNS) if (inB(TOWNS[k].b, x, z)) return TOWNS[k]; return null; };
 // can you be stood here at all?
 RH.inTown = (x, z) => x >= -134 && x <= 118 && z >= -115.5 && z <= 110 || x > 118 && !(z < -115.5 && x < 119) || RH.GRID && x > RH.GRID.X0 && x < RH.GRID.X1 && z > RH.GRID.Z0 && z < -110 || !!townAt(x, z);
-City.prototype.terrain = function (x0, z0, x1, z1, s, cols, o = {}) { const c = [cols].flat(), f = this.fl; for (let x = x0; x < x1 - .01; x += s) for (let z = z0; z < z1 - .01; z += s) { const X = Math.min(x + s, x1), Z = Math.min(z + s, z1), p = (a, b) => [a, Math.max(o.min ?? -9, f(a, b)) + (o.up || 0), b]; this.B.quad(p(x, Z), p(X, Z), p(X, z), p(x, z), c[Math.abs(Math.round(x * 3 + z)) % c.length], { pat: 'leaf', ...o }); } return this; };
+City.prototype.terrain = function (x0, z0, x1, z1, s, cols, o = {}) { const c = [cols].flat(), f = this.fl, g = (a, b) => Math.max(o.min ?? -9, f(a, b)) + (o.up || 0);
+  // where the ground bends it's done in smaller pieces, so your feet are on it and not in it
+  const cut = (x, z) => { if (x < x0 - .01 || z < z0 - .01 || x > x1 - .01 || z > z1 - .01) return 0; const X = Math.min(x + s, x1), Z = Math.min(z + s, z1), h = (X - x) / 2, d = (Z - z) / 2, a = g(x, z), b = g(X, z), q = g(x, Z), w = g(X, Z), e = Math.max(Math.abs(g(x + h, z + d) - (b + q) / 2), Math.abs(g(x + h, z) - (a + b) / 2), Math.abs(g(x + h, Z) - (q + w) / 2), Math.abs(g(x, z + d) - (a + q) / 2), Math.abs(g(X, z + d) - (b + w) / 2)); return e > .5 ? 4 : e > .11 ? 2 : 1; };
+  const fine = (x, z, n, X, Z, col) => { const L = cut(x - s, z) === n, R = cut(x + s, z) === n, U = cut(x, z - s) === n, D = cut(x, z + s) === n, y = (i, j) => { const u = i / n, v = j / n, mix = (a, b, t) => a + (b - a) * t; if (!(i % n || j % n)) return g(i ? X : x, j ? Z : z); if (i === 0 && !L) return mix(g(x, z), g(x, Z), v); if (i === n && !R) return mix(g(X, z), g(X, Z), v); if (j === 0 && !U) return mix(g(x, z), g(X, z), u); if (j === n && !D) return mix(g(x, Z), g(X, Z), u); return g(mix(x, X, u), mix(z, Z, v)); }, p = (i, j) => [x + (X - x) * i / n, y(i, j), z + (Z - z) * j / n]; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) this.B.quad(p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), p(i, j), col, { pat: 'leaf', ...o }); };
+  for (let x = x0; x < x1 - .01; x += s) for (let z = z0; z < z1 - .01; z += s) { const X = Math.min(x + s, x1), Z = Math.min(z + s, z1), p = (a, b) => [a, g(a, b), b], n = cut(x, z); if (n > 1) { fine(x, z, n, X, Z, c[Math.abs(Math.round(x * 3 + z)) % c.length]); continue; } this.B.quad(p(x, Z), p(X, Z), p(X, z), p(x, z), c[Math.abs(Math.round(x * 3 + z)) % c.length], { pat: 'leaf', ...o }); } return this; };
 
 // ---- putting one up, and taking it down
 const CAP = ['L', 'pins', 'npcs', 'doors', 'triggers', 'foes', 'ticks', 'zones', 'haunts', 'hitl', 'waters', 'calm', 'signs', 'lamps', 'phones', 'hides', 'blds', 'lads', 'sunks', 'crowd', 'umap'];
 const cell = (W, s) => { s.big = s.y1 - s.y0 > 2.4 && Math.min(s.x1 - s.x0, s.z1 - s.z0) > 1; if (s.move) { W.movers.push(s); return; } for (let i = Math.floor((s.x0 - 1) / 10); i <= Math.floor((s.x1 + 1) / 10); i++) for (let j = Math.floor((s.z0 - 1) / 10); j <= Math.floor((s.z1 + 1) / 10); j++) { const k = i * 1000 + j, l = W.grid.get(k); if (l) l.push(s); else W.grid.set(k, [s]); } };
 const keep = (W, m, id) => { m.userData.still = 1; m.userData.tw = id; W.root.add(m); for (const c of m.children) { c.geometry.computeBoundingSphere(); if (W.chunks) W.chunks.push(c); } };
 const one = (W, t, fn) => {
-  const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V; const C = new (t.w === 'under' ? RH.Dig : City)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) C[k] = g[k];
-  try { fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
+  const n = {}, r0 = W.root.children.length, B = new RH.Builder(), V = new RH.Builder(), b0 = W.B, v0 = W.V; for (const k of CAP) n[k] = (W[k] || []).length; B.lod = 1; W.B = B; W.V = V; const was = RH.solid.note(W.towns[t.id].seen ||= []); const C = new (t.w === 'under' ? RH.Dig : City)(B, W, RH.S); C.town = t.id; const g = W.city; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) C[k] = g[k];
+  let more; try { more = fn(C, W, B, RH.S); } catch (e) { console.warn('town', t.id, e.stack || e); } RH.solid.note(was); W.B = b0; W.V = v0; if (g) for (const k of ['gg', 'gm', 'gb', 'bm']) g[k] = C[k];
   for (const k of CAP) { const l = W[k]; if (l) for (let i = n[k]; i < l.length; i++) l[i].tw = t.id; } const add = W.root.children.slice(r0); for (const q of add) q.userData.tw = t.id;
   if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V.tris.length) keep(W, V.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); }
-  if (RH.reveal.more) RH.reveal.more(W, B.solids);
+  if (RH.reveal.more) RH.reveal.more(W, B.solids); return more === RH.MORE; // it wants to be asked again
 };
-const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
+const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id, 1); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
 const down = (W, t) => {
   const id = t.id, q = W.towns[id]; if (RH.jobs.untown) RH.jobs.untown(W, id); for (const g of W.signs) if (g.tw === id) for (const m of g.m) if (m) m.userData.tw = id; if (RH.reveal.less) RH.reveal.less(W, id);
   for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); }
-  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; if (q.far) q.far.visible = true;
+  for (const n of [...W.npcs, ...W.foes]) if (n.tw === id) W.root.remove(n.J.root); const pins = new Set(W.foes.filter(f => f.tw === id).map(f => f.pin)); W.pins = W.pins.filter(p => !pins.has(p)); for (const k of CAP) if (W[k]) W[k] = W[k].filter(o => o.tw !== id); W.solids = W.solids.filter(s => s.tw !== id); W.index(); W.chunks = null; W.talls = null; if (W.hid && W.hid.tw === id) W.hid = null; q.st = 0; q.i = 0; q.seen = null; if (q.far) q.far.visible = true;
 };
 // what you can see of it from the other side of town: how high, and which windows are lit
 const skyline = (W, t) => { if (!t.plan || t.w) return null; const m = W.part(B => { B.lod = 1; const [x0, z0, x1, z1] = t.core || t.b, y = (x, z) => Math.max(0, t.floor(x, z)); if (t.far) t.far(B); else B.quad([x0, -.04, z1], [x1, -.04, z1], [x1, -.04, z0], [x0, -.04, z0], t.gc ?? 0x3a4450); for (const [x, z, w, d, h, c] of t.plan.b || []) B.box(x, y(x, z), z, w, h, d, c ?? 0x4a4a60, { pat: rnd(x + z) > .5 ? 'win' : 'winb', top: 0x2a2a36 }); }); m.castShadow = false; return m; };
@@ -37,9 +41,9 @@ const IN = 100, OUT = 165;
 const stream = (W) => {
   const m = RH.me, TS = W.id === 'under' ? UNDER : TOWNS; W.towns ||= {}; let busy = false; for (const k in TS) {
     const t = TS[k], q = W.towns[k] ||= { st: 0, i: 0, far: skyline(W, t) }, d = off(t.core || t.b, m.x, m.z), l = [...t.p, t.w ? RH.waysIn : inside]; if (q.st === 2) { if (d > OUT) down(W, t); continue; } if (q.st === 1 && d > OUT) { down(W, t); continue; }
-    if (d > (t.near || IN) || busy) continue; q.st = 1; busy = true;
+    if (d > (t.near || IN) || busy && d >= 14) continue; q.st = 1; busy = true;
     // stood in the middle of it already: all of it, now
-    if (d < 14) { while (q.i < l.length) one(W, t, l[q.i++]); } else { const t0 = performance.now(); do one(W, t, l[q.i++]); while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
+    if (d < 14) { while (q.i < l.length) if (!one(W, t, l[q.i])) q.i++; } else { const t0 = performance.now(); do { if (!one(W, t, l[q.i])) q.i++; } while (q.i < l.length && performance.now() - t0 < 5); } if (q.i >= l.length) up(W, t);
   }
 };
 RH.streamTowns = (W) => { if (W.id === 'city' || W.id === 'under') { stream(W); W.index(); } }; RH.streamTowns.step = stream;
@@ -49,7 +53,7 @@ D.push(function towns(C) { const { W } = C; for (const o of RH.IN.l) if (o.at &&
 
 // ================= the lie of the land. Flat bits, slopes and water; what's stood on it is in js/town/
 RH.town('west', { n: 'Pleasant Hill', t: 'PLEASANT HILL', b: [-262, -110, -134, 110], gc: 0x2f4a3a, road: 32, floor: (x, z) => land(x, z) * (1 - sm((-134 - x) / 12)) });
-RH.town('south', { n: 'The Cut', t: 'THE CUT', b: [-262, 109.9, -98, 236], core: [-260, 114, -100, 234], gc: 0x343a4a, floor: () => 0 });
+RH.town('south', { n: 'La Tranchée', t: 'LA TRANCHÉE', b: [-262, 109.9, -98, 236], core: [-260, 114, -100, 234], gc: 0x343a4a, floor: () => 0 });
 // a real one, with a runway. The buildings are this side of z 170 and the runway's the other
 RH.town('air', { n: 'New Avalon International', t: 'L’AÉROPORT', b: [-97.9, 109.9, 216, 240], core: [-96, 113, 214, 238], near: 62, gc: 0x3c4250, floor: (x, z) => x > 118 && z < 150 ? -999 : 0 });
 // past Pleasant Hill there's just country, and past that there's where the wires stop
@@ -57,7 +61,7 @@ const hill = (x, z) => { const n = sm((-4 - z) / 70), e = sm((-264 - x) / 16) * 
 RH.town('farm', { n: 'Little Hope', t: 'LITTLE HOPE', b: [-430, -10, -261.9, 132], core: [-424, -8, -264, 130], gc: 0x35452f, floor: hill });
 RH.town('off', { n: 'The Dead Spot', t: 'THE DEAD SPOT', b: [-430, -240, -261.9, -9.9], core: [-424, -236, -264, -12], gc: 0x2a3a2c, floor: hill });
 // two steps up behind the mast, and then the big one
-RH.town('north', { n: 'The Heights', t: 'THE HEIGHTS', b: [33.9, -240, 117.9, -115.4], core: [34, -240, 118, -119], gc: 0x3a4a40, floor: (x, z) => { const a = land(x, Math.max(z, -118)), k = sm((-118 - z) / 12); return a * (1 - k) + k * (8 + 5 * sm((-152 - z) / 9) + 6 * sm((-188 - z) / 9)); } });
+RH.town('north', { n: 'The Heights', t: 'LES HAUTEURS', b: [33.9, -240, 117.9, -115.4], core: [34, -240, 118, -119], gc: 0x3a4a40, floor: (x, z) => { const a = land(x, Math.max(z, -118)), k = sm((-118 - z) / 12); return a * (1 - k) + k * (8 + 5 * sm((-152 - z) / 9) + 6 * sm((-188 - z) / 9)); } });
 // the big end of town. It was always there; you hadn't looked up
 RH.town('cap', { n: 'Parliament Hill', t: 'PARLIAMENT HILL', s: 'You’ve got a say here. It’s “yes”', s2: 'They’re still sitting', b: [-262, -239.9, -97.9, -110], core: [-260, -238, -100, -119], gc: 0x46505e, floor: (x, z) => { const k = sm((-118 - z) / 10); return land(x, Math.max(z, -118)) * (1 - k) + k * 6 * (1 - sm((Math.max(Math.abs(x + 196) - 34, Math.abs(z + 192) - 20, 0)) / 14)); } });
 RH.town('nt', { n: 'Highside', t: 'HIGHSIDE', s: 'Nobody’s ever seen the top', s2: 'It’s got taller', b: [-262, -430, -60, -239.9], core: [-260, -428, -61, -242], gc: 0x343a50, floor: () => 0 });
