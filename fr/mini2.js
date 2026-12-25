@@ -51,7 +51,7 @@ const play = (k, g, hard, o = {}) => {
       Object.defineProperty(m, 'help', { get: () => (s.miss[k] || 0) >= 3 }); m.at = (a, b) => { const q = document.querySelector('#mini canvas').getBoundingClientRect(); return [q.left + M.ox + a * M.zz, q.top + M.oy + b * M.zz]; }; m.T = m.time = (g.time || 0) * (m.help ? 1.6 : 1); fit(...(innerHeight > innerWidth ? [358, 520] : [640, 310])); g.init(m);
     },
     press(m) { if (g.hold) m.held = 1; if (g.press) g.press(m); }, tap() { },
-    key(m, c) { if (/^Shift/.test(c)) { if (g.look) m.lk = 1; return; } const a = ARR[c]; if (a) { const f = !m.ks[a]; m.ks[a] = 1; if (f && g.arrow) g.arrow(m, a); return; } if (g.key) g.key(m, c); },
+    key(m, c) { if (c === 'KeyQ' && g.look) { m.lk = 1; return; } const a = ARR[c]; if (a) { const f = !m.ks[a]; m.ks[a] = 1; if (f && g.arrow) g.arrow(m, a); return; } if (g.key) g.key(m, c); },
     tick(m, dt) { m.look = ease(m.look, m.lk, 13, dt); if (g.time) { m.time -= dt; if (m.time <= 0) { m.time = 0; return m.lost(); } if (m.time < m.T * .25 && !m.hur) { m.hur = 1; if (g.hurry) m.say(g.hurry, 1); fx('huh'); } } if (g.tick) g.tick(m, dt); },
     draw(x, w, h, m) { fit(w, h); m.d = clamp(m.t - (m.pt ?? m.t), 0, .05); m.pt = m.t; x.save(); x.translate(m.ox, m.oy); x.scale(m.zz, m.zz); x.lineJoin = 'round'; g.draw(x, m); x.restore(); if (g.time) { const u = m.time / m.T, bw = Math.min(w, m.w * m.s) - 24; x.fillStyle = '#000a'; x.fillRect((w - bw) / 2, h - 7, bw, 7); x.fillStyle = u < .25 ? RED : Y; x.fillRect((w - bw) / 2, h - 7, bw * u, 7); } if (m.look > .02) lens(x, w, h, m.look); }
   };
@@ -62,7 +62,7 @@ const play = (k, g, hard, o = {}) => {
   const loc = (ev) => { const b = cv.getBoundingClientRect(); return [(ev.clientX - b.left - M.ox) / M.zz, (ev.clientY - b.top - M.oy) / M.zz]; };
   const dn = (ev) => { if (pid !== null || M.over) return; pid = ev.pointerId; if (g.stage) M.held = 1; if (g.down) g.down(M, ...loc(ev)); }, mv = (ev) => { if (ev.pointerId === pid && g.move && !M.over) g.move(M, ...loc(ev)); };
   const up = (ev) => { const b = ev.type === 'blur'; if (b && ev.target !== window) return; if (lk && (b || ev.pointerId === M.lp)) { M.lk = 0; lk.classList.remove('on'); } else if (go && ev.pointerId !== pid) { go.classList.remove('on'); M.held = 0; } if (b || ev.pointerId === pid) { if (pid !== null && g.up && !M.over) g.up(M, ...(ev.type === 'pointerup' ? loc(ev) : [NaN, NaN])); pid = null; if (go) go.classList.remove('on'); M.held = 0; } };
-  const ku = (ev) => { if (/^Shift/.test(ev.code)) M.lk = 0; const a = ARR[ev.code]; if (a) M.ks[a] = 0; if (['Space', 'Enter', 'KeyE'].includes(ev.code)) M.held = 0; };
+  const ku = (ev) => { if (ev.code === 'KeyQ') M.lk = 0; const a = ARR[ev.code]; if (a) M.ks[a] = 0; if (['Space', 'Enter', 'KeyE'].includes(ev.code)) M.held = 0; };
   cv.addEventListener('pointerdown', dn); const L = [['pointermove', mv], ['pointerup', up], ['pointercancel', up], ['blur', up], ['keyup', ku]]; L.forEach(([n, f]) => addEventListener(n, f, true));
   return pr.then((v) => { L.forEach(([n, f]) => removeEventListener(n, f, true)); if (g.off) g.off(M); RH.save(); return v; });
 };

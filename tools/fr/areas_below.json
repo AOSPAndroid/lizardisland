@@ -111,7 +111,7 @@
 "We’re not saying you’re wrong. We’re saying stop.": "On ne dit pas que vous avez tort. On dit d’arrêter.",
 "Nobody’s going to believe you. That’s not a threat. It’s a service.": "Personne ne vous croira. Ce n’est pas une menace. C’est un service public.",
 "Hold LOOK. There’s something about that wall.": "Maintiens VOIR. Il a quelque chose, ce mur.",
-"Hold Shift to look. There’s something about that wall.": "Maintiens Maj pour regarder. Il a quelque chose, ce mur.",
+"Hold ${0} to look. There’s something about that wall.": "Maintiens ${0} pour regarder. Il a quelque chose, ce mur.",
 "There’s a door. Look at the floor.": "Il y a une porte. Regarde par terre.",
 "A DOOR": "UNE PORTE",
 "You got out. Hardly anybody gets out. You feel bigger.": "Te voilà dehors. Presque personne n’en sort. Tu te sens plus grand.",
@@ -119,5 +119,5 @@
 "It’s carpet. It’s damp. It’s all the same yellow, and it hums.": "C’est de la moquette. C’est humide. Tout est du même jaune, et ça bourdonne.",
 "You’ve been here before. Everybody has, for about a second, coming out of a lift.": "Tu es déjà venu ici. Comme tout le monde, à peu près une seconde, en sortant d’un ascenseur.",
 "Hold LOOK. Somebody’s drawn on the floor.": "Maintiens VOIR. Quelqu’un a dessiné par terre.",
-"Hold Shift. Somebody’s drawn on the floor.": "Maintiens Maj. Quelqu’un a dessiné par terre."
+"Hold ${0}. Somebody’s drawn on the floor.": "Maintiens ${0}. Quelqu’un a dessiné par terre."
 }

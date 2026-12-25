@@ -10,5 +10,5 @@
 "Hold the right button": "Garde le bouton droit appuyé",
 "Drag on the left side to walk. Drag on the right to look round.": "Glisse à gauche pour marcher. Glisse à droite pour regarder autour.",
 "WASD or arrows. The mouse looks round. Esc gives you the mouse back.": "ZQSD ou les flèches. La souris regarde autour. Échap te rend la souris.",
-"<div><b>Keys</b>Click to hit, right button or Shift for LOOK, Space to hop, E to use, the wheel or R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>": "<div><b>Touches</b>Clic pour frapper, bouton droit ou Maj pour REGARDER, Espace pour sauter, E pour agir, la molette ou R pour changer, T pour les armes, L pour la lampe, M le plan, P le téléphone, F 5chan, B le tableau. H affiche la liste pendant que tu joues.</div>"
+"<div><b>Keys</b>Click to hit, right button or ${0} for the glasses, Space to hop, E to use, the wheel or R to swap, T for weapons, L for the torch, M map, P phone, F 5chan, B board. H shows the list while you play.</div>": "<div><b>Touches</b>Clic pour frapper, bouton droit ou ${0} pour les lunettes, Espace pour sauter, E pour agir, la molette ou R pour changer, T pour les armes, L pour la lampe, M le plan, P le téléphone, F 5chan, B le tableau. H affiche la liste pendant que tu joues.</div>"
 }
