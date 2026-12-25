@@ -1,0 +1,20 @@
+{
+ "Films": "Films",
+ "Where was I?": "J’en étais où ?",
+ "There’s one light still on. It’s always the same one.": "Il reste une lumière allumée. Toujours la même.",
+ "It’s 2:07. You’ve got all night.": "Il est 2:07. Tu as toute la nuit.",
+ "<canvas class=\"sl\"></canvas><div class=\"over\"></div><div class=\"bar a\"></div><div class=\"bar b\"></div><div class=\"ttl\"></div><div class=\"tag\"></div><div class=\"sub\"></div><div class=\"blk\"></div><button class=\"sk\"><span>SKIP</span></button><div class=\"zz\">II</div>": "<canvas class=\"sl\"></canvas><div class=\"over\"></div><div class=\"bar a\"></div><div class=\"bar b\"></div><div class=\"ttl\"></div><div class=\"tag\"></div><div class=\"sub\"></div><div class=\"blk\"></div><button class=\"sk\"><span>PASSER</span></button><div class=\"zz\">II</div>",
+ "<button class=\"key wi\">WHERE WAS I?</button>": "<button class=\"key wi\">J’EN ÉTAIS OÙ ?</button>",
+ "the press has changed, so films will look like the game does": "-",
+ "vec2 u=v+fB.z*(vec2(h21(vec2(f18,3.)),h21(vec2(f18,5.)))-.5)$1": "-",
+ "nobody called ": "-",
+ "nobody knows how to ": "-",
+ "no shots": "-",
+ "no stage called ": "-",
+ " cap": "-",
+ "translateX(${0}%)": "-",
+ "opt flm": "-",
+ "There are more of these. They’re in the menu, under Films.": "Il y en a d’autres. Dans le menu, sous Films.",
+ "Last thing you proved: “${0}”": "Dernière chose prouvée : « ${0} »",
+ "<i>NEW</i>": "<i>NOUVEAU</i>"
+}

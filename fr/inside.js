@@ -81,8 +81,11 @@ ALL.add = (id, o, build) => {
   if (o.at) { const [x, z] = o.at; SPOT[a] = { n: o.in || 'indoors', x, z, get t() { return RH.S && RH.S.f[a] ? o.map || o.n : undefined; } }; }
 };
 D.push(function inside(C) {
-  const { B, W } = C; for (const { id, at: q, label, front: v, n } of ALL.l) { if (!q) continue; const [x, z, r, o] = q, p = at(x, z, r); W.spawn('in_' + id, x, PV, z, r); W.door({ x, z, y: PV, r: 1.45, label: label || 'ENTRER', fn: () => RH.go('in_' + id, 'in') }); if (!v) continue;
+  for (const o of ALL.l) if (o.at && !RH.townAt(o.at[0], o.at[1])) ALL.front(C, o); });
+// one of them. The districts out of town put up their own, when you're near (towns.js)
+ALL.front = (C, { id, at: q, label, front: v, n, y: y1 }) => {
+  const { B, W } = C, [x, z, r, o] = q, p = at(x, z, r), Y0 = y1 ?? (C.town ? Math.max(0, C.fl(x, z)) : PV); { W.spawn('in_' + id, x, Y0, z, r); W.door({ x, z, y: Y0, r: 1.45, label: label || 'ENTRER', fn: () => RH.go('in_' + id, 'in') }); if (!v) return;
     // a door in a wall that hadn't got one. d: how far it is from where you stand to the wall
-    const d = o || .5, c = v.c ?? 0x3a2a30; B.push(x, PV, z, r); B.box(0, 0, -d + .08, 2.1, 2.9, .2, c, { pat: 'plank' }); B.box(0, 0, -d + .2, 1.2, 2.3, .08, v.d ?? 0x17151c); B.box(0, .9, -d + .25, .7, 1.1, .03, v.lit ?? 0xffd890, { emi: .7 }); B.box(0, 2.9, -d + .3, 2.5, .14, .7, c); if (v.aw) P.awning(B, 0, 3.0, -d + .1, 3, 1, v.aw, WH); if (v.fn) v.fn(B, d); B.pop(); const [a, b] = p(0, -d + .5), [e, g] = p(0, .8); C.sign([v.t || n, ...(v.t2 ? [v.t2] : [])], a, PV + (v.y || 3.55), b, r, v.s || .1, v.sc ?? 0xffe0a0, { w: v.w || 5, emi: v.off ? .6 : 1.9 }); C.light(e, 2.3, g, v.lit ?? 0xffd890, 1.4, 6.5); }
-});
+    const d = o || .5, c = v.c ?? 0x3a2a30; B.push(x, Y0, z, r); B.box(0, 0, -d + .08, 2.1, 2.9, .2, c, { pat: 'plank' }); B.box(0, 0, -d + .2, 1.2, 2.3, .08, v.d ?? 0x17151c); B.box(0, .9, -d + .25, .7, 1.1, .03, v.lit ?? 0xffd890, { emi: .7 }); B.box(0, 2.9, -d + .3, 2.5, .14, .7, c); if (v.aw) P.awning(B, 0, 3.0, -d + .1, 3, 1, v.aw, WH); if (v.fn) v.fn(B, d); B.pop(); const [a, b] = p(0, -d + .5), [e, g] = p(0, .8); /* sign: 0, the shop it's in has its own name up there */ if (v.sign !== 0) C.sign([v.t || n, ...(v.t2 ? [v.t2] : [])], a, Y0 + (v.y || 3.55), b, r, v.s || .1, v.sc ?? 0xffe0a0, { w: v.w || 5, emi: v.off ? .6 : 1.9 }); C.light(e, Y0 + 2.2, g, v.lit ?? 0xffd890, 1.4, 6.5); }
+};
 })();

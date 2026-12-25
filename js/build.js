@@ -4,19 +4,24 @@ const T = THREE, lin = RH.gfx.lin, cache = {};
 const L = (c) => Array.isArray(c) ? c : (cache[c] ||= lin(c));
 const PAT = { brick: 1, wood: 2, tile: 3, conc: 4, asph: 5, metal: 6, carpet: 7, paper: 8, check: 9, slab: 10, win: 11, winb: 12, leaf: 13, plank: 14, ink: 15 };
 
+const dim = (C, q) => q === 1 ? C : [C[0] * q, C[1] * q, C[2] * q];
 const NONE = {}, ONES = [1, 1, 1, 1], at = (e, p) => new T.Vector3(e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]);
 const fitted = new Set();
+// a letter's edge without the points that hardly turn it
+const few = (p) => { if (p.length < 6) return p; const q = p.slice(); for (let i = 0; i < q.length && q.length > 4;) { const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[(i + 1) % q.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; if (Math.abs((c[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (c[1] - a[1])) / l < .16) q.splice(i, 1); else i++; } return q; };
+const W = { n: 0, id: 0, h: new Map() }, half = (v) => { let r = W.h.get(v); if (r === undefined) W.h.set(v, r = T.DataUtils.toHalfFloat(v)); return r; };
 class Builder {
   constructor() { this.tris = []; this.solids = []; this.m = new T.Matrix4(); this.stack = []; this.nm = new T.Matrix3(); }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(s, s, s))); this.nm.getNormalMatrix(this.m); return this; }
   pop() { this.m = this.stack.pop(); this.nm.getNormalMatrix(this.m); return this; }
   // the points of a ball have triangles with nothing in them: those are left out. sz: how big the thing it's part of is
-  tri(a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push(this.sz === undefined ? [a, b, c, n, ca, cb, cc, f] : [a, b, c, n, ca, cb, cc, f, this.sz]); }
+  tri(a, b, c, n, ca, cb, cc, f) { if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z) > 1e-4 && Math.abs(c.x - b.x) + Math.abs(c.y - b.y) + Math.abs(c.z - b.z) > 1e-4 && Math.abs(a.x - c.x) + Math.abs(a.y - c.y) + Math.abs(a.z - c.z) > 1e-4) this.tris.push(this.sz === undefined ? [a, b, c, n, ca, cb, cc, f] : [a, b, c, n, ca, cb, cc, f, f && f[0] > .6 ? this.sz * 3 : this.sz]); } // a light's seen from three times as far off as anything else its size
   // quad a,b,c,d counter-clockwise; k = shade of each corner
   quad(a, b, c, d, col, o = NONE, k = ONES) {
     if (!this.R) { // the quick way: there are a hundred thousand of these in a city
-      const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z) || 1, q = new T.Vector3(x / l, y / l, z / l), N = [q, q, q], C = L(col), s = k.map(q => q === 1 ? C : [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
-      this.tri(A, D, E, N, s[0], s[1], s[2], f); this.tri(A, E, F, N, s[0], s[2], s[3], f); return this;
+      const e = this.m.elements, A = at(e, a), D = at(e, b), E = at(e, c), F = at(e, d), ux = D.x - A.x, uy = D.y - A.y, uz = D.z - A.z, vx = E.x - A.x, vy = E.y - A.y, vz = E.z - A.z, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z), q = l > 1e-7 ? new T.Vector3(x / l, y / l, z / l) : new T.Vector3().crossVectors(new T.Vector3(vx, vy, vz), new T.Vector3(F.x - A.x, F.y - A.y, F.z - A.z)).normalize(), // (a and b and c in one line: it's the other half that says which way it faces, or it's black)
+        N = [q, q, q], C = L(col), s0 = dim(C, k[0]), s1 = k[1] === k[0] ? s0 : dim(C, k[1]), s2 = dim(C, k[2]), s3 = k[3] === k[2] ? s2 : dim(C, k[3]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
+      this.tri(A, D, E, N, s0, s1, s2, f); this.tri(A, E, F, N, s0, s2, s3, f); return this;
     }
     const v = [a, b, c, d].map(p => new T.Vector3(...p).applyMatrix4(this.m)), C = L(col), n = new T.Vector3().crossVectors(v[1].clone().sub(v[0]), v[2].clone().sub(v[0])).normalize();
     const s = k.map(q => [C[0] * q, C[1] * q, C[2] * q]), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0];
@@ -27,7 +32,9 @@ class Builder {
   }
   // how long something is once it's been put in its place
   size(s) { const e = this.m.elements; return s * Math.hypot(e[0], e[1], e[2]); }
+  // what's hung lower than nought (in its own place, or underneath the town) has an underneath as well. fls: heights that are a floor there, where nobody sees one
   // box centred on x,z standing on y. o: solid, pat, topPat, top (colour), emi, taper, no (faces to skip: 'udnsew'), ao
+  hung(y) { return this.stack.length > 0 || !this.fls || !this.fls.has(Math.round(y * 20)); }
   box(x, y, z, w, h, d, col, o = {}) {
     const a = w / 2, b = d / 2, t = o.taper ?? 1, A = a * t, B = b * t, Y = y + h, lo = o.emi ? 1 : (o.ao ?? .72), no = o.no || '', k = [lo, lo, 1, 1];
     const p = (sx, sy, sz) => [x + sx * (sy ? A : a), sy ? Y : y, z + sz * (sy ? B : b)];
@@ -35,17 +42,20 @@ class Builder {
     if (!no.includes('n')) this.quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1), col, o, k);
     if (!no.includes('e')) this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, o, k);
     if (!no.includes('w')) this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, o, k);
-    if (!no.includes('u')) this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), o.top ?? col, { ...o, pat: o.topPat ?? o.pat, wet: o.topWet ?? o.wet });
-    if (!no.includes('d') && (y > .02 || this.shut)) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
+    if (!no.includes('u')) this.quad(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), o.top ?? col, o.topPat === undefined && o.topWet === undefined ? o : { ...o, pat: o.topPat ?? o.pat, wet: o.topWet ?? o.wet });
+    if (!no.includes('d') && (y > .02 || this.shut || y < -.02 && this.hung(y))) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
     if (o.solid) this.solid(x - a, y, z - b, x + a, Y, z + b); return this;
   }
+  // a sloping roof you can stand on. The low edge at z0, x0 to x1 and y0 high, the high one at z1. i0, i1: how far across that is, if it isn't the same
+  slope(x0, x1, z0, z1, y0, y1, i0 = x0, i1 = x1) { const n = Math.max(1, Math.ceil((y1 - y0) / .28)), d = (z1 - z0) / n; for (let i = 0; i < n; i++) { const t = (i + .5) / n, y = y0 + (y1 - y0) * t, a = x0 + (i0 - x0) * t, b = x1 + (i1 - x1) * t, z = z0 + d * i; if (b - a > .2) this.solid(a, y - .34, Math.min(z, z + d), b, y, Math.max(z, z + d)); } }
   solid(x0, y0, z0, x1, y1, z1, tag) {
     const v = [[x0, y0, z0], [x1, y0, z0], [x0, y0, z1], [x1, y0, z1], [x0, y1, z0], [x1, y1, z1]].map(p => new T.Vector3(...p).applyMatrix4(this.m)), xs = v.map(p => p.x), ys = v.map(p => p.y), zs = v.map(p => p.z);
     const s = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs), tag }; this.solids.push(s); return s;
   }
   cyl(x, y, z, r, h, col, o = {}) {
-    const n = o.n || 8, R = r * (o.taper ?? 1), P = (i, up) => { const a = (i + .5) / n * Math.PI * 2, q = up ? R : r; return [x + Math.sin(a) * q, y + (up ? h : 0), z + Math.cos(a) * q]; }, lo = o.emi ? 1 : .75;
-    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, [lo, lo, 1, 1]); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (this.shut && r > .02) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
+    const n = o.n || 8, R = r * (o.taper ?? 1), P0 = [], P1 = [], P = (i, up) => (up ? P1 : P0)[i], lo = o.emi ? 1 : .75, sd = [lo, lo, 1, 1]; for (let i = 0; i <= n; i++) { const a = (i + .5) / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); P0.push([x + s * r, y + 0, z + c * r]); P1.push([x + s * R, y + h, z + c * R]); }
+    const e = this.m.elements, wide = r > .9 && !o.open && !(o.no && o.no.includes('d')) && (y > 1.4 || e[5] > .9 && e[1] * x + e[5] * y + e[9] * z + e[13] > 1.4), lying = r > .2 && !o.open && Math.abs(e[5]) < .7; // wide: a round roof, a big fan: you walk underneath it. lying: a wheel, a tank: it's got two ends
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || wide || lying || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
     if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
   }
   // a rod between two points
@@ -55,10 +65,11 @@ class Builder {
   }
   // a rounded box: e near 0 is square, 1 is a ball
   blob(x, y, z, w, h, d, col, o = {}) {
-    const e = o.e ?? .55, big = this.lod ? this.size(Math.max(w, h, d)) : 9, U = Math.min(o.u || 12, big < .24 ? 6 : big < .6 ? 8 : 99), V = Math.min(o.v || 8, big < .24 ? 4 : big < .6 ? 5 : 99), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
-    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const a = -Math.PI / 2 + Math.PI * j / V, b = -Math.PI + 2 * Math.PI * (i + .5) / U, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), k = 1 - (o.pinch || 0) * (sa * .5 + .5);
-      pt.push(new T.Vector3(x + w / 2 * sp(ca, e) * sp(sb, e) * k, y + h / 2 * sp(sa, e), z + d / 2 * sp(ca, e) * sp(cb, e) * k).applyMatrix4(this.m)); nn.push(new T.Vector3(sp(ca, 2 - e) * sp(sb, 2 - e) / w, sp(sa, 2 - e) / h, sp(ca, 2 - e) * sp(cb, 2 - e) / d).normalize().applyMatrix3(this.nm).normalize()); }
-    const W = U + 1, sh = (i) => { const k = o.emi ? 1 : .8 + .2 * (nn[i].y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; };
+    const e = o.e ?? .55, big = this.lod ? this.size(Math.max(w, h, d)) : 9, flat = this.lod && big < 2.6 && d < Math.min(w, h) * .15, U = Math.min(o.u || 12, flat ? 10 : 99, big < .24 ? 6 : big < .6 ? 8 : big < 1.3 ? 9 : big < 2.6 ? 10 : 99), V = Math.min(o.v || 8, flat ? 6 : 99, big < .24 ? 4 : big < .6 ? 5 : big < 2.6 ? 6 : 99), sp = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p), C = L(col), f = [o.emi || 0, this.flat ? (col * 7 + (col >> 8) * 3 + (col >> 16)) % 25 : o.wet || 0, o.group || 0, PAT[o.pat] || 0], pt = [], nn = [];
+    const E = 2 - e, R = []; for (let i = 0; i <= U; i++) { const b = -Math.PI + 2 * Math.PI * (i + .5) / U, cb = Math.cos(b), sb = Math.sin(b); R.push(sp(sb, e), sp(cb, e), sp(sb, E), sp(cb, E)); }
+    for (let j = 0; j <= V; j++) { const a = -Math.PI / 2 + Math.PI * j / V, ca = Math.cos(a), sa = Math.sin(a), k = 1 - (o.pinch || 0) * (sa * .5 + .5), c1 = sp(ca, e), s1 = sp(sa, e), c2 = sp(ca, E), s2 = sp(sa, E); for (let i = 0; i <= U; i++) { const q = i * 4;
+      pt.push(new T.Vector3(x + w / 2 * c1 * R[q] * k, y + h / 2 * s1, z + d / 2 * c1 * R[q + 1] * k).applyMatrix4(this.m)); nn.push(new T.Vector3(c2 * R[q + 2] / w, s2 / h, c2 * R[q + 3] / d).normalize().applyMatrix3(this.nm).normalize()); } }
+    const W = U + 1, sc = nn.map(q => { const k = o.emi ? 1 : .8 + .2 * (q.y * .5 + .5); return [C[0] * k, C[1] * k, C[2] * k]; }), sh = (i) => sc[i];
     for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * W + i, b = a + 1, c = a + W + 1, g = a + W; this.tri(pt[a], pt[b], pt[c], [nn[a], nn[b], nn[c]], sh(a), sh(b), sh(c), f); this.tri(pt[a], pt[c], pt[g], [nn[a], nn[c], nn[g]], sh(a), sh(c), sh(g), f); }
     return this;
   }
@@ -71,22 +82,27 @@ class Builder {
     if (RH.EN && !fitted.delete(str) && RH.EN[str]) { const q = this.wide(RH.EN[str]) * 1.1 / this.wide(str); if (q < 1) { k *= q; if (q < .66) v *= q / .66; } }
     for (const c of str.toUpperCase()) { const g = RH.CUT[c]; gl.push([g, w]); w += (g ? g[0] : 2.4) + gap; } w -= gap;
     const X = x - (o.left ? 0 : w * k / 2), Y = (o.top ? y - 7 * s * .84 : y - s * .7) + (s * .84 - v) * (o.top ? 7 : 4), emi = o.emi ?? 1.6, f = { emi, group: o.group || 0 }, Z = z + (o.th || .05) / 2;
-    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
-    if (emi > .3) for (const d of [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); return w * k;
+    // small print has fewer corners, one shadow instead of two, and isn't there at all from across the city
+    const H = this.lod && !this.R ? this.size(7 * v) : 9, own = this.lod && this.sz === undefined; if (own) this.sz = Math.max(H * 1.5, this.size(w * k) * .12);
+    const face = (dx, dy, dz, c, q) => { for (const [g, gx] of gl) if (g) for (const p of H < 1.5 ? g.few ||= g[1].map(few) : g[1]) { const at = (p) => [X + (gx + p[0] + dx) * k, Y + (p[1] + dy) * v, Z + dz]; for (let i = 1; i < p.length - 1; i += 2) { const e = p[i + 2] || p[i + 1]; this.quad(at(p[0]), at(p[i]), at(p[i + 1]), at(e), c, q); } } };
+    if (emi > .3) for (const d of H < .4 ? [.8] : [.5, 1.0]) face(d, -d, -.012 * d, 0x000000, { pat: 'ink' }); face(0, 0, 0, col, f); if (own) this.sz = undefined; return w * k;
   }
   // fine: small things in lots of their own, so they needn't be drawn from across the city
   mesh(mat = RH.gfx.mat, chunk = 26, fine = 0) {
-    const by = new Map(), g = new T.Group();
-    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) * 4096 + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) + (fine && t[8] < .6 ? 1e8 : 0) : 0, a = by.get(k); if (a) a.push(t); else by.set(k, [t]); }
-    for (const [k, l] of by) { const m = this.pack(l, mat, this.R); if (k > 5e7) { m.userData.fine = 1; m.castShadow = false; } g.add(m); } return g;
+    const by = new Map(), g = new T.Group(); let lk, la;
+    for (const t of this.tris) { const k = chunk ? Math.floor((t[0].x + t[1].x + t[2].x) / 3 / chunk) * 4096 + Math.floor((t[0].z + t[1].z + t[2].z) / 3 / chunk) + (fine && t[8] < .6 ? 1e8 : 0) : 0; if (k !== lk) { lk = k; la = by.get(k); if (!la) by.set(k, la = []); } la.push(t); }
+    for (const [k, l] of by) { const m = this.pack(l, mat, this.R); if (k > 5e7) { m.userData.fine = 1; m.castShadow = false; } g.add(m); } this.tris.length = 0; return g; // things that move remember who built them, and with it every triangle: 80 MB of them in the city
   }
-  // the world itself: two triangles side by side share their corners, and directions are kept in a quarter of the room. A phone has to hold all of this
+  // corners that are alike in every way are kept once, and directions in a quarter of the room. A phone has to hold all of this
   packed(l, mat) {
-    const H = T.DataUtils.toHalfFloat, same = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]), two = new Uint8Array(l.length); let n = 0; for (let q = 0; q < l.length; q++) { const t = l[q], u = l[q + 1]; if (u && u[0] === t[0] && u[1] === t[2] && u[7] === t[7] && u[3][0] === t[3][0] && u[3][1] === t[3][2] && same(u[4], t[4]) && same(u[5], t[6])) { two[q] = 1; n += 4; q++; } else n += 3; }
-    const P = new Float32Array(n * 3), N = new Int8Array(n * 4), C = new Float32Array(n * 3), F = new Uint16Array(n * 4), X = new (n > 65535 ? Uint32Array : Uint16Array)(l.length * 3), hf = new Map(), h = (v) => { let r = hf.get(v); if (r === undefined) hf.set(v, r = H(v)); return r; }; let i = 0, k = 0;
-    const put = (t, v) => { const p = t[v], m = t[3][v], c = t[4 + v], f = t[7], a = i * 3, b = i * 4; P[a] = p.x; P[a + 1] = p.y; P[a + 2] = p.z; N[b] = Math.round(m.x * 127); N[b + 1] = Math.round(m.y * 127); N[b + 2] = Math.round(m.z * 127); C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; for (let j = 0; j < 4; j++) F[b + j] = h(f[j]); return i++; };
-    for (let q = 0; q < l.length; q++) { const t = l[q], a = put(t, 0), b = put(t, 1), c = put(t, 2); X[k++] = a; X[k++] = b; X[k++] = c; if (two[q]) { const d = put(l[++q], 2); X[k++] = a; X[k++] = c; X[k++] = d; } }
-    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 4, true)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.Float16BufferAttribute(F, 4)); G.setIndex(new T.BufferAttribute(X, 1)); const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
+    // the big things first, so that from a way off the rest needn't be drawn (js/thrift.js). br: how small it's got by then, and how many corners in
+    const BR = [2.6, 1.8, 1.3, .9, .6, .4, .27, .18, .12, 0], lots = BR.map(() => []); for (const t of l) { const s = t[8]; lots[s >= 0 ? BR.findIndex(b => s >= b) : 0].push(t); } l = lots.flat(); let bn = 0; const br = lots.map((a, i) => [BR[i], bn += a.length * 3]);
+    const m = l.length * 3; if (m > W.n) { W.n = m * 1.3 | 0; W.P = new Float32Array(W.n * 3); W.C = new Float32Array(W.n * 3); W.N = new Int8Array(W.n * 4); W.F = new Uint16Array(W.n * 4); W.X = new Uint32Array(W.n); W.B = new Int32Array(W.n); }
+    const { P, C, N, F, X, B } = W, rn = [], rc = [], rf = [], id = ++W.id; let n = 0, k = 0, lf = null, h0 = 0, h1 = 0, h2 = 0, h3 = 0; if (W.h.size > 4000) W.h.clear();
+    for (let q = 0; q < l.length; q++) { const t = l[q], nn = t[3], f = t[7]; for (let v = 0; v < 3; v++) {
+      const p = t[v], u = nn[v], c = t[4 + v]; let i = -1; if (p.pid === id) { for (let j = p.pat; j >= 0; j = B[j]) { if (rf[j] !== f) continue; const a = rn[j], b = rc[j]; if ((a === u || (a.x === u.x && a.y === u.y && a.z === u.z)) && (b === c || (b[0] === c[0] && b[1] === c[1] && b[2] === c[2]))) { i = j; break; } } } else { p.pid = id; p.pat = -1; }
+      if (i < 0) { i = n++; const a = i * 3, b = i * 4; B[i] = p.pat; p.pat = i; rn.push(u); rc.push(c); rf.push(f); P[a] = p.x; P[a + 1] = p.y; P[a + 2] = p.z; N[b] = Math.round(u.x * 127); N[b + 1] = Math.round(u.y * 127); N[b + 2] = Math.round(u.z * 127); C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; if (f !== lf) { lf = f; h0 = half(f[0]); h1 = half(f[1]); h2 = half(f[2]); h3 = half(f[3]); } F[b] = h0; F[b + 1] = h1; F[b + 2] = h2; F[b + 3] = h3; } X[k++] = i; } }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P.slice(0, n * 3), 3)); G.setAttribute('normal', new T.BufferAttribute(N.slice(0, n * 4), 4, true)); G.setAttribute('color', new T.BufferAttribute(C.slice(0, n * 3), 3)); G.setAttribute('fx', new T.Float16BufferAttribute(F.slice(0, n * 4), 4)); G.setIndex(new T.BufferAttribute(n > 65535 ? X.slice(0, k) : new Uint16Array(X.subarray(0, k)), 1)); G.br = br; const o = new T.Mesh(G, mat); o.castShadow = o.receiveShadow = true; return o;
   }
   pack(l, mat, R) {
     if (this.lod && !R) return this.packed(l, mat);
@@ -102,11 +118,45 @@ class Builder {
     const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('color', new T.BufferAttribute(C, 3)); G.setAttribute('fx', new T.BufferAttribute(F, 4));
     const m = new T.Mesh(G, mat); m.castShadow = m.receiveShadow = true; return m;
   }
-  one(mat = RH.gfx.mat) { return this.pack(this.tris, mat); }
+  one(mat = RH.gfx.mat) { const m = this.pack(this.tris, mat); this.tris.length = 0; return m; }
 }
 // everything in a world knows how big it is, so the small things can be left out from far away
 for (const [k, s] of [['box', (a) => Math.max(a[3], a[4], a[5])], ['cyl', (a) => Math.max(a[3] * 2 * Math.max(1, (a[6] || NONE).taper ?? 1), a[4])], ['blob', (a) => Math.max(a[3], a[4], a[5])], ['rod', (a) => Math.hypot(a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2])]]) { const f = Builder.prototype[k]; Builder.prototype[k] = function (...a) { if (!this.lod || this.sz !== undefined) return f.apply(this, a); this.sz = this.size(s(a)); try { return f.apply(this, a); } finally { this.sz = undefined; } }; }
-RH.Builder = Builder;
+RH.Builder = Builder; Builder.fitted = fitted;
+
+// ---- shaders. Asked for one at a time, each has to be finished before the next is begun, and the picture stands still for all of it. So everything a place needs is begun at once, and nothing's drawn until the phone says they're done.
+// three.js asks what's in a program the moment it's made, and that's what waits: it's told "nothing" at first, and the truth afterwards
+{ const G = RH.gfx, due = [], CAP = 9000; let par, wait = null;
+  const list = new Set(), g3 = new T.BufferGeometry(); for (const n of ['position', 'normal', 'color']) g3.setAttribute(n, new T.BufferAttribute(new Float32Array(9), 3));
+  // what the moon's shadows are drawn with: three.js keeps its own, but one made the same way gets the same program
+  let dark = null; const cast = () => { if (!dark) { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.BackSide }); dark = [new T.Mesh(g3, m), new T.SkinnedMesh(g3, m)]; } return dark; };
+  const begin = (scene, cam, l) => {
+    const R = G.r, gl = R.getContext(), had = new Set(R.info.programs), ck = R.debug.checkShaderErrors, seen = new Set(), mats = new Set(), objs = [];
+    const add = (o) => { if (!o.material || (o.isInstancedMesh && !o.count)) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const g = o.geometry, k = m.id + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (g && g.attributes.color ? g.attributes.color.itemSize : '') + (g && g.morphAttributes && g.morphAttributes.position ? 'm' : ''); if (seen.has(k)) continue; seen.add(k); if (m.side === T.DoubleSide && m.blending === T.CustomBlending && m.blendDst === T.OneFactor) m.forceSinglePass = true; mats.add(m); objs.push(o); } };
+    const walk = (o) => { add(o); for (const c of o.children) walk(c); }; if (l) l.forEach(add); else { walk(scene); cast().forEach(add); } // some things hide from traverse()
+    gl.getProgramParameter = () => 0; R.debug.checkShaderErrors = false; scene.traverse = f => objs.forEach(f); try { R.compile(scene, cam); } finally { delete scene.traverse; delete gl.getProgramParameter; R.debug.checkShaderErrors = ck; }
+    const n = R.info.programs.filter(p => !had.has(p)); due.push(...n); return mats;
+  };
+  const settle = (list) => { // the truth
+    const R = G.r, gl = R.getContext(); for (const p of due.splice(0)) { if (!p.program) continue; if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) console.warn('shader', gl.getProgramInfoLog(p.program)); const a = p.getUniforms(), b = new a.constructor(gl, p.program); a.seq = b.seq; a.map = b.map; p.getAttributes(); }
+    for (const m of list) { const P = R.properties.get(m), p = P.currentProgram; if (!p) continue; P.uniformsList = p.getUniforms().constructor.seqWithValue(p.getUniforms().seq, P.uniforms); P.lightsStateVersion = -1; }
+  };
+  G.first = () => [[G.scene, G.cam], ...[G.pBright, G.pBlur, G.pAo, G.pPlate, G.pOut].map(p => [p.s, G.dummy])];
+  // begins whatever's missing in what's about to be seen, and comes back when it can be drawn. hold: draw nothing meanwhile
+  G.brew = (jobs = [[G.scene, G.cam]], hold = 1) => {
+    const R = G.r, gl = R.getContext(); if (par === undefined) par = gl.getExtension('KHR_parallel_shader_compile'); if (!par) return Promise.resolve();
+    for (const j of jobs) for (const m of begin(...j)) list.add(m); if (hold) RH.brewing = true; G.brewT = performance.now();
+    return wait ||= new Promise(r => { const f = () => { if (performance.now() - G.brewT < CAP && due.some(p => p.program && !gl.getProgramParameter(p.program, par.COMPLETION_STATUS_KHR))) return setTimeout(f, 8); settle(list); list.clear(); wait = null; RH.brewing = false; r(); }; setTimeout(f, 0); });
+  };
+  // the kinds of thing that turn up later, begun while you're reading the title: somebody asks for a person, a ghost or a lamp with the moon out or in, and it's there
+  G.stock = async () => {
+    const s = [], as = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
+    for (const moon of [1, 0]) { const q = new T.Scene(), l = []; for (const o of G.scene.children) if (o.isLight) { const c = new o.constructor(); if (o.castShadow) c.castShadow = true; if (!o.isDirectionalLight || moon) q.add(c); }
+      for (const [m, sk] of [[G.mat], [G.matVeil], [G.matFlat], [G.matGlow], [G.matFlat, 1], [G.matVeil, 1], [G.matGlow, 1], [G.coneMat(0xffffff)], [G.ghostMat()], [G.ghostMat(), 1], [G.glowMat(0xffffff)], [G.shade().material], ...(RH.lump ? RH.lump.mats : []).map(m => [m])]) l.push(new (sk ? T.SkinnedMesh : T.Mesh)(g3, as(m))); l.push(...cast()); for (let i = 0; i < l.length; i += 2) s.push([q, G.cam, l.slice(i, i + 2)]); }
+    { const q = new T.Scene(); q.add(new T.HemisphereLight(), new T.DirectionalLight()); s.push([q, G.cam, [new T.Mesh(g3, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))]]); } // the little pictures of what you're carrying
+    for (const j of s) { if (RH.going) return; await G.brew([j], 0); await RH.wait(30); }
+  };
+}
 
 // ---- props. Each takes the builder (B) and, when it glows or matters, the area (W).
 const P = RH.props = {};
@@ -124,11 +174,11 @@ P.car = (B, x, z, c, o = {}) => { const s = o.flip ? -1 : 1; B.push(x, 0, z, s <
 P.window = (B, x, y, z, w, h, o = {}) => { const lit = o.lit; B.box(x, y - .08, z + .06, w + .3, .1, .26, 0x3a3a42); B.box(x, y, z + .02, w + .16, h + .1, .08, 0x1b1d24); B.box(x, y + .05, z + .07, w, h - .02, .04, lit || 0x0b1220, { emi: lit ? (o.emi ?? .75) : 0, group: o.group || 0 }); B.box(x, y + .05, z + .1, .06, h - .02, .04, 0x1b1d24); B.box(x, y + h * .52, z + .1, w, .06, .04, 0x1b1d24);
   if (o.blind) B.box(x, y + h * (1 - o.blind), z + .095, w, h * o.blind, .02, 0x7b6a50, { emi: lit ? .22 : 0, pat: 'metal' }); };
 P.awning = (B, x, y, z, w, d, c, c2) => { const n = Math.round(w / .5), s = w / n; for (let i = 0; i < n; i++) { const X = x - w / 2 + (i + .5) * s, k = i % 2 ? c : c2; B.quad([X - s / 2, y - .55, z + d], [X + s / 2, y - .55, z + d], [X + s / 2, y, z], [X - s / 2, y, z], k); B.quad([X - s / 2, y, z], [X + s / 2, y, z], [X + s / 2, y - .55, z + d], [X - s / 2, y - .55, z + d], k); B.box(X, y - .78, z + d, s, .24, .03, k); } };
-P.fence = (B, x0, x1, z, h = 2.6, o = {}) => { const n = Math.round((x1 - x0) / .28); for (let i = 0; i <= n; i++) B.box(x0 + (x1 - x0) * i / n, 0, z, .035, h, .035, 0x3b4148); for (const y of [.15, h * .5, h - .05]) B.box((x0 + x1) / 2, y, z, x1 - x0, .06, .06, 0x3b4148); if (o.solid !== false) B.solid(x0, 0, z - .08, x1, h + 1, z + .08); };
+P.fence = (B, x0, x1, z, h = 2.6, o = {}) => { const n = Math.round((x1 - x0) / .28); for (let i = 0; i <= n; i++) B.box(x0 + (x1 - x0) * i / n, 0, z, .035, h, .035, 0x3b4148); for (const y of [.15, h * .5, h - .05]) B.box((x0 + x1) / 2, y, z, x1 - x0, .06, .06, 0x3b4148); if (o.solid !== false) B.solid(x0, 0, z - .08, x1, h, z + .08); };
 P.pipe = (B, pts, r, c, o) => { for (let i = 1; i < pts.length; i++) B.rod(pts[i - 1], pts[i], r, c, { n: 7, ...o }); };
 P.wire = (B, a, b, sag = .5, c = 0x0b0d12, r = .02) => { let p = null; for (let i = 0; i <= 12; i++) { const u = i / 12, q = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]; if (p) B.rod(p, q, r, c, { n: 3, open: 1 }); p = q; } };
 P.ac = (B, x, y, z) => { B.box(x, y, z, 1.4, .95, 1, 0x565d63, { pat: 'metal', solid: 1 }); B.cyl(x, y + .95, z, .36, .06, IRON, { n: 9 }); };
-P.tank = (B, x, y, z) => { for (const a of [-.8, .8]) for (const b of [-.8, .8]) B.box(x + a, y, z + b, .12, 1.7, .12, IRON); B.cyl(x, y + 1.7, z, 1.25, 2, 0x4c3322, { n: 12, pat: 'plank' }); B.cyl(x, y + 3.7, z, 1.38, .8, 0x23252c, { n: 12, taper: .06 }); B.solid(x - 1, y, z - 1, x + 1, y + 4.2, z + 1); };
+P.tank = (B, x, y, z) => { for (const a of [-.8, .8]) for (const b of [-.8, .8]) B.box(x + a, y, z + b, .12, 2.1, .12, IRON); B.cyl(x, y + 2.1, z, 1.25, 2, 0x4c3322, { n: 12, pat: 'plank' }); B.cyl(x, y + 4.1, z, 1.38, .8, 0x23252c, { n: 12, taper: .06 }); B.round(x, y + 2.1, z, 1.22, 2.5); };
 P.plant = (B, x, y, z, s = 1, c = 0x2c5a3a) => { B.cyl(x, y, z, .24 * s, .42 * s, 0x6a4030, { n: 8, taper: 1.25 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .55 * s; B.push(x, y + .4 * s, z, a, 1, 0, 0); B.quad([-.07 * s, 0, 0], [.07 * s, 0, 0], [.05 * s, .75 * s, r], [-.05 * s, .75 * s, r], c, {}, [.6, .6, 1, 1]); B.quad([-.05 * s, .75 * s, r], [.05 * s, .75 * s, r], [.07 * s, 0, 0], [-.07 * s, 0, 0], c, {}, [1, 1, .6, .6]); B.pop(); } };
 P.shelf = (B, x, y, z, w, h, d, c, fill) => { B.box(x, y, z - d / 2 + .03, w, h, .06, c, { pat: 'plank' }); for (const s of [-1, 1]) B.box(x + s * (w / 2 - .04), y, z, .08, h, d, c); const n = Math.max(2, Math.round(h / .5)); for (let i = 0; i <= n; i++) { const Y = y + (h - .06) * i / n; B.box(x, Y, z, w, .06, d, c); if (fill && i < n) { let X = x - w / 2 + .14, k = 0; while (X < x + w / 2 - .16) { const v = RH.rnd(x * 13 + i * 7 + k++ * 3.1 + z), ww = .07 + v * .13; if (v > .16) B.box(X + ww / 2, Y + .06, z + .02, ww, .2 + v * .2, d * .6, fill[Math.floor(v * 97) % fill.length]); X += ww + .015; } } } B.solid(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2); };
 // a box that wants a fuse, and somewhere to find one

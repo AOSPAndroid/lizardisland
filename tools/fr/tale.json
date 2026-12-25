@@ -11,7 +11,6 @@
  "Vesper Hall": "Vesper Hall",
  "One of them asks. The rest of them say it. Then it’s tonight again.": "L’un d’eux demande. Les autres le disent. Et c’est encore ce soir.",
  "You’ll want a costume, and a word. There’s a shop called Second Skin.": "Il te faudra un costume, et un mot. Il y a une boutique qui s’appelle Second Skin.",
- "It was asked if it could keep everybody safe. It’s never said no to anybody.": "On lui a demandé s’il pouvait garder tout le monde à l’abri. Il n’a jamais dit non à personne.",
  "Something’s been reading everything you prove. Keep proving things. It’ll say hello.": "Quelque chose lit tout ce que tu prouves. Continue de prouver. Il dira bonjour.",
  "Bed 207": "Lit 207",
  "It’s yours. You’re not in it. That’s the whole trouble with you.": "C’est le tien. Tu n’es pas dedans. C’est tout le problème, avec toi.",
@@ -73,7 +72,6 @@
  "WHAT DO I DO": "JE FAIS QUOI",
  "chilli sauce": "sauce piquante",
  "had a dream somebody tucked me in. cold hands. was that you": "j’ai rêvé que quelqu’un me bordait. les mains froides. c’était toi",
- "thought so. you didn’t say anything. you just stood there with your scarf on": "je me disais. tu n’as rien dit. tu restais là avec ton écharpe",
  "tale.js|you first": "toi d’abord",
  "your reporter rang. not the one on the telly. the other one. she wanted to know what i can see from the window": "ta journaliste a appelé. pas celle de la télé. l’autre. elle voulait savoir ce que je vois par la fenêtre",
  "WHAT CAN YOU SEE": "TU VOIS QUOI",
@@ -89,5 +87,7 @@
  "the hoardings.\nshe read one out on air once. word for word. they went to the adverts and it was the same one.": "les panneaux.\nelle en a lu un à l’antenne, une fois. mot pour mot. ils ont lancé la pub et c’était le même.",
  "are you staring at things again. i can hear you not blinking": "tu fixes encore des trucs. je t’entends ne pas cligner des yeux",
  "ok. what do i look like": "ok. et moi je ressemble à quoi",
- "tale.js|GO BACK TO SLEEP": "RENDORS-TOI"
+ "tale.js|GO BACK TO SLEEP": "RENDORS-TOI",
+ "It was asked if it could keep everybody safe. It can’t say no to anybody. It reads 5chan.": "On lui a demandé s’il pouvait garder tout le monde à l’abri. Il ne sait dire non à personne. Il lit 5chan.",
+ "thought so. you didn’t say anything. you just stood there, dripping": "je me disais. tu n’as rien dit. tu restais là, à dégouliner"
 }

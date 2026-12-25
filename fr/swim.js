@@ -39,7 +39,7 @@ const SW = RH.swim = {
     const q = W.wetIn.lim; if (q) { const ox = m.x < q[0] ? q[0] - m.x : m.x > q[2] ? q[2] - m.x : 0, oz = m.z < q[1] ? q[1] - m.z : m.z > q[3] ? q[3] - m.z : 0, o = Math.hypot(ox, oz); if (o > .1) { m.vx += ox / o * Math.min(o, 5) * 4 * dt; m.vz += oz / o * Math.min(o, 5) * 4 * dt; if (o > 1.6 && !s.told) { s.told = 1; RH.ui.toast(W.wetIn.say || 'La mer va dans l’autre sens. Elle est très ferme là-dessus.', 3); } } }
     if (il > .1) m.face += ang(m.face, Math.atan2(wx, wz)) * Math.min(1, dt * 5);
     const n = Math.max(1, Math.ceil(v * dt / .15)), wall = (x, z) => W.ground(x, m.y + .3, z, .2) > w + .15; m.hit = false; for (let i = 0; i < n; i++) {
-      const x = m.x, z = m.z; m.x += m.vx * dt / n; m.z += m.vz * dt / n; W.push(m, .32, 1.25);
+      const x = m.x, z = m.z; m.x += m.vx * dt / n; m.z += m.vz * dt / n; W.push(m, .32, 1.25, down ? .42 : .95);
       if (wall(m.x, m.z)) { m.hit = true; if (!wall(m.x, z)) { m.z = z; m.vz = 0; } else if (!wall(x, m.z)) { m.x = x; m.vx = 0; } else { m.x = x; m.z = z; m.vx = m.vz = 0; } }
     }
     // out: hands on the edge, if there's an edge
@@ -54,7 +54,7 @@ const SW = RH.swim = {
     if (go && !down && (s.kt = (s.kt || 0) - dt) < 0) { s.kt = .15; const e = Math.random() - .5; G.bits.burst({ x: m.x - Math.sin(m.face) * 1.0 + e * .3, y: w + .03, z: m.z - Math.cos(m.face) * 1.0 + e * .2 }, 2, { c: BLUE, sp: .7, up: 1.5, s: .055, g: 11, life: .34 }); }
     lab(down || m.under ? 'HAUT' : s.edge ? 'SORTIE' : 'PLONGE');
     // far enough in to put your feet down
-    if (!down && bed > w - STAND) { const y = bed; SW.leave(m); m.y = Math.max(m.y, y - .02); if (y > m.y) m.y = y; }
+    const foot = down ? bed : Math.max(bed, W.ground(m.x, w - .9, m.z)); if (!down && foot > w - STAND) { const y = foot; SW.leave(m); m.y = Math.max(m.y, y - .02); if (y > m.y) m.y = y; }
   },
   kind: (m) => m.swim.under > 0 || m.under ? 'under' : Math.hypot(m.vx, m.vz) > .75 ? 'crawl' : 'tread',
   // you can't see through the top of it, so when you're under it's the shape of you, going by
@@ -65,7 +65,7 @@ const SW = RH.swim = {
 const WAIT = ['ATTENDS', 'ATTENDS', 'ATTENDS', 'ATTENDEZ ENCORE', 'ATTENDEZ. MERCI'];
 RH.CITY.D.push(function sea(C) {
   const { B, W } = C, P = RH.props, K = 0x17151c, WH = 0xf0ead8, Y = 0xf2c230, IR = 0x3a3e4c, S0 = -1.3; void P;
-  W.water((x, z) => x > 118 && z > -170 && z < 170 ? S0 : null, { lim: [100, -80, 182, 94] }); B.solid(122.6, -6, -28, 131.4, 0, 13);
+  W.water((x, z) => x > 118 && z > -440 && z < 470 ? S0 : null, { lim: [100, -426, 336, 236] }); B.solid(122.6, -6, -28, 131.4, 0, 13);
   // a traffic island. That's what it says on the map
   { const x = 158, z = -46, y = -.92; B.box(x, S0 - 2, z, 9, y - S0 + 2, 4.4, 0x8a8494, { pat: 'conc', top: 0x6e6a82, topPat: 'slab' }); B.solid(x - 4.5, -6, z - 2.2, x + 4.5, y, z + 2.2); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) B.box(x - 4 + i, S0, z + s * 2.2, .98, y - S0 + .06, .16, i % 2 ? K : WH);
     B.push(x - 3.6, y, z); B.cyl(0, 0, 0, .34, .5, IR, { n: 10 }); B.box(0, .5, 0, .62, 1.1, .5, Y, { emi: 1.1 }); B.cyl(0, .82, .27, .22, .02, 0x3a7ab0, { n: 14 }); B.push(0, .84, .3, 0, 1, PI / 2); B.pop(); B.pop(); B.solid(x - 4, y, z - .4, x - 3.2, y + 1.6, z + .4); C.sign(['SERREZ À GAUCHE', 'TENEZ', 'GAUCHE'], x - 3.6, y + 1.9, z + .28, 0, .09, WH, { w: 1.6 });

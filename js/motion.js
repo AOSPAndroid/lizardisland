@@ -71,8 +71,11 @@ const gait = (J, mx, mz, dt, leg, W, run) => {
   return { F, q: J.gp, D, ux, uz };
 };
 
+// stood behind the camera, or well off to one side of it
+const away = (J) => { const o = J.root, e = RH.gfx.cam.matrixWorld.elements; if (!RH.W || o.parent !== RH.W.root || RH.gfx.R) return false; const p = o.position, x = p.x - e[12], y = p.y + 1 - e[13], z = p.z - e[14]; return -(e[8] * x + e[9] * y + e[10] * z) < .55 * Math.sqrt(x * x + y * y + z * z); };
 RH.pose = (J, st, t, dt) => {
-  if (J.far && J.k0 === st.k) { J.ad = (J.ad || 0) + dt; if ((J.an = (J.an || 0) + 1) % 3) return; dt = J.ad; } J.ad = 0; // a long way off, every third picture will do
+  // a long way off or out of sight, every third picture will do, and not everybody on the same one. A slow phone takes two steps to a picture: people only need to have moved by the second
+  if (J.k0 === st.k && J !== RH.me.J) { J.ad = (J.ad || 0) + dt; const f = J.far || away(J); if (RH.sub > 1 && st.k !== 'atk' || f && (J.an = (J.an ?? (J.ph || 0) * 97 % 1 * .05) + dt * (RH.sub ? 2 : 1)) < .049) return; if (J.an) J.an %= .049; dt = J.ad; } J.ad = 0;
   if (J.mask) RH.masks(J, dt);
   const k = st.k, so = J.so ||= [0, 0, 0], sv = J.sv ||= [0, 0, 0];
   if (J.k0 !== k) { J.tk = 0; if (k === 'hurt' && Math.abs(sv[0]) + Math.abs(sv[1]) < 1) RH.jolt(J, -7, 4, 1); J.k0 = k; } J.tk = (J.tk || 0) + dt;
@@ -177,6 +180,8 @@ RH.pose = (J, st, t, dt) => {
   }
   if (k === 'bound') { const w = Math.sin(t * 24); p.aL = [.1, 0, .12]; p.aR = [.1, 0, -.12]; p.fL = [-.3, 0, .5]; p.fR = [-.3, 0, -.5]; p.chest = [.1 + .06 * w, .1 * w, .09 * w]; p.head = [.1, -.2 * w, 0]; }
   if (k === 'sleep') { p.neck = [.25, 0, .1]; p.head = [.25, 0, .15]; }
+  // the torch is held up in front, in the other hand. Somebody with a bat in both has to let go with one
+  if (st.torch && (k === 'idle' || k === 'run' || k === 'walk' || k === 'air' || k === 'skid' || k === 'hurt')) { const b = loco ? Math.sin(J.gp * PI * 2) : 0; off = 0; HL = [-.17, Y0 - .20 + Math.abs(b) * .025 + br * .006, .40 + b * .02]; PL = [-.9, -1, -.25]; }
   if (st.look !== undefined && !loco) { const l = clamp(st.look, -1.1, 1.1); p.neck[1] += l * .4; p.head[1] = l * .55; p.rib[1] += l * .12; }
 
   // ---- being hit, landing: springs on top of whatever else is going on
@@ -229,16 +234,33 @@ RH.pose = (J, st, t, dt) => {
 
 // ---- one skin over the lot. parts: [x, y, z it hangs from, fn(builder), which bones pull on a point of it]
 const IX = {}; BONES.forEach((k, i) => IX[k] = i);
+const same = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2]), fr = Math.fround;
+// corners that are alike in every way are kept once, and who pulls on a point is worked out once per point: a sixth of the room, and of the sums
+const pelt = (tris, rec) => {
+  const H = T.DataUtils.toHalfFloat, m = tris.length * 3, X = new (m > 65535 ? Uint32Array : Uint16Array)(m), P = [], N = [], C = [], F = [], pt = [], at = []; let n = 0, k = 0;
+  for (const [a, b, w, x, y, z] of rec) for (let q = a; q < b; q++) { const t = tris[q], f = t[7]; for (let v = 0; v < 3; v++) {
+    const p = t[v], u = t[3][v], c = t[4 + v]; let l = p.at, i = -1; if (l) { for (const j of l) if (F[j] === f && same(C[j], c) && (N[j] === u || (N[j].x === u.x && N[j].y === u.y && N[j].z === u.z))) { i = j; break; } } else { l = p.at = []; const e = w(fr(p.x) - x, fr(p.y) - y, fr(p.z) - z).filter(q => q[1] > .004).sort((q, r) => r[1] - q[1]).slice(0, 4); let s = 0; for (const q of e) s += q[1]; l.w = e; l.s = s; }
+    if (i < 0) { i = n++; P.push(p); N.push(u); C.push(c); F.push(f); at.push(l); l.push(i); } X[k++] = i; } }
+  const p = new Float32Array(n * 3), c = new Float32Array(n * 3), u = new Int8Array(n * 4), f = new Uint16Array(n * 4), I = new Uint8Array(n * 4), K = new Uint16Array(n * 4), h = new Map(), half = (v) => { let r = h.get(v); if (r === undefined) h.set(v, r = H(v)); return r; };
+  for (let i = 0; i < n; i++) { const a = i * 3, b = i * 4, q = P[i], r = N[i], l = at[i]; p[a] = q.x; p[a + 1] = q.y; p[a + 2] = q.z; c[a] = C[i][0]; c[a + 1] = C[i][1]; c[a + 2] = C[i][2]; u[b] = Math.round(r.x * 127); u[b + 1] = Math.round(r.y * 127); u[b + 2] = Math.round(r.z * 127); for (let j = 0; j < 4; j++) f[b + j] = half(F[i][j]); l.w.forEach((q, j) => { I[b + j] = IX[q[0]]; K[b + j] = Math.round(q[1] / l.s * 65535); }); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(u, 4, true)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('fx', new T.Float16BufferAttribute(f, 4)); g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(K, 4, true)); g.setIndex(new T.BufferAttribute(X, 1)); return g;
+};
+// the other way round, for those who want three corners to a triangle and plain numbers
+RH.loose = (g) => { if (!g.index) return g; const X = g.index.array, o = new T.BufferGeometry(); for (const k in g.attributes) { const a = g.attributes[k], z = a.itemSize, s = k === 'normal' ? 3 : z, h = a.isFloat16BufferAttribute, r = new Float32Array(X.length * s); for (let i = 0; i < X.length; i++) for (let j = 0; j < s; j++) { const v = a.array[X[i] * z + j]; r[i * s + j] = h ? T.DataUtils.fromHalfFloat(v) : a.normalized ? v / (z === 4 && a.array.BYTES_PER_ELEMENT === 1 ? 127 : 65535) : v; } o.setAttribute(k, new T.BufferAttribute(r, s)); } return o; };
+// two people made to the same description share one skin, and the last few score of them are kept for when they're next needed. Anything drawn by a function counts as the same only if it's the very same function
+const kept = new Map(), fid = new WeakMap(), round = RH.Builder.prototype.blob; let fids = 0;
+const wanted = (d) => RH.Builder.prototype.blob !== round ? '' : JSON.stringify(d, (k, v) => { if (typeof v !== 'function') return v; let i = fid.get(v); if (!i) fid.set(v, i = ++fids); return 'f' + i; });
 RH.skin = (J, parts) => {
-  const B = new RH.Builder(), rec = []; B.flat = 1; for (const [x, y, z, fn, w] of parts) { const a = B.tris.length; B.push(x, y, z); fn(B); B.pop(); rec.push([a, B.tris.length, w, x, y, z]); }
-  const g = B.one(RH.gfx.matFlat).geometry, P = g.attributes.position.array, n = P.length / 3, I = new Uint8Array(n * 4), K = new Float32Array(n * 4);
-  for (const [a, b, w, x, y, z] of rec) for (let i = a * 3; i < b * 3; i++) { const l = w(P[i * 3] - x, P[i * 3 + 1] - y, P[i * 3 + 2] - z).filter(q => q[1] > .004).sort((q, r) => r[1] - q[1]).slice(0, 4); let s = 0; for (const q of l) s += q[1]; l.forEach((q, j) => { I[i * 4 + j] = IX[q[0]]; K[i * 4 + j] = q[1] / s; }); }
-  g.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(K, 4));
-  const m = new T.SkinnedMesh(g, RH.gfx.matFlat); m.castShadow = m.receiveShadow = true; J.root.updateMatrixWorld(true); J.body.add(m); m.bind(new T.Skeleton(BONES.map(k => J[k])), new T.Matrix4()); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5; J.mesh = m; J.sh = G0().shade(J.d.wide * 1.25); J.root.add(J.sh); return m;
+  const key = wanted(J.d); let g = key && kept.get(key); if (g) kept.delete(key); else {
+    const B = new RH.Builder(), rec = []; B.flat = 1; for (const [x, y, z, fn, w] of parts) { const a = B.tris.length; B.push(x, y, z); fn(B); B.pop(); rec.push([a, B.tris.length, w, x, y, z]); }
+    g = pelt(B.tris, rec); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.5;
+  }
+  if (key) { kept.set(key, g); g.kept = 1; if (kept.size > 80) { const [k, o] = kept.entries().next().value; kept.delete(k); o.kept = 0; o.dispose(); } } // whoever still wears it sends it again
+  const m = new T.SkinnedMesh(g, RH.gfx.matFlat); m.castShadow = m.receiveShadow = true; J.root.updateMatrixWorld(true); J.body.add(m); m.bind(new T.Skeleton(BONES.map(k => J[k])), new T.Matrix4()); J.mesh = m; J.sh = G0().shade(J.d.wide * 1.25); J.root.add(J.sh); return m;
 };
 // somebody who isn't going to move again: the skin as it stands, without the bones
 RH.still = (J) => {
-  const m = J.mesh; if (!m) return J; J.root.updateMatrixWorld(true); m.skeleton.update(); const g = m.geometry, pa = g.attributes.position, n = pa.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+  const m = J.mesh; if (!m) return J; m.geometry = RH.loose(m.geometry); J.root.updateMatrixWorld(true); m.skeleton.mv = -1; m.skeleton.update(); const g = m.geometry, pa = g.attributes.position, n = pa.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { m.boneTransform(i, v1.fromBufferAttribute(pa, i)); P.set([v1.x, v1.y, v1.z], i * 3); }
   for (let i = 0; i < n; i += 3) { const o = i * 3; v1.set(P[o + 3] - P[o], P[o + 4] - P[o + 1], P[o + 5] - P[o + 2]); v2.set(P[o + 6] - P[o], P[o + 7] - P[o + 1], P[o + 8] - P[o + 2]); v1.cross(v2).normalize(); for (let j = 0; j < 3; j++) N.set([v1.x, v1.y, v1.z], (i + j) * 3); }
   const G2 = new T.BufferGeometry(); G2.setAttribute('position', new T.BufferAttribute(P, 3)); G2.setAttribute('normal', new T.BufferAttribute(N, 3)); for (const k of ['color', 'fx']) G2.setAttribute(k, g.attributes[k]);

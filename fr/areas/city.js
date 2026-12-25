@@ -7,9 +7,22 @@ const COLS = [[-87.5, -50.5], [-41.5, -4.5], [4.5, 41.5], [50.5, 87.5]], ROWS = 
 const BLOCKS = [...COLS.flatMap(c => ROWS.map(r => [c[0], r[0], c[1], r[1]])), [-87.5, -27.5, -50.5, 27.5], [-41.5, -27.5, 41.5, 27.5], [50.5, -27.5, 87.5, 27.5]];
 const sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
 // the lie of the land: flat streets, rough woods to the west, a hill to the north with the mast on it
-const land = (x, z) => { let y = 0; if (x < -97) y += sm((-97 - x) / 9) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)); return Math.max(0, y); };
+const lie = (x, z) => { let y = 0; if (x < -97) y += sm((Math.abs(z - 32) - 6) / 5) * sm((-97 - x) / 9) * (1 - sm((z - 90) / 16)) * (.55 + Math.sin(x * .23 + 1) * .4 + Math.sin(z * .16 + x * .06) * .55 + Math.sin(z * .41) * .16); if (z < -97 && x > -97) y += sm((-97 - z) / 13) * 8 * Math.exp(-(((x - 60) / 26) ** 2)) * (1 - sm((42 - x) / 12) * sm((-100 - z) / 16)); return Math.max(0, y); };
+// where a road goes over rough ground, the ground's been cut level for it, from verge to verge, and joined up again either side. So there's never grass on a road, and
+// your feet are on what you can see. h: how high the road is, that far along it. w: half its width, and room for the squares the ground's made in
+const HC = lie(-116, -86), cl = (v, a, b) => Math.min(b, Math.max(a, v));
+const WAYS = [
+  { x0: 92, z0: -121, x1: 92, z1: -80, w: 6.6, s: 7, h: (x, z) => lie(92, z) },
+  { x0: -116, z0: -86, x1: -97, z1: -86, w: 7.6, s: 5, h: (x) => { const k = sm((-104 - x) / 7); return lie(x, -86) * (1 - k) + HC * k; } },
+  { x0: -116, z0: -126, x1: -116, z1: -86, w: 7.6, s: 5, h: (x, z) => { const k = sm((z + 99) / 7); return lie(-116, z) * (1 - k) + HC * k; } }
+];
+const land = (x, z) => { const y = lie(x, z); if (z > -68 || x > -96 && x < 78) return y; let a = 0, b = 0, r = 1; for (const q of WAYS) { const px = cl(x, q.x0, q.x1), pz = cl(z, q.z0, q.z1), k = 1 - sm((Math.hypot(x - px, z - pz) - q.w) / q.s); if (k > 0) { a += k * q.h(px, pz); b += k; r *= 1 - k; } } return b ? (a + y * r) / (b + r) : y; };
+// what's under a road is drawn a bit lower than the road, so the two are never fighting over which is on top
+const bed = (x, z) => x < -95 && Math.abs(z - 32) < 6 || WAYS.some(q => Math.hypot(x - cl(x, q.x0, q.x1), z - cl(z, q.z0, q.z1)) < q.w - .4) ? .1 : 0;
 const SINK = [22, 32, 2.5];
-const floor = (x, z) => { if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR || Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
+// the districts round the outside, in towns.js
+RH.TOWNS = {};
+const floor = (x, z) => { if (x < -134 || z > 110 || x > 183 || z < -115.5 && (x > 33.9 || x < -97.9 || z < -239.5)) for (const k in RH.TOWNS) { const t = RH.TOWNS[k], b = t.b; if (x >= b[0] && x < b[2] && z >= b[1] && z < b[3]) return t.floor(x, z); } if (z < -118 && RH.GRID && x > -97 && x < 30 && z > -239) return RH.GRID.floor(x, z); if (x * x + z * z < HR * HR && RH.CITY.sq) return RH.CITY.sq(x, z); if (Math.hypot(x - SINK[0], z - SINK[1]) < SINK[2] || x > 118) return -999; for (const b of BLOCKS) if (x > b[0] && x < b[2] && z > b[1] && z < b[3]) return PV; return land(x, z); };
 // where each theory's way down is. n: in a sentence, t: on the map
 const SPOT = RH.SPOT = {
   street: { n: 'le gouffre d’Elm Street', t: 'LE GOUFFRE', x: 22, z: 32 }, wave: { n: 'le mât sur la colline', t: 'LE MÂT', x: 60, z: -103.4 }, metro: { n: 'Halte Creuse', t: 'HALTE CREUSE', x: 9, z: -85, y: .95 }, mall: { n: 'Avalon Plaza', t: 'AVALON PLAZA', x: 69, z: -46.4 }, airport: { n: 'les arrivées, à l’aéroport', t: 'L’AÉROPORT', x: 6, z: 87.4 }, fly: { n: 'les départs, à l’aéroport', x: -8, z: 87.4 },
@@ -36,17 +49,17 @@ class City {
   light(x, y, z, col, int = 1.6, range = 8, o = {}) { return this.W.light({ x, y, z, col, int, range, ...o }); }
   // a building: shop floor, windows above, a cornice and things on the roof. roofs.js puts the stairs on
   bld(x, z, w, d, h, c, o = {}) {
-    const { B, W } = this; (W.blds ||= []).push({ x, z, w, d, h }); const b = o.base ?? 3.5, y = PV, r = rnd(x * 3.1 + z), tr = o.trim ?? 0xd8ccaa; B.box(x, y, z, w, b, d, o.c0 ?? c, { pat: o.p0 || 'brick' }); B.box(x, y + b, z, w, h - b, d, c, { pat: o.pat || (r > .5 ? 'win' : 'winb'), top: o.top ?? 0x3a3a48, topPat: 'conc' }); B.box(x, y + b - .12, z, w + .24, .24, d + .24, tr); for (const s of [-1, 1]) { B.box(x + s * (w / 2 - .1), y + h, z, .3, .4, d + .1, o.para ?? c, { pat: 'brick', solid: 1 }); B.box(x, y + h, z + s * (d / 2 - .1), w + .1, .4, .3, o.para ?? c, { pat: 'brick', solid: 1 }); }
-    B.box(x, y + h - .5, z, w + .36, .3, d + .36, tr); B.solid(x - w / 2, 0, z - d / 2, x + w / 2, y + h, z + d / 2); this.light(x + w * .28, y + h + 2.6, z + d * .2 + 1.4, 0xffc890, 1.7, 11); if (o.roof !== 0) { if (Math.floor(r * 97) % 3 === 0) P.tank(B, x - w * .22, y + h, z); else P.ac(B, x + w * .2, y + h, z - d * .15); B.box(x + w * .28, y + h, z + d * .2, 1.6, 2, 1.8, 0x5a5560, { pat: 'conc', solid: 1 }); }
+    const { B, W } = this; (W.blds ||= []).push({ x, z, w, d, h, y: o.y ?? this.y0 ?? 0 }); const b = o.base ?? 3.5, y0 = o.y ?? this.y0 ?? 0, y = y0 + PV, r = rnd(x * 3.1 + z), tr = o.trim ?? 0xd8ccaa; B.box(x, y, z, w, b, d, o.c0 ?? c, { pat: o.p0 || 'brick' }); B.box(x, y + b, z, w, h - b, d, c, { pat: o.pat || (r > .5 ? 'win' : 'winb'), top: o.top ?? 0x3a3a48, topPat: 'conc' }); B.box(x, y + b - .12, z, w + .24, .24, d + .24, tr); for (const s of [-1, 1]) { B.box(x + s * (w / 2 - .1), y + h, z, .3, .4, d + .1, o.para ?? c, { pat: 'brick', solid: 1 }); B.box(x, y + h, z + s * (d / 2 - .1), w + .1, .4, .3, o.para ?? c, { pat: 'brick', solid: 1 }); }
+    B.box(x, y + h - .5, z, w + .36, .3, d + .36, tr); B.solid(x - w / 2, y0, z - d / 2, x + w / 2, y + h, z + d / 2); this.light(x + w * .28, y + h + 2.6, z + d * .2 + 1.4, 0xffc890, 1.7, 11); if (o.roof !== 0) { if (Math.floor(r * 97) % 3 === 0) P.tank(B, x - w * .22, y + h, z); else P.ac(B, x + w * .2, y + h, z - d * .15); B.box(x + w * .28, y + h, z + d * .2, 1.6, 2, 1.8, 0x5a5560, { pat: 'conc', solid: 1 }); }
     return this;
   }
   // a shop front on a wall that faces r
   shop(x, z, r, w, name, c, aw, o = {}) {
-    const B = this.B, lit = o.lit ?? 0xffd890, p = at(x, z, r); B.push(x, PV, z, r); B.box(0, 0, .08, w, 3.2, .3, c, { pat: 'plank' }); B.box(-w * .16, .7, .25, w * .56, 1.8, .06, lit, { emi: o.off ? .03 : .7 }); for (const s of [-.44, -.16, .12]) B.box(s * w, .62, .29, .08, 1.96, .08, K); B.box(w * .32, 0, .27, w * .22, 2.4, .08, K); B.box(w * .32, .1, .31, w * .18, 2.1, .04, lit, { emi: o.off ? .02 : .35 }); if (aw !== undefined) P.awning(B, 0, 3.0, .28, w, 1.1, aw, WH); if (o.fn) o.fn(B); B.pop();
-    if (name) { const [sx, sz] = p(0, .42); this.sign(name, sx, PV + 3.72, sz, r, .13, WH, { w: w * .9, emi: o.off ? .5 : 1.9 }); } if (!o.off) { const [lx, lz] = p(0, 2); this.light(lx, 2.1, lz, lit, 1.7, 7.5); } return p;
+    const B = this.B, lit = o.lit ?? 0xffd890, p = at(x, z, r), y0 = o.y ?? this.y0 ?? 0; B.push(x, PV + y0, z, r); B.box(0, 0, .08, w, 3.2, .3, c, { pat: 'plank' }); B.box(-w * .16, .7, .25, w * .56, 1.8, .06, lit, { emi: o.off ? .03 : .7 }); for (const s of [-.44, -.16, .12]) B.box(s * w, .62, .29, .08, 1.96, .08, K); B.box(w * .32, 0, .27, w * .22, 2.4, .08, K); B.box(w * .32, .1, .31, w * .18, 2.1, .04, lit, { emi: o.off ? .02 : .35 }); if (aw !== undefined) P.awning(B, 0, 3.0, .28, w, 1.1, aw, WH); if (o.fn) o.fn(B); B.pop();
+    if (name) { const [sx, sz] = p(0, .42); this.sign(name, sx, y0 + PV + 3.72, sz, r, .13, WH, { w: w * .9, emi: o.off ? .5 : 1.9 }); } if (!o.off) { const [lx, lz] = p(0, 2); this.light(lx, y0 + 2.1, lz, lit, 1.7, 7.5); } return p;
   }
-  car(x, z, r, c, o) { const B = this.B; B.push(x, 0, z, r); P.car(B, 0, 0, c, o); B.pop(); }
-  bench(x, z, r) { const B = this.B, y = this.fl(x, z); B.push(x, y > -9 ? y : 0, z, r); B.box(0, .42, 0, 2, .08, .5, 0x8a5a34, { pat: 'plank' }); B.box(0, .62, -.24, 2, .4, .07, 0x8a5a34, { pat: 'plank' }); for (const s of [-1, 1]) B.box(s * .85, 0, 0, .1, .44, .46, IR); B.solid(-1, 0, -.28, 1, .5, .26); B.pop(); }
+  car(x, z, r, c, o) { const B = this.B, y = this.fl(x, z); B.push(x, this.town && y > -9 && Math.abs(y - PV) > .01 ? y : 0, z, r); P.car(B, 0, 0, c, o); B.pop(); }
+  bench(x, z, r) { const B = this.B, y = this.fl(x, z); B.push(x, this.dig || y > -9 ? y : 0, z, r); B.box(0, .42, 0, 2, .08, .5, 0x8a5a34, { pat: 'plank' }); B.box(0, .62, -.24, 2, .4, .07, 0x8a5a34, { pat: 'plank' }); for (const s of [-1, 1]) B.box(s * .85, 0, 0, .1, .44, .46, IR); B.solid(-1, 0, -.28, 1, .5, .26); B.pop(); }
   phone(x, z, r) { const B = this.B, W = this.W, y = this.fl(x, z), p = at(x, z, r); B.push(x, y, z, r); B.box(0, 0, 0, 1.25, .12, 1.25, 0x2f7a72); for (const [a, b] of [[-.58, -.58], [.58, -.58], [-.58, .58], [.58, .58]]) B.box(a, 0, b, .1, 2.5, .1, 0x3a9a90); B.box(0, 2.45, 0, 1.35, .3, 1.35, 0x3a9a90); B.box(0, .1, -.55, 1.1, 2.3, .06, 0x24504c); B.box(0, 1.1, -.42, .5, .7, .2, IR); B.blob(-.12, 1.45, -.28, .1, .5, .12, 0x15151c); B.text('TÉL.', 0, 2.62, .7, .055, 0xfff2c8, { emi: 1.6 }); B.solid(-.6, 0, -.7, .6, 2.7, .5); B.pop(); const [dx, dz] = p(0, 1.4); this.light(x, y + 2.3, z, 0xfff0c8, 1.4, 6); const q = { x: dx, z: dz, y, bx: x, bz: z }; W.phones.push(q); W.door({ x: dx, z: dz, y, r: 1.5, label: () => W.ringing === q ? 'RAMASSER' : 'APPELER DANA', fn: () => W.ringing === q ? RH.dread.answer(W, q) : RH.dana() }); W.calm.push({ x: dx, z: dz, r: 2.6, k: 5 }); }
   // somewhere to get out of sight
   hide(x, z, label, o = {}) { const h = { x, z, y: this.fl(x, z), ...o }; this.W.hides.push(h); this.W.door({ x, z, y: h.y, r: o.r || 1.5, label: () => this.W.hid === h ? 'SORTIR' : label, fn: () => RH.police.hide(this.W, h) }); }
@@ -54,13 +67,13 @@ class City {
   tree(x, z, h = 7, s = 1, o = {}) { const B = this.B, y = this.fl(x, z) - .1; if (y < -50) return; if (o.dead) { B.cyl(x, y, z, .26 * s, h * .55, 0x3a2e30, { n: 6, taper: .6 }); for (let i = 0; i < 6; i++) { const a = i * 1.1 + x, q = h * (.35 + i * .04), l = 1.1 + rnd(i + x) * 1.2, e = [x + Math.sin(a) * l * s, y + q + l * .9, z + Math.cos(a) * l * s]; B.rod([x, y + q, z], e, .07 * s, 0x3a2e30, { n: 4, taper: .5 }); B.rod(e, [e[0] + Math.sin(a + .9) * .7, e[1] + .6, e[2] + Math.cos(a + .9) * .7], .035 * s, 0x3a2e30, { n: 3, taper: .3 }); } } else { B.cyl(x, y, z, .36 * s, h * .5, 0x5a3e34, { n: 6, taper: .7 }); for (let i = 0; i < 4; i++) B.cyl(x, y + h * (.22 + i * .19), z, (2.1 - i * .42) * s, h * .3, [0x2c6a4c, 0x35785a, 0x3f8a64, 0x4d9a70][i], { n: 7, taper: .12, pat: 'leaf' }); } B.solid(x - .3 * s, y, z - .3 * s, x + .3 * s, y + h * .6, z + .3 * s); }
   round(x, z, h = 5, c = 0x4a8a4a) { const B = this.B, y = this.fl(x, z) - .1; B.cyl(x, y, z, .24, h * .5, 0x5a3e34, { n: 6, taper: .8 }); B.blob(x, y + h * .68, z, h * .62, h * .56, h * .62, c, { e: .9, u: 9, v: 6, pat: 'leaf' }); B.blob(x + .5, y + h * .88, z - .3, h * .4, h * .34, h * .4, c, { e: .9, u: 8, v: 5, pat: 'leaf' }); B.solid(x - .24, y, z - .24, x + .24, y + h * .5, z + .24); }
   hedge(x, z, w, d, h = 1.25) { this.B.box(x, this.fl(x, z), z, w, h, d, 0x35704a, { pat: 'leaf', solid: 1, top: 0x4a8a5a, topPat: 'leaf' }); }
-  plate(t, x, y, z, r) { this.B.push(x, y - .55, z, r); this.B.box(0, 0, 0, 4.4, .9, .12, WH); this.B.pop(); const [a, b] = at(x, z, r)(0, .08); this.sign(t, a, y + .02, b, r, .085, 0x9a2a20, { w: 4, emi: 0, col2: K }); }
+  plate(t, x, y, z, r) { this.B.push(x, y - .55, z, r); this.B.box(0, 0, 0, 4.4, .9, .12, WH); this.B.pop(); const [a, b] = at(x, z, r)(0, .08); this.sign(t, a, y - .29, b, r, .085, 0x9a2a20, { w: 4, emi: 0, col2: K }); }
   // the people who are up at this hour
-  folk(who, name, x, z, f, lines, o = {}) { const [w, i] = who.split('/'), y = this.fl(x, z), pick = Math.floor(rnd(x * 7 + z) * 97), mask = o.mask ?? (/^(op|watcher|marg|pell|tourist|crew|scientist|soldier|teddy)$/.test(w) && rnd(x + z * 3) < .5); let k = 0; const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, ...o, mask, talk: async () => { if (o.fn && await o.fn(n)) return; await RH.chat(lines[k++ % lines.length].split('|').map(s => { const m = s.match(/^YOU: (.*)$/s); return m ? ['YOU', m[1]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; })); if (n.J.mask && !n.J.want) { if (k > 1) { n.J.want = 2; RH.shake(.15); await RH.act(RH.DROPS[pick % RH.DROPS.length], name); } else { n.J.want = 1; await RH.act(RH.SLIPS[pick % RH.SLIPS.length], name); n.J.want = 0; } } } }); return n; }
+  folk(who, name, x, z, f, lines, o = {}) { const [w, i] = who.split('/'), y = this.fl(x, z), pick = Math.floor(rnd(x * 7 + z) * 97), mask = o.mask ?? (/^(op|watcher|marg|pell|tourist|crew|scientist|soldier|teddy)$/.test(w) && rnd(x + z * 3) < .5); let k = 0; const n = this.W.npc(w, x, y, z, f, { i: +i || 0, name, plain: o.fn || o.talk ? 0 : 1, ...o, mask, talk: async () => { if (o.fn && await o.fn(n)) return; await RH.chat(lines[k++ % lines.length].split('|').map(s => { const m = s.match(/^YOU: (.*)$/s); return m ? ['YOU', m[1]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; })); if (n.J.mask && !n.J.want) { if (k > 1) { n.J.want = 2; RH.shake(.15); await RH.act(RH.DROPS[pick % RH.DROPS.length], name); } else { n.J.want = 1; await RH.act(RH.SLIPS[pick % RH.SLIPS.length], name); n.J.want = 0; } } } }); return n; }
   // the way down to a set of places, whatever's been found out so far
   way(set, o = {}) { const s = SPOT[set], y = s.y = s.y ?? Math.max(0, this.fl(s.x, s.z)); this.W.spawn('g_' + set, o.sx ?? s.x, o.sy ?? Math.max(0, this.fl(o.sx ?? s.x, o.sz ?? s.z + 1.6)), o.sz ?? s.z + 1.6, o.f ?? 0); if (!o.fall) this.W.door({ x: s.x, z: s.z, y, r: o.r || 2, label: o.label || 'DESCENDRE', fn: () => o.fn && o.fn() || RH.goDown(set) }); }
 }
-RH.CITY = { City, D: [], at, land, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
+RH.CITY = { City, D: [], at, land, bed, floor, V, H, BLOCKS, HR, PV, SINK, SPOT };
 
 // ---- the way things are at 2:07
 RH.areas.city = {
@@ -71,22 +84,22 @@ RH.areas.city = {
   build(B, W, S) {
     const C = new City(B, W, S); W.city = C; for (const f of RH.CITY.D) f(C); W.floorAt = floor; const big = RH.in.touch ? 150 : 190;
     W.tick((dt) => { const m = RH.me, up = clamp((m.y - 20) / 50); RH.cull(W, dt, big + up * 110); G.u.uFog.value.y = .0125 * (1 - .4 * up);
-      if (m.y < -5 && !RH.going) { if (Math.hypot(m.x, m.z) < HR + 2) return RH.fallIn(); if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
+      if (m.y < -5 && !RH.going) { if (Math.hypot(m.x - SINK[0], m.z - SINK[1]) < 5) return RH.goDown('street'); }
       // the edges of town bring you back
-      if (!RH.busy()) { const x0 = -134, z0 = -115.5, z1 = 110; let q = null; if (m.x < x0) q = [x0 + 3, m.z]; else if (m.z < z0 && !(m.x > RH.GRID.X0 && m.x < RH.GRID.X1 && m.z > RH.GRID.Z0)) q = [m.x, z0 + 3]; else if (m.z > z1) q = [m.x, z1 - 3]; if (q) RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Bizarre. Tu marchais dans l’autre sens.', 2.6); }); }
+      if (!RH.busy()) { if (RH.inTown(m.x, m.z)) { if ((W.okt = (W.okt || 0) - dt) < 0 && m.y > -3) { W.okt = .5; W.ok1 = W.ok0; W.ok0 = [m.x, m.z]; } } else { const q = W.ok1 || W.ok0 || [0, 20]; RH.scene(async () => { await RH.lids(0, 260); m.place({ x: q[0], z: q[1], y: Math.max(0, floor(...q)), face: m.face + PI }); RH.cut(); await RH.lids(1, 420); RH.ui.toast('Bizarre. Tu marchais dans l’autre sens.', 2.6); }); } }
       // the map fills in as you go
       if ((W.mt = (W.mt || 0) - dt) < 0) { W.mt = .4; const c = S.map ||= {}; c[Math.floor((m.x + 140) / 14) + '_' + Math.floor((m.z + 252) / 14)] = 1; for (const [k, s] of Object.entries(SPOT)) if (s.t && !(S.found ||= {})[k] && Math.hypot(s.x - m.x, s.z - m.z) < 13) { S.found[k] = 1; { let h = 8; for (const q of W.around(s.x, s.z)) if (Math.hypot((q.x0 + q.x1) / 2 - s.x, (q.z0 + q.z1) / 2 - s.z) < 16) h = Math.max(h, q.y1); if (m.y < 10) RH.glance(s.x, s.z, Math.min(60, h)); } RH.audio.fx('theory'); RH.ui.place(s.t, 'C’est sur ta carte'); RH.save(); } }
     });
   },
-  enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-7, 21, 33], look: [0, -4, -4], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. C’est construit autour d’un trou. Personne ne parle du trou.']); }); } }
+  enter(W, S) { if (!S.f.city) { S.f.city = 1; RH.scene(async () => { RH.shot = { pos: [-16, 26, 47], look: [2, -2, -6], cut: true, k: .6 }; await RH.wait(700); RH.shot = { pos: [-6, 9, 27], look: [0, 4.4, 0], k: .7 }; await RH.wait(1700); await RH.say(['', 'New Avalon. Il y a une statue au milieu. Personne ne dit où il est parti.']); }); } }
 };
 // ---- going down, from up here
-RH.goDown = (set) => {
+RH.goDown = (set, sp = 'in') => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
-  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), 5200); }
-  S.cur = n.id; RH.save(); return RH.go(n.seen ? n.id : 'dive', 'in', { slow: !n.seen });
+  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('C’est fermé. En général, ça veut dire que c’est vrai.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Personne n’a encore posté là-dessus. Tu es le premier.', 4), sp === 'hid' ? 18000 : 5200); }
+  S.cur = n.id; RH.save(); return RH.go(n.id, sp, { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
-RH.fallIn = () => { if (RH.going) return; const S = RH.S, l = Object.values(S.nodes), ok = (n) => n && (n.seen || !RH.FAR.includes(RH.theory(n).set)); let n = RH.cur(); if (!ok(n)) n = l.filter(ok).pop() || l[0]; S.cur = n.id; return RH.go(n.seen ? n.id : 'dive', 'in', { slow: !n.seen }); };
+RH.fallIn = () => RH.go('city', 'square');
 })();

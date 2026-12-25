@@ -21,8 +21,8 @@ P.push = (from, t, o = {}) => {
   const p = st(), open = body && view === 'm:' + from; p.m.push({ f: from, t, nw: o.me || open ? 0 : 1, ...(o.me ? { me: 1 } : {}), ...(o.id ? { id: o.id } : {}) }); if (p.m.length > 170) p.m.splice(0, p.m.length - 170);
   if (!o.me && !open) banner(from, t); if (body) draw(1); badge(); RH.save();
 };
-let ban = 0;
-const banner = (from, t) => { let e = $('#sms'); if (e) e.remove(); e = el('button', '', `${face(from)}<span><b>${esc(from)}</b><em>${esc(t)}</em></span>`); e.id = 'sms'; e.onclick = () => { e.remove(); if (body) go('m:' + from); else P.open('m:' + from); }; $('#ui').append(e); RH.audio.fx('buzz'); ban = 6.5; };
+let ban = 0; const hint = (b, k) => { if (!RH.in.touch) b.append(el('kbd', '', k)); };
+const banner = (from, t) => { let e = $('#sms'); if (e) e.remove(); e = el('button', '', `${face(from)}<span><b>${esc(from)}</b><em>${esc(t)}</em></span>`); e.id = 'sms'; if (!body) hint(e, 'P'); e.onclick = () => { e.remove(); if (body) go('m:' + from); else P.open('m:' + from); }; $('#ui').append(e); RH.audio.fx('buzz'); ban = 6.5; };
 const badge = P.badge = () => { const e = $('#bFone'); if (!e) return; const n = P.unread(), i = e.querySelector('i'); e.classList.toggle('new', n > 0); if (i.textContent !== String(n)) i.textContent = n; };
 const answer = (m, k) => { const d = TX[m.id], r = d.reply[k], b = typeof r === 'string' ? { t: r } : r || {}; m.a = 1; P.push(m.f, k, { me: 1 }); RH.audio.fx('tap'); if (b.do) b.do(S()); if (b.t || b.tip || b.job) st().pend.push({ f: b.from || m.f, t: fn(b.t), in: 4 + Math.random() * 5, tip: b.tip, job: b.job }); draw(1); };
 
@@ -30,7 +30,7 @@ const answer = (m, k) => { const d = TX[m.id], r = d.reply[k], b = typeof r === 
 let rg = null;
 P.ring = (id) => {
   const c = CL[id]; if (!c || rg || body) return; st().cl[id] = 'ring'; if (c.auto) { ui.toast('Ça n’a pas sonné. On a déjà décroché.', 3); return talk(c); }
-  const e = el('div', '', `${face(c.from)}<span><b>${esc(c.from)}</b><em>appelle</em></span><button class="yes">RÉPONDRE</button><button class="no">NON</button>`); e.id = 'ring'; $('#ui').append(e); rg = { c, e, t: 9.5, b: 0 }; e.querySelector('.yes').onclick = () => P.answer(); e.querySelector('.no').onclick = () => miss();
+  const e = el('div', '', `${face(c.from)}<span><b>${esc(c.from)}</b><em>appelle</em></span><button class="yes">RÉPONDRE</button><button class="no">NON</button>`); e.id = 'ring'; hint(e.querySelector('.yes'), 'Y'); hint(e.querySelector('.no'), 'N'); $('#ui').append(e); rg = { c, e, t: 9.5, b: 0 }; e.querySelector('.yes').onclick = () => P.answer(); e.querySelector('.no').onclick = () => miss();
 };
 const stop = () => { if (rg) rg.e.remove(); const c = rg && rg.c; rg = null; return c; }, miss = () => { const c = stop(); if (!c) return; st().cl[c.id] = 'miss'; ui.toast(`Appel manqué : ${c.from}. Il y a un message.`, 3); badge(); RH.save(); };
 P.answer = () => { const c = stop(); if (c) talk(c); }; P.ringing = () => !!rg; P.drop = () => { if (rg) miss(); };
@@ -94,21 +94,21 @@ const IC = {
   off: ['RÉSEAU', '#5a5a66', '<path d="M8 34h6v8H8zM18 27h6v15h-6zM28 19h6v23h-6zM38 10h6v32h-6z" fill="#f6eeda"/>'],
   home: ['RENTRE CHEZ TOI', '#e08a4a', '<path d="M25 8L6 25h6v17h26V25h6z" fill="#f6eeda" stroke="#17130f" stroke-width="3" stroke-linejoin="round"/><path d="M21 42V30h8v12z" fill="#17130f"/>'],
   set: ['MENU', '#c9c0a4', '<path d="M9 13h32M9 25h32M9 37h32" stroke="#17130f" stroke-width="5"/><circle cx="17" cy="13" r="5" fill="#e0241b"/><circle cx="33" cy="25" r="5" fill="#e0241b"/><circle cx="22" cy="37" r="5" fill="#e0241b"/>']
-}, LIE = { msgs: 'MURMURES', calls: 'SOUFFLES', pics: 'PREUVES', map: 'BAS', torch: 'NON', jobs: 'ORDRES', home: 'CHEZ QUI' };
+}, LIE = { msgs: 'MURMURES', calls: 'SOUFFLES', pics: 'PREUVES', map: 'OÙ', torch: 'NON', jobs: 'ORDRES', home: 'CHEZ QUI' };
 P.IC = { ...IC, fone: ['TÉL.', '#3a7ab8', '<rect x="14" y="5" width="22" height="40" rx="5" fill="#17130f"/><rect x="17.5" y="10" width="15" height="25" fill="#f6eeda"/><path d="M20 15h10M20 20h7" stroke="#17130f" stroke-width="2.6"/><circle cx="25" cy="40" r="2.2" fill="#f6eeda"/>'] };
 const go = (v) => { view = v; draw(); };
 P.open = (v) => {
   if (rg) return P.answer(); if (ui.open || RH.locked || RH.going || !S().f.phone || RH.W.id === 'title') return;
   const e = el('div', '', '<div class="ph"><div class="bar"><b>2:07</b><span></span><em><i></i></em></div><div class="pg"></div><div class="nav"><button class="hm">ACCUEIL</button><button class="aw">LE RANGER</button></div></div>'); e.id = 'phone'; $('#ui').append(e); const b = $('#sms'); if (b) b.remove(); ui.open = 'phone'; body = e.querySelector('.pg'); RH.audio.fx('tap');
-  const n = RH.W.nodeId && S().nodes[RH.W.nodeId], d = n ? n.d || 1 : 0; e.querySelector('.bar span').textContent = st().off ? 'PAS DE RÉSEAU' : d > 9 ? 'PAS D’ANTENNE EN BAS' : d ? 'AVALON −' + d : 'AVALON MOBILE'; if (RH.dread.level() > .55) e.firstChild.classList.add('odd');
+  const n = RH.W.nodeId && S().nodes[RH.W.nodeId], d = n ? n.d || 1 : 0; e.querySelector('.bar span').textContent = st().off ? 'PAS DE RÉSEAU' : n && RH.FAR.includes(RH.theory(n).set) ? 'ITINÉRANCE' : 'AVALON MOBILE'; if (RH.dread.level() > .55) e.firstChild.classList.add('odd');
   ui.close = () => { e.remove(); ui.open = null; ui.close = null; body = null; view = ''; RH.audio.fx('tap'); badge(); ui.refresh(); }; e.onpointerdown = (q) => { if (q.target === e) ui.close(); }; e.querySelector('.hm').onclick = () => { RH.audio.fx('tap'); go('home'); }; e.querySelector('.aw').onclick = () => ui.close(); go(v || 'home');
 };
 const back = (t, v = 'home') => { const h = el('div', 'hd', `<button aria-label="Back">&#8249;</button><h2>${esc(t)}</h2>`); h.firstChild.onclick = () => { RH.audio.fx('tap'); go(v); }; body.append(h); return h; };
 const row = (a, b, c, f, cl = '') => { const e = el('button', 'rw ' + cl, `${a}<span><b>${esc(b)}</b><em>${esc(c)}</em></span>`); e.onclick = () => { RH.audio.fx('tap'); f(e); }; return e; };
 const list = (cl = '') => { const l = el('div', 'ls ' + cl); body.append(l); return l; }, none = (l, t) => l.append(el('p', 'no', t));
 const RUN = {
-  burrow: () => { ui.close(); ui.phone(); }, board: () => { ui.close(); ui.board(); }, msgs: () => go('msgs'), calls: () => go('calls'), jobs: () => go('jobs'), cam: () => { ui.close(); camera(); }, pics: () => go('pics'),
-  map: () => { if (RH.W.id !== 'city' && !RH.W.cells) return ui.toast('La carte dit seulement BAS.', 2.4); ui.close(); ui.map(); }, torch: () => { if (RH.torch) RH.torch.flip(); else { const p = st(); p.torch = p.torch ? 0 : 1; } draw(); },
+  burrow: () => { if (!RH.hub()) return go('leads'); ui.close(); ui.phone(); }, board: () => { ui.close(); ui.board(); }, msgs: () => go('msgs'), calls: () => go('calls'), jobs: () => go('jobs'), cam: () => { ui.close(); camera(); }, pics: () => go('pics'),
+  map: () => { if (RH.W.id !== 'city' && RH.W.id !== 'under' && !RH.W.cells && !RH.W.def.paper && !/^z5/.test(RH.W.def.set)) return ui.toast('Ça dit juste À L’INTÉRIEUR.', 2.4); ui.close(); ui.map(); }, torch: () => { if (RH.torch) RH.torch.flip(); else { const p = st(); p.torch = p.torch ? 0 : 1; } draw(); },
   off: () => { const p = st(); p.off = p.off ? 0 : 1; ui.toast(p.off ? 'Il est éteint. Personne ne peut te joindre, et la police se lasse plus vite.' : 'Il est rallumé. Allô.', 3.4); draw(); }, set: () => { ui.close(); ui.menu(); },
   home: () => { if (RH.W.id === 'home') return ui.toast('Te voilà chez toi. Tu en es presque sûr.', 2.4); if (RH.police.hunting() || RH.W.id === 'cell') return ui.toast('Pas avec eux derrière toi.', 2.4); ui.close(); RH.go('home', 'bed'); }
 };
@@ -130,6 +130,8 @@ const V = {
     for (const c of Object.values(CT)) if (ok(c)) l.append(row(face(c.n), c.n, fn(c.sub) || 'Appeler', () => P.call(c.n)));
   },
   dial() { back('Composer', 'calls'); let n = ''; const o = el('div', 'num', '&nbsp;'), k = el('div', 'kp'); body.append(o, k); for (const q of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'EFF.', '0', 'APPELER']) { const b = el('button', q.length > 1 ? 'w' : '', q); b.onclick = () => { RH.audio.fx('dtmf'); if (q === 'EFF.') n = n.slice(0, -1); else if (q === 'APPELER') { if (n) P.dial(n); return; } else if (n.length < 9) n += q; o.textContent = n || ' '; }; k.append(b); } },
+  // the leads you've taken. The board itself's at home, where the string is
+  leads() { back('Pistes'); const l = list(), q = RH.TRAIL.leads(), rb = RH.rabbit && RH.rabbit.row(); if (rb) l.append(row(rb.i, rb.t, rb.d, () => { RH.rabbit.back(); draw(1); }, rb.on ? 'on' : 'nw')); if (RH.TRAIL.ready() && RH.W.id !== 'home') l.append(row('<u class="ck2 on"></u>', 'RENTRE CHEZ TOI', 'Tu as de quoi épingler.', () => RUN.home(), 'nw')); for (const o of q) l.append(row(`<img class="fc" src="${RH.thumb(o.n)}" alt="">`, o.t, o.d, () => { S().cur = o.n.id; if (RH.rabbit) RH.rabbit.pick('t:' + o.n.id); RH.save(); draw(1); }, o.on ? 'on' : '')); none(l, q.length ? 'Touches-en une pour la suivre. Le reste du forum est sur l’ordinateur, à la maison.' : 'Tu ne suis aucune piste. Il y aura quelque chose sur l’ordinateur, à la maison.'); },
   jobs() { back('Missions'); const l = list(), j = RH.jobs.list().sort((a, b) => a.done - b.done); for (const q of j) { let t = q.t; if (typeof t === 'function') { try { t = t({ data: (S().jobs[q.id] || {}).d || {} }); } catch (e) { t = ''; } } l.append(row(`<u class="ck2${q.done ? ' dn' : q.on ? ' on' : ''}"></u>`, q.n, t, () => { if (q.done) return; S().job = q.on ? null : q.id; RH.save(); draw(1); }, q.done ? 'dn' : '')); } none(l, j.length ? 'Touches-en une pour la suivre. Touche-la encore pour la garder pour plus tard.' : 'Personne ne t’a encore rien demandé. Cherche les gens qui ont une bulle au-dessus de la tête.'); },
   pics() {
     const p = st(), s = S(); back('Photos'); const l = list('gr'), add = (u, c) => { const b = el('button', '', `<img src="${u}" alt="">`); b.onclick = () => big(u, c); l.append(b); }; for (const u of [...p.pics].reverse()) add(u); const cl = Object.entries(s.clues).filter(([, u]) => u.length > 200).reverse().slice(0, 40); for (const [id, u] of cl) { let c = null; try { c = RH.clue(id); } catch (e) { } if (c) add(u, c); }
@@ -159,7 +161,7 @@ const camera = P.camera = () => {
 
 // ---- the ones that are always there
 const tr = () => RH.truths();
-RH.contact('DANA', { cast: 'dana', sub: 'Décroche toujours', lines: () => RH.story.calls.map(c => c.map(([w, s]) => [w, s.replace('{D}', RH.cur().d * 3 + 1)])), fn: (s) => { s.ob = Math.min(s.ob, 4); ui.toast('Tu te sens un peu mieux. L’œil se referme.'); } });
+RH.contact('DANA', { cast: 'dana', sub: 'Décroche toujours', lines: () => RH.story.calls.map(c => c), fn: (s) => { s.ob = Math.min(s.ob, 4); ui.toast('Tu te sens un peu mieux. L’œil se referme.'); } });
 RH.dial('207', [['', 'Ça sonne une fois.'], ['YOU', 'Allô ?'], ['YOU', 'Allô ?'], ['', 'Vous raccrochez tous les deux.']]);
 RH.dial('0', [['OPÉRATRICE', 'Standard, bonsoir. Quel étage ?'], ['YOU', 'Quoi ?'], ['OPÉRATRICE', 'Vous verrez bien en arrivant, mon chou.']]);
 RH.dial('999', [['POLICE', 'Quel service demandez-vous ? Ne dites pas la police.'], ['YOU', 'La police.'], ['POLICE', 'On est en route. On l’était déjà.']], () => RH.police.add(.6));

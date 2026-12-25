@@ -11,7 +11,7 @@ RH.cast.inspector = () => RH.person({ skin: RH.SKIN.a, hair: 0x9a9490, do: 'shor
 const FLOOR = [2, 5, 10, 18, 30], SAY = ['', 'Ils ont un dossier sur toi, maintenant.', 'Ils ont affiché ta tête partout.', 'Ils te cherchent en voiture.', 'Il y a un hélicoptère. C’est pour toi.', 'Tout le monde te poursuit. Même ceux qui n’existent pas.'];
 const PO = RH.police = {}, least = () => { const t = RH.truths(); return FLOOR.filter(n => t >= n).length; }, heat = () => Math.max(S().heat || 0, least());
 PO.level = () => Math.min(5, Math.floor(heat() + .001)); PO.add = (v) => { const a = PO.level(); S().heat = clamp(heat() + v, 0, 5.9); if (PO.level() > a && RH.W && RH.W.id !== 'home') RH.ui.toast(SAY[PO.level()], 3.6); };
-PO.hunting = () => !!(RH.W && RH.W.hunt && RH.W.hunt.on); PO.calm = (W) => { if (W.hunt) end(W); };
+PO.hunting = () => !!(RH.W && RH.W.hunt && RH.W.hunt.on); PO.calm = (W = RH.W) => { if (W && W.hunt) end(W); };
 const hunt = (W) => W.hunt ||= { on: 0, lost: 0, t: 0, sp: 6, trail: [], x: 0, z: 0 };
 
 // ---- how far their torch goes, drawn on the ground so you can see where not to be
@@ -60,7 +60,7 @@ const heli = (W) => { const g = W.part(B => { B.blob(0, 0, 0, 2, 1.7, 3.4, 0x243
 // ---- every step
 PO.tick = (dt, W) => {
   if (!W || W.def.fly || W.id === 'home' || W.id === 'title') return; const s = S(), m = RH.me, h = hunt(W), l = PO.level(), busy = RH.busy(); if (s.dis > 0) s.dis -= dt; if (busy) return; if (W.hid) { const I = RH.in; if (I.hit || I.hop || Math.hypot(I.mx, I.my) > .8 && (W.hidT = (W.hidT || 0) + dt) > .35) { W.hidT = 0; out(W); } if ((s.heat || 0) > 0) s.heat -= dt * .02; } else W.hidT = 0;
-  if (!h.on && s.heat > least()) s.heat = Math.max(least(), s.heat - dt * (W.id === 'sewer' ? .02 : .005) * (s.ph && s.ph.off ? 3 : 1)); const cops = W.foes.filter(f => f.cop && f.state !== 'down');
+  if (!h.on && s.heat > least()) s.heat = Math.max(least(), s.heat - dt * (W.id === 'sewer' || W.id === 'under' ? .02 : .005) * (s.ph && s.ph.off ? 3 : 1)); const cops = W.foes.filter(f => f.cop && f.state !== 'down');
   if ((h.ct = (h.ct || 0) - dt) < 0) { h.ct = .35; h.trail.push({ x: m.x, y: m.y, z: m.z }); if (h.trail.length > 60) h.trail.shift(); if (h.on) for (const f of cops) { const e = { x: f.x, y: f.y + 1.5, z: f.z }; if (W.sees(e, { x: m.x, y: m.y + 1, z: m.z }) && Math.abs(m.y - f.y) < 2.6) { f.aim = null; continue; } f.aim = null; for (let i = h.trail.length - 2; i >= 0; i--) { const q = h.trail[i]; if (Math.abs(q.y - f.y) < 2.2 && W.sees(e, { x: q.x, y: q.y + .9, z: q.z })) { f.aim = q; break; } } } }
   if (h.on) {
     h.t += dt; const seen = !m.hidden && !m.under && (cops.some(f => Math.hypot(f.x - m.x, f.z - m.z) < 19 && Math.abs(f.y - m.y) < 5 && W.sees({ x: f.x, y: f.y + 1.6, z: f.z }, { x: m.x, y: m.y + 1, z: m.z })) || (W.heli && W.heli.in)); if (seen) { h.lost = 0; h.x = m.x; h.z = m.z; } else h.lost += dt * (m.hidden || m.under ? 2 : 1); if (h.lost > 7.5) return end(W, m.swim ? 'Ils t’ont perdu. Ils ne savent pas nager. C’est les casquettes.' : m.hidden ? 'Ils sont partis. Attends une seconde.' : 'Ils t’ont perdu.');

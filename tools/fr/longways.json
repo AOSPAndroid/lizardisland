@@ -1,0 +1,11 @@
+{
+ " ${0}: ${1} of 3.": " ${0} : ${1} sur 3.",
+ "Spilled": "Renversé",
+ "That’s all of it gone. You go back for some more.": "Il n’en reste plus. Tu retournes en chercher.",
+ "They’ve stopped. They’re looking at a wall.": "Ils se sont arrêtés. Ils regardent un mur.",
+ "He’s stopping.": "Il ralentit.",
+ "He’s gone back to the beginning. So can you.": "Il est revenu au début. Toi aussi, du coup.",
+ "${0} ${1} of ${2}.": "${0} ${1} sur ${2}.",
+ "Knock back.": "Réponds.",
+ "It thinks about that. It starts again, slower.": "Ça réfléchit. Ça recommence, plus lentement."
+}
