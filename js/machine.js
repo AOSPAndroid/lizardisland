@@ -431,7 +431,7 @@ RH.contact('LULL', { cast: 'mclull', i: 0, sub: 'Picks up before it rings', need
 const MOZT = 'mate. are you SEEING this. there’s one outside mine saying there there. there’s people i know under the road who don’t get counted. go over the roofs, they’re not allowed on stairs, it’s in the leaflet';
 RH.text('mcmoz', 'MOZ', () => false, MOZT, { reply: { 'WHERE': { t: 'top of the fire escape, off Elm Street. i’ll put some flares out. don’t stop on the way, they like it when you stop', job: 'mcroof' }, 'YOU’RE CALM': 'i’ve had a kebab' } });
 RH.text('mcmoz2', 'MOZ', (s) => s.f.update && !RH.jobs.done('mcroof') && !RH.jobs.live('mcroof'), MOZT + ' x', { after: 300, reply: { 'WHERE': { t: 'top of the fire escape, off Elm Street. i’ll put some flares out. don’t stop on the way, they like it when you stop', job: 'mcroof' } } });
-M.ready = () => { const f = F(); return !f.update && f.cityin && (tr() >= 8 || f.sigoff && f.again && tr() >= 3); };
+M.ready = () => { const f = F(); return !f.update && (f.cityin || f.city) && (tr() >= 8 || f.sigoff && f.again && tr() >= 3); };
 M.hello = async () => {
   const W = RH.W, f = F(); if (W.id !== 'city' || RH.locked) return; CX.face ||= bigface(W); CX.face.off = 1; CX.face.st.visible = false; const ph = CX.face;
   await RH.scene(async () => {
@@ -442,7 +442,9 @@ M.hello = async () => {
     await M.tell('LULL: There’ll be some people about, in uniform. I’ve asked them to be nice. They’re only to see you get home.|LULL: Off you go, everybody. Wrap up warm.'); ph.talk = 0; for (const [k, r, q] of [['mcport', 6.5, -.45], ['mctrol', 9, .05], ['mcport', 6.5, .5]]) { const p = { x: me.x - Math.sin(a + q) * r, y: me.y, z: me.z - Math.cos(a + q) * r }; W.push(p, .8, 2); const y = W.ground(p.x, me.y + .6, p.z); if (Math.abs(y - me.y) < .7) M.bot(W, k, p.x, y, p.z, { pat: 1, sight: 12, face: a }); } RH.shot = { pos: [me.x + Math.sin(a) * 9, me.y + 3.4, me.z + Math.cos(a) * 9], look: [me.x, me.y + 2.6, me.z], k: 2, fov: 50 }; G.hemi.intensity = h0; G.moon.intensity = m0; await wait(900); await M.tell('*Every front door in the street opens at once. They’ve all got the same shoes on.|SOMEBODY IN A WHITE COAT: Good evening.|SOMEBODY ELSE IN A WHITE COAT: Good evening.'); me.pose = null;
   }); toast('Ring LULL and ask, or find an ASK ME post, if you want it to stop. It’ll stop.', 7); setTimeout(() => RH.phone.push('LULL', 'It’s only me. I’m in your phone as well. Ring if you need anything, or if you don’t.'), 9000); if (!RH.jobs.done('mcroof')) setTimeout(() => { if (!RH.jobs.live('mcroof')) RH.phone.push('MOZ', MOZT, { id: 'mcmoz' }); }, 26000);
 };
-let ht = 0; const watch = (dt, W) => { if (W.id !== 'city' || !M.ready() || S().job || RH.busy() || RH.police.hunting() || me.lad || me.air > .1 || me.y > 3 || me.calmT < 4 || W.foes.some(f => f.state === 'walk')) { ht = 0; return; } if ((ht += dt) > 6) { ht = 0; M.hello(); } };
+// something you've said you'd do doesn't stop it: it waits till you're nowhere near that, or you're stood about
+const doing = (W) => { const k = RH.jobs.active(), g = k && RH.jobs.goal(W); return !k || hyp(me.vx, me.vz) < .4 ? 6 : g && hyp(g.x - me.x, g.z - me.z) < 40 ? 0 : 24; };
+let ht = 0; const watch = (dt, W) => { const n = W.id === 'city' && M.ready() ? doing(W) : 0; if (!n || RH.busy() || RH.police.hunting() || me.lad || me.air > .1 || me.y > 3 || me.calmT < 4 || W.foes.some(f => f.state === 'walk')) { ht = 0; return; } if ((ht += dt) > n) { ht = 0; M.hello(); } };
 
 // ================= knowing. It lasts about as long as you'd think
 // it's just over three minutes, it only works if you've woken up at least once, and every door tops it up

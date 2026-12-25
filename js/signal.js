@@ -82,6 +82,7 @@ CI.D.push(function signal(C) {
     // the first time you look at one properly, you look at it properly
     if (shot) { if ((shot.t -= dt) < 0 || RH.belief < .3 || RH.busy() || RH.police.hunting()) { if (RH.shot === shot) RH.shot = null; shot = null; } }
     else if (RH.belief > .6 && !RH.busy() && !RH.shot && me.calmT > 2 && !RH.police.hunting()) { const s = S().sgn ||= {}, j = RH.jobs.live('signs') && S().jobs.signs.i === 0, got = SG.got ||= {}; for (const c of W.boards) { const d = hyp(c.x - me.x, c.z - me.z); if (d > 17 || me.z < c.z + .5 || me.y > 9 || (j ? got[c.i] : s[c.i])) continue; if (!s[c.i]) { s[c.i] = 1; if (Object.keys(s).length === W.boards.length) { RH.coins(12); setTimeout(() => RH.ui.toast('That’s every hoarding in town. You’ll never want anything again.', 4), 2200); } else RH.coins(1); } if (j && !got[c.i]) { got[c.i] = 1; SG.read++; } fx('truth'); shot = RH.shot = { pos: [c.x + 1.6, c.y + .6, c.z + 6.2], look: [c.x, c.y + 1.2, c.z], k: 7, fov: 52, t: 2.1 }; break; } }
+    if (!(SG.off > 0) && !S().f.sigoff && RH.jobs.done('signs')) { S().f.sigoff = 1; RH.save(); } // you stopped it, and then you shut your eyes before it came back
     if (SG.off > 0 && !RH.busy()) { SG.off -= dt; RH.forceEye = 1; if (SG.off <= 0) { SG.off = 0; RH.forceEye = 0; S().f.sigoff = 1; RH.glt = 1; fx('power'); RH.ui.toast('It’s back. “207.” Everybody carries on walking.', 5); if (RH.phone.push) setTimeout(() => RH.phone.push('DANA', 'did you feel that?? everyone at work went quiet for a minute. they’re saying gas leak'), 6000); RH.save(); } }
   });
 });

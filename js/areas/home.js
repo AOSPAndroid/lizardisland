@@ -38,6 +38,8 @@ RH.areas.home = {
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });
     W.door({ x: 2.3, z: -1.6, r: 1.1, label: 'THE BOARD', when: (s) => s.f.phone, fn: () => RH.ui.board() });
     W.door({ x: 4.2, z: -2.3, y: .55, r: 1.2, label: 'LOOK AT IT', fn: () => RH.scene(async () => { RH.shot = { pos: [4.0, 1.75, -1.2], look: [4.3, 1.45, -2.95], k: 5 }; await RH.dread.photo(); }) });
+    // once you've woken up the once, this is the way back there
+    W.door({ x: 2.1, z: .1, r: 1.7, label: 'GO TO BED', when: (s) => { const j = (s.jobs || {}).mcbed; return j && j.i === 1 || s.f.awake && !(j && j.i === 0); }, fn: () => RH.scene(async () => { RH.audio.fx('hush'); await RH.lids(0, 1400); setTimeout(() => RH.go('awake', 'bed', { mute: true }), 30); }) });
     W.door({ x: -4.0, z: 1.2, r: 1.2, label: 'MAKE TEA', fn: () => { S.ob = Math.max(4, S.ob - 45); RH.S.hp = RH.hpMax(); RH.audio.fx('take'); RH.ui.toast('Tea. The eye closes a little.'); RH.gfx.bits.burst({ x: -4.5, y: 1.3, z: 1.3 }, 8, { c: [.5, .5, .55], sp: .4, up: 1.4, g: -1, s: .1, life: 1.2 }); RH.save(); } });
 
     W.extra = []; const nail = (i) => { const r = RH.rnd(i * 9.7), q = RH.rnd(i * 4.3); return i % 3 === 0 ? { x: -4.9, y: 1.2 + r * 1.7, z: -2.6 + q * 4 } : i % 3 === 1 ? { x: -4.6 + r * 9.2, y: 2.72 + q * .35, z: -2.93 } : { x: 4.9, y: 1.4 + r * 1.6, z: -2.6 + q * 3 }; };
