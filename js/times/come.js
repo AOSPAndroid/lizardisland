@@ -3,7 +3,7 @@
 (() => {
 const G = RH.gfx, R = RH.robots, { clamp, rnd, damp, ang } = RH, PI = Math.PI, Q = PI / 2, hyp = Math.hypot, K = 0x17151c, WH = 0xf5ecd9, IR = 0x20242c, BRASS = 0xc89a4a, PALE = 0xd8f2ff, BLUE = 0x2b63c4, PV = RH.CITY.PV;
 const S = () => RH.S, F = () => RH.S.f, st = () => (RH.S.cm ||= {}), fx = (n) => RH.audio.fx(n), wait = (n) => RH.wait(n), RI = RH.IN, tell = RI.tell, L = RI.say, toast = (s, t = 3.4) => RH.ui.toast(s, t), pick = (l) => l[Math.floor(Math.random() * l.length)], done = (id) => RH.jobs.done(id), live = (id) => (S().jobs || {})[id], tr = () => RH.truths(), CM = RH.come = {}, D = RH.CITY.D;
-const HOME = [-30, PV, 36.8], STOP = [-56.4, PV, 36.6], ALLEY = [-4.1, 44.3], GAR = [-26, -66.5], ENT = { in_cmflat: [ALLEY[0], PV, ALLEY[1]], in_cmgar: [GAR[0], PV, GAR[1] - 1.4], in_cafe: [-11.5, PV, 36.4], sewer: [-16, 0, -31] };
+const HOME = [-30, PV, 36.8], STOP = [-56.4, PV, 36.6], ALLEY = [-4.1, 47.5], GAR = [-26, -66.5], ENT = { in_cmflat: [ALLEY[0], PV, ALLEY[1]], in_cmgar: [GAR[0], PV, GAR[1] - 1.4], in_cafe: [-11.5, PV, 36.4], sewer: [-16, 0, -31] };
 
 // ---- the clock's right, for as long as there's one about
 const lie = (v) => { const l = RH.dread.lie; if (v) { if (l && l.clock) return; Object.assign(RH.dread.lie ||= {}, { clock: '2:08', cm: 1 }); } else if (l && l.cm) { delete l.cm; delete l.clock; } };

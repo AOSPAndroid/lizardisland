@@ -63,13 +63,16 @@ const L2 = RH.LONG2 = [
   { set: 'mdgrand', n: 'AVALON', a: 'JUST AVALON', km: 'DUCK. THEN DON’T', go: 'WALK UP TO THE BIG DOOR', w: { w: 0xa8a090, wp: 'slab', f: 0x8a9a90, fp: 'slab', c: 0xb8b0a0 }, l: 0xffe8b0, spill: 0xc8c0a8, say: 'The corridor gets taller. Then it gets taller again. By the end you can’t reach the handles.' },
   { set: 'rgmid', n: 'THE OLD LAPS', a: 'THEY KEEP THEM', km: 'UNDER THE RING', go: 'WALK TO THE LAST LAP', w: { w: 0x6a5a48, wp: 'plank', f: 0x5a4a34, fp: 'leaf', c: 0x3a3228 }, l: 0xffc070, spill: 0x6a5638, say: 'There’s a farm at the end of it. There was a farm at the start of it. You’ve gone past five farms.' },
 ];
+// and one that's only a shop: marks.js has a wall of pictures you can walk into. Same corridor, so there's one way to go anywhere
+const PICS = { set: 'marks', area: 'in_marks', x: 91, s: -1, n: 'WISH YOU WERE HERE', a: 'YOU ARE', km: 'ALL THE FAMOUS ONES', go: 'WALK TO THE PICTURES', w: { w: 0xd8c09a, wp: 'paper', f: 0x7a3a34, fp: 'carpet', c: 0x8a7a68 }, l: 0xffe0b0, spill: 0xc0503a, say: 'It’s carpet. There’s a rack of postcards on both sides. They’re all of this corridor.' };
+{ const A = RH.areas.in_marks; if (A && A.build) { const b0 = A.build; A.build = function (B, W, S) { const r = b0.call(this, B, W, S), k = W.k; try { if (k && k.door) { k.door(-3.6, 0, 5.24, PI, 'THE LONG WAY ROUND', () => RH.scene(async () => { fx('door'); await RH.lids(0, 400); }).then(() => { F().longway = 1; RH.go('longway', 'lw_marks'); }), { c: 0x24504c, sign: 'ON FOOT', sp: 'lw' }); } } catch (e) { console.warn('walk marks', e); } return r; }; } }
 const GAP = 13, LEN = 104, bx = (i) => 13 + Math.floor(i / 2) * GAP + (i % 2 ? 6.5 : 0), side = (i) => i % 2 ? 1 : -1;
 const dim = (c) => { const p = [c >> 16 & 255, c >> 8 & 255, c & 255], k = Math.min(1, 165 / Math.max(...p)); return (p[0] * k << 16) | (p[1] * k << 8) | p[2] * k; }; // pale walls, small room
 const bays = (C, B, W, list, hw) => list.forEach((d, i) => {
-      const x = bx(i), s = side(i), z0 = s * (hw + .4), z1 = s * (hw + 5.6), r = s < 0 ? 0 : PI; C.hall(x - 2.8, Math.min(z0, z1), x + 2.8, Math.max(z0, z1), 0, 3.3, { look: { ...d.w, w: dim(d.w.w), f: dim(d.w.f), c: dim(d.w.c) }, open: [[s < 0 ? 's' : 'n', x, 3.2, 2.8]] });
+      const x = d.x ?? bx(i), s = d.s ?? side(i), z0 = s * (hw + .4), z1 = s * (hw + 5.6), r = s < 0 ? 0 : PI; C.hall(x - 2.8, Math.min(z0, z1), x + 2.8, Math.max(z0, z1), 0, 3.3, { look: { ...d.w, w: dim(d.w.w), f: dim(d.w.f), c: dim(d.w.c) }, open: [[s < 0 ? 's' : 'n', x, 3.2, 2.8]] });
       for (let k = 0; k < 7; k++) { const a = rnd(i * 9 + k), b = rnd(i * 5 + k * 3); B.cyl(x + (a - .5) * 3.6, .008 + k * .002, s * (hw + .7 - b * 2.2), .5 + a * .9, .01, d.spill, { n: 9 }); }
       B.push(x, 0, z1 - s * .04, r); B.box(0, 0, .05, 2.3, 2.75, .16, K); B.box(0, 0, .13, 1.9, 2.5, .06, d.l, { emi: .55 }); for (const q of [-1, 1]) B.box(q * .48, .08, .18, .86, 2.32, .05, d.w.f, { pat: 'plank' }); for (const q of [-1, 1]) B.box(q * .1, 1.05, .23, .06, .34, .05, 0xd8c070); fit(B, d.km, 0, 2.95, .12, .045, 3.4, WH, { emi: .9 }); B.pop();
-      C.sign([d.n, d.a], x, 3.17, s * (hw - .08), r, .1, d.l, { w: 3.6, emi: 2 }); W.light({ x, y: 2.5, z: s * 6.4, col: d.l, int: .95, range: 8 }); W.door({ x, y: 0, z: z1 - s * .8, r: 1.9, label: d.go, fn: () => RH.scene(async () => { fx('door'); await RH.say(['', d.say]); await RH.lids(0, 500); }).then(() => { RH.walkTo(d.set, 'in'); setTimeout(() => RH.lids(1, 500), 1500); }) }); W.spawn('lw_' + d.set, x, 0, s * 5.4, r); // back out of it, facing the corridor
+      C.sign([d.n, d.a], x, 3.17, s * (hw - .08), r, .1, d.l, { w: 3.6, emi: 2 }); W.light({ x, y: 2.5, z: s * 6.4, col: d.l, int: .95, range: 8 }); W.door({ x, y: 0, z: z1 - s * .8, r: 1.9, label: d.go, fn: () => RH.scene(async () => { fx('door'); await RH.say(['', d.say]); await RH.lids(0, 500); }).then(() => { if (d.area) RH.go(d.area, 'lw'); else RH.walkTo(d.set, 'in'); setTimeout(() => RH.lids(1, 500), 1500); }) }); W.spawn('lw_' + d.set, x, 0, s * 5.4, r); // back out of it, facing the corridor
     });
 const stairs = (C, B, W, x, z, r, n, l, fn) => { const p = at(x, z, r), [a, b] = p(0, 1); B.push(x, 0, z, r); for (let i = 0; i < 8; i++) B.box(0, 0, -.2 - i * .34, 3.2, .26 * (i + 1), .34, 0x7a7e8a, { pat: 'slab', solid: 1 }); for (const s of [-1, 1]) { B.box(s * 1.75, 0, -1.6, .3, 4.6, 3.6, 0x8c8678, { pat: 'tile', solid: 1 }); B.rod([s * 1.5, 1, 0], [s * 1.5, 3, -2.8], .035, 0xd8c070); } B.box(0, 2, -3, 3.2, 2.6, .1, 0x8aa4e8, { emi: .8 }); B.box(0, 4.5, -1.5, 3.6, .2, 3.4, 0x9a9890); B.box(0, 2.95, .16, 3.4, .6, .1, 0x2f6a5a); fit(B, n, 0, 3.25, .22, .07, 3.2, WH, { emi: 1.5 }); B.pop(); W.door({ x: a, y: 0, z: b, r: 1.9, label: l, fn }); W.light({ x: a, y: 2.6, z: b, col: 0xa8c0ff, int: 1, range: 7 }); return p; };
 RH.areas.longway = {
@@ -78,11 +81,11 @@ RH.areas.longway = {
   task: () => 'Pick a door. They’re all four minutes away.', goal: () => null,
   build(B, W, S) {
     const C = new RH.Dig(B, W, S); C.level(0); const open = L.map((d, i) => [side(i) < 0 ? 'n' : 's', bx(i), 3.2, 2.8]);
-    C.hall(0, -2.7, LEN, 2.7, 0, 3.5, { look: { w: 0x8c8678, wp: 'tile', f: 0x767c88, fp: 'slab', c: 0x9a9890 }, open: [...open, ['w', 0, 3.4, 2.9], ['e', 0, 3.4, 2.9], ['n', 58.5, 3.4, 2.9], ['s', 91, 3, 2.8]] });
-    for (const s of [-1, 1]) for (let x = .2; x < LEN; x += 6.5) if (!L.some((d, i) => side(i) === s && Math.abs(bx(i) - x - 1.6) < 3.4) && !(s < 0 && Math.abs(x + 1.6 - 58.5) < 3.4) && !(s > 0 && Math.abs(x + 1.6 - 91) < 3.4)) B.box(x + 1.6, 1, s * 2.66, 3.2, .34, .06, TL);
+    C.hall(0, -2.7, LEN, 2.7, 0, 3.5, { look: { w: 0x8c8678, wp: 'tile', f: 0x767c88, fp: 'slab', c: 0x9a9890 }, open: [...open, ['w', 0, 3.4, 2.9], ['e', 0, 3.4, 2.9], ['n', 58.5, 3.4, 2.9], ['s', 91, 3, 2.8], ['n', 91, 3.2, 2.8]] });
+    for (const s of [-1, 1]) for (let x = .2; x < LEN; x += 6.5) if (!L.some((d, i) => side(i) === s && Math.abs(bx(i) - x - 1.6) < 3.4) && !(s < 0 && Math.abs(x + 1.6 - 58.5) < 3.4) && !(Math.abs(x + 1.6 - 91) < 3.4)) B.box(x + 1.6, 1, s * 2.66, 3.2, .34, .06, TL);
     B.box(LEN / 2, .004, 0, LEN, .012, .16, Y, { emi: .25 }); for (let x = 6; x < LEN; x += 8) { C.cage(x, 3.46, 0, 0xffe6b8, { on: x % 16 === 6 ? 1 : 0, int: .8, range: 11 }); }
     // one bay for each of them, and what's got in under the door
-    bays(C, B, W, L, 2.7);
+    bays(C, B, W, L, 2.7); bays(C, B, W, [PICS], 2.7);
     // the three ends of it
     const end = (x, z, r, n, l, sp) => stairs(C, B, W, x, z, r, n, l, () => RH.go('city', sp));
     end(-.2, 0, Q, 'OLD TOWN', 'UP TO THE OLD TOWN', 'lw_park'); end(LEN + .2, 0, -Q, 'TERMINAL 2', 'UP TO TERMINAL 2', 'lw_t2'); end(58.5, -2.9, 0, 'AIRPORT', 'UP TO THE AIRPORT', 'lw_air');

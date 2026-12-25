@@ -25,6 +25,7 @@ RH.way('um_a', { up: [-369, 221, 0], k: 'door', dn: [-400, S0, 215.2, 0], dk: 's
 RH.way('um_b', { up: [-400, 311, 0], k: 'door', dn: [-400, S0, 307, PI], dk: 'door', label: 'DELIVERIES', label2: 'OUT TO THE DOCKS', col: 0x6a7a8a });
 RH.way('um_c', { up: [-368, 300, Q], k: 'lift', dn: [-427, S0, 285.5, Q], ...LF, label: 'THE GOODS LIFT', label2: 'THE GOODS LIFT, UP', col: 0x9aa4a8 });
 RH.way('um_d', { up: [-366, 245.4, Q], k: 'lift', dn: [-313.4, C1, 257, -Q], ...LF, label: 'SHOW IT THE CARD', label2: 'SHOW IT THE CARD', when: (S) => !!S.f.mall_card });
+RH.piece('mall', (C) => C.W.door({ x: -365.3, y: 0, z: 245.4, r: 1.7, label: 'A LIFT, BEHIND THE COATS', when: () => !RH.S.f.mall_card, fn: () => RH.scene(async () => { RH.audio.fx('locked'); await RH.say(['', 'There’s no button. There’s a slot, for a card. It says MEMBERS, and then it says OBVIOUSLY.']); await RH.say(['', 'Somebody’s scratched next to it: STAFF ONLY, down the stairs. Locker marked “?”.']); }) }));
 RH.way('um_e', { up: [-271, 300, -Q], k: 'grate', dn: [-268.4, S0, 300, -Q], dk: 'ladder', h: 3.1 });
 RH.way('um_f', { up: [-384, 258.2, 0], k: null, dn: [-391, C1, 246.4, .7], dk: null, label: 'DOWN THE PLUGHOLE', label2: 'CLIMB THE CHAIN', when: (S) => !!S.f.mall_dry, lc2: 0x8ad0ff });
 // the doors that come out in the wrong shop. Nobody's ever put it right. Nobody's ever been late, either
