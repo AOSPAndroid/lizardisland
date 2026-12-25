@@ -65,7 +65,7 @@ const ER = 5.5, LH = 1.5, lids = (W) => {
 // people, the far side of a lot of frosted glass. One of them's stopped to look
 const ghosts = (night) => {
   const g = new T.CylinderGeometry(31.55, 31.55, 5.4, 96, 1, true); g.translate(0, 9.3, 0);
-  const m = new T.ShaderMaterial({ side: T.BackSide, uniforms: { t: { value: 0 }, me: { value: 0 }, k: { value: night ? .45 : 1 }, a: { value: new T.Vector3(...G.lin(0xdcebf8)) }, b: { value: new T.Vector3(...G.lin(0x3f669a)) } },
+  const m = new T.ShaderMaterial({ side: T.BackSide, uniforms: { t: { value: 0 }, me: { value: 0 }, k: { value: night ? .15 : .3 }, a: { value: new T.Vector3(...G.lin(0xdcebf8)) }, b: { value: new T.Vector3(...G.lin(0x3f669a)) } },
     vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 q;uniform float t,me,k;uniform vec3 a,b;
 float man(vec2 p,float s){p/=s;float h=length((p-vec2(0.,1.62))*vec2(1.15,1.))-.16;vec2 c=p-vec2(0.,clamp(p.y,.95,1.28));float d=min(h,length(c*vec2(.9,1.))-.24);c=p-vec2(sign(p.x)*.1,clamp(p.y,0.,.9));d=min(d,length(c)-.10);return d*s;}
@@ -399,7 +399,7 @@ const map = (s) => {
   // ================= who you'll meet
   const patrol = (a, r, w, R) => (f) => { const b = R ? R.a : 0, e = wd(Math.atan2(f.x, f.z) / DG - a - b); f.way = e > w ? -1 : e < -w ? 1 : f.way || 1; const [tx, tz] = pt(a + b + e + f.way * 9, r); f.face += ang(f.face, Math.atan2(tx - f.x, tz - f.z)) * .15; return 1.1; };
   const foe = (k, a, r, y, w, R, sight = 7) => { const [x, , z] = at(a + (R ? R.a : 0), r, 0); return s.foe(k, x, y, z, { J: RH.cast[k](1), sight, idle: patrol(a, r, w, R) }); };
-  foe('lbnurse', 200, 24.8, 0, 26, RC); foe('scientist', 310, 24.8, 0, 22, RC); foe('lbnurse', 270, 17.3, 0, 40, RB, 6); foe('scientist', 220, 29.6, 5.4, 26); foe('scientist', -30, 12, -6, 40); foe('lbnurse', 300, 13.8, 0, 40, RA, 6);
+  foe('lbnurse', 200, 24.8, 0, 26, RC); foe('scientist', 310, 24.8, 0, 22, RC); foe('lbnurse', 270, 17.3, 0, 40, RB, 6); foe('scientist', 220, 29.6, 5.4, 26); foe('scientist', 112, 12, -6, 30); foe('lbnurse', 300, 13.8, 0, 40, RA, 6);
   s.hide(...loc(300, 1.4, 0, 8.4), 'HIDE IN THE FLOWERS', { in: two(loc(300, 2.6, 0, 8.95)) }); s.hide(...at(-150, 14, -6), 'GET IN THE LAUNDRY', { in: two(at(-150, 15.5, 0)) }); on(-150, 15.5, -6, q => { q.box(0, 0, 0, 2, 1.1, 1.3, W2, { solid: 1 }); for (let i = 0; i < 9; i++) q.blob((rnd(i) - .5) * 1.6, 1.12, (rnd(i + 4) - .5) * .9, .6, .34, .5, [WH, OL, 0xbcd4ee][i % 3], { e: .8, u: 7, v: 5, solid: 0 }); });
   for (const [k, p] of [['box', loc(120, 1.6, .3, 9)], ['can', loc(330, 2, .3, 6)], ['ball', loc(90, 2.4, .3, 8.6)], ['bag', at(-10, 13, -5.7)], ['box', at(100, 29, 5.7)], ['can', at(250, 29.6, 5.7)]]) W.loose(k, ...p);
   s.nooks([loc(0, 0, 0, 6), loc(90, 0, 0, 9), loc(210, 0, 0, 3.6), loc(300, 0, 0, 4.4), loc(330, 0, 0, 5.4), at(100, 29.6, 5.4), at(200, 29.6, 5.4), at(5, 29.6, 5.4), at(30, 11, -6), at(-80, 11, -6), at(-160, 10, -6)]);

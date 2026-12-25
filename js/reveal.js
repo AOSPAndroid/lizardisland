@@ -39,11 +39,42 @@ const hatch = (b) => { b.box(0, .5, .03, .9, .8, .04, 0x0d1a16); for (const s of
 const still = (W) => W.root.children.filter(g => g.userData.still);
 // is it flat, and is there anywhere to stand? hands back where the wall really is
 const flat = (W, c) => { for (const o of [0, 1, -1, 2, -2]) { const f = flat1(W, c.f ? { ...c, z: c.z + o } : { ...c, x: c.x + o }); if (f) return f; } return null; };
+// A block of street is ten thousand triangles and asking a ray to try every one of them takes longer than drawing them, so each block is sorted into two metre squares the first time a wall in it's asked about.
+// Nothing that lies flat goes in: these rays run level, and can't touch it. The answers are to the last digit the ones three.js gave
+const CL = 2, va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), hp = new T.Vector3(), cen = new T.Vector3();
+const sorted = (m) => {
+  const g = m.geometry; if (g.sq) return g.sq; const P = g.attributes.position.array, I = g.index && g.index.array, n = (I ? I.length : P.length / 3) / 3, s = g.boundingSphere, x0 = Math.floor((s.center.x - s.radius) / CL), z0 = Math.floor((s.center.z - s.radius) / CL), w = Math.floor((s.center.x + s.radius) / CL) - x0 + 1, d = Math.floor((s.center.z + s.radius) / CL) - z0 + 1, ct = new Uint32Array(w * d + 1); let out = null;
+  for (let go = 0; go < 2; go++) {
+    for (let t = 0; t < n; t++) { const a = I ? I[t * 3] : t * 3, b = I ? I[t * 3 + 1] : t * 3 + 1, c = I ? I[t * 3 + 2] : t * 3 + 2, A = a * 3, B = b * 3, C = c * 3, ax = P[A], ay = P[A + 1], az = P[A + 2], bx = P[B], by = P[B + 1], bz = P[B + 2], cx = P[C], cy = P[C + 1], cz = P[C + 2]; if (ay === by && by === cy) continue;
+      const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) / CL - .001) - x0), i1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) / CL + .001) - x0), j0 = Math.max(0, Math.floor(Math.min(az, bz, cz) / CL - .001) - z0), j1 = Math.min(d - 1, Math.floor(Math.max(az, bz, cz) / CL + .001) - z0);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * d + j; if (go) { const q = --ct[k] * 3; out[q] = a; out[q + 1] = b; out[q + 2] = c; } else ct[k]++; } }
+    if (!go) { for (let i = 1; i <= w * d; i++) ct[i] += ct[i - 1]; out = new (P.length > 196605 ? Uint32Array : Uint16Array)(ct[w * d] * 3); }
+  }
+  return g.sq = { x0, z0, w, d, ct, out };
+};
+// how far along the ray the first solid thing is
+const hit = (l) => {
+  const r = ray.ray, o = r.origin, e = r.direction, ex = o.x + e.x * 2, ez = o.z + e.z * 2; let best = 1 / 0;
+  for (const top of l) for (const m of top.isMesh ? [top] : top.children) {
+    if (m.material === G.matVeil || m.material === G.matGlow || !m.isMesh) continue; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); cen.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld); const R = g.boundingSphere.radius + 2.1; if (cen.distanceToSquared(o) > R * R) continue;
+    const M = m.matrixWorld.elements; if (m.children.length || !P1(g.attributes.position) || M[0] !== 1 || M[5] !== 1 || M[10] !== 1 || M[12] || M[13] || M[14]) { const t = ray.intersectObject(m, true).find(i => i.object.material !== G.matVeil && i.object.material !== G.matGlow); if (t && t.distance < best) best = t.distance; continue; }
+    const s = sorted(m), P = g.attributes.position.array, i0 = Math.max(0, Math.floor(Math.min(o.x, ex) / CL) - s.x0), i1 = Math.min(s.w - 1, Math.floor(Math.max(o.x, ex) / CL) - s.x0), j0 = Math.max(0, Math.floor(Math.min(o.z, ez) / CL) - s.z0), j1 = Math.min(s.d - 1, Math.floor(Math.max(o.z, ez) / CL) - s.z0);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = s.ct[i * s.d + j] * 3, z = s.ct[i * s.d + j + 1] * 3; k < z; k += 3) { if (r.intersectTriangle(va.fromArray(P, s.out[k] * 3), vb.fromArray(P, s.out[k + 1] * 3), vc.fromArray(P, s.out[k + 2] * 3), true, hp)) { const D = o.distanceTo(hp); if (D <= ray.far && D < best) best = D; } }
+  } return best;
+};
+const P1 = (a) => a.isBufferAttribute && a.itemSize === 3;
 const flat1 = (W, c) => {
   const { x, z, y0, y1, w, h, f } = c, nx = f || 0, nz = f ? 0 : 1, tx = nz, tz = -nx, g = W.ground(x + nx * .9, y0 + 1, z + nz * .9, .2); if (g < -50 || Math.abs(g - y0) > 1.3 || y1 - g < h + .05) return null; for (const s of [-1, 1]) if (Math.abs(W.ground(x + nx * 1.3 + tx * s * w / 2, g + .3, z + nz * 1.3 + tz * s * w / 2, .1) - g) > .1) return null;
   const a0 = x + (f ? Math.min(nx * .12, nx * 1.3) : -w / 2), a1 = x + (f ? Math.max(nx * .12, nx * 1.3) : w / 2), b0 = z + (f ? -w / 2 : .12), b1 = z + (f ? w / 2 : 1.3); for (const s of W.around(x + nx * .6, z + nz * .6)) if (!s.off && s.x0 < a1 && s.x1 > a0 && s.z0 < b1 && s.z1 > b0 && s.y1 > g + .35 && s.y0 < g + h) return null; for (const d of W.doors) if (hyp(d.x - x, d.z - z) < 2.2 && Math.abs((d.y || 0) - g) < 2) return null;
-  const b = c.b, l = W.stills ||= still(W); let q = null, lo = 0; for (const [a, u] of [[0, .5], [-.5, .1], [.5, .1], [-.5, .95], [.5, .95]]) { ray.set(o3.set(x + nx * 1.5 + tx * a * w, g + b + u * (h - b), z + nz * 1.5 + tz * a * w), d3.set(-nx, 0, -nz)); ray.near = 0; ray.far = 2; const t = ray.intersectObjects(l, true).filter(i => i.object.material !== G.matVeil && i.object.material !== G.matGlow)[0]; if (!t) return null; const D = 1.5 - t.distance; if (q === null) q = lo = D; q = Math.max(q, D); lo = Math.min(lo, D); if (q - lo > c.tol) return null; }
+  const b = c.b, l = W.stills ||= still(W); let q = null, lo = 0; for (const [a, u] of [[0, .5], [-.5, .1], [.5, .1], [-.5, .95], [.5, .95]]) { ray.set(o3.set(x + nx * 1.5 + tx * a * w, g + b + u * (h - b), z + nz * 1.5 + tz * a * w), d3.set(-nx, 0, -nz)); ray.near = 0; ray.far = 2; const t = hit(l); if (t > 2) return null; const D = 1.5 - t; if (q === null) q = lo = D; q = Math.max(q, D); lo = Math.min(lo, D); if (q - lo > c.tol) return null; }
   return q < -.2 || q > .6 ? null : { x: x + nx * q, y: g, z: z + nz * q };
+};
+// can you get to it? A flat bit of wall inside a hill, or a gap nobody can climb into, isn't a way through. Walks out from in front of it: enough floor, a door, a drop or a hop out of there will do
+const shut = (W, c) => {
+  const s = .7, q = [[c.x, c.at.y, c.at.z + 1]], seen = new Set(['0,0']), I = [[0, 0]], ds = W.doors.filter(d => hyp(d.x - c.x, d.z - c.z) < 14 && d.label !== 'GO THROUGH THE WALL' && d.label !== 'OPEN IT');
+  for (let i = 0; i < q.length; i++) { if (q.length > 240) return false; const [a, b, e] = q[i]; if (ds.some(d => hyp(d.x - a, d.z - e) < 1.1 && Math.abs((d.y || 0) - b) < 2)) return false;
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = I[i][0] + u, r = I[i][1] + v, k = p + ',' + r; if (seen.has(k)) continue; const x = q[0][0] + p * s, z = q[0][2] + r * s, g = W.ground(x, b, z); if (g < b - .6 && g > -70 && W.into(x, b, z, .26) < .05) return false; if (g > b + .41 || g < b - .6 || W.into(x, g, z, .26) > .12) { if (W.into(x, Math.max(b, g) + 1, z, .26) < .05) return false; continue; } seen.add(k); q.push([x, g, z]); I.push([p, r]); } }
+  return true;
 };
 const kit = (W) => { const n = W.cells; return n ? (x, z, y) => n.some(c => x > c.x0 && x < c.x1 && z > c.z0 - 1 && z < c.z1 + 7 && Math.abs(c.y - y) < 3) : () => true; };
 const cand = (solids, l, ok, big) => {
@@ -86,7 +117,7 @@ const cache = (W, c) => {
 // ---- the ones who've been stood there all along
 const AG = V.AG = { l: [], t: 6 };
 const say = ['YOU’RE NOT SUPPOSED TO SEE THAT', 'IT CAN SEE US', 'SIR, CLOSE YOUR EYES', 'LOOK AWAY, PLEASE'];
-const drop = (W, a) => { W.root.remove(a.J.root); AG.l = AG.l.filter(q => q !== a); };
+const drop = (W, a) => { W.lose(a.J.root); AG.l = AG.l.filter(q => q !== a); };
 const clear = (W, x, z, y) => { const g = W.ground(x, y + .5, z, .3); if (Math.abs(g - y) > .8) return null; for (const s of W.around(x, z)) if (!s.off && x > s.x0 - .5 && x < s.x1 + .5 && z > s.z0 - .5 && z < s.z1 + .5 && s.y1 > g + .4 && s.y0 < g + 1.9) return null; return g; };
 const lurk = (W, d0) => { const m = RH.me, y = W.view.yaw + PI; for (let i = 0; i < 24; i++) { const a = y + (Math.random() - .5) * 2, d = d0 + Math.random() * 4, x = m.x + Math.sin(a) * d, z = m.z + Math.cos(a) * d, g = clear(W, x, z, m.y); if (g === null || AG.l.some(q => hyp(q.x - x, q.z - z) < 2.4)) continue; const J = RH.cast.watcher(Math.floor(Math.random() * 9)); G.ghost(J, 0x5affa8, 0); J.root.position.set(x, g, z); W.root.add(J.root); AG.l.push({ J, x, y: g, z, t: 0, k: 0, W }); return true; } return false; };
 const agents = (W, dt) => {
@@ -104,12 +135,12 @@ const tick = (W, dt) => {
   const R = W.rev, m = RH.me; if (!R) return;
   // looking for doors, a wall or two at a time. Not near each other, or they'd meet
   // three to a district, wherever it is
-  const t0 = performance.now(); R.sk = (R.sk || 0) + 1; for (let i = 0, n = 0; i < 60 && n < 2 && R.seek.length && performance.now() - t0 < 2; i++) { if (R.seek[0].tn && R.sk % 3) break; const c = R.seek.shift(); if (R.doors.filter(d => d.tn === c.tn).length >= (c.tn ? 3 : R.want)) continue; n++; if (R.doors.some(d => hyp(d.x - c.x, d.z - c.z) < (W.id === 'city' ? 34 : 12)) || W.id === 'city' && !c.tn && (c.y0 > .5 || c.x < -96 || c.z > 104)) continue; c.at = flat(W, { ...c, w: 1.7, h: 2.7, b: .1, tol: .03 }); if (c.at) c.x = c.at.x; if (c.at && (W.id !== 'city' || clear(W, c.x, c.at.z + 3, c.at.y) !== null)) ours(W, c, door); else c.at = null; }
+  const t0 = performance.now(); R.sk = (R.sk || 0) + 1; for (let i = 0, n = 0; i < 60 && n < 2 && R.seek.length && performance.now() - t0 < 2; i++) { if (R.seek[0].tn && R.sk % 3) break; const c = R.seek.shift(); if (R.doors.filter(d => d.tn === c.tn).length >= (c.tn ? 3 : R.want)) continue; n++; if (R.doors.some(d => hyp(d.x - c.x, d.z - c.z) < (W.id === 'city' ? 34 : 12)) || W.id === 'city' && !c.tn && (c.y0 > .5 || c.x < -96 || c.z > 104)) continue; c.at = flat(W, { ...c, w: 1.7, h: 2.7, b: .1, tol: .03 }); if (c.at) c.x = c.at.x; if (c.at && (W.id !== 'city' || clear(W, c.x, c.at.z + 3, c.at.y) !== null) && !shut(W, c)) ours(W, c, door); else c.at = null; }
   if ((R.t -= dt) < 0) {
     R.t = .16; for (const c of R.on) if (c.m && !c.keep && hyp(c.x - m.x, c.z - m.z) > 56) { for (const q of c.m) { W.root.remove(q); q.geometry.dispose(); } c.m = null; c.gone = 1; } R.on = R.on.filter(c => c.m);
     // as many as there's time for, so you can't outrun them
     for (let k = 0; k < 4 && performance.now() - t0 < 3; k++) { let best = null, bd = 36; for (const c of R.l) { if (c.done && !c.gone && !c.re || c.door) continue; const d = hyp(c.x - m.x, c.z - m.z) + Math.abs(c.y0 - m.y) * 1.5; if (c.re && d > 13) continue; if (d < bd) { bd = d; best = c; } }
-    if (!best) break; { const c = best; c.re = !c.done && bd > 13; c.done = 1; const again = c.gone; c.gone = 0; const near = R.l.some(q => q !== c && (q.m || q.door) && hyp(q.x - c.x, q.z - c.z) < (c.r < .5 ? 5 : 8) && Math.abs(q.y0 - c.y0) < 3); if (!near) { const u = rnd(c.r * 977), big = V.xray && u > .42 && u < .62; if (!again || !c.at) c.at = big && flat(W, { ...c, w: 2.6, h: 2.6, b: .3, tol: .09 }) || flat(W, { ...c, w: u < .68 ? 1.4 : 1.2, h: u < .68 ? 2.75 : 2.05, b: u < .68 ? .95 : .4, tol: u < .68 ? .09 : .04 }); if (c.at) { c.re = 0; c.x = c.at.x; c.z = c.at.z; if (big && V.xray(W, c)); else if (u < .68) poster(W, c); else if (u < .84 || c.f) scrawl(W, c); else ours(W, c, cache); if (c.m) R.on.push(c); } } } }
+    if (!best) break; { const c = best; c.re = !c.done && bd > 13; c.done = 1; const again = c.gone; c.gone = 0; const near = R.l.some(q => q !== c && (q.m || q.door) && hyp(q.x - c.x, q.z - c.z) < (c.r < .5 ? 5 : 8) && Math.abs(q.y0 - c.y0) < 3); if (!near) { const u = rnd(c.r * 977), big = V.xray && u > .42 && u < .62; if (!again || !c.at) c.at = big && flat(W, { ...c, w: 2.6, h: 2.6, b: .3, tol: .09 }) || flat(W, { ...c, w: u < .68 ? 1.4 : 1.2, h: u < .68 ? 2.75 : 2.05, b: u < .68 ? .95 : .4, tol: u < .68 ? .09 : .04 }); if (c.at) { c.re = 0; c.x = c.at.x; c.z = c.at.z; if (big && V.xray(W, c)); else if (u < .68) poster(W, c); else if (u < .84 || c.f) scrawl(W, c); else if (!shut(W, c)) ours(W, c, cache); if (c.m) R.on.push(c); } } } }
     // read enough of them and somebody owes you
     if (RH.belief > .6) for (const c of R.on) if (c.i !== undefined && c.m && hyp(c.x - m.x, c.z - m.z) < 9) { const s = S(), p = s.post ||= {}; if (!p[c.i]) { p[c.i] = 1; const n = Object.keys(p).length; RH.audio.fx('truth'); RH.coins(1); if (n % 7 === 0) { s.f.hp = (s.f.hp || 0) + 1; s.hp = RH.hpMax(); } RH.ui.toast(n === PO.length ? 'That’s every poster there is. They’ll have to print some new ones.' : n % 7 === 0 ? `${n} of ${PO.length} posters read properly. You feel harder to fool.` : `You read it properly. ${n} of ${PO.length}.`, 2.8); } }
   }

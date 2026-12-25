@@ -75,7 +75,7 @@ const map = (s) => {
   // people who work late
   [[62.6, 100], [63, 235], [52.6, 20], [53, 335], [42, 100], [41.8, 285], [32, 175], [32.2, 35], [21, 110], [22.4, 300], [17.6, 60]].forEach(([y, a], i) => on(a, R - .02, y, g => { g.box(0, 0, 0, 2.9, 2.3, .1, OD, NS); g.box(0, .15, .03, 2.6, 2, .06, i % 4 ? 0xffd070 : 0xb890ff, { emi: .85, solid: 0 }); if (i % 3 !== 2) { const x = (i % 2 - .5) * 1; g.box(x, .15, .07, .8, .95, .02, K, NS); g.blob(x, 1.34, .08, .42, .52, .04, K, { e: 1, solid: 0 }); g.box(x, 1.5, .08, .72, .07, .03, K, NS); g.box(x, 1.55, .08, .42, .28, .03, K, NS); } for (const e of [-.43, .43]) g.box(e, .15, .1, .07, 2, .06, OD, NS); for (let k = 0; k < 3; k++) g.box(0, 1.98 - k * .1, .1, 2.6, .04, .05, WH, NS); }, A));
   // four rails it runs on, and four ropes that hold it up, they say
-  for (const a of [0, 90, 180, 270]) on(a, 10.26, -12, g => { g.box(0, 0, 0, .34, 92, .12, IR, { ...ME, no: 'ud', solid: 0 }); g.box(0, 0, .1, .1, 92, .1, ST, { no: 'ud', solid: 0 }); for (let y = 1.5; y < 92; y += 3) g.box(0, y, .02, .5, .14, .2, WO, { no: 'ud', solid: 0 }); }, A);
+  for (const a of [22, 112, 202, 292]) on(a, 10.26, -12, g => { g.box(0, 0, 0, .34, 92, .12, IR, { ...ME, no: 'ud', solid: 0 }); g.box(0, 0, .1, .1, 92, .1, ST, { no: 'ud', solid: 0 }); for (let y = 1.5; y < 92; y += 3) g.box(0, y, .02, .5, .14, .2, WO, { no: 'ud', solid: 0 }); }, A);
   // the top of it
   { const y = 80; for (let i = 0; i < 24; i++) { const [x0, z0] = pt(i * 15, R), [x1, z1] = pt(i * 15 + 15, R); A.quad([x1, y, z1], [x0, y, z0], [0, y + 5, 0], [0, y + 5, 0], i % 2 ? 0x2c3022 : 0x343828, { pat: 'metal', solid: 0 }); if (i % 2) A.rod([x0, y, z0], [0, y + 4.6, 0], .2, OD, { n: 4 }); } B.solid(-17, y, -17, 17, y + 2, 17); for (const z of [-3, 3]) A.box(0, 77.6, z, 29.4, .7, .5, IR, ME); A.box(0, 78.3, 0, 5, .3, 7, OD, ME); }
 
@@ -217,7 +217,7 @@ const map = (s) => {
     ringq(0, 2.2, () => 0x3c4030); ringq(2.2, 2.5, () => HZ); ringq(2.5, 6.6, i => (i >> 1) % 2 ? 0x565c40 : 0x5e6446); ringq(6.6, 6.9, () => 0x8a6410); ringq(6.9, 9.2, i => (i >> 1) % 2 ? 0x4c523a : 0x545a40); ringq(9.2, RP, i => i % 2 ? HZ : K);
     for (let i = 0; i < n; i++) { const a = i * 7.5, b = a + 7.5; q.quad(PT(a, RP, -.9), PT(b, RP, -.9), PT(b, RP, 0), PT(a, RP, 0), i % 2 ? HZ : K, NS); q.quad(PT(b, 0, -.9), PT(b, RP, -.9), PT(a, RP, -.9), PT(a, 0, -.9), 0x33362a, { pat: 'metal' }); } q.shut = 1; for (let i = 0; i < 8; i++) { q.push(0, -1.5, 0, i * PI / 4); q.box(0, 0, 5, .4, .6, 9.6, IR, ME); q.box(0, -.06, 8.4, .7, .06, .4, 0xffd890, { emi: 1.8 }); q.pop(); } q.cyl(0, -2.1, 0, 1.3, 1.2, OD, { n: 16 }); q.shut = 0;
     ['STAND IN THE YELLOW', 'NOT ON THE ORANGE', 'STAND IN THE YELLOW', 'IT WON’T WAIT'].forEach((t, i) => flat(q, t, sin(i * PI / 2) * 4.9, .012, cos(i * PI / 2) * 4.9, i * PI / 2, 5, i % 2 ? HZ : 0x8a6410, .11));
-    for (const a of [0, 90, 180, 270]) { q.push(...PT(a, 9.7), a * DG); q.box(0, 0, .1, .9, .5, .4, IR); q.box(0, 0, .2, .5, 1.1, .3, OD); q.push(0, .8, .3, 0, 1, 0, PI / 2); q.cyl(0, -.15, 0, .2, .3, YE, { n: 8 }); q.pop(); q.pop(); }
+    for (const a of [22, 112, 202, 292]) { q.push(...PT(a, 9.7), a * DG); q.box(0, 0, .1, .9, .5, .4, IR); q.box(0, 0, .2, .5, 1.1, .3, OD); q.push(0, .8, .3, 0, 1, 0, PI / 2); q.cyl(0, -.15, 0, .2, .3, YE, { n: 8 }); q.pop(); q.pop(); }
   });
   // the thing in the middle that tells it
   const MAST = (g) => own(q => {
@@ -231,7 +231,7 @@ const map = (s) => {
   const scr = [...NAME.map(t => lit(t, 0xffb040, 1.6)), lit('OVERWEIGHT', 0xff4a28, 2), lit('NO LAMP', 0xffb040, 2), lit('MIND OUT', 0xff4a28, 2), lit('NO SUCH FLOOR', VL, 2), arrow(-1), arrow(1)];
   const crate = own(q => { q.box(0, 0, 0, 2.2, 1.9, 2.2, 0x9a7244, { pat: 'plank' }); for (const s of [-1, 1]) for (const e of [-1, 1]) q.box(s * 1.04, 0, e * 1.04, .2, 1.94, .2, 0x6a4a2c); for (let i = 0; i < 4; i++) { q.push(0, 0, 0, i * PI / 2); q.box(0, 0, 1.1, 2.2, .2, .1, 0x6a4a2c); q.box(0, 1.7, 1.1, 2.2, .2, .1, 0x6a4a2c); tf(q, 'COLESLAW', 0, 1.36, 1.13, 1.7, K, .08); tf(q, '(2)', 0, .82, 1.13, .8, 0x7a1c10, .08); q.pop(); } });
   const PARTS = [deck, mast, glass, crank, spin, crate, ...scr], CR = [5.4, -3.9]; crate.position.set(CR[0], 0, CR[1]); crate.rotation.y = .5; crank.position.set(-.95, .8, 0);
-  const cs = {}; { const mv = (o, y0, y1) => { o.move = 1; MV.push([o, y0, y1]); return o; }; mv(B.round(0, -.95, 0, RP, .95), -.95, 0); mv(B.round(0, 0, 0, .95, 1.1), 0, 1.1); mv(B.solid(-1.25, 3.1, -1.25, 1.25, 4, 1.25), 3.1, 4); B.push(CR[0], 0, CR[1], .5); cs.s = mv(B.solid(-1.12, 0, -1.12, 1.12, 1.9, 1.12), 0, 1.9); B.pop(); for (const a of [0, 90, 180, 270]) on(a, 9.86, 0, q => mv(q.solid(-.45, 0, -.3, .45, 1.1, .25), 0, 1.1)); }
+  const cs = {}; { const mv = (o, y0, y1) => { o.move = 1; MV.push([o, y0, y1]); return o; }; mv(B.round(0, -.95, 0, RP, .95), -.95, 0); mv(B.round(0, 0, 0, .95, 1.1), 0, 1.1); mv(B.solid(-1.25, 3.1, -1.25, 1.25, 4, 1.25), 3.1, 4); B.push(CR[0], 0, CR[1], .5); cs.s = mv(B.solid(-1.12, 0, -1.12, 1.12, 1.9, 1.12), 0, 1.9); B.pop(); for (const a of [22, 112, 202, 292]) on(a, 9.86, 0, q => mv(q.solid(-.45, 0, -.3, .45, 1.1, .25), 0, 1.1)); }
   const lamp = W.light({ x: 0, y: 4, z: 0, col: 0xffc060, int: 3, range: 21 }), blip = W.light({ x: 3, y: 3, z: 0, col: OR, int: 1.6, range: 9 });
   const doors = [], ld = (x, z, label, fn, when) => { const d = W.door({ x, y: L0.y, z, r: 1.15, label, when, fn }); doors.push(d); return d; };
   const show = (i) => scr.forEach((m, j) => { m.visible = j === i; }), moving = () => L0.to !== null, dirn = () => show(Y[L0.to] < L0.y ? 12 : 13);
@@ -265,13 +265,15 @@ const map = (s) => {
   const rings = [0, 1, 2].map(() => { const m = own(q => { for (let i = 0; i < 40; i++) { const a = i * 9, b = a + 9; q.quad(PT(a, 1, 0), PT(b, 1, 0), PT(b, 1, .34), PT(a, 1, .34), VI, { emi: 1.7 }); q.quad(PT(b, 1, 0), PT(a, 1, 0), PT(a, 1, .34), PT(b, 1, .34), VL, { emi: 1.7 }); } }, G.matFlat); m.visible = false; return m; });
   const rider = npc('nvhum', 'A MAN WITH A BRIEFCASE', [0, L0.y, 6], PI, ['Nine, please.']); rider.on = false; rider.lift = 1; const bag = own(q => { q.box(0, 0, 0, .7, .5, .2, 0x5a3420); q.box(0, .5, 0, .2, .08, .06, K); q.box(0, .24, .11, .1, .08, .02, YE); }); bag.visible = false; let bagd = 0;
   const dim = npc('nvhum', 'A MAN, HUMMING', [0, L0.y, -8], 0, ['Hmm.']); dim.on = false; dim.lift = 1;
+  const man = (i) => W.foe('nvhum', CR[0] + i * 1.2 - .6, L0.y, CR[1] + .3, { J: RH.cast.nvhum(i), state: 'walk', sight: 40, keep: 1, hp: 2, arrive: false, lift: 1 });
   const EV = {
     calm: { run: 1, go() { toast('A voice in the wall says mind the gap. It says there’s a lot of it.', 4); } },
     crate: {
       go(e) { show(8); fx('stop'); fx('knock'); RH.shake(.4); e.f = []; },
       tick(e) {
-        if (!e.open && e.t > .9) { e.open = 1; crate.visible = false; cs.s.off = true; fx('boom'); fx('rip'); RH.shake(.4); G.bits.burst({ x: CR[0], y: L0.y + 1, z: CR[1] }, 34, { c: [.7, .5, .28], sp: 5, up: 5, s: .2, g: 9, life: 1.2 }); RH.pow('COLESLAW', CR[0], L0.y + 2.2, CR[1], 1); for (const q of [-1, 1]) e.f.push(W.foe('nvhum', CR[0] + q * .7, L0.y, CR[1] + .3, { J: RH.cast.nvhum(q > 0 ? 1 : 0), state: 'walk', sight: 40, keep: 1, hp: 3, arrive: false, lift: 1 })); toast('OVERWEIGHT. Somebody’ll have to get off. The edge is that way.', 5); }
-        else if (e.open && !e.f.some(f => !f.dead && f.state !== 'down')) { toast('That’s better. It was only ever two over.', 3.4); done(); } else if (e.t > 45) { toast('It goes anyway. The sign was advisory.', 3.4); done(); }
+        if (!e.open && e.t > .9) { e.open = 1; crate.visible = false; cs.s.off = true; fx('boom'); fx('rip'); RH.shake(.4); G.bits.burst({ x: CR[0], y: L0.y + 1, z: CR[1] }, 34, { c: [.7, .5, .28], sp: 5, up: 5, s: .2, g: 9, life: 1.2 }); RH.pow('COLESLAW', CR[0], L0.y + 2.2, CR[1], 1); e.f.push(man(0)); toast('OVERWEIGHT. Somebody’ll have to get off. The edge is that way.', 5); }
+        else if (e.open && e.f.length < 2 && (e.t > 7 || e.f[0].dead || e.f[0].state === 'down')) { e.f.push(man(1)); fx('knock'); RH.pow('(2)', CR[0], L0.y + 2, CR[1]); }
+        else if (e.open && !e.f.some(f => !f.dead && f.state !== 'down')) { toast('That’s better. It was only ever two over.', 3.4); done(); } else if (e.t > 30) { toast('It goes anyway. The sign was advisory.', 3.4); done(); }
       }
     },
     fall: {
@@ -312,7 +314,7 @@ const map = (s) => {
   const bd = ld(0, 0, 'OPEN HIS CASE', () => { bagd = 0; bag.visible = false; fx('take'); RH.coins(9); toast('Nine buttons, and a sandwich with a bite out of it. The bite’s yours.', 4); }, () => bagd && !L0.ev); bd.r = 1.6;
 
   // ---- up and down, all day
-  let net = 0, ink = -1; const catchMe = async () => { if (net) return; net = 1; fx('whistle'); await RH.lids(0, 160); me.place({ x: 3.2, y: L0.y, z: -5.4, face: -.6 }); me.vx = me.vy = me.vz = 0; me.air = 0; me.top = me.y; RH.cut(); me.addOb(5); await RH.lids(1, 260); fx('land'); f0.nvnet = (f0.nvnet || 0) + 1; toast(['You fall past the lift. Then you’re on it. It’s quicker than you are.', 'You’re on the lift again. Nobody’s ever hit the bottom. It’d mean there was one.', 'The lift’s got you. It’d like you to stop.'][(f0.nvnet - 1) % 3], 4); net = 0; };
+  let net = 0, ink = -1, wk = p0; const catchMe = async () => { if (net) return; net = 1; fx('whistle'); await RH.lids(0, 160); me.place({ x: 3.2, y: L0.y, z: -5.4, face: -.6 }); me.vx = me.vy = me.vz = 0; me.air = 0; me.top = me.y; RH.cut(); me.addOb(5); await RH.lids(1, 260); fx('land'); f0.nvnet = (f0.nvnet || 0) + 1; toast(['You fall past the lift. Then you’re on it. It’s quicker than you are.', 'You’re on the lift again. Nobody’s ever hit the bottom. It’d mean there was one.', 'The lift’s got you. It’d like you to stop.'][(f0.nvnet - 1) % 3], 4); net = 0; };
   W.soft = (m) => { if (hyp(m.x, m.z) < RP + .3 && Math.abs(m.y - L0.y) < 1.5) { RH.shake(.4); fx('boom'); return true; } };
   const I0 = SET.env.inks, I1 = [0x120a20, 0x7a3ae0, 0xf4ecff, 9, .2], H0 = new T.Color(SET.env.hemi[0]), H1 = new T.Color(0x9a70f0), HG0 = new T.Color(SET.env.hemi[1]), HG1 = new T.Color(0x241440), LS = [];
   W.tick((dt, t) => {
@@ -326,6 +328,8 @@ const map = (s) => {
       L0.y = ny; if (Math.abs(tg - ny) < .003) { L0.y = tg; L0.at = L0.to; L0.to = null; fx('stop'); fx('bell'); RH.shake(.14); show(L0.at); if (near) toast(SAID[L0.at], 3.4); }
     }
     carry(L0.y - was); place(); if (bagd) { bag.position.y = L0.y; bd.x = bag.position.x; bd.z = bag.position.z; } spin.rotation.y = t * 4.2; blip.x = sin(t * 4.2) * 3.4; blip.z = cos(t * 4.2) * 3.4; const bi = moving() || L0.ev ? 2 : .7;
+    // where you'd wake up: the last floor you were let off at
+    if (still() || !near) { const i = near ? L0.at : me.air < .05 && r > 10.6 ? Y.findIndex(q => Math.abs(q - me.y) < .1) : -1; if (i >= 0 && i !== wk) { wk = i; const a = i === 5 ? 60 : 225, [x, z] = pt(a, 12.2); W.wakeAt = { x, y: Y[i], z, face: face(a) }; } }
     // over the side
     for (const f of W.foes) if (f.lift && !f.dead && hyp(f.x, f.z) > RP + .1 && !still()) { RH.pow('MMMMMM', f.x, L0.y + 1, f.z, 1); fx('whistle'); W.gone(f, 'beat'); }
     if (!net && !RH.going && !RH.busy() && !me.lad && me.air > .1 && r < 12.6 && (me.y < L0.y - 3.2 && me.vy < -13 || me.y < -5 || me.vy < -19 && me.y > L0.y + 16)) catchMe();

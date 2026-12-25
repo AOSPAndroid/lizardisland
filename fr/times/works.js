@@ -575,6 +575,8 @@ RH.areas.nx_works = {
       const m = b.mesh(undefined, 26, 1); g.add(m); m.traverse(q => { if (q.isMesh) { if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); if (q.userData.fine) r.fine.push(q); } }); if (dp.tris.length) { for (const s of dp.solids) B.solids.push(s); const q = dp.mesh(undefined, 26, 1); g.add(q); q.traverse(o => { o.castShadow = false; }); r.p.push(q); } if (v.tris.length) g.add(v.mesh(G.matVeil)); g.userData.still = 1; for (const s of b.solids) B.solids.push(s); r.l = W.L.slice(l0); for (const n of W.npcs.slice(n0)) { root.add(n.J.root); n.nwr = id; r.f.push(n); }
     }
     W.V = V0; W.nw.go = (id) => ROOMS[id];
+    // no pulling yourself up through a ceiling: there has to be air over your own head as far as the ledge, and the ledge has to be in a room
+    const lg = W.ledge; W.ledge = function (x, y, z, ...a) { const l = lg.call(this, x, y, z, ...a); return l && (this.ceil(x, y + 1, z, .16) < l.y + 1 || !roomAt(l.x, l.y + .4, l.z)) ? null : l; };
     // the colour of the place goes with you from room to room
     const cur = { he: null, ink: null }, col = (c) => new T.Color(c), blend = (a, b, u) => a.map((v, i) => i < 2 ? col(v).lerp(col(b[i]), u).getHex() : lerp(v, b[i], u)); let ink = null, tick0 = 0; W.def.nwk = 1;
     W.tick((dt) => {

@@ -195,7 +195,7 @@ const PAGES = [
   { h: 'MINUTES', t: 'It was agreed that it is Friday. It was agreed again. Nobody wrote this.', s: 'AGAIN', d: 'clock' },
   { h: 'INVOICE', t: 'To one town, asleep. To blankets, assorted. To you, awake: no charge yet.', s: 'UNPAID', d: 'bed' },
   { h: 'PIGEONS', t: 'All of them are charged. Please do not feed them. Please do not say it near them.', s: 'SECRET', d: 'bird' },
-  { h: 'MISSING', t: 'Have you seen this person? You have. You were shaving at the time.', s: 'YOU', d: 'face' }
+  { h: 'MISSING', t: 'Have you seen this person? You have. You were shaving at the time.', s: 'YOU ', d: 'face' }
 ];
 const doodle = (x, k, s) => { x.save(); x.scale(s, s); x.strokeStyle = INK; x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; const P = (l, o) => poly(x, l, null, 5, INK, o);
   if (k === 'door') { box(x, -24, -40, 48, 80, 3, '#d8743a'); disc(x, 14, 4, 4, Y, 3); for (const r of [12, 24]) { x.beginPath(); x.arc(-34, 4, r, PI * .75, PI * 1.25); x.stroke(); } }
@@ -639,7 +639,7 @@ const rooms = () => {
   RH.IN.add('pzpost', { n: 'Lost Letters', map: 'LOST LETTERS', s: ['Undeliverable, but we know where you live', 'Second class, first come', 'Do not bend'], task: 'It’s all letters. Some of it’s from next week.', pal: { wc: 0x5a3a34, wp: 'plank', fc: 0x5a4a3a, fp: 'wood', lc: 0xffc070, tr: 0x241814 }, env: { hem: .28, fog: 0x120a08, ink: [0x7a2a1a, 0xffe8c0], sky: 0xd8a880 }, enter: arrive('pzletter') }, (k, B, W, S) => {
     k.room(-5.6, -3.4, 5.6, 3, 0, 3.3, {}); k.out(-5, 0, 1.6, Q, { fn: home('pzpost') }); k.pend(-1.6, 0, -.8, { h: 2.3, wire: .7, i: 2.1 }); k.pend(2.6, 0, -.8, { h: 2.3, wire: .7, i: 2 });
     for (let i = 0; i < 10; i++) for (let j = 0; j < 5; j++) { const x = -4.2 + i * .62, y = .5 + j * .46; B.box(x, y, -3.18, .6, .44, .3, 0x7a5236, { pat: 'plank' }); B.box(x, y + .05, -3.025, .5, .34, .01, 0x1a100c); const n = Math.floor(RH.rnd(i * 7 + j * 3) * 5); for (let q = 0; q < n; q++) B.box(x - .16 + q * .085, y + .05, -3.03, .022, .2 + RH.rnd(q + i * j) * .1, .05, [CR, 0xe8c8b8, 0xc8d8e0][q % 3]); }
-    ['LATE', 'LOST', 'NEXT WEEK', 'YOU'].forEach((t, i) => k.text(t, -3.5 + i * 1.72, 2.98, -3.02, 1.3, .24, i === 3 ? 0xff8a6a : 0xffe0a0, { emi: 1.3 })); k.table(1.6, 0, -.4, 2.6, 1.1, 0x7a5236); for (let i = 0; i < 26; i++) { B.push(.5 + RH.rnd(i) * 2.2, .752 + i * .003, -.8 + RH.rnd(i + 40) * .8, RH.rnd(i * 5) * 3); B.box(0, 0, 0, .2, .008, .13, [CR, 0xe8c8b8, 0xd8e0e8][i % 3]); B.box(.07, .008, .035, .03, .002, .035, RED1); B.pop(); }
+    ['LATE', 'LOST', 'NEXT WEEK', 'YOU '].forEach((t, i) => k.text(t, -3.5 + i * 1.72, 2.98, -3.02, 1.3, .24, i === 3 ? 0xff8a6a : 0xffe0a0, { emi: 1.3 })); k.table(1.6, 0, -.4, 2.6, 1.1, 0x7a5236); for (let i = 0; i < 26; i++) { B.push(.5 + RH.rnd(i) * 2.2, .752 + i * .003, -.8 + RH.rnd(i + 40) * .8, RH.rnd(i * 5) * 3); B.box(0, 0, 0, .2, .008, .13, [CR, 0xe8c8b8, 0xd8e0e8][i % 3]); B.box(.07, .008, .035, .03, .002, .035, RED1); B.pop(); }
     B.push(4.6, 0, -2.4, -Q); DRAW.shred(B); B.pop(); B.solid(4.2, 0, -2.9, 5, .9, -1.9); for (const [x, z] of [[-3.2, -1.4], [-2.3, -1.9]]) { B.blob(x, .4, z, .42, .46, .4, 0x8a7a5a, { u: 10, v: 7 }); B.cyl(x, .78, z, .1, .14, 0x6a5a40, { n: 8 }); B.solid(x - .35, 0, z - .35, x + .35, .8, z + .35); }
     k.read(2.4, 0, .7, 'THE SORTING TABLE', ['*They’re all addressed properly. It’s the dates that want looking at.|*There’s one from the moon, with postage due.', '*There’s a postcard from Friday. It says “Wish you were.”']); k.read(1.4, 0, -2.3, 'THE ONES MARKED YOU', ['*There’s only one in it. It’s a birthday card, from nobody, for a birthday you haven’t had.|*It’s got ten pence sellotaped in it.']);
     k.seen('OPENED ALREADY', -1.4, 2.72, -3, 2, .26);
@@ -694,7 +694,10 @@ const workbench = () => { const H = RH.areas.home, b0 = H.build; H.build = funct
 
 // ---- it has to wait for the town to be there before it can put anything in it
 const late = () => {
-  seven(); rooms(); missions(); workbench(); PUZ.SPOTS = SPOTS.map(s => s[1]); PUZ.DOORS = DOORS;
+  seven(); rooms(); missions();
+  // shut the phone on it indoors and you wake up at home: until you're back in there, it's the way in again
+  for (const id of ['pzread', 'pzletter', 'pzoff']) { const j = RH.JOBS[id], a = j.steps[0]; j.steps = j.steps.map((q) => { if (!/^in_/.test(q.area)) return q; const out = () => RH.W && RH.W.id === 'city', o = {}; for (const n of new Set([...Object.keys(q), 'goal', 'hint'])) Object.defineProperty(o, n, { enumerable: true, configurable: true, get: () => out() ? (n === 'area' ? 'city' : n === 't' || n === 'goal' || n === 'hint' ? a[n] : undefined) : q[n] }); return o; }); }
+  workbench(); PUZ.SPOTS = SPOTS.map(s => s[1]); PUZ.DOORS = DOORS;
   RH.CITY.D.push(function puzzles(C) { const { B, W } = C; for (const [t, o] of SPOTS) { const s = Math.sin(o.ry), c = Math.cos(o.ry), n = o.kind === 'creep' ? 1.6 : 1.3; W.spawn('w_' + o.id, o.x + s * n, o.y, o.z + c * n, o.ry); if (!t) MADE(C, W, B, o); } for (const d of DOORS) { W.spawn('w_' + d.id, d.x + Math.sin(d.ry) * 1.5, d.y, d.z + Math.cos(d.ry) * 1.5, d.ry); if (!d.t) doorway(B, W, d); } });
   for (const [t, o] of SPOTS) if (t) RH.piece(t, (C, W, B) => MADE(C, W, B, o)); for (const d of DOORS) if (d.t) RH.piece(d.t, (C, W, B) => doorway(B, W, d));
 };

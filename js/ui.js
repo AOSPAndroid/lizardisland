@@ -22,28 +22,30 @@ ui.init = () => {
 const cls = (e, c, on) => { if (e && e.classList.contains(c) !== on) e.classList.toggle(c, on); };
 const text = (e, s) => { if (e.textContent !== s) e.textContent = s; };
 
+// asked for thirty times a picture, and it's always the same ones
+const KN = {}, $1 = (s) => { const e = KN[s]; return e && e.isConnected ? e : KN[s] = $(s); };
 ui.tick = (dt) => {
   const play = !RH.busy(), W = RH.W, s = S(), fly = !!W.def.fly;
-  cls($('#hud'), 'off', !play); cls($('#corner'), 'off', !play || !s.f.phone || fly); cls($('#pads'), 'off', !play || !I.touch); cls($('#help'), 'off', !play || I.touch || fly || !(ui.keys ?? s.t < 45));
-  cls(root, 'touch', !!I.touch); const n = RH.near, u = $('#use'); cls(u, 'off', !play || !n || fly);
-  if (n) text(u, I.touch ? n.label : 'E  ' + n.label); if (play) text($('#hop'), W.id !== 'home' && !RH.me.swim && RH.me.threat(W) ? 'ROLL' : 'HOP');
-  if (tT > 0 && (tT -= dt) <= 0) cls($('#toast'), 'off', true); 
-  const out = play && !fly && W.id !== 'home'; cls($('#hit'), 'off', !out); cls($('#eye'), 'off', !out); cls($('#vit'), 'off', !out); cls($('#bMap'), 'none', W.id === 'home' || W.id === 'yellow' || W.id === 'cell');
-  if (out) vit(s); cls($('#hud .bel'), 'off', !RH.truths());
+  cls($1('#hud'), 'off', !play); cls($1('#corner'), 'off', !play || !s.f.phone || fly); cls($1('#pads'), 'off', !play || !I.touch); cls($1('#help'), 'off', !play || I.touch || fly || !(ui.keys ?? s.t < 45));
+  cls(root, 'touch', !!I.touch); const n = RH.near, u = $1('#use'); cls(u, 'off', !play || !n || fly);
+  if (n) text(u, I.touch ? n.label : 'E  ' + n.label); if (play) text($1('#hop'), W.id !== 'home' && !RH.me.swim && RH.me.threat(W) ? 'ROLL' : 'HOP');
+  if (tT > 0 && (tT -= dt) <= 0) cls($1('#toast'), 'off', true); 
+  const out = play && !fly && W.id !== 'home'; cls($1('#hit'), 'off', !out); cls($1('#eye'), 'off', !out); cls($1('#vit'), 'off', !out); cls($1('#bMap'), 'none', W.id === 'home' || W.id === 'yellow' || W.id === 'cell');
+  if (out) vit(s); cls($1('#hud .bel'), 'off', !RH.truths());
   if (!play) return;
-  const L = RH.dread.lie || {}; text($('#hud .clock span'), L.clock || '2:07'); text($('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
-  text($('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $('#help');
-  if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; }
+  const L = RH.dread.lie || {}; text($1('#hud .clock span'), L.clock || '2:07'); text($1('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
+  text($1('#hud .goal'), L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
+  if (!I.touch) { const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>Shift</b> look  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $1('#help');
+  if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; } }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
-  if (ui.lid !== o) { ui.lid = o; const k = o * 2.3 - 5, p = `M-30 0Q-6 ${-k} 4 ${-k * .52}Q16 ${-k * .5} 30 1Q8 ${k * .9} -30 0Z`; $('#lidw').setAttribute('d', p); $('#lidc path').setAttribute('d', p); }
+  if (ui.lid !== o) { ui.lid = o; const k = o * 2.3 - 5, p = `M-30 0Q-6 ${-k} 4 ${-k * .52}Q16 ${-k * .5} 30 1Q8 ${k * .9} -30 0Z`; $1('#lidw').setAttribute('d', p); $1('#lidc path').setAttribute('d', p); }
 };
 // what you've got left, what you're holding, and how badly they want a word
 const HRT = 'M12 21C4 14.5 1.5 11 1.5 7.2 1.5 3.8 4 1.8 6.9 1.8 9 1.8 11 3 12 5c1-2 3-3.2 5.1-3.2 2.9 0 5.4 2 5.4 5.4C22.5 11 20 14.5 12 21Z', vit = (s) => {
-  const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.classList.toggle('low', v <= 2); e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
-  const w = $('#wep'), wk = RH.me.wep, wp = RH.WEP[wk], lf = RH.arms.left(wk), t = `${wk}|${s.btn || 0}|${lf}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `<img alt="" src="${RH.arms.pic(wk)}"><span>${wp.s1 || wp.n}</span>${wp.juice ? `<u>${Array.from({ length: wp.juice }, (_, i) => `<i${i < lf ? '' : ' class="no"'}></i>`).join('')}</u>` : ''}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
-  const h = $('#heat'), l = RH.police.level(), q = l + (RH.police.hunting() ? 'x' : ''); if (h.dataset.k !== q) { h.dataset.k = q; h.innerHTML = l ? Array.from({ length: 5 }, (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`).join('') : ''; cls(h, 'hot', RH.police.hunting()); }
+  const n = RH.hpMax(), v = Math.max(0, s.hp ?? n), k = v + '/' + n, e = $1('#hp'); if (e.dataset.k !== k) { const lost = +(e.dataset.k || '99/').split('/')[0] > v; e.dataset.k = k; e.classList.toggle('low', v <= 2); e.innerHTML = Array.from({ length: n }, (_, i) => `<svg viewBox="0 0 24 23"${i < v ? '' : ' class="no"'}><path d="${HRT}"/></svg>`).join(''); if (lost) { e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } }
+  const w = $1('#wep'), wk = RH.me.wep, wp = RH.WEP[wk], lf = RH.arms.left(wk), t = `${wk}|${s.btn || 0}|${lf}`; if (w.dataset.k !== t) { w.dataset.k = t; w.innerHTML = `<img alt="" src="${RH.arms.pic(wk)}"><span>${wp.s1 || wp.n}</span>${wp.juice ? `<u>${Array.from({ length: wp.juice }, (_, i) => `<i${i < lf ? '' : ' class="no"'}></i>`).join('')}</u>` : ''}${s.btn ? `<em>${s.btn}</em>` : ''}`; }
+  const h = $1('#heat'), l = RH.police.level(), q = l + (RH.police.hunting() ? 'x' : ''); if (h.dataset.k !== q) { h.dataset.k = q; h.innerHTML = l ? Array.from({ length: 5 }, (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`).join('') : ''; cls(h, 'hot', RH.police.hunting()); }
 };
 ui.hush = () => { tT = 0; cls($('#toast'), 'off', true); };
 ui.toast = (s, t = 2.8) => { const e = $('#toast'); e.textContent = s; cls(e, 'off', false); tT = t + s.length * .03; };
