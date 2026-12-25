@@ -86,7 +86,7 @@ RH.areas.city = {
 RH.goDown = (set, sp = 'in') => {
   if (RH.going) return; const S = RH.S, l = Object.values(S.nodes).filter(n => RH.theory(n).set === set); let n = l.find(q => q.id === S.cur) || l.filter(q => !q.seen).pop() || l.filter(q => RH.proved(q) < 3).pop() || l[l.length - 1];
   // nobody's written about this one yet: you're the first
-  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('It’s shut. That usually means it’s true.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Nobody’s posted about this one yet. You’re first.', 4), 5200); }
+  if (!n) { const T = RH.story.T, used = new Set(Object.values(S.nodes).map(q => q.k)), k = Object.keys(T).find(q => T[q].set === set && !T[q].hid && !used.has(q)); if (!k) return RH.ui.toast('It’s shut. That usually means it’s true.'); n = RH.addNode({ k, d: 1 + Math.min(6, RH.truths() >> 1), how: 'found' }); S.f.finds = (S.f.finds || 0) + 1; setTimeout(() => RH.ui.toast('Nobody’s posted about this one yet. You’re first.', 4), sp === 'hid' ? 14000 : 5200); }
   S.cur = n.id; RH.save(); return RH.go(n.id, sp, { slow: !n.seen });
 };
 // off the edge: it comes out wherever you're up to
