@@ -32,7 +32,7 @@ const LINE = (() => {
   };
   const A = run([[345, 3.62, 24.28], [334, 3.5, 24.28], [320, 3.22, 24.28], [312, 2.98, 24.1], [304, 2.72, 22.2], [295, 2.5, 19.8], [286, 2.42, 18.35], [272, 2.42, 18.28], [259, 2.3, 18.2], [248, 1.95, 17.3], [239, 1.62, 15.6]]);
   const B = run([[229, 1.5, 13.8], [218, 1.46, 12.4], [203, 1.5, 12.28], [180, 1.52, 12.28], [160, 1.5, 12.28], [143, 1.48, 12.28], [130, 1.4, 12.28]], A);
-  const C = run([xyz(-31.5, 14.5, -22.6), xyz(-25.8, 13.7, -19), xyz(-22, 12.5, -10), xyz(-17.5, 11.2, 0), xyz(-11.5, 10.1, 8.5), xyz(-4, 9.45, 12.8), xyz(1, 9.28, 13.6)], A, 1);
+  const C = run([xyz(-33.5, 14.3, -23.4), xyz(-27.5, 13.7, -24.2), xyz(-22.3, 13.2, -20.5), xyz(-19.6, 12.5, -13.5), xyz(-18.6, 11.7, -5.5), xyz(-16.5, 10.9, 3), xyz(-11.5, 10.1, 9.8), xyz(-4, 9.45, 13), xyz(1, 9.28, 13.6)], A, 1);
   const D = run([xyz(32.4, 12.35, -14), xyz(29.6, 12.4, -7), xyz(26.6, 12.4, -.5), xyz(24.2, 12.4, 3.6)], B, 1);
   const E = run([[117, 1.16, 12.1], [107, .88, 10.9], [96, .7, 8.6], [84, .56, 6.5], [68, .5, 6.28], [52, .5, 6.28], [38, .26, 6.1], [27, -.05, 4.6], [16, -.13, 2.6], [5, -.16, .9], [354, -.2, .28], [345, -.24, .28]], B, 1);
   A.to = [C, B]; B.to = [E, D]; [[A, 4.4, .4], [B, 4, .5], [C, 4, .85], [D, 4, .5], [E, 3.6, .62]].forEach(([p, l, r]) => { p.lim = l; p.r = r; }); return { A, B, C, D, E };
@@ -126,7 +126,7 @@ const map = (s) => {
     const o = on(R.p, R.s, tmp), need = -o.k * R.v * R.v, lx = clamp(I.mx, -1, 1); R.lean = damp(R.lean, lx, 9, dt);
     // which way it's about to want to go over
     on(R.p, Math.min(R.p.L, R.s + R.v * .75), ah); const soon = -ah.k * R.v * R.v, big = Math.abs(need) > Math.abs(soon) ? need : soon, lim = R.p.lim;
-    if (Math.abs(need) > lim) { const good = R.lean * Math.sign(need); R.tip = clamp(R.tip + dt * (good > .3 ? -2 : R.p.r + (Math.abs(need) - lim) * .06 - good * .5), 0, 1.05); R.sg = Math.sign(need); if (Math.random() < dt * 26) { const e = R.sg * .55; G.bits.burst({ x: o.x + Math.cos(o.h) * e, y: o.y + .2, z: o.z - Math.sin(o.h) * e }, 3, { c: [1.6, 1, .35], sp: 2.4, up: 2.4, s: .06, g: 9, life: .5 }); } if ((R.sq = (R.sq || 0) - dt) < 0 && R.tip > .35) { R.sq = .5; fx('squeak'); } } else R.tip = Math.max(0, R.tip - dt * 1.4);
+    if (Math.abs(need) > lim) { const good = R.lean * Math.sign(need); R.tip = clamp(R.tip + dt * (good > .3 ? -2 : R.p.r + Math.min(.3, (Math.abs(need) - lim) * .06) - good * .5), 0, 1.05); R.sg = Math.sign(need); if (Math.random() < dt * 26) { const e = R.sg * .55; G.bits.burst({ x: o.x + Math.cos(o.h) * e, y: o.y + .2, z: o.z - Math.sin(o.h) * e }, 3, { c: [1.6, 1, .35], sp: 2.4, up: 2.4, s: .06, g: 9, life: .5 }); } if ((R.sq = (R.sq || 0) - dt) < 0 && R.tip > .35) { R.sq = .5; fx('squeak'); } } else R.tip = Math.max(0, R.tip - dt * 1.4);
     R.roll = damp(R.roll || 0, -(R.sg || 0) * R.tip * .5 + R.lean * .09, 10, dt); const n = Math.min(1, R.t / .3), f = R.from;
     set(live, o, R.roll + Math.sin(R.s * 3.1) * .002 * R.v); m.x = lerp(f[0], o.x, n); m.y = lerp(f[1], o.y + .72, n) + Math.sin(n * PI) * .7; m.z = lerp(f[2], o.z, n); m.face = f[3] + ang(f[3], o.h) * n; m.vx = Math.sin(o.h) * R.v; m.vz = Math.cos(o.h) * R.v; m.pvx = m.vx; m.pvz = m.vz; m.air = 0; m.vy = 0; m.top = m.y; m.pose = 'sit'; m.sitH = .3; W.safe = R.home;
     if ((R.ck = (R.ck || 0) + R.v * dt) > 2) { R.ck = 0; fx('tick'); if (R.v > 9) RH.shake(.03); }
@@ -135,7 +135,7 @@ const map = (s) => {
     // the camera sits in behind, if you haven't told it otherwise
     if (performance.now() - (I.lookT || 0) > 1100 && !(I.looks > 0)) { const v = W.view; v.yaw += ang(v.yaw, o.h + PI) * Math.min(1, dt * 3.4); v.pitch = damp(v.pitch, .2 - Math.atan(o.sl) * .5, 2.4, dt); }
     m.show(dt, W); m.J.body.rotation.z = -R.lean * .3;
-    if (R.tip >= 1) { const h = R.home; fx('crash'); fx('boom'); RH.shake(.8); RH.pow('TIP', m.x, m.y + 1.2, m.z, 1); G.bits.burst({ x: m.x, y: m.y, z: m.z }, 34, { c: [.8, .55, .25], sp: 7, up: 5, s: .16, g: 9, life: 1.2 }); leave(); live.visible = false; m.place({ x: h.x, y: h.y, z: h.z, face: h.face }); RH.cut(); RH.shock = .8; m.addOb(3); toast(['It went one way and you went the other. Lean into it.', 'You’ve been put back. Somebody’s dusted you.', 'That’s in the accident book. There’s only the one name in it.'][R.n++ % 3], 4); return; }
+    if (R.tip >= 1) { fx('crash'); fx('boom'); RH.shake(.8); RH.pow('TIP', m.x, m.y + 1.2, m.z, 1); G.bits.burst({ x: m.x, y: m.y, z: m.z }, 34, { c: [.8, .55, .25], sp: 7, up: 5, s: .16, g: 9, life: 1.2 }); RH.shock = .8; m.addOb(3); R.tip = 0; R.v = .5; R.t = .31; R.s = Math.max(0, R.s - 20); R.roll = 0; W.view.yaw = on(R.p, R.s, tmp).h + PI; RH.cut(); toast(['It went one way and you went the other. Lean into it.', 'You’ve been put back. Somebody’s dusted you.', 'That’s in the accident book. There’s only the one name in it.'][R.n++ % 3], 4); return; }
     if (I.hop) { I.hop = 0; if (R.t > .6) return leave({ to: aside(o) }); }
     if (!R.p.to && R.p.L - R.s < .9) { fx('pipe'); RH.shake(.2); leave({ to: aside(o) }); }
   };
@@ -315,7 +315,7 @@ const map = (s) => {
   const SC = { dig: 1.5, rab: 1.2, cwtree: 1.45, uehole: 1.15 }[s.n.k] || 1; s.pit(HX, 1.5, HZ - 1.5, { ry: 0, far: 3.2, fov: 58, s: SC, stage: { x: HX, y: .08, z: 8.2 } }); s.exit(HX, .08, 6.4, { r: 1.8, to: { x: HX, y: -15, z: HZ } });
 
   // ================= everything that goes
-  const am = A.mesh(undefined, 30); am.userData.still = 1; am.traverse(o => { o.castShadow = false; }); W.root.add(am);
+  const am = A.mesh(undefined, 64); am.userData.still = 1; am.traverse(o => { o.castShadow = false; }); W.root.add(am);
   const ppl = W.npcs.filter(n => n !== W.who && n !== cr.n), pins = W.pins.filter(p => p.kind === 'clue'); let hurtT = 0, turned = 0, sf = skull.rotation.y;
   W.tick((dt, t) => {
     const m = M, gi = !!W.giants; wheel.rotation.x = -t * .55; spoil.position.set(-.6, 8.7 - (t * 9 % 1.15), -3); spoil.visible = !gi; flag.rotation.y = .3 + Math.sin(t * 1.4) * .25; crane(dt); ghost(dt, t);

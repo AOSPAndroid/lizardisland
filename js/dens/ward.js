@@ -306,8 +306,8 @@ const live = (s, o) => {
 
   const once = o => { let u = 0; return W.door({ ...o, when: () => !u, fn: () => { u = 1; o.fn(); } }); };
   // the doll's house. It's got a you in it, and it knows how far you've come
-  { const dx = 13.6 + 4.86, dy = RY.doll + .74, dz = -6.22, bl = []; for (let l = 0; l < 5; l++) { const g = W.part(q => { for (let k = 0; k < 4; k++) q.blob(k * 2.07 + 1.035, .37, .2, .1, .08, .1, 0xffd9a0, { e: 1, emi: 3.4, solid: 0 }); }); g.position.set(dx, dy + (4 - l) * .45, dz); g.castShadow = false; bl.push(g); }
-    const y1 = W.part(q => { q.box(0, 0, 0, .1, .15, .07, 0x27304a, NS); q.box(0, .13, 0, .12, .035, .09, 0xe8c040, NS); q.blob(0, .21, 0, .09, .1, .09, 0xd8a888, { e: 1, solid: 0 }); q.blob(0, .25, 0, .1, .06, .1, K, { e: 1, solid: 0 }); }); y1.scale.setScalar(1.15); const o1 = W.part(q => sheetFig(q, .26));
+  { const dx = 13.6 + 4.86, dy = RY.doll + .74, dz = -6.22, bl = []; for (let l = 0; l < 5; l++) { const g = W.part(q => { for (let k = 0; k < 4; k++) q.box(k * 2.07 + 1.035, .32, .36, .2, .07, .1, 0xffd9a0, { emi: 3.4, solid: 0 }); }); g.position.set(dx, dy + (4 - l) * .45, dz); g.castShadow = false; bl.push(g); }
+    const y1 = W.part(q => { q.box(0, 0, 0, .1, .15, .07, 0x27304a, NS); q.box(0, .13, 0, .12, .035, .09, 0xe8c040, NS); q.blob(0, .21, 0, .09, .1, .09, 0xd8a888, { e: 1, solid: 0 }); q.blob(0, .25, 0, .1, .06, .1, K, { e: 1, solid: 0 }); }); y1.scale.setScalar(1.15); const o1 = W.part(q => sheetFig(q, 1.6)); o1.scale.setScalar(.2);
     ticks.push((dt, t, w, m) => { const on = Math.abs(m.y - RY.doll) < 3 && m.x > 9; y1.visible = o1.visible = on; bl.forEach((g, l) => { g.visible = on && (l === 0 || !!got(l - 1)); }); if (!on) return; const u = clamp((m.x - 13.6) / 18, 0, 1), r = dy + 2 * .45 + .02; y1.position.set(dx + 2.07 + u * 1.85 + .1, r + Math.abs(Math.sin(t * 12)) * Math.min(.03, hyp(m.vx || 0, m.vz || 0) * .01), dz + .34); y1.rotation.y = m.face; o1.position.set(dx + 7.4 - (t * .12 % 5.2), r, dz + .3); o1.rotation.y = -HP; }); }
 
   // ================= only for this one
