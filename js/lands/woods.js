@@ -42,7 +42,7 @@ const flip = (B) => {
 class Kit {
   constructor(s, fl, o = {}) { Object.assign(this, { s, B: s.B, W: s.W, V: s.V, m: o.mir ? -1 : 1, fl0: fl, spin: [] }); this.top = new T.Group(); this.W.root.add(this.top); this.C = s.city((x, z) => this.fl(x, z)); if (o.mir) { this.back = [flip(this.B), flip(this.V)]; }
     // G is there wherever you look; D is what you'd only see from close to; the rest of it stops where the fog does
-    this.E = new RH.Builder(); this.G = new RH.Builder(); this.D = new RH.Builder(); if (o.mir) this.back.push(flip(this.G), flip(this.D)); this.far = o.far || 60; this.ch = []; this.movs = []; this.W.chunks = []; let q = 0, up = 0;
+    this.E = new RH.Builder(); this.G = new RH.Builder(); this.D = new RH.Builder(); this.G.own = this.D.own = 1; if (o.mir) this.back.push(flip(this.G), flip(this.D)); this.far = o.far || 60; this.ch = []; this.movs = []; this.W.chunks = []; let q = 0, up = 0;
     this.W.tick((dt) => { if (!up) { up = 1; for (const g of this.W.root.children) if (g.userData.still && !g.userData.wd) this.chunks(g, g.children[0] && g.children[0].material === G.matVeil ? 40 : 0); } if ((q -= dt) > 0) return; q = .3; const c = G.cam.position, h = c.y > 60 ? 9 : c.y > 20 ? 1.35 : 1; for (const m of this.movs) m.visible = !m.gone && Math.hypot(m.position.x - c.x, m.position.z - c.z) < (m.far || 62) * h; for (const e of this.ch) e[0].visible = Math.hypot(e[1] - c.x, e[2] - c.z) - e[3] < (e[4] || this.far) * h; }); }
   chunks(g, far) { g.userData.wd = 1; for (const c of g.children) { if (!c.geometry) continue; c.geometry.computeBoundingSphere(); const b = c.geometry.boundingSphere; this.ch.push([c, b.center.x, b.center.z, b.radius * .6, far]); } }
   // people a long way off in the dark aren't anybody yet

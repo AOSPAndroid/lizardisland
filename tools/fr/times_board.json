@@ -168,8 +168,8 @@
  "CHAIR FORTY-ONE": "FAUTEUIL QUARANTE ET UN",
  "*It’s got your name on it. It’s got your name on it in embroidery. That takes months.|*It’s the right height.": "*Il y a ton nom dessus. Il y a ton nom dessus, brodé. Ça prend des mois.|*Il est à la bonne hauteur.",
  "*It’s warm.": "*Il est tiède.",
- "MOTION ": "MOTION",
- "CARRIED, ": "ADOPTÉE,",
+ "MOTION ": "MOTION ",
+ "CARRIED, ": "ADOPTÉE, ",
  "All forty of them press it. At once. Nothing happens. They nod.": "Ils appuient, tous les quarante. En même temps. Il ne se passe rien. Ils hochent la tête.",
  "WHISPER IN ONE’S EAR": "CHUCHOTER À UNE OREILLE",
  "*You lean in. You say: “You don’t have to, you know.”|*The mask doesn’t move.|*Then, very quietly, from inside it: “Is it time to go home?”|*You don’t say anything. You hold its hand for a bit. It’s a hand, this one.": "*Tu te penches. Tu dis : « Vous n’êtes pas obligés, vous savez. »|*Le masque ne bouge pas.|*Puis, tout bas, de l’intérieur : « C’est l’heure de rentrer ? »|*Tu ne dis rien. Tu lui tiens la main un moment. Celle-ci, c’est une main.",
@@ -639,5 +639,6 @@
  "Forty-one.": "Quarante et un.",
  "SEE ABOVE": "VOIR CI-DESSUS",
  "Take his answer back to him. The lift’s past the gate.": "Va lui porter sa réponse. L’ascenseur est après le portail.",
- "times/board.js|LOOK IN THE BIN": "REGARDER DANS LA POUBELLE"
+ "times/board.js|LOOK IN THE BIN": "REGARDER DANS LA POUBELLE",
+ "*You stop pushing. You just hold it there for a bit, near the hole.|*It goes in by itself. It only wanted asking.": "*Tu arrêtes de pousser. Tu la tiens là un moment, près du trou.|*Elle y va toute seule. Elle voulait juste qu’on lui demande."
 }
