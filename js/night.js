@@ -5,6 +5,7 @@ const T = THREE, G = RH.gfx, U = G.u, { clamp, damp, rnd } = RH, PI = Math.PI, S
 const st = () => (S().ph ||= {}), REACH = 17, HALF = .62; RH.dark = 0; let cut = 0, cone = null, conm = null, k = 0, aim = 0, flick = 0, n = 0;
 const N = RH.torch = {
   get on() { return !!(st().torch && S().f.phone); },
+  up: 0,
   flip(v) { const p = st(), o = p.torch; p.torch = v ?? (o ? 0 : 1); if (!!p.torch !== !!o) RH.audio.fx('tick'); if (p.torch) S().f.torch1 = 1; },
   // how far off they can see you, with it on and with it off
   seen: () => N.on ? 1 + .3 * RH.dark : 1 - .42 * RH.dark,
@@ -24,12 +25,23 @@ const want = (W) => { if (W.id === 'home' || W.id === 'title' || W.def.fly) retu
 const pad = () => { let e = document.querySelector('#tor'); if (e) return e; const p = document.querySelector('#pads'); if (!p) return null; e = document.createElement('button'); e.id = 'tor'; e.setAttribute('aria-label', 'Torch'); e.innerHTML = '<svg viewBox="0 0 50 50"><path d="M15 8h20l-5 13v21H20V21z" fill="#f6eeda" stroke="#17130f" stroke-width="3" stroke-linejoin="round"/><path d="M25 27v5" stroke="#17130f" stroke-width="4"/></svg>'; e.onpointerdown = (v) => { v.preventDefault(); RH.audio.wake(); if (!RH.busy()) N.flip(); }; p.append(e); return e; };
 addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.repeat && RH.S && RH.W && !RH.busy() && S().f.phone) N.flip(); });
 
+// it's in your left hand, and it points where you're going. Gives back where the glass is
+const tip = new T.Vector3(), tq = new T.Quaternion(), tp = new T.Quaternion(), te = new T.Euler(0, 0, 0, 'YXZ');
+const held = (m, on, p) => {
+  const J = m.J, h = J && J.hL; if (!h || !RH.toolModel) return null; const hands = m.lad || m.swim || m.mant || m.leap || m.pose || m.roll || m.flip !== undefined; N.up = on && !hands ? 1 : 0;
+  let t = J.torch; if (!t && !N.up) return null; if (!t) { t = J.torch = RH.toolModel('torch'); t.traverse(o => { o.frustumCulled = false; }); } if (t.parent !== h) { h.add(t); t.position.set(0, -.06, .02); } t.visible = !!N.up; if (!N.up || !J.root.visible) return null;
+  h.updateWorldMatrix(true, false); h.getWorldQuaternion(tp).invert(); t.quaternion.copy(tp).multiply(tq.setFromEuler(te.set(-p, aim, 0))); t.updateMatrix(); return t.localToWorld(tip.set(0, 0, .2));
+};
+// the light starts at the glass, or as near it as there's room for before the wall
+const light = (m, H, y, side) => { const f = H ? clamp((H.x - m.x) * Math.sin(aim) + (H.z - m.z) * Math.cos(aim), 0, Math.max(0, Math.min(.8, U.uTorS.value[4] - .45))) : 0; U.uTor.value.set(m.x + Math.cos(aim) * side + Math.sin(aim) * f, y, m.z - Math.sin(aim) * side + Math.cos(aim) * f); };
+// you've moved since: the light comes along
+{ const show = RH.me.show; RH.me.show = function (...a) { const r = show.apply(this, a); if (N.up && cone && cone.visible) { const H = held(this, 1, -.15); if (H) { light(this, H, clamp(H.y, this.y + .7, this.y + 1.7), clamp((H.x - this.x) * Math.cos(aim) - (H.z - this.z) * Math.sin(aim), -.35, .35)); } } return r; }; }
 const beam = (dt, W) => {
   const m = RH.me, on = N.on && !m.hidden && !(m.swim && m.under) && W.id !== 'title' && !W.def.fly; flick = Math.max(0, flick - dt); k = damp(k, on ? (flick > 0 && Math.sin(U.uTime.value * 47) + Math.sin(U.uTime.value * 31) > .2 ? .12 : 1) : 0, on ? 22 : 16, dt); if (k < .02) k = 0;
-  aim += wrap(m.face - aim) * Math.min(1, dt * 11); const y = m.y + 1.25, p = -.15, D = U.uTorD.value; U.uTor.value.set(m.x, y, m.z); D.set(Math.sin(aim) * Math.cos(p), Math.sin(p), Math.cos(aim) * Math.cos(p)); U.uTorK.value.x = k * (W.id === 'home' ? 1.6 : 3.4) * (1 - .45 * RH.belief); U.uTorK.value.w = REACH;
+  aim += wrap(m.face - aim) * Math.min(1, dt * 11); const p = -.15, H = held(m, on && k > .1, p), y = H ? clamp(H.y, m.y + .7, m.y + 1.7) : m.y + 1.25, side = H ? clamp((H.x - m.x) * Math.cos(aim) - (H.z - m.z) * Math.sin(aim), -.35, .35) : 0, D = U.uTorD.value; light(m, H, y, side); D.set(Math.sin(aim) * Math.cos(p), Math.sin(p), Math.cos(aim) * Math.cos(p)); U.uTorK.value.x = k * (W.id === 'home' ? 1.6 : 3.4) * (1 - .45 * RH.belief); U.uTorK.value.w = REACH;
   if (k && (n++ & 1) === 0) { const s = U.uTorS.value, a = { x: m.x, y, z: m.z }; for (let i = 0; i < 9; i++) { const q = aim + (4 - i) * HALF / 4; s[i] = REACH * W.ray(a, { x: m.x + Math.sin(q) * REACH, y: y - .6, z: m.z + Math.cos(q) * REACH }, 0, true); } }
   if (!cone) { const g = new T.CylinderGeometry(1, .05, 1, 18, 1, true); g.rotateX(PI / 2).translate(0, 0, .5); conm = G.coneMat(0xffeec8, .3, 23); { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); } cone = new T.Mesh(g, conm); cone.frustumCulled = false; }
-  if (cone.parent !== W.root) W.root.add(cone); cone.visible = k > .03; if (cone.visible) { const L = Math.min(9, U.uTorS.value[4] + .3); cone.position.set(m.x + Math.sin(aim) * .35, y, m.z + Math.cos(aim) * .35); cone.rotation.set(-p, aim, 0, 'YXZ'); cone.scale.set(L * .5, L * .42, L); conm.uniforms.k.value = .3 * k * (.35 + .65 * RH.dark); }
+  const on3 = H ? m.J.torch : W.root; if (cone.parent !== on3) on3.add(cone); cone.visible = k > .03; if (cone.visible) { const L = Math.min(9, U.uTorS.value[4] + .3); if (H) cone.position.set(0, 0, .2); else cone.position.set(m.x + Math.sin(aim) * .35, y, m.z + Math.cos(aim) * .35); if (H) cone.rotation.set(0, 0, 0); else cone.rotation.set(-p, aim, 0, 'YXZ'); cone.scale.set(L * .5, L * .42, L); conm.uniforms.k.value = .3 * k * (.35 + .65 * RH.dark); }
 };
 
 // ---- what's in it with you. They don't like being looked at, so look at them

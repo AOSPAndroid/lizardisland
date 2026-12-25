@@ -4,7 +4,7 @@ module.exports = {
   first: { 'theories.js': [[['const ADJ = [', '// ---- the board: a web of nodes.'], made + '\n']] },
   // YOU is a word the code uses to know who's talking, so it only changes where it's painted on something
   all: [[/'en-GB'/g, "'fr-FR'"], [/'“' \+/g, "'«\u00a0' +"], [/(\+ '[.,!?…]?)”/g, '$1\u00a0»'], [/\b(tx|tf|fitx?|text|rm)\(((?:[Bq], |-?\d+, -?\d+, )?)'YOU'/g, "$1($2'TOI'"], [/'BOB', 'JO', 'YOU', 'ANN'/g, "'BOB', 'JO', 'TOI', 'ANN'"], [/'YOU', 'YOU'\]\[i\]/g, "'TOI', 'TOI'][i]"], [/'HOR', 'YOU'/g, "'HOR', 'TOI'"], [/\[i\] : 'YOU', 0/g, "[i] : 'TOI', 0"], [/\[ser \? 'YOU'/g, "[ser ? 'TOI'"], [/, 'YOU'\]\[i\], 0/g, ", 'TOI'][i], 0"], [/, 'YOU'\]\); for/g, ", 'TOI']); for"]],
-  'ui.js': [['${esc(who)}', '${esc(who === \'YOU\' ? \'TOI\' : who)}', 2], ['? \'on\' : \'off\')', '? \'oui\' : \'non\')', 3]],
+  'ui.js': [['${esc(who)}', '${esc(who === \'YOU\' ? \'TOI\' : who)}', 2], ['? \'on\' : \'off\')', '? \'oui\' : \'non\')', 4]],
   'phone.js': [['/^[A-Z]/i.test(n) && !/UNKNOWN|NUMBER/.test(n)', '/^[A-ZÀ-Ü]/i.test(n) && !/INCONNU|NUMÉRO/.test(n)']],
   'lands/citywork.js': [["S().btn || 'no'", "S().btn || 'zéro'"]],
   'lands/city40.js': [["? 'them' : 'one'", "? 'les boutons' : 'le bouton'"]],
