@@ -123,7 +123,7 @@ let hearT = 0; const hear = (dt, e) => { if (!snd.lp || !snd.ok()) return; const
   if ((hearT -= dt) > 0) return; hearT = .5; if (e.N > .3) { const c = [261.6, 329.6, 392, 493.9][Math.floor(Math.random() * 4)]; tone(c, 2.4, { v: .018 * e.N, a: .8 }); } if (e.Q > .3 && Math.random() < .7) { for (let i = 0; i < 3; i++) tone([523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], .07, { dl: i * .11, type: 'square', v: .012 * e.Q }); } if (e.M > .2) for (let i = 0; i < 8; i++) puff(.03, 1900, { dl: i * .045 + Math.random() * .02, v: .035 * e.M, q: 3 }); if (e.X > .3) { tone(62, .5, { v: .1, a: .1 }); hearT = .9; } if (e.H > .3) { tone(56, .16, { v: .26 }); tone(50, .2, { v: .2, dl: .2 }); hearT = 1; } if (e.W > .5 && Math.random() < .12) fx('step'); };
 
 // ================= what it looks like. A dozen lines on the end of the picture, and no loops
-const E = { D: 0, N: 0, M: 0, Q: 0, Z: 0, X: 0, C: 0, H: 0, W: 0, A: 0 }, U = { ca: { value: new T.Vector4() }, cb: { value: new T.Vector4() }, cc: { value: new T.Vector4(1, 1, 1, 1) }, cd: { value: new T.Vector4() } };
+const E = { D: 0, N: 0, M: 0, Q: 0, Z: 0, X: 0, C: 0, H: 0, W: 0, A: 0 }, U = { ca: { value: new T.Vector4(0, 0, 0, 0) }, cb: { value: new T.Vector4(0, 0, 0, 0) }, cc: { value: new T.Vector4(1, 1, 1, 1) }, cd: { value: new T.Vector4(0, 0, 0, 0) } }; // an empty Vector4 ends in a 1: that was half a hangover, until the first tick
 { const i0 = G.init; G.init = function (...a) { const r = i0.apply(this, a); try { const m = G.pOut.s.children.find(o => o.material).material; let s = m.fragmentShader; const put = (x, y) => { if (!s.includes(x)) throw Error('- ' + x); s = s.replace(x, () => y); };
   put('void main(){\n  vec2 u=v,', `uniform vec4 ca,cb,cc,cd;
 void main(){
@@ -172,7 +172,7 @@ const ahead = (dt, W) => {
 // ================= every frame
 const DRY = 430; let eyeT = 0, coughT = 6, wantT = 0, drip = 0, moth = 0;
 const tick = (dt, W) => {
-  if (!RH.S || !W || W.id === 'title') { E.A = 0; return; } const s = st(), busy = RH.busy(), go = !busy && !W.def.fly; dt = Math.min(dt, .1);
+  if (!RH.S || !W || W.id === 'title') { if (E.A || U.ca.value.w) for (const k in E) E[k] = 0; V4(U.ca, 0, 0, 0, 0); V4(U.cb, 0, 0, 0, 0); V4(U.cc, 1, 1, 1, 1); V4(U.cd, 0, 0, 0, 0); return; } const s = st(), busy = RH.busy(), go = !busy && !W.def.fly; dt = Math.min(dt, .1);
   if (PEND.length && !busy && !RH.going && !RH.locked) { PEND.length = 0; hush(); return; }
   if (go) {
     for (const id of Object.keys(s.on)) { const r = s.on[id]; if (!L[id] || (r.t += dt) >= r.T) worn(s, id); }
@@ -416,7 +416,7 @@ IN.add('chpub', { n: 'La Même Chose', map: 'LA MÊME CHOSE', kind: 'bar', in: '
   W.npc('chmoi', -2.3, 0, -3.3, 0, { name: 'MOIRA', r: 2.6, reach: 2.6, talk: jt('chsame', 'MOIRA', () => L8t.moi()) });
   W.door({ x: .4, y: 0, z: -1.25, r: 1.15, label: 'LA MÊME CHOSE', fn: () => buy({ n: 'La Même Chose', items: ['pint', 'short', 'tap'], who: 'MOIRA', now: 1, bg: 0x3a1c1c, foot: 'C’est la même pompe partout.', sold: () => { S.f.chpints = (S.f.chpints || 0) + 1; }, said: ['MOIRA: Voilà. Comme la dernière fois.|YOU: Je ne suis jamais venu.|MOIRA: C’est ce que tu as dit la dernière fois.', 'MOIRA: Voilà, il a son compte.|YOU: Qui ça ?|MOIRA: Celui que tu deviens après celui-là.', 'MOIRA: Je le mets sur ta note.|YOU: J’ai payé.|MOIRA: Je sais. Ça aussi, c’est sur ta note.'] }) });
   // through to the back. The last word on the wall's older than the wall
-  k.door(5.86, 0, -2.9, -Q, 'DOWN TO THE CELLAR', () => { if (S.f.chcel || RH.jobs.done('chsame')) return RH.go('in_chcellar', 'in'); return RH.scene(() => tell('MOIRA: Ça, c’est la cave, mon chou.|YOU: Il y a quoi en bas ?|MOIRA: Je n’ai jamais eu besoin d’y aller.')); }, { c: 0x4a3020, sp: 'cellar', sign: 'CAVE' }); k.seen('C’EST LA MÊME PINTE', -2.2, 2.62, 4.44, 3.6, .4, 0xff5a4a, PI); k.seen('LA RENDRE', -.9, 1.9, -4.4, 3, .5, 0x9fe05a);
+  k.door(5.86, 0, -2.9, -Q, 'DESCENDRE À LA CAVE', () => { if (S.f.chcel || RH.jobs.done('chsame')) return RH.go('in_chcellar', 'in'); return RH.scene(() => tell('MOIRA: Ça, c’est la cave, mon chou.|YOU: Il y a quoi en bas ?|MOIRA: Je n’ai jamais eu besoin d’y aller.')); }, { c: 0x4a3020, sp: 'cellar', sign: 'CAVE' }); k.seen('C’EST LA MÊME PINTE', -2.2, 2.62, 4.44, 3.6, .4, 0xff5a4a, PI); k.seen('LA RENDRE', -.9, 1.9, -4.4, 3, .5, 0x9fe05a);
   { const V = W.V; V.rod([-.9, .1, -3.9], [5.8, .1, -3.9], .06, 0xff5a4a, { n: 6, emi: 2.4 }); V.rod([-.9, .1, -3.9], [-.9, 1, -3.9], .06, 0xff5a4a, { n: 6, emi: 2.4 }); }
   // he doesn't drink. He's only come in for the company, and to see who else gets told no
   { const n = W.npc('chpell', 5.2, 0, -.9, -Q, { name: 'M. PELL', r: 1.7, stay: 1, talk: () => L8t.pell() }); if (n && RH.devil && RH.devil.folk) RH.devil.folk(n, 3); if (RH.devil && RH.devil.mark) RH.devil.mark(B, -5.84, 1.75, 2.75, Q, { k: 'chalk', s: .5 }); }

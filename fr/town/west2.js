@@ -2,7 +2,7 @@
 (() => {
 const T = THREE, G = RH.gfx, P = RH.props, IN = RH.IN, DAY = RH.DAY, PH = RH.PH, FU = PH.fu, { tell, toast, fx, back } = IN, { K, IR, WH, Y, R, WD, PI } = IN.c, { clamp, rnd, lerp } = RH, { at } = RH.CITY, Q = PI / 2, hyp = Math.hypot, F = () => RH.S.f, me = () => RH.me, H = PH.H, house = PH.house;
 const TH = RH.story.T, PR = RH.PROP, GI = RH.GIANTS, { tx, plinth } = RH.propkit, ask = (w, q, l) => RH.ui.ask(w, q, l), wait = (ms) => RH.wait(ms), done = (id) => RH.jobs.done(id), clean = (W, f) => RH.jobs.clean(W, f), txt = DAY.text, near = ([x, z], r) => hyp(me().x - x, me().z - z) < r;
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; });
 const door = (n) => { const h = house(n), [x, z] = h.p(2.4, 5.35); return { at: [x, z, h.r], y: .3 }; };
 const FAM = [0x4a6a9a, 0xd88a9a, 0xd8b84a, 0xe8e0d0], HR = [0x4a3020, 0x9a6a3a, 0x4a3020, 0x9a6a3a], WHO = ['LUI', 'ELLE', 'LE GARÇON', 'LA FILLE'];
 // the front room of any of them, as somewhere of its own. The wallpaper's the only thing that changes

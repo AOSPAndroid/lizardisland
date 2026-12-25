@@ -8,7 +8,7 @@ const S = () => RH.S, F = () => RH.S.f, fx = (n) => RH.audio.fx(n), toast = (t, 
 const C = RH.cast, PR = RH.PROP, GI = RH.GIANTS, TH = RH.story.T, SET = RH.SET, SK = RH.SKIN, { tx, plinth, page } = RH.propkit;
 const Y = 0xf2c230, RD = 0xb83a2c, PV = 0x7f8eb8, PZ = 0x8a99c4, ROAD = 0x4a567e, WD = 0x8a5e3a, WRM = 0xffc27a, ICE = 0xbfe0ff, WL = 0xb89a6a, GRN = 0x5f8a72;
 const sm = (v) => { v = clamp(v); return v * v * (3 - 2 * v); }, once = (id, t, s = 4) => { const f = F(); if (f[id]) return 0; f[id] = 1; if (t) toast(t, s); return 1; }, jd = (id) => !!(RH.jobs.done && RH.jobs.done(id)), J1 = (id) => { const q = S().jobs?.[id]; return q && q.i >= 0 ? q : null; };
-const lines = (n, l) => l.split('|').map(e => { const m = e.match(/^YOU: ([^]*)$/), o = e.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ’'.() -]{2,28}): ([^]*)$/); return m ? ['YOU', m[1]] : e[0] === '*' ? ['', e.slice(1)] : o ? [o[1], o[2]] : [n, e]; });
+const lines = (n, l) => l.split('|').map(e => { const m = e.match(/^YOU: ([^]*)$/), o = e.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0,’'.() -]{2,28}): ([^]*)$/); return m ? ['YOU', m[1]] : e[0] === '*' ? ['', e.slice(1)] : o ? [o[1], o[2]] : [n, e]; });
 const clap = () => { for (let i = 0; i < 16; i++) setTimeout(() => fx(i % 3 ? 'snap' : 'slap'), i * 70 + Math.random() * 60); };
 const tell = (l, n = '') => RH.chat(lines(n, l));
 

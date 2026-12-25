@@ -21,7 +21,8 @@ class Kit {
   constructor(s, o) { const top = o.top || (() => 0); Object.assign(this, { s, o, B: s.B, V: s.V, W: s.W, S: s.S, n: s.n, top, C: s.city(top) }); s.W.k = this; s.W.nt = o.env.night || 0; s.W.mk = o.key; }
   L(x, y, z, c = 0xffc070, i = 2, r = 10, o) { return this.W.light({ x, y, z, col: c, int: i, range: r, ...o }); }
   // the ground, and ground you can walk under
-  grass(x0, z0, x1, z1, st, cols, o) { this.C.terrain(x0, z0, x1, z1, st, cols, o); return this; }
+  // cols can be (x, z) => colour
+  grass(x0, z0, x1, z1, st, cols, o) { if (typeof cols === 'function') { const C = Object.create(this.C), B = this.B; C.B = { quad: (a, b, c, d, q, p) => B.quad(a, b, c, d, cols((a[0] + c[0]) / 2, (a[2] + c[2]) / 2), p) }; C.terrain(x0, z0, x1, z1, st, [0], o); return this; } this.C.terrain(x0, z0, x1, z1, st, cols, o); return this; }
   lid(x0, z0, x1, z1, y = 0, h = .5) { return this.B.solid(x0, y - h, z0, x1, y, z1); }
   slab(x0, z0, x1, z1, y, c, o = {}) { const h = o.h ?? .4; this.B.box((x0 + x1) / 2, y - h, (z0 + z1) / 2, x1 - x0, h, z1 - z0, c, { pat: 'slab', solid: 1, ...o }); return this; }
   // a wall along x or z with ways through it: gaps [from, to, height]

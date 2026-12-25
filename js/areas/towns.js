@@ -29,7 +29,7 @@ const one = (W, t, fn) => {
   if (B.tris.length) keep(W, B.mesh(undefined, 26, 1), t.id); if (V.tris.length) keep(W, V.mesh(G.matVeil), t.id); for (const s of B.solids) { s.tw = t.id; W.solids.push(s); cell(W, s); }
   if (RH.reveal.more) RH.reveal.more(W, B.solids); return more === RH.MORE; // it wants to be asked again
 };
-const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
+const up = (W, t) => { const q = W.towns[t.id]; q.st = 2; W.talls = null; RH.solid.fill(W, q.seen, t.id, 1); q.seen = null; if (q.far) q.far.visible = false; if (RH.jobs.town) RH.jobs.town(W, t.id); };
 const down = (W, t) => {
   const id = t.id, q = W.towns[id]; if (RH.jobs.untown) RH.jobs.untown(W, id); for (const g of W.signs) if (g.tw === id) for (const m of g.m) if (m) m.userData.tw = id; if (RH.reveal.less) RH.reveal.less(W, id);
   for (const o of [...W.root.children]) if (o.userData.tw === id) { W.root.remove(o); o.traverse(c => { if (c.geometry && !(W.city && [W.city.gg, W.city.gb].includes(c.geometry))) c.geometry.dispose(); if (c.skeleton) c.skeleton.dispose(); }); }

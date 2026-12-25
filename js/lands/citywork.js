@@ -4,7 +4,7 @@ const T = THREE, G = RH.gfx, P = RH.props, { clamp, rnd, lerp, damp, ang } = RH,
 const TH = RH.story.T, PR = RH.PROP, GI = RH.GIANTS, FO = RH.FOE, C = RH.cast, { tx, plinth, page, lines, eyes } = RH.propkit, S = () => RH.S, me = RH.me, fx = (k) => RH.audio.fx(k), toast = (s, t = 2.8) => RH.ui.toast(s, t), wait = (ms) => RH.wait(ms), ask = (w, q, l) => RH.ui.ask(w, q, l), roof = (h) => PV + h;
 const gap = (x, z, q = me) => Math.hypot(q.x - x, q.z - z), by = (x, y, z, r) => gap(x, z) < r && Math.abs(me.y - y) < 2.4, pace = () => Math.hypot(me.vx, me.vz), aim = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), done = (id) => RH.jobs.done(id), LOOK = () => 'Hold LOOK';
 // 'MILKMAN: words|YOU: words|*something happens' into lines of talk
-const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), go = async (a, s) => { RH.locked = false; await RH.go(a, s); };
+const L = (s) => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : ['', q.replace(/^\*/, '')]; }), tell = (s) => RH.say(...L(s)), go = async (a, s) => { RH.locked = false; await RH.go(a, s); };
 
 // ================= who they are
 Object.assign(C, {

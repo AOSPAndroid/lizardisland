@@ -123,7 +123,7 @@ let hearT = 0; const hear = (dt, e) => { if (!snd.lp || !snd.ok()) return; const
   if ((hearT -= dt) > 0) return; hearT = .5; if (e.N > .3) { const c = [261.6, 329.6, 392, 493.9][Math.floor(Math.random() * 4)]; tone(c, 2.4, { v: .018 * e.N, a: .8 }); } if (e.Q > .3 && Math.random() < .7) { for (let i = 0; i < 3; i++) tone([523, 587, 659, 784, 880][Math.floor(Math.random() * 5)], .07, { dl: i * .11, type: 'square', v: .012 * e.Q }); } if (e.M > .2) for (let i = 0; i < 8; i++) puff(.03, 1900, { dl: i * .045 + Math.random() * .02, v: .035 * e.M, q: 3 }); if (e.X > .3) { tone(62, .5, { v: .1, a: .1 }); hearT = .9; } if (e.H > .3) { tone(56, .16, { v: .26 }); tone(50, .2, { v: .2, dl: .2 }); hearT = 1; } if (e.W > .5 && Math.random() < .12) fx('step'); };
 
 // ================= what it looks like. A dozen lines on the end of the picture, and no loops
-const E = { D: 0, N: 0, M: 0, Q: 0, Z: 0, X: 0, C: 0, H: 0, W: 0, A: 0 }, U = { ca: { value: new T.Vector4() }, cb: { value: new T.Vector4() }, cc: { value: new T.Vector4(1, 1, 1, 1) }, cd: { value: new T.Vector4() } };
+const E = { D: 0, N: 0, M: 0, Q: 0, Z: 0, X: 0, C: 0, H: 0, W: 0, A: 0 }, U = { ca: { value: new T.Vector4(0, 0, 0, 0) }, cb: { value: new T.Vector4(0, 0, 0, 0) }, cc: { value: new T.Vector4(1, 1, 1, 1) }, cd: { value: new T.Vector4(0, 0, 0, 0) } }; // an empty Vector4 ends in a 1: that was half a hangover, until the first tick
 { const i0 = G.init; G.init = function (...a) { const r = i0.apply(this, a); try { const m = G.pOut.s.children.find(o => o.material).material; let s = m.fragmentShader; const put = (x, y) => { if (!s.includes(x)) throw Error('no place for ' + x); s = s.replace(x, () => y); };
   put('void main(){\n  vec2 u=v,', `uniform vec4 ca,cb,cc,cd;
 void main(){
@@ -172,7 +172,7 @@ const ahead = (dt, W) => {
 // ================= every frame
 const DRY = 430; let eyeT = 0, coughT = 6, wantT = 0, drip = 0, moth = 0;
 const tick = (dt, W) => {
-  if (!RH.S || !W || W.id === 'title') { E.A = 0; return; } const s = st(), busy = RH.busy(), go = !busy && !W.def.fly; dt = Math.min(dt, .1);
+  if (!RH.S || !W || W.id === 'title') { if (E.A || U.ca.value.w) for (const k in E) E[k] = 0; V4(U.ca, 0, 0, 0, 0); V4(U.cb, 0, 0, 0, 0); V4(U.cc, 1, 1, 1, 1); V4(U.cd, 0, 0, 0, 0); return; } const s = st(), busy = RH.busy(), go = !busy && !W.def.fly; dt = Math.min(dt, .1);
   if (PEND.length && !busy && !RH.going && !RH.locked) { PEND.length = 0; hush(); return; }
   if (go) {
     for (const id of Object.keys(s.on)) { const r = s.on[id]; if (!L[id] || (r.t += dt) >= r.T) worn(s, id); }

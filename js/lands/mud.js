@@ -38,7 +38,7 @@ const mover = (W, B, w, h, d, get) => { const p0 = get(0), q = B.solid(p0[0] - w
 // a roof
 const lid = (W, x0, x1, z0, z1, y0, y1, fn) => { const m = part(W, fn); m.receiveShadow = true; void [x0, x1, z0, z1, y0, y1]; return m; };
 // people who've noticed what you've been up to. fn(S) gives what they'd say now
-const say1 = (name, l) => RH.chat(l.split('|').map(s => { const m = s.match(/^([A-Z][A-Z’. ]+): (.*)$/s); return m ? [m[1], m[2]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; }));
+const say1 = (name, l) => RH.chat(l.split('|').map(s => { const m = s.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): (.*)$/s); return m ? [m[1], m[2]] : [s[0] === '*' ? '' : name, s.replace(/^\*/, '')]; }));
 const pal = (s, cast, name, x, y, z, f, fn, o = {}) => { let k = 0; const [w, i] = cast.split('/'); return s.W.npc(w, x, y, z, f, { i: +i || 0, name, ...o, talk: async () => { const l = fn(RH.S); await say1(name, l[k++ % l.length]); } }); };
 const only = (W, fn, on) => { const i = W.ticks.length; W.tick(fn); const f = W.ticks[i]; RH.jobs.clean(W, () => { W.ticks = W.ticks.filter(q => q !== f); if (on) on(); }); };
 const unpart = (W, ...l) => RH.jobs.clean(W, () => { for (const m of l) W.root.remove(m); });

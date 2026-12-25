@@ -75,7 +75,7 @@ const DN = { // and from underneath
   stairs: (B, w) => { for (let i = 0; i < 9; i++) B.box(0, 0, -.2 - i * .36, 2.6, .24 * (i + 1), .36, 0x7a7e8a, { pat: 'slab', solid: 1 }); for (const s of [-1, 1]) { B.box(s * 1.4, 0, -1.7, .2, 4.4, 3.4, 0x5a5e6a, { pat: 'tile', solid: 1 }); B.rod([s * 1.2, 1, 0], [s * 1.2, 3.2, -3.3], .035, 0xd8c070); } B.box(0, 2.1, -3.5, 2.8, 2.3, .1, 0x8aa4e8, { emi: .7 }); },
   door: (B, w) => UP.door(B, w), lift: (B, w) => { for (const s of [-1, 1]) { B.box(s * .48, .06, 0, .92, 2.3, .1, w.col ?? 0xc8a24a, { pat: 'metal' }); B.box(s * 1.1, 0, 0, .24, 2.7, .2, 0x4a4e58); } B.box(0, 2.5, 0, 2.4, .4, .2, 0x4a4e58); B.blob(0, 2.7, .12, .16, .16, .1, 0xff5040, { emi: 2.6 }); }
 };
-const LB = { steps: 'DESCENDRE', manhole: 'PAR LA PLAQUE D’ÉGOUT', cellar: 'DOWN TO THE CELLAR', hatch: 'OUVRIR LA TRAPPE', grate: 'SQUEEZE THROUGH', well: 'DESCENDRE', door: 'ENTRER', lift: 'PRENDRE L’ASCENSEUR' };
+const LB = { steps: 'DESCENDRE', manhole: 'PAR LA PLAQUE D’ÉGOUT', cellar: 'DESCENDRE À LA CAVE', hatch: 'OUVRIR LA TRAPPE', grate: 'SE FAUFILER', well: 'DESCENDRE', door: 'ENTRER', lift: 'PRENDRE L’ASCENSEUR' };
 RH.waysIn = (C) => { for (const id in WAYS) { const w = WAYS[id], { W, B } = C, when = w.when ? () => w.when(RH.S) : undefined;
   if (!C.dig) { const t = regionUp(w); if ((t ? t.id : null) !== (C.town || null)) continue; const [x, z, r = 0] = w.up, y = topY(w), [a, b] = at(x, z, r)(0, w.k === 'manhole' || w.k === 'well' ? .6 : .7); if (w.k) { B.push(x, y, z, r); UP[w.k](B, w); B.pop(); } W.door({ x: a, z: b, y, r: w.r || 1.7, label: w.label || LB[w.k] || 'DESCENDRE', when, fn: () => { (RH.S.f.ways ||= {})[id] = 1; if (w.go && w.go(RH.S) === false) return; RH.go('under', 'way_' + id); } }); if (w.lit !== 0 && w.k !== 'manhole') W.light({ x: a, y: y + 2.4, z: b, col: w.lc ?? 0xffe0b0, int: 1.3, range: 7 }); }
   else { const t = regionDn(w); if (!t || t.id !== C.town) continue; const [x, y, z, r = 0] = w.dn, [a, b] = at(x, z, r)(0, .7); if (w.dk) { B.push(x, y, z, r); DN[w.dk](B, w, C, y); B.pop(); } W.door({ x: a, z: b, y, r: w.r || 1.7, label: w.label2 || (w.dk === 'ladder' ? 'REMONTER' : w.dk === 'lift' ? 'PRENDRE L’ASCENSEUR' : 'REMONTER'), when, fn: () => { (RH.S.f.ways ||= {})[id] = 1; if (w.back && w.back(RH.S) === false) return; RH.go('city', 'way_' + id); } }); W.light({ x: a, y: y + 2.4, z: b, col: w.lc2 ?? 0xa8c0ff, int: 1.8, range: 8 }); }
@@ -84,9 +84,9 @@ D.push(function ways(C) { const { W } = C; for (const id in WAYS) { const w = WA
 
 // ---- the place
 RH.areas.under = {
-  name: 'UNDERNEATH', get sub() { return ['It’s the same as up there. It’s just more honest', 'Everybody’s got a basement. They all join up', 'You can hear the traffic. There isn’t any'][Math.floor(RH.S.t) % 3]; }, free: 1, inside: 1, shut: 1,
+  name: 'DESSOUS', get sub() { return ['C’est comme là-haut. C’est juste plus honnête', 'Tout le monde a une cave. Elles communiquent toutes', 'On entend la circulation. Il n’y en a pas'][Math.floor(RH.S.t) % 3]; }, free: 1, inside: 1, shut: 1,
   env: { rain: 0, sky: 0, wet: .8, ssr: .6, floor: -999, kill: -70, near: 16, den: .03, fog: 0x0a0c12, inks: [0x0a0b12, 0x4a5a8a, 0xeee6d2, 9, .16], hemi: [0x8a96c0, 0x2a2430, .22], moon: [0xa8b8e0, .06], dir: [-8, 24, 6], music: 'hollow' },
-  task(S, W) { return W.note || 'It all joins up. Everything down here goes somewhere.'; },
+  task(S, W) { return W.note || 'Tout communique. En bas, tout mène quelque part.'; },
   goal: () => null,
   build(B, W, S) {
     for (const id in WAYS) { const [x, y, z, r = 0] = WAYS[id].dn, [a, b] = at(x, z, r)(0, 1.5); W.spawn('way_' + id, a, y, b, r); } for (const k in RH.UNDER) for (const [id, q] of Object.entries(RH.UNDER[k].spots || {})) W.spawn('u_' + id, q.x, q.y, q.z, q.f || 0);
@@ -96,14 +96,14 @@ RH.areas.under = {
       // each bit of it has its own light. You walk out of one and into the next
       const t = underAt(m.x, m.z); if (t !== now) { was = now ? now.inks || base.inks : base.inks; now = t; u = 0; if (t) { const h = t.hemi || base.hemi; G.hemi.color.set(h[0]); G.hemi.groundColor.set(h[1]); W.hk = h[2]; const f = t.fog || [base.near, base.den]; W.fk = f; } } if (now && u < 1) { u = Math.min(1, u + dt / 1.4); G.inks(was, now.inks || base.inks, u); } if (W.hk !== undefined) { const k = 1 - Math.exp(-dt * 2); G.hemi.intensity = lerp(G.hemi.intensity, W.hk, k); U.uFog.value.x = lerp(U.uFog.value.x, W.fk[0], k); U.uFog.value.y = lerp(U.uFog.value.y, W.fk[1], k); }
       if ((mt -= dt) < 0) { mt = .3; const um = S.um ||= {}; for (const r of W.umap) if (m.x > r[0] - .5 && m.x < r[2] + .5 && m.z > r[1] - .5 && m.z < r[3] + .5 && m.y > r[4] - .8 && m.y < r[4] + r[5]) um[r.slice(0, 4).map(v => Math.round(v)).join('_')] = Math.round(r[4]); }
-      if ((q -= dt) < 0 && !RH.busy()) { q = .5; if (t && W.tn !== t.id) { W.tn = t.id; const f = S.f.unders ||= {}; f[t.id] = (f[t.id] || 0) + 1; RH.ui.place(t.t, [t.s || 'You’ve not been under here before', t.s2 || 'You’ve been under here before'][f[t.id] > 1 ? 1 : 0]); RH.save(); } }
+      if ((q -= dt) < 0 && !RH.busy()) { q = .5; if (t && W.tn !== t.id) { W.tn = t.id; const f = S.f.unders ||= {}; f[t.id] = (f[t.id] || 0) + 1; RH.ui.place(t.t, [t.s || 'Tu n’es jamais venu là-dessous', t.s2 || 'Tu es déjà venu là-dessous'][f[t.id] > 1 ? 1 : 0]); RH.save(); } }
     });
   }
 };
 
 // ---- the map of it: the bits you've walked, darker the further down they are, and where the trains go
 RH.underMap = (sheet, el, fitMap, midMap, tapTo) => {
-  const S = RH.S, W = RH.W, m = RH.me, e = sheet('map', 'Underneath'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), I = '#17130f', um = Object.entries(S.um || {}).map(([k, y]) => [...k.split('_').map(Number), y]).sort((a, b) => a[4] - b[4]), wy = Object.keys(S.f.ways || {}).filter(k => WAYS[k]); v.append(c); e.append(v, foot); foot.innerHTML = `<span><b>${wy.length}/${Object.keys(WAYS).length}</b> ways down</span><span>Dark is deep.</span>`;
+  const S = RH.S, W = RH.W, m = RH.me, e = sheet('map', 'Dessous'), v = el('div', 'view'), c = el('canvas'), foot = el('div', 'foot'), I = '#17130f', um = Object.entries(S.um || {}).map(([k, y]) => [...k.split('_').map(Number), y]).sort((a, b) => a[4] - b[4]), wy = Object.keys(S.f.ways || {}).filter(k => WAYS[k]); v.append(c); e.append(v, foot); foot.innerHTML = `<span><b>${wy.length}/${Object.keys(WAYS).length}</b> descentes</span><span>Plus c’est noir, plus c’est profond.</span>`;
   let x0 = m.x - 60, x1 = m.x + 60, z0 = m.z - 40, z1 = m.z + 40; for (const r of um) { x0 = Math.min(x0, r[0] - 12); x1 = Math.max(x1, r[2] + 12); z0 = Math.min(z0, r[1] - 12); z1 = Math.max(z1, r[3] + 12); }
   const draw = () => {
     if (!c.isConnected) return; const r = Math.min(3, devicePixelRatio || 1), k = Math.max(fitMap(v, x1 - x0, z1 - z0), 1.6), w = (x1 - x0) * k, h = (z1 - z0) * k; c.width = Math.min(4096, w * r); c.height = Math.min(4096, h * r); c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.setTransform(c.width / (x1 - x0), 0, 0, c.height / (z1 - z0), -x0 * c.width / (x1 - x0), -z0 * c.height / (z1 - z0)); x.fillStyle = '#c9c0a4'; x.fillRect(x0, z0, x1 - x0, z1 - z0); const fs = 13 / k; x.textAlign = 'center'; x.lineJoin = 'round';
@@ -118,16 +118,16 @@ RH.wayMap = (x, s) => { for (const id in WAYS) { const w = WAYS[id], [a, b] = w.
 
 // ================= who has which bit. Same x and z as the street above it
 const R = (id, n, t, b, o) => RH.town(id, { w: 'under', n, t, b, near: 70, ...o });
-R('us', 'Old Avalon', 'LE VIEIL AVALON', [-134, -118, -10, 110], { inks: [0x0d0a10, 0x8a5a3a, 0xf0e4cc, 9, .16], hemi: [0xb09a90, 0x2a2024, .2] });
-R('ue', 'The Middle', 'THE MIDDLE', [-10, -118, 118, 110], { inks: [0x0a0c12, 0x3a6a8a, 0xeee8d8, 9, .16], hemi: [0x8aa0c8, 0x24242e, .24] });
-R('uw', 'The Basements', 'THE BASEMENTS', [-262, -110, -134, 110], { inks: [0x120d0c, 0xa8743a, 0xf6ead0, 9, .2], hemi: [0xd8b890, 0x3a2a26, .26] });
-R('uf', 'Under the Fields', 'UNDER THE FIELDS', [-430, -240, -262, 132], { inks: [0x0e0b08, 0x8a6a34, 0xf0e6cc, 8.6, .14], hemi: [0xb8a080, 0x2a2018, .18] });
-R('un', 'The Shelter', 'THE SHELTER', [30, -246, 118, -118], { inks: [0x100e10, 0xb08a4a, 0xf6eedc, 9, .24], hemi: [0xe0d0b0, 0x3a3034, .32] });
-R('ug', 'The Works', 'WHERE THE GRID COMES FROM', [-110, -246, 30, -118], { inks: [0x050a0a, 0x1f8a5a, 0xdcf0e0, 9, .12], hemi: [0x70d0a0, 0x101a16, .18] });
-R('uh', 'The Deep State', 'THE DEEP STATE', [-262, -246, -110, -110], { inks: [0x0c0a0a, 0x8a3a3a, 0xf4ead6, 9, .18], hemi: [0xd0b0a0, 0x2a2024, .24] });
+R('us', 'Le Vieil Avalon', 'LE VIEIL AVALON', [-134, -118, -10, 110], { inks: [0x0d0a10, 0x8a5a3a, 0xf0e4cc, 9, .16], hemi: [0xb09a90, 0x2a2024, .2] });
+R('ue', 'Le Milieu', 'LE MILIEU', [-10, -118, 118, 110], { inks: [0x0a0c12, 0x3a6a8a, 0xeee8d8, 9, .16], hemi: [0x8aa0c8, 0x24242e, .24] });
+R('uw', 'Les Caves', 'LES CAVES', [-262, -110, -134, 110], { inks: [0x120d0c, 0xa8743a, 0xf6ead0, 9, .2], hemi: [0xd8b890, 0x3a2a26, .26] });
+R('uf', 'Sous les champs', 'SOUS LES CHAMPS', [-430, -240, -262, 132], { inks: [0x0e0b08, 0x8a6a34, 0xf0e6cc, 8.6, .14], hemi: [0xb8a080, 0x2a2018, .18] });
+R('un', 'L’Abri', 'L’ABRI', [30, -246, 118, -118], { inks: [0x100e10, 0xb08a4a, 0xf6eedc, 9, .24], hemi: [0xe0d0b0, 0x3a3034, .32] });
+R('ug', 'L’Usine', 'D’OÙ VIENT LE COURANT', [-110, -246, 30, -118], { inks: [0x050a0a, 0x1f8a5a, 0xdcf0e0, 9, .12], hemi: [0x70d0a0, 0x101a16, .18] });
+R('uh', 'L’État profond', 'L’ÉTAT PROFOND', [-262, -246, -110, -110], { inks: [0x0c0a0a, 0x8a3a3a, 0xf4ead6, 9, .18], hemi: [0xd0b0a0, 0x2a2024, .24] });
 R('uv', 'La Ville Basse', 'LA VILLE BASSE', [-262, -430, 118, -246], { inks: [0x08080e, 0xa83a8a, 0xf0e8e0, 9, .2], hemi: [0xb08ad0, 0x1e1c2c, .22] });
 R('ua', 'les Objets trouvés', 'OBJETS TROUVÉS', [-98, 110, 216, 240], { inks: [0x0a0c14, 0x4a5ab0, 0xf0eadc, 9, .18], hemi: [0x9aa8e0, 0x2a2834, .26] });
-R('uc', 'The Drains', 'THE DRAINS', [-262, 110, -98, 236], { inks: [0x070c0e, 0x2a7a7a, 0xe6eedc, 9, .14], hemi: [0x70a8a8, 0x162022, .2] });
-R('ui', 'Under the Sea', 'UNDER THE SEA', [118, -90, 330, 110], { inks: [0x060a14, 0x2a5a9a, 0xe8eee6, 9, .16], hemi: [0x7aa8e0, 0x141e2c, .22] });
-R('ud', 'The Low Church', 'THE LOW CHURCH', [200, -242, 332, -90], { inks: [0x0c0606, 0xa83420, 0xf4e2c8, 8.6, .2], hemi: [0xd08a70, 0x241414, .16] });
+R('uc', 'Les Égouts', 'LES ÉGOUTS', [-262, 110, -98, 236], { inks: [0x070c0e, 0x2a7a7a, 0xe6eedc, 9, .14], hemi: [0x70a8a8, 0x162022, .2] });
+R('ui', 'Sous la mer', 'SOUS LA MER', [118, -90, 330, 110], { inks: [0x060a14, 0x2a5a9a, 0xe8eee6, 9, .16], hemi: [0x7aa8e0, 0x141e2c, .22] });
+R('ud', 'La Basse-Église', 'LA BASSE-ÉGLISE', [200, -242, 332, -90], { inks: [0x0c0606, 0xa83420, 0xf4e2c8, 8.6, .2], hemi: [0xd08a70, 0x241414, .16] });
 })();

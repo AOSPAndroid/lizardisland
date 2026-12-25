@@ -35,7 +35,7 @@ const beam = (dt, W) => {
 // ---- what's in it with you. They don't like being looked at, so look at them
 const B0 = 0x050507, sh = []; let next = 14, told = 0;
 const shade = () => RH.person({ skin: B0, hair: B0, do: 'bald', top: B0, legs: B0, shoe: B0, glove: B0, leg: .6, tor: .6, arm: .62, wide: .3, s: 1.2, top2(B, d) { const h = d.headS; for (const s of [-1, 1]) B.blob(s * h * .34, h * .5, h * .74, h * .13, h * .1, h * .06, 0xfff4c0, { e: 1, u: 7, v: 5, emi: 9 }); } });
-const drop = (W, q) => { W.root.remove(q.J.root); sh.splice(sh.indexOf(q), 1); };
+const drop = (W, q) => { W.lose(q.J.root); sh.splice(sh.indexOf(q), 1); };
 const shades = (dt, W) => {
   const m = RH.me; for (const q of [...sh]) if (q.W !== W) sh.splice(sh.indexOf(q), 1);
   const calm = RH.busy() || RH.police.hunting() || m.swim || m.hidden || W.hid || W.calm.some(c => hyp(c.x - m.x, c.z - m.z) < c.r) || W.foes.some(f => f.state === 'walk');

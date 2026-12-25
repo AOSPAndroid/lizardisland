@@ -856,5 +856,9 @@
 "under/ua.js|Where are you?": "Tu es où ?",
 "under/ua.js|Get on": "Monter",
 "under/ua.js|MIND": "POUSSEZ-VOUS",
-"under/ua.js|LOST PROPERTY": "OBJETS TROUVÉS"
+"under/ua.js|LOST PROPERTY": "OBJETS TROUVÉS",
+"under/ua.js|Back down to Lost Property. ": "Redescends aux Objets trouvés. ",
+"under/ua.js|The STAFF door, round the back of Terminal 1.": "La porte PERSONNEL, derrière le Terminal 1.",
+"under/ua.js|There’s a manhole, out by the planes.": "Y a une plaque d’égout, dehors, près des avions.",
+"under/ua.js|There’s a hatch, out past the fuel tanks.": "Y a une trappe, dehors, après les cuves de kérosène."
 }

@@ -76,7 +76,7 @@ D.chalk = (W) => { const V = W.V, c = S().chalk ||= {}; CH.forEach(([x, y0, z], 
 
 // ---- things that happen when you aren't ready for them. Each one is a function that runs until it says it's done
 const off = (x, y, z) => !RH.project(x, y, z).ok, near = (W, a, b, fn) => { const m = RH.me; for (let i = 0; i < 60; i++) { const an = Math.random() * 6.28, d = a + Math.random() * (b - a), x = m.x + Math.sin(an) * d, z = m.z + Math.cos(an) * d, y = W.ground(x, m.y + .6, z, .3); if (Math.abs(y - m.y) > 1 || W.around(x, z).some(s => !s.off && x > s.x0 - .5 && x < s.x1 + .5 && z > s.z0 - .5 && z < s.z1 + .5 && s.y1 > y + .5 && s.y0 < y + 1.8)) continue; if (!fn || fn(x, y, z)) return D.at = { x, y, z }; } return null; };
-const put = (W, J, p, f) => { J.root.position.set(p.x, p.y, p.z); J.root.rotation.y = f ?? Math.atan2(RH.me.x - p.x, RH.me.z - p.z); W.root.add(J.root); return J; }, gone = (W, J) => { W.root.remove(J.root); return true; }, dist = (p) => Math.hypot(p.x - RH.me.x, p.z - RH.me.z), face = (p) => Math.atan2(RH.me.x - p.x, RH.me.z - p.z);
+const put = (W, J, p, f) => { J.root.position.set(p.x, p.y, p.z); J.root.rotation.y = f ?? Math.atan2(RH.me.x - p.x, RH.me.z - p.z); W.root.add(J.root); return J; }, gone = (W, J) => { W.lose(J.root); return true; }, dist = (p) => Math.hypot(p.x - RH.me.x, p.z - RH.me.z), face = (p) => Math.atan2(RH.me.x - p.x, RH.me.z - p.z);
 const sting = (v = .8) => { RH.audio.fx('sting'); RH.shock = Math.max(RH.shock, v); RH.shake(.35); };
 const EV = D.EV = {
   // eyes, in the dark, in pairs

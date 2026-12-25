@@ -691,7 +691,7 @@ RH.job('ptdish', {
   ask: [['DOREEN', 'Moi, c’est Doreen. Je m’occupe de la parabole.'], ['YOU', 'Elle est ÉTEINTE.'], ['DOREEN', 'C’est mon travail. Je la garde éteinte. C’est du boulot, elle en veut.'], ['DOREEN', 'Il y a quelque chose là-haut que je veux sur bande. On vise d’en haut, avec les plaques. Va sur celle qui s’allume.']],
   q: 'Seulement, y a des choses qui grimpent. Elles aiment le chaud. Tu veux bien ?', yes: 'Je vais viser', no: 'Je vais regarder', pay: 9,
   steps: [
-    { t: 'En haut des marches, tout en haut.', at: [DX + 4, DTOP, DZ + 5], r: 2.6, auto: 1, hint: 'Steps are round the front. Hold on to your hat. You haven’t got a hat.' },
+    { t: 'En haut des marches, tout en haut.', at: [DX + 4, DTOP, DZ + 5], r: 2.6, auto: 1, hint: 'L’escalier est devant. Tiens bien ton chapeau. Tu n’as pas de chapeau.' },
     { get t() { const q = RH.W && RH.W.ptj; return q ? q.jam ? 'Fais-les tomber. Ils la bloquent.' : `Reste sur la plaque allumée. ${Math.floor(q.s)} sur ${HOLD}.` : 'Reste sur la plaque allumée.'; }, hint: 'Celle qui est ALLUMÉE, mon chou.',
       goal: (W) => { const q = W.ptj; return !q || q.side === 0 ? null : q.side < 0 ? [PLL[0], DTOP, PLL[1]] : [PLR[0], DTOP, PLR[1]]; },
       setup(W, J) {

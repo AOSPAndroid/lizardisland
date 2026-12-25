@@ -170,7 +170,7 @@ const personal = (n = 6) => {
   if (tr > 2) out.push({ q: `Vous savez maintenant ${tr} choses avec certitude. Laquelle aimeriez-vous ne plus savoir ?`, a: ['TOUTES', 'NÉANT', 'CELLE DE JEUDI'], then: ['C’est possible. Pas ici.', 'Ça leur est égal, de toute façon.', 'Tout le monde dit celle-là.'] });
   out.push(
     { q: 'Quelle heure était-il la dernière fois que vous avez regardé ?', a: ['2:07', '2:07', '2:07'], then: ['Exact.', 'Exact, mais l’autre était plus jolie.', 'Exact.'] },
-    { q: 'Il y a trois personnes sur cette image. Laquelle est vous ?', fig: 'people', a: ['CELLE DE GAUCHE', 'THE MIDDLE', 'CELLE DE DROITE'], then: ['Non. Mais elle le croit aussi.', 'Pas encore.', 'Il va être si content.'] },
+    { q: 'Il y a trois personnes sur cette image. Laquelle est vous ?', fig: 'people', a: ['CELLE DE GAUCHE', 'LE MILIEU', 'CELLE DE DROITE'], then: ['Non. Mais elle le croit aussi.', 'Pas encore.', 'Il va être si content.'] },
     { q: 'Il y a quelqu’un derrière vous. Ne regardez pas. Ça vous va, s’il reste ?', a: ['OUI', 'NON'], slip: 1, as: 'OUI', at: 2.2, then: ['Il va rester.', 'Il va rester.'] },
     { q: 'Si tout pouvait être réglé d’ici le matin, voudriez-vous savoir ce que c’était, « tout » ?', a: ['OUI', 'RÉGLEZ ÇA'], then: ['C’est noté. Ça ne changera rien.', 'Bien.'] },
     { q: 'Vous avez le pouce sur la vitre. C’est à qui de lâcher ?', a: ['À MOI', 'LE VÔTRE'], then: ['Allez-y, alors.', 'Pas nous.'] },

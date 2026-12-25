@@ -230,4 +230,6 @@ RH.areas.plane = {
   task: () => 'Trouve ta place.'
 };
 Object.assign(RH, { Bay, OBS, BAYS, ODDS: ODD, planOf: plan });
+// most of the town is one of these two dozen people, and a few of them are after you. They get dressed while you read the title (RH.skin keeps what they're made of)
+for (let i = 0; i < 30; i++) (RH.early ||= []).push(() => i < 24 ? RH.cast.op(i) : RH.cast.watcher(i - 24));
 })();

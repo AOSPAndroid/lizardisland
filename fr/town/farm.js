@@ -5,7 +5,7 @@ const K = 0x17151c, WH = 0xf5ecd9, Y = 0xf2c230, IR = 0x20242c, R = 0xd0503c, WD
 const F = () => RH.S.f, me = () => RH.me, fx = (n) => RH.audio.fx(n), toast = (s, t = 3) => RH.ui.toast(s, t), pick = (l) => l[Math.floor(Math.random() * l.length)], ask = (w, q, l) => RH.ui.ask(w, q, l), look = () => RH.belief > .5, wait = (ms) => RH.wait(ms), done = (id) => RH.jobs.done(id), live = (id) => RH.jobs.live(id);
 const gap = (x, z) => hyp(me().x - x, me().z - z), by = (x, y, z, r) => gap(x, z) < r && Math.abs(me().y - y) < 2.4;
 // 'TED: words|YOU: words|*something happens'
-const L = (s, who = '') => s.split('|').map(q => { const m = q.match(/^([A-Z][A-Z0-9 .,’&?-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : q[0] === '*' ? ['', q.slice(1)] : [who, q]; }), tell = (s, w) => RH.say(...L(s, w)), chat = (s, w) => RH.chat(L(s, w));
+const L = (s, who = '') => s.split('|').map(q => { const m = q.match(/^([A-ZÀ-ÝŒ][A-ZÀ-ÝŒ0-9 \u00a0.,’&?()-]*): ([\s\S]*)$/); return m ? [m[1], m[2]] : q[0] === '*' ? ['', q.slice(1)] : [who, q]; }), tell = (s, w) => RH.say(...L(s, w)), chat = (s, w) => RH.chat(L(s, w));
 
 const TOWN = RH.town('farm', { s: 'C’est de là que vient le lait. Personne n’a demandé comment', s2: 'On t’avait gardé une place à la tombola', stop: [-274, 26.5, 0],
   plan: { b: [[-285, 8, 18, 10, 10, 0x6a6680], [-297.5, 8, 7, 7, 20, 0x6a6680], [-296, 49.2, 10, 8, 4.6, 0x6a5e6e], [-307.7, 49.2, 8.4, 8, 4.6, 0x625a70], [-318.7, 49.2, 8.4, 8, 4.6, 0x6a5e6e], [-280, 56, 8, 8.5, 4.6, 0x625a70], [-280.5, 71, 8, 8.5, 4.4, 0x6a5e6e], [-309.5, 77, 13, 10, 5, 0x6e5a50], [-316.5, 95, 10, 14, 5.6, 0x5c5a78]], road: [[-430, 28.5, -262, 35.5], [-343, -10, -337, 132], [-272, 35.5, -267.6, 86]], green: [[-300, 86, -266, 130], [-318, 0, -272, 22]], water: [[-282.6, 109.6, -271.4, 120.4]] } });
@@ -96,7 +96,7 @@ const duckB = (b, c = 0xf4efe0) => { b.flat = 1; b.blob(0, .1, 0, .26, .2, .42, 
 // ================= the lie of it: grass, two lanes and the one road out
 const AS = 0x5a6278, asp = { pat: 'asph', wet: 1 }, G1 = [0x3a6a48, 0x35634a, 0x40724a, 0x3c6c52], CO = [0x7a7890, 0x6e6c86, 0x86849a, 0x747290];
 const dash = (B, x, z, w, d) => B.box(x, .018, z, w, .012, d, 0xd8d0b8, { no: 'd' });
-piece((C, W, B) => { HALO = []; POOL = []; W.lhc = []; W.lh = {}; VB = BB = null;
+piece((C, W, B) => { HALO = []; POOL = []; W.lhc = []; W.lh = {}; BB.tris.length = VB.tris.length = 0; for (const k of ['dvq', 'dvg', 'polq']) delete BB[k]; // whatever was left from last time. Not the thing it's in, or this bit's never put down
   C.terrain(-303, 37, -262, 132, 3.45, G1); B.quad([-345, .012, 35.5], [-262, .012, 35.5], [-262, .012, 28.5], [-345, .012, 28.5], AS, asp); for (let x = -264; x > -334; x -= 5) dash(B, x, 32, 2, .13); C.terrain(-345, 35.5, -262, 37, 4.2, G1); C.terrain(-345, 27, -262, 28.5, 4.2, G1);
   C.terrain(-272, 37, -267.6, 85, 1.6, [0x6a6478, 0x625e74], { up: .06, pat: 'asph', wet: .8 }); C.terrain(-300, 85, -267.6, 105, 2.05, CO, { up: .05, pat: 'slab', wet: .75 });
 });

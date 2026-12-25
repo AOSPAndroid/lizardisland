@@ -16,7 +16,7 @@ RH.town('uh', { w: 'under', s: 'Préparez vos papiers. C’est un autre pays', s
 
 // ================= the ways down
 UH.anthem = async () => { const l = ['Debout pour l’hymne. Vous étiez debout. Encore plus debout', '♪ Profond, profond, profond. Nous dormons ♪', '♪ Nous n’avons jamais rien perdu. On a cherché. On cherche ♪', '♪ Oui à la file ! Oui au tampon ! ♪', '♪ (Il y a un deuxième couplet. Il n’est pas disponible.) ♪']; for (const s of l) { fx('chord'); await RH.say(['L’ASCENSEUR', s]); } };
-RH.way('uh_a', { up: [-240, -150, 0], k: 'cellar', dn: [-253, A, -137.2, 0], dk: 'ladder', h: 2.8, col: 0x5a2a2a, lc: 0xffc890, lc2: 0xa8c0ff, label: 'DOWN TO THE CELLAR' });
+RH.way('uh_a', { up: [-240, -150, 0], k: 'cellar', dn: [-253, A, -137.2, 0], dk: 'ladder', h: 2.8, col: 0x5a2a2a, lc: 0xffc890, lc2: 0xa8c0ff, label: 'DESCENDRE À LA CAVE' });
 RH.way('uh_b', { up: [-196, -214, 0], k: 'lift', dn: [-195, S0, -226.7, 0], dk: 'lift', col: 0x8a2a30, lc: 0xffc890, lc2: 0xffd8a0,
   go: () => { if (F().uhanth) { fx('lift'); return; } RH.scene(async () => { fx('lift'); await RH.lids(0, 400); await UH.anthem(); F().uhanth = 1; RH.ui.say(null); RH.go('under', 'way_uh_b'); setTimeout(() => RH.lids(1, 500), 900); }); return false; } });
 RH.way('uh_c', { up: [-130, -200, 0], k: 'manhole', dn: [-123.4, S0, -205.4, 0], dk: 'ladder', h: 3.2 });
