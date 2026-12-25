@@ -53,7 +53,8 @@ function hall(B, W, yr) {
     for (const s of [-1, 1]) b.box(s * 143, 0, .2, 202, 34, .4, wc, { no: 'dsuew', pat: 'conc' });
     for (let z = -48; z > -640; z -= 52) for (const [a, e] of z > -180 ? [[-245, -42], [42, 245]] : [[-245, 245]]) b.box((a + e) / 2, 30.6, z, e - a, .5, .5, 0x10121e, { no: 'unew' });
   }).castShadow = false; RH.OE.leds(W, L);
-  W.spawn('more', 23, 0, -175, 0); W.door({ x: 23, z: -179.6, r: 1.5, label: 'DUCK UNDER THE ROPE', fn: () => { RH.audio.fx('step'); return RH.go(yr ? 'dcmore07' : 'dcmore', 'in'); } });
+  // anywhere along it will do, except on top of the door in the middle
+  W.spawn('more', RH.OE.under ?? 23, 0, -175, 0); W.door({ get x() { return clamp(RH.me.x, -40, 40); }, z: -179.6, r: 2.2, label: 'DUCK UNDER THE ROPE', when: () => yr || Math.abs(RH.me.x) > 3.4, fn: () => { RH.OE.under = Math.round(clamp(RH.me.x, -40, 40)); RH.audio.fx('step'); return RH.go(yr ? 'dcmore07' : 'dcmore', 'in'); } });
 }
 // ================= THE REST OF IT. One aisle, and one crossing, and that's all there is, in every direction, for as long as you like to walk.
 // You're always in the same fourteen metres by sixty. Everything you can see is drawn alike, so when you're put back nobody can tell, and that includes you.
