@@ -140,7 +140,7 @@ const nb = (B, x0, x1, z0, z1, y, c, o = {}) => {
   const h = o.h ?? .6, w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, e = o.e ?? 1.25, q = .1;
   B.box(x, y - h, z, w, h, d, 0x0b0a12, { top: 0x100e1a }); if (!o.no) B.solid(x0, y - h, z0, x1, y, z1);
   for (const a of [z0, z1]) B.box(x, y - .05, a, w + q, q, q, c, { emi: e }); for (const a of [x0, x1]) B.box(a, y - .05, z, q, q, d - q, c, { emi: e });
-  if (h > .4) { B.box(x, y - h, z1, w + q, .05, .06, c, { emi: e * .5 }); for (const a of [x0, x1]) B.box(a, y - h, z1, .06, h - .06, .06, c, { emi: e * .5 }); }
+  if (h > .4) { B.box(x, y - h - .01, z1, w + q, .05, .06, c, { emi: e * .5 }); for (const a of [x0, x1]) B.box(a, y - h, z1, .06, h - .06, .06, c, { emi: e * .5 }); }
   if (o.g) { const g = dim(c, .32); for (let a = x0 + o.g; a < x1 - .1; a += o.g) B.box(a, y, z, .035, .012, d - .2, g, { emi: .35 }); for (let a = z0 + o.g; a < z1 - .1; a += o.g) B.box(x, y, a, w - .2, .014, .035, g, { emi: .35 }); }
 };
 // lines round a box, and nothing in it
@@ -172,7 +172,7 @@ SET.hngame = {
 const LATER = [[[16.2, 10.9, -16, 3, 3], [20, 13.8, -19, 3, 3], [-6.4, 26.4, -38, 2.4, 2.4], [6, 24.4, -34.6, 2.4, 2.4]], [[-20, 11.4, -16, 3, 3], [-16.4, 11, -16, 3, 3], [17, 13.8, -18.6, 3, 3]]];
 SET.hngame.map = (s) => {
   const { B, V, W } = s, Q = W.at = {}, city = s.city(() => 0), lt = (x, y, z, c, k = 2, r = 11) => s.light(x, y, z, c, k, r); W.grav = .55;
-  const st = (x0, x1, za, ya, zb, yb, c) => { const n = Math.ceil(Math.abs(yb - ya) / .33), dz = (zb - za) / n, dy = (yb - ya) / n; for (let i = 0; i < n; i++) { const z = za + dz * (i + .5), y = ya + dy * (i + 1); B.box((x0 + x1) / 2, y - .34, z, x1 - x0, .34, Math.abs(dz) + .01, 0x0b0a12); B.box((x0 + x1) / 2, y - .03, z + Math.abs(dz) / 2, x1 - x0, .06, .05, c, { emi: 1 }); B.solid(x0, y - .5, z - Math.abs(dz) / 2, x1, y, z + Math.abs(dz) / 2); } };
+  const st = (x0, x1, za, ya, zb, yb, c) => { const n = Math.ceil(Math.abs(yb - ya) / .33), dz = (zb - za) / n, dy = (yb - ya) / n; for (let i = 0; i < n; i++) { const z = za + dz * (i + .5), y = ya + dy * (i + 1); B.box((x0 + x1) / 2, y - .332, z, x1 - x0, .34, Math.abs(dz) + .01, 0x0b0a12); B.box((x0 + x1) / 2, y - .03, z + Math.abs(dz) / 2, x1 - x0, .06, .05, c, { emi: 1 }); B.solid(x0, y - .5, z - Math.abs(dz) / 2, x1, y, z + Math.abs(dz) / 2); } };
   const sx = (xa, ya, xb, yb, z0, z1, c) => { const n = Math.ceil(Math.abs(yb - ya) / .33), dx = (xb - xa) / n, dy = (yb - ya) / n; for (let i = 0; i < n; i++) { const x = xa + dx * (i + .5), y = ya + dy * (i + 1); B.solid(x - Math.abs(dx) / 2, y - .5, z0, x + Math.abs(dx) / 2, y, z1); if (i % 2) B.box(x, y, (z0 + z1) / 2, .07, .02, z1 - z0 - .2, c, { emi: .6 }); B.box(x, y - .3, (z0 + z1) / 2, Math.abs(dx) + .01, .3, z1 - z0, 0x0b0a12); }
     for (const z of [z0, z1]) { B.rod([xa, ya + .08, z], [xb, yb + .08, z], .07, c, { n: 4, emi: 1.3 }); B.rod([xa, ya - .62, z], [xb, yb - .62, z], .05, c, { n: 4, emi: .8 }); for (let i = 0; i < 8; i++) { const a = i / 8, b = a + .125; B.rod([lerp(xa, xb, a), lerp(ya, yb, a) - .62, z], [lerp(xa, xb, b), lerp(ya, yb, b), z], .03, c, { n: 3, emi: .6 }); } } };
   // something that goes from one place to another and never asks why
@@ -210,7 +210,7 @@ SET.hngame.map = (s) => {
   nb(B, -22, -10.6, -28, -20.6, 16.5, GN, { g: 2 }); nb(B, 10.6, 22, -28, -20.6, 16.5, GN, { g: 2 }); mover([-8.6, 16.5, -24], [8.6, 16.5, -24], 3.4, 3, CY, 5); for (const q of [-1, 1]) city.lad(q * 12, -20.5, 0, 10.5, 6, { col: CY, into: 1.4 }); lt(-16, 20, -23, GN, 2, 11); lt(16, 20, -23, GN, 2, 11); mover([12.7, 16.5, -29.6], [12.7, 23, -29.6], 2.6, 2.6, GN, 4); pix(B, EYE, -16.4, 17.6, -27.6, .42, GN);
   // ---- the high scores
   nb(B, -14, 11.2, -36, -28.6, 23, PK, { g: 2 }); nb(B, 11.2, 14, -36, -31, 23, PK); city.lad(-12.4, -28.5, 0, 16.5, 6.5, { col: GN, into: 1.4 }); lt(-8, 26.6, -31, PK, 2, 11); lt(8, 26.6, -31, PK, 2, 11);
-  for (const q of [-1, 1]) { B.box(q * 8.4, 23, -36.3, 11.2, 7.1, .6, 0x0b0a12); wire(B, q * 8.4, 23.1, -36.3, 11.2, 7, .6, PK, 1.2, .1); B.solid(q * 8.4 - 5.6, 23, -36.6, q * 8.4 + 5.6, 30.1, -36); } B.box(0, 27.8, -36.3, 5.6, 2.3, .6, 0x0b0a12); B.solid(-2.8, 27.8, -36.6, 2.8, 30.1, -36);
+  for (const q of [-1, 1]) { B.box(q * 8.4, 23, -36.3, 11.2, 7.1, .6, 0x0b0a12); wire(B, q * 8.4, 23.11, -36.3, 11.22, 7, .63, PK, 1.2, .1); B.solid(q * 8.4 - 5.6, 23, -36.6, q * 8.4 + 5.6, 30.1, -36); } B.box(0, 27.8, -36.3, 5.6, 2.3, .6, 0x0b0a12); B.solid(-2.8, 27.8, -36.6, 2.8, 30.1, -36);
   [['1ST', 'YOU', '207'], ['2ND', 'YOU', '206'], ['3RD', 'YOU', '205'], ['4TH', 'YOU', '204'], ['5TH', 'YOU', '203']].forEach((r, i) => r.forEach((w, j) => tf(B, w, -11.8 + j * 3.4, 29 - i * 1.16, -35.94, 3, [WH, i ? PK : Y, GN][j], .115, { emi: i ? .9 : 1.5 }))); ['412TH', 'KEITH', '1'].forEach((w, j) => tf(B, w, 5 + j * 3.4, 29, -35.94, 2.8, WH, .1, { emi: .8 })); tf(B, 'NOBODY’S EVER LOST', 8.4, 26.4, -35.94, 9.6, CY, .13, { emi: 1.1 }); tf(B, 'IT WON’T HAVE IT', 8.4, 24.9, -35.94, 9.6, CY, .13, { emi: 1.1 });
   // ---- on top of its own name
   nb(B, -11, 11, -43, -36.75, 30.2, Y, { g: 2 }); lt(0, 34, -39, Y, 2.2, 12); city.lad(-10.2, -35.95, 0, 23, 7.2, { col: Y, into: 1.6 }); tf(B, 'IT’S YOUR GO', 0, 32.6, -42.6, 20, GN, .46, { emi: 1.5, th: .2 });

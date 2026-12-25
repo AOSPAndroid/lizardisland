@@ -466,7 +466,7 @@ cut('hill', 84, -140, function* (C, W, B) {
 put('hill', 60, -108, (C, W, B) => { read(C, 58.4, -107, 'HOLD THE POLE', ['*It’s humming. It’s only a stick with a rag on.|*You let go. You’ve still got the hum.', '*Every bird for a mile is facing it.'], { r: 1.3 }); { const V = VQ; for (const s of [-1, 1]) for (const q of [-1, 1]) V.rod([60 + s * 2, 0, -108 + q * 2], [60 + s * .3, 34, -108 + q * .3], .1, 0xff6a5a, { emi: 1.4, n: 4 }); for (let i = 0; i < 8; i++) V.box(60, i * 4, -108, 4 - i * .42, .1, 4 - i * .42, 0xff6a5a, { emi: 1 }); V.blob(60, 35, -108, 1.4, 1.4, 1.4, 0xff4a4a, { e: 1, emi: 4, u: 8, v: 6 }); } });
 
 // ================= down the well, as far as the rope goes
-RH.areas.ol_deep = { name: 'The Well', age: A, inside: 1, shut: 1, env: { fog: [2, .05], night: 0, hemi: [0x7a8e9e, 0x24282e, .62], inks: [0x0a0c10, 0x3a5a6a, 0xe8dcc0, 6.4, .3], moon: [0xaab4c0, .1] }, task: () => 'Go as far as the ledge.',
+RH.areas.ol_deep = { name: 'The Well', age: A, inside: 1, shut: 1, env: { floor: -999, sky: 0, fog: [2, .05], night: 0, hemi: [0x7a8e9e, 0x24282e, .62], inks: [0x0a0c10, 0x3a5a6a, 0xe8dcc0, 6.4, .3], moon: [0xaab4c0, .1] }, task: () => 'Go as far as the ledge.',
   build(B, W) {
     const R = 5.4, wall = (y0, h, r = R) => { for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2; if (y0 < 3 && Math.abs(RH.ang(a, PI)) < .3) continue; B.push(Math.sin(a) * (r + .5), y0, Math.cos(a) * (r + .5), a); B.box(0, 0, 0, 1.96, h, 1, [0x3a3e44, 0x44484c, 0x34383e][(i + Math.floor(y0)) % 3], { pat: 'conc', solid: 1 }); B.pop(); } }; for (let k = 0; k < 6; k++) wall(k * 3, 3); B.cyl(0, 18.2, 0, R + 1, .05, 0xc8d4dc, { n: 20, emi: 1.4 });
     // the ledge goes round. The middle doesn't

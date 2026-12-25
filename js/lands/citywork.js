@@ -486,7 +486,7 @@ RH.dial('13', L('MR. DOBBS: Is it about the piano?|YOU: What piano?|MR. DOBBS: O
 // ================= out in the street
 const inside = (a) => Object.keys(JB).some(k => live(k) && JB[k].steps[S().jobs[k].i].area === a);
 CI.D.push((C) => {
-  const { B, W } = C, back = (id, x, y, z, f, label, dx = x, dz = z) => { W.spawn(id, x, y, z, f); W.door({ x: dx, y, z: dz, r: 2.2, label, when: () => !Object.keys(JB).some(k => live(k) && JB[k].steps[S().jobs[k].i].to === id), fn: () => RH.go(id, 'in') }); };
+  const { B, W } = C, back = (id, x, y, z, f, label, dx = x, dz = z) => { W.spawn(id, x, y, z, f); W.door({ x: dx, y, z: dz, r: 2.2, label, when: () => !Object.keys(JB).some(k => live(k) && (JB[k].steps[S().jobs[k].i] || {}).to === id), fn: () => RH.go(id, 'in') }); };
   W.cw ||= watch(W);
   // somewhere to watch from
   C.car(49.2, 0, PI / 2, 0x3f7a5a); C.hide(51.2, 1.2, 'GET IN THE CAR', { in: [49.2, 0] }); CAR = W.hides[W.hides.length - 1]; lock(W, { kind: 'lock', id: 'cwboot', x: 49.2, y: 0, z: 3.4, hard: 1, label: 'TRY THE BOOT', pay: 5, say: '*A blanket, a flask, and nine hundred photographs of a man not blinking.|*In the last one he’s looking straight at the camera.|*It’s been taken from inside this boot.' });

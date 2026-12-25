@@ -138,17 +138,19 @@ const base = (W, x, z) => { const f = W.env.floor, y = typeof f === 'function' ?
 // a rail isn't a step: you can land on one, you can't stroll up it
 const rail = (s) => s.rl ??= s.cr ? 1 : !s.move && !s.o && Math.min(s.x1 - s.x0, s.z1 - s.z0) < .15 && Math.max(s.x1 - s.x0, s.z1 - s.z0) > .3 && s.y1 - s.y0 > .5 ? 1 : 0;
 A.ground = function (x, y, z, r = .16, step = STEP) { let g = base(this, x, z); const l = this.around(x, z); for (let i = 0; i < l.length; i++) { const s = l[i]; if (s.off || s.cr || x <= s.x0 - r || x >= s.x1 + r || z <= s.z0 - r || z >= s.z1 + r || s.y1 <= g || s.y0 > y + step) continue; if (s.o || s.rd) { if (!over(s, x, z, r)) continue; const t = top(s, x, z); if (t <= y + step && t > g) g = t; } else if (s.y1 <= y + (s.y1 > y + .1 && rail(s) ? .1 : step)) g = s.y1; } return g; };
-A.ceil = function (x, y, z, r = .16) { let c = 999; for (const s of this.around(x, z)) if (!s.off && s.y1 > y && s.y0 < c && over(s, x, z, r)) { const b = under(s, x, z); if (b >= y && b < c) c = b; } return c; };
-// out of whatever you're in, by the shortest way
+A.ceil = function (x, y, z, r = .16) { let c = 999; for (const s of this.around(x, z)) if (!s.off && s.y1 > (s.lid ? y - .8 : y) && s.y0 < c && over(s, x, z, r)) { const b = under(s, x, z); if ((b >= y || s.lid) && b < c) c = b; } return c; }; // lid: a ceiling. It's for your head, even when that's already in it
+// out of whatever you're in, by the shortest way. Not out from under a ceiling: that's through the wall
 const shove = (p, s, r, h, step) => {
-  if (s.off || p.y + step >= s.y1 && !(p.y + .1 < s.y1 && rail(s)) || p.y + h <= s.y0) return 0; if (p.x <= s.x0 - r || p.x >= s.x1 + r || p.z <= s.z0 - r || p.z >= s.z1 + r) return 0; let x0 = s.x0, x1 = s.x1, z0 = s.z0, z1 = s.z1, X = p.x, Z = p.z, o = s.o; if (o && !fits(s)) o = null;
+  if (s.off || s.lid || p.y + step >= s.y1 && !(p.y + .1 < s.y1 && rail(s)) || p.y + h <= s.y0) return 0; if (p.x <= s.x0 - r || p.x >= s.x1 + r || p.z <= s.z0 - r || p.z >= s.z1 + r) return 0; let x0 = s.x0, x1 = s.x1, z0 = s.z0, z1 = s.z1, X = p.x, Z = p.z, o = s.o; if (o && !fits(s)) o = null;
   if (o && o.sx !== undefined) { const t = top(s, X, Z); if (p.y + step >= t || p.y + h <= t - o.th) return 0; } if (o) { const dx = X - o.cx, dz = Z - o.cz; X = dx * o.ux + dz * o.uz; Z = -dx * o.uz + dz * o.ux; x0 = -o.hw; x1 = o.hw; z0 = -o.hd; z1 = o.hd; }
   let mx = 0, mz = 0; const w = x1 - x0, d = z1 - z0, rd = s.rd || (w < .36 && d < .36 && w < d * 1.5 && d < w * 1.5 ? Math.max(w, d) * .5 : 0);
   if (rd) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = X - cx, b = (Z - cz) || .01, l = hyp(a, b), q = rd + r; if (l >= q) return 0; mx = a / l * (q - l); mz = b / l * (q - l); }
   else { const a = X - x0 + r, b = x1 + r - X, c = Z - z0 + r, e = z1 + r - Z; if (a <= 0 || b <= 0 || c <= 0 || e <= 0) return 0; const ex = X - clamp(X, x0, x1), ez = Z - clamp(Z, z0, z1); if (ex && ez) { const l = hyp(ex, ez); if (l >= r) return 0; mx = ex / l * (r - l); mz = ez / l * (r - l); } else { const m = Math.min(a, b, c, e); if (m === a) mx = -a; else if (m === b) mx = b; else if (m === c) mz = -c; else mz = e; } }
   if (o) { p.x += mx * o.ux - mz * o.uz; p.z += mx * o.uz + mz * o.ux; } else { p.x += mx; p.z += mz; } p.hit = true; return hyp(mx, mz);
 };
-A.push = function (p, r, h = TALL, step = STEP) { const l = this.around(p.x, p.z), n = l.length; for (let k = 0; k < 4; k++) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, shove(p, l[i], r, h, step)); if (m < .002) break; } };
+// pushed out of one thing so hard you'd come out the far side of the wall behind it: no. You stop where you were
+const flung = (l, p, x, z) => { const a = p.x - x, b = p.z - z, d = hyp(a, b); if (d < .5) return false; for (const s of l) { if (s.off || s.cr || over(s, x, z, 0)) continue; for (let t = .1; t < d; t += .1) { const X = x + a * t / d, Z = z + b * t / d; if (over(s, X, Z, .02) && top(s, X, Z) > p.y + .65 && under(s, X, Z) < p.y + .8) return true; } } return false; };
+A.push = function (p, r, h = TALL, step = STEP) { const l = this.around(p.x, p.z), n = l.length, x = p.x, z = p.z; for (let k = 0; k < 4; k++) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, shove(p, l[i], r, h, step)); if (m < .002) break; } if (flung(l, p, x, z)) { p.x = x; p.z = z; p.hit = true; } };
 // how far into something you still are
 A.into = function (x, y, z, r = R0, h = TALL, step = STEP) { let m = 0; const p = { x, y, z }; for (const s of this.around(x, z)) { p.x = x; p.z = z; const d = shove(p, s, r, h, step); if (d > m) m = d; } return m; };
 // moving: in steps too short to get through anything, and if there's no room for you, you stay where you were

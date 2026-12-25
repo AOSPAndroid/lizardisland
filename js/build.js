@@ -45,13 +45,16 @@ class Builder {
     if (!no.includes('d') && (y > .02 || this.shut || y < -.02 && this.hung(y))) this.quad(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1), col, o, [lo, lo, lo, lo]);
     if (o.solid) this.solid(x - a, y, z - b, x + a, Y, z + b); return this;
   }
+  // a sloping roof you can stand on. The low edge at z0, x0 to x1 and y0 high, the high one at z1. i0, i1: how far across that is, if it isn't the same
+  slope(x0, x1, z0, z1, y0, y1, i0 = x0, i1 = x1) { const n = Math.max(1, Math.ceil((y1 - y0) / .28)), d = (z1 - z0) / n; for (let i = 0; i < n; i++) { const t = (i + .5) / n, y = y0 + (y1 - y0) * t, a = x0 + (i0 - x0) * t, b = x1 + (i1 - x1) * t, z = z0 + d * i; if (b - a > .2) this.solid(a, y - .34, Math.min(z, z + d), b, y, Math.max(z, z + d)); } }
   solid(x0, y0, z0, x1, y1, z1, tag) {
     const v = [[x0, y0, z0], [x1, y0, z0], [x0, y0, z1], [x1, y0, z1], [x0, y1, z0], [x1, y1, z1]].map(p => new T.Vector3(...p).applyMatrix4(this.m)), xs = v.map(p => p.x), ys = v.map(p => p.y), zs = v.map(p => p.z);
     const s = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), z0: Math.min(...zs), z1: Math.max(...zs), tag }; this.solids.push(s); return s;
   }
   cyl(x, y, z, r, h, col, o = {}) {
     const n = o.n || 8, R = r * (o.taper ?? 1), P0 = [], P1 = [], P = (i, up) => (up ? P1 : P0)[i], lo = o.emi ? 1 : .75, sd = [lo, lo, 1, 1]; for (let i = 0; i <= n; i++) { const a = (i + .5) / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); P0.push([x + s * r, y + 0, z + c * r]); P1.push([x + s * R, y + h, z + c * R]); }
-    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
+    const e = this.m.elements, wide = r > .9 && !o.open && !(o.no && o.no.includes('d')) && (y > 1.4 || this.stack.length > 0 && e[5] > .9 && e[1] * x + e[5] * y + e[9] * z + e[13] > 1.4); // a round roof, a big fan: you walk underneath it
+    for (let i = 0; i < n; i++) { this.quad(P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), col, o, sd); if (R > .01 && !o.open) this.quad([x, y + h, z], P(i, 1), P(i + 1, 1), [x, y + h, z], o.top ?? col, o); if (r > .02 && (this.shut || wide || y < -.02 && this.hung(y))) this.quad([x, y, z], P(i + 1, 0), P(i, 0), [x, y, z], col, o, [lo, lo, lo, lo]); }
     if (o.solid) { const q = Math.max(r, R) * .85; this.solid(x - q, y, z - q, x + q, y + h, z + q); } return this;
   }
   // a rod between two points

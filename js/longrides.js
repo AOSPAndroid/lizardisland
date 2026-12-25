@@ -26,7 +26,7 @@ RH.areas.lw_ride = { name: 'On the way', get sub() { return (V[(F().lwr || {}).k
     W.tick((dt, t) => {
       me.vx = me.vz = me.vy = 0; me.air = 0; me.x = seat[0]; me.y = seat[1]; me.z = seat[2]; me.face = seat[3] + (R.turn || 0); me.pose = v.pose === undefined ? 'sit' : v.pose; me.sitH = v.h || .5; me.held = 'lw'; const up = innerHeight > innerWidth;
       if (!over) RH.shot = { pos: up ? [q.pos[0] * .5, q.pos[1] + .6, q.pos[2] * 1.12] : [q.pos[0] + Math.sin(t * .2) * .25, q.pos[1] + Math.sin(t * .27) * .12, q.pos[2]], look: q.look, fov: up ? q.fov * 1.42 : q.fov, cut: !!first, k: 4 }; first = 0;
-      const left = R.secs - R.t; if (!RH.busy()) R.t += dt; R.v = damp(R.v, left < 2.4 ? 0 : R.top, left < 2.4 ? 1.8 : 1.1, dt); R.d += R.v * dt; tick(dt, t); if (RH.busy()) return;
+      const left = R.secs - R.t; if (!RH.busy() && (R.end || (R.w0 = (R.w0 || 0) + dt) > 6)) R.t += dt; R.v = damp(R.v, left < 2.4 ? 0 : R.top, left < 2.4 ? 1.8 : 1.1, dt); R.d += R.v * dt; tick(dt, t); if (RH.busy()) return;
       if (R.now && (R.now.w -= dt) < 0) { const b = R.now; R.now = null; if (b.no) toast(b.no, 3); } const b = R.beats[R.bi]; if (b && R.t > b.at) { R.bi++; if (typeof b.t === 'function') b.t(R, W); else if (b.t) toast(b.t, 3.6); if (b.label) R.now = { ...b, w: 4.4 }; }
       if (R.t > R.secs && !over) { over = 1; RH.scene(async () => { if (R.end) return R.end(); await RH.lids(0, 300); RH.locked = false; await RH.go(...L.to); await RH.lids(1, 300); }); }
     });

@@ -15,7 +15,7 @@ RH.areas.manor = {
   goal: (S, W) => S.f.again ? null : inn(W.rg) ? { x: RX, y: Y0, z: RZ + 9.6 } : W.rg === 'out' && !S.f.hall ? { x: 0, y: Y0, z: -10 } : null,
   build(B, W, S) {
     W.ownCull = 1; W.lens = lens; W.on = Object.fromEntries(SHOW.map(n => [n, 1])); W.v = (S.f.mnn || 0) % 4; W.sus = 0; W.figs = []; const k = new RI.Rm('manor', B, W, S, {}), C = k.C; W.k = k; W.wakeAt = { x: RX, y: Y0 + .04, z: RZ + 2.6, face: PI };
-    layer(k, W, 'out', () => { M.grounds(k, k.B, W, S, C); out(k, W, S); }); layer(k, W, 'shell', () => M.shell(k, k.B, W, S, C)); M.inside(k, B, W, S, C); W.LA = W.L; for (const o of W.root.children) if (o.userData.ly === 'shell' && o.isLight) o.userData.ly = 'out';
+    layer(k, W, 'out', () => { M.grounds(k, k.B, W, S, C); out(k, W, S); }, 40); layer(k, W, 'shell', () => M.shell(k, k.B, W, S, C), 68); M.inside(k, B, W, S, C); W.LA = W.L; for (const o of W.root.children) if (o.userData.ly === 'shell' && o.isLight) o.userData.ly = 'out';
     W.spawn('in', 0, 0, 70, PI); W.spawn('path', -63, 0, -22.4, PI / 2); W.spawn('gate', 2.4, 0, 66, 0); W.tick((dt, t) => tick(dt, t, W, S)); events(W); if (M.build) M.build(k, W, S);
   },
   enter(W, S) { see(W); if (!S.f.mnin) { S.f.mnin = 1; RH.scene(async () => { RH.shot = { pos: [-7, 7, 60], look: [0, 9, -14], cut: true, k: .5, fov: 40 }; await RH.wait(900); RH.shot = { pos: [6, 11, 34], look: [0, 8, -14], k: .5, fov: 42 }; await RH.wait(1800); await tell('*Every window’s lit. You count the ones with somebody in. It’s the dark ones.'); }); } },
