@@ -145,6 +145,6 @@ A.ready = () => {
       if (f.custom || f.dead) continue; f.J.root.visible = false; if (RH.busy()) continue; if (f.state !== 'down') { f.hp = 0; f.state = 'down'; f.dt = 0; if (f.onDown) f.onDown(f); } if (f.dead || f.state !== 'down') continue; const done = f.onGone; this.gone(f, 'quiet'); if (done) done(f, 'beat'); } else if (A.on) for (const f of this.foes) if (f.r && f.r.sight0) { f.r.sight = f.r.sight0; f.r.sight0 = 0; } return stepFoes.call(this, dt); };
   me.struck = function (...a) { if (calm()) return; return struck.apply(this, a); };
   const b = el('button', 'key off', 'ADMIN'); b.id = 'bAdmin'; b.onclick = () => A.open(); $('#ui').append(b); const r = el('small'); let rt = 0; b.append(r); setInterval(() => { b.classList.toggle('off', !A.on || RH.busy()); if (A.on && ++rt % 3 === 0) { const P = RH.pace; r.textContent = Math.round(P.fps) + ' / ' + Math.round(P.hz); } }, 150); // pictures a second, and how many the screen would take
-  addEventListener('keydown', (e) => { if (A.on && e.code === 'Backquote') { if (RH.ui.open === 'admin') RH.ui.close(); else A.open(); } });
+  addEventListener('keydown', (e) => { if (A.on && !e.repeat && (e.code === 'KeyG' || e.code === 'Backquote')) { if (RH.ui.open === 'admin') RH.ui.close(); else A.open(); } });
 };
 })();

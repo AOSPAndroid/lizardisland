@@ -35,7 +35,7 @@ ui.tick = (dt) => {
   if (!play) return;
   const L = RH.dread.lie || {}; text($1('#hud .clock span'), L.clock || '2:07'); text($1('#hud .bel'), L.bel || `${RH.truths()} true. Believed by: 0`);
   text($1('#hud .goal'), (RH.rabbit && RH.rabbit.words()) || L.goal || (RH.jobs && RH.jobs.task(W)) || (W.def.task ? W.def.task(s, W) : ''));
-  if (!I.touch) { const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>${RH.eyeKey()}</b> glasses  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}`, he = $1('#help');
+  if (!I.touch) { const h = `<b>Click</b> hit  <b>Space</b> hop, climb, swing<br><b>E</b> use  <b>${RH.eyeKey()}</b> glasses  <b>R</b> swap  <b>T</b> weapons  <b>L</b> torch<br>Hit, wait a beat, hit: another move. Or run in, or jump<br><b>H</b> put this away, or get it back${W.id === 'city' ? '<br><b>Drag</b> turn the view  <b>M</b> map' : ''}${s.f.phone ? '<br><b>P</b> phone  <b>F</b> 5chan  <b>B</b> board' : ''}` + (RH.admin.on ? '<br><b>G</b> admin' : ''), he = $1('#help');
   if (he.dataset.h !== h) { he.dataset.h = h; he.innerHTML = h; } }
   // the eye opens as obsession rises
   const o = Math.round(3.6 + s.ob / 100 * 11.4);
@@ -63,7 +63,7 @@ RH.keyUI = (e) => {
   if (k === 'Escape') { if (ui.open) { if (ui.close) ui.close(); } else if (!RH.busy()) ui.menu(); return true; }
   if (['Space', 'Enter', 'KeyE'].includes(k) && advance) { advance(); return true; }
   if (/^Digit[1-4]$/.test(k)) { const b = document.querySelectorAll('.opt')[+k.slice(5) - 1]; if (b) { b.click(); return true; } }
-  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (k === 'KeyM' && ui.open === 'map') || (k === 'KeyP' && ui.open === 'phone') || (k === 'KeyT' && ui.open === 'arms')) { ui.close(); return true; }
+  if (((k === 'KeyB' || k === 'Tab') && ui.open === 'board') || (k === 'KeyF' && ui.open === 'burrow') || (RH.in.isM(e) && ui.open === 'map') || (k === 'KeyP' && ui.open === 'phone') || (k === 'KeyT' && ui.open === 'arms')) { ui.close(); return true; }
   return RH.busy();
 };
 ui.say = (who, words) => {
