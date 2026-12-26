@@ -223,12 +223,22 @@ const foot = (r, dt) => { const w = r.th; r.th = Math.max(0, w - dt * 5.2); if (
 const thump = (r, n) => { r.thn = n; r.th = 1.25; };
 const show = (r, W, p, soft) => { if (r.box.parent !== W.root) W.root.add(r.box); Object.assign(r, { x: p.x, y: floor(W, p.x, p.y, p.z), z: p.z, a: p.a, on: 1, s: soft ? 1 : 0, pop: soft ? 0 : 1, hop: null, wait: 0, th: 0, bye: 0, want: 0, q: 0, qv: 0, W, wash: 0, arr: 0, lost: 0, et: 0, tilt: 0 }); r.gy = r.y; r.box.visible = true; };
 const cut = (r, b = .5) => { r.on = 0; r.box.visible = false; r.back = b; r.hop = null; };
+// the head's enough, for most people, most of the time. It only comes itself when you're properly lost: two and a half minutes on your feet and no nearer.
+// Then it stays till you've got somewhere (25 metres, or half of it if it's near, or in at the right door). Walk off and leave it for a minute and it takes the hint, and it's longer before it asks again
+const LOST = 150, lt = {}; const strayed = (id, d, W, dt, o = lt) => {
+  if (o.id !== id) Object.assign(o, { id, W, best: d, t: 0, on: 0, no: 1 }); if (o.W !== W) { o.W = W; o.best = d; if (lg && W.id === lg.a && !lg.out) o.t = o.on = 0; }
+  if (RH.busy() || RH.shot || !(d < 1e6)) return o.on;
+  if (d < o.best - 3) { o.best = d; if (!o.on) o.t = 0; else if (o.from - d > Math.min(25, o.from * .55)) o.t = o.on = 0; else o.t = LOST; }
+  if (d < 6) { if (!o.on) o.t = 0; return o.on; } o.t += hyp(me.vx || 0, me.vz || 0) > .5 ? dt : dt * .2;
+  if (!o.on && o.t > LOST * o.no) { o.on = 1; o.from = o.best = d; o.t = LOST; } else if (o.on && o.t > LOST + 60) { o.on = o.t = 0; o.no = Math.min(4, o.no * 2); o.best = d; } return o.on;
+};
+let lost = 0; const stray = (W, dt) => { const p = lg && GD.st && !S().mk && spot(); lost = p ? strayed(now.id, metres(p), W, dt) : 0; };
 // what gets rid of it: talk, trouble, water, wheels, and anywhere it's not your feet doing the walking
 const shy = (W) => !!(RH.shot || RH.police.hunting() || me.swim || me.hidden || me.bike || me.horse || me.car || me.lad || me.calmT < 1.5 || me.threat(W) || W.foes.some(f => f.state === 'walk' && !f.dead && Math.abs(f.y - me.y) < 4 && hyp(f.x - me.x, f.z - me.z) < 14));
 const near = () => { const p = now && now.place; return !!p && !!lg && !lg.out && !lg.dr && !lg.up && RH.W.id === p.a && lg.x === p.x && lg.z === p.z && hyp(p.x - me.x, p.z - me.z) < 2.7 && Math.abs(p.y - me.y) < 1.9; };
 const clear = (W, a, b) => { const p = { x: 0, y: 0, z: 0 }; for (let i = 1; i < 5; i++) { const x = p.x = lerp(a.x, b.x, i / 5), z = p.z = lerp(a.z, b.z, i / 5); p.y = lerp(a.y, b.y, i / 5); W.push(p, .12, .4, .3); if (Math.abs(p.x - x) + Math.abs(p.z - z) > .02) return false; } return true; };
 const walk = (W, dt) => {
-  const r = R; if (!r) { if (W.t > .2 && how() > 1 && GD.st) R = make(); return; } r.t += dt; if (A.meet) return meeting(W, r, dt); const ok = how() > 1 && !!GD.st && !S().mk && !!(rb().met || W.id !== 'home'); if (r.on && (r.W !== W || RH.busy() || RH.shot)) return cut(r, r.W !== W ? .1 : .6);
+  const r = R; if (!r) { if (W.t > .2 && how() > 1 && GD.st) R = make(); return; } r.t += dt; if (A.meet) return meeting(W, r, dt); const ok = !!lost && how() > 1 && !!GD.st && !S().mk && !!(rb().met || W.id !== 'home'); if (r.on && (r.W !== W || RH.busy() || RH.shot)) return cut(r, r.W !== W ? .1 : .6);
   if (!r.on) {
     if (!ok || RH.busy() || shy(W)) { r.back = Math.max(r.back, .45); return; } if ((r.back -= dt) > 0 || W.t < .35) return; const q = now.place; if (r.done === key && q && hyp(q.x - me.x, q.z - me.z) < 8) return;
     const L = path(); if (!L || L.l < 1.3) return; const s0 = proj(L, me.x, me.y, me.z).s, s = Math.min(s0 + 3.6, L.l - (L.end ? .75 : .2), bend(L, s0)); if (s - s0 < 1) return; show(r, W, along(L, s), W.t < 1.8); r.done = ''; if (r.pop) puff(r, 6); return pose(r, dt);
@@ -264,16 +274,16 @@ const meeting = (W, r, dt) => {
 // somewhere to look at it from: behind you if that'll do, and never through a floor
 const seat = (W, r, a) => { let b = null, bs = -1; for (const s of [PI - .6, PI + .6, PI - 1.15, PI + 1.15, PI, 1.4, -1.4, .7, -.7]) for (const [d, h] of [[2.3, .95], [2.1, 1.6]]) { const x = r.x + Math.sin(a + s) * d, z = r.z + Math.cos(a + s) * d, y = r.y + h; let u = W.ray({ x: r.x, y: r.y + .6, z: r.z }, { x: x + (x - r.x) * .15, y, z: z + (z - r.z) * .15 }); for (let i = 1; i <= 8; i++) { const k = i / 8, g = W.ground(lerp(r.x, x, k), y + .3, lerp(r.z, z, k)); if (g > lerp(r.y + .12, y - .3, k)) u -= .12; } if (hyp(x - me.x, z - me.z) < .75) u -= .3; if (u > .98) return [x, y, z]; if (u > bs) { bs = u; b = [x, y, z]; } } return b; };
 let mq = 0; const greet = (W, dt) => {
-  if (rb().met || how() < 2 || W.id !== 'city' || !f().phone || !R || A.meet) return; const L = GD.st && !S().mk && path(); if (!L || L.l < 4.4 || RH.busy() || shy(W) || me.air > 0 || W.t < .8 || document.querySelector('#place,#sms,#ring') || !document.querySelector('#toast').classList.contains('off')) { mq = 0; return; } if ((mq += dt) < .35) return;
+  if (!lost || rb().met || how() < 2 || W.id !== 'city' || !f().phone || !R || A.meet) return; const L = GD.st && !S().mk && path(); if (!L || L.l < 4.4 || RH.busy() || shy(W) || me.air > 0 || W.t < .8 || document.querySelector('#place,#sms,#ring') || !document.querySelector('#toast').classList.contains('off')) { mq = 0; return; } if ((mq += dt) < .35) return;
   rb().met = 1; const r = R, s = Math.min(proj(L, me.x, me.y, me.z).s + 2.6, L.l - 1.6); show(r, W, along(L, s), 1); const a = Math.atan2(r.x - me.x, r.z - me.z), d = seat(W, r, a), c = Math.atan2(d[0] - r.x, d[2] - r.z); me.face = a; A.ma = c + clamp(wrap(a + PI - c), -.45, .45); r.a = c + (wrap(r.a - c) < 0 ? -2.3 : 2.3); Object.assign(A, { mt: 0, mp: L, meet: 1 });
   RH.scene(async () => { RH.shot = { pos: d, look: [r.x, r.y + .45, r.z], k: 6, fov: 42, rb: 1 }; try { const t0 = performance.now(); while (A.mt < 4.7 && performance.now() - t0 < 9000) await RH.wait(30); } finally { A.meet = 0; r.wait = 0; RH.shot = null; } });
 };
 
-const A = RH.rabbit = { next, words, back, pick, mark, pin, badge, onto, row, how, get now() { return now; }, get leg() { return lg; }, get r() { return R; }, get aim() { return spot(); }, head: M, meet: 0, mt: 0, sol: 0,
-  says: () => ['Lapin blanc : non', 'Lapin blanc : juste sa tête', 'Lapin blanc : oui'][how()], flip: () => { S().opt.rabbit = [2, 0, 1][how()]; wt = 0; RH.save(); },
+const A = RH.rabbit = { next, words, back, pick, mark, pin, badge, onto, row, how, get now() { return now; }, get leg() { return lg; }, get r() { return R; }, get aim() { return spot(); }, head: M, strayed, lt, get lost() { return lost; }, set lost(v) { Object.assign(lt, { on: v ? 1 : 0, t: v ? LOST : 0, from: lt.best }); }, meet: 0, mt: 0, sol: 0,
+  says: () => ['Lapin blanc : non', 'Lapin blanc : juste sa tête', 'Lapin blanc : sa tête, et le reste si tu te perds'][how()], flip: () => { S().opt.rabbit = [2, 0, 1][how()]; wt = 0; RH.save(); },
   // the thing it's brought you to gets the button, when there's something else as near
   at: (x, y, z) => { const o = spot(); return !!o && !o.lad && hyp(o.x - x, o.z - z) < 1.1 && Math.abs((o.y || 0) - (y || 0)) < 1.6; }
 };
-{ const s0 = RH.Area.prototype.step; RH.Area.prototype.step = function (dt) { const r = s0.call(this, dt); if (!RH.S || !me.J || this.id === 'title' || !this.root) return r; try { think(this, dt); greet(this, dt); walk(this, dt); } catch (e) { if (!A.err) { A.err = e; console.warn('rabbit', e); } } return r; }; }
+{ const s0 = RH.Area.prototype.step; RH.Area.prototype.step = function (dt) { const r = s0.call(this, dt); if (!RH.S || !me.J || this.id === 'title' || !this.root) return r; try { think(this, dt); stray(this, dt); greet(this, dt); walk(this, dt); } catch (e) { if (!A.err) { A.err = e; console.warn('rabbit', e); } } return r; }; }
 { const t0 = RH.travel; RH.travel = (id) => { if (S().nodes[id]) pick('t:' + id); return t0(id); }; }
 })();
