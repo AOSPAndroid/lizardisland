@@ -444,7 +444,7 @@ M.hello = async () => {
 };
 // something you've said you'd do doesn't stop it: it waits till you're nowhere near that, or you're stood about
 const doing = (W) => { const k = RH.jobs.active(), g = k && RH.jobs.goal(W); return !k || hyp(me.vx, me.vz) < .4 ? 6 : g && hyp(g.x - me.x, g.z - me.z) < 40 ? 0 : 24; };
-let ht = 0; const watch = (dt, W) => { const n = W.id === 'city' && M.ready() ? doing(W) : 0; if (!n || RH.busy() || RH.police.hunting() || me.lad || me.air > .1 || me.y > 3 || me.calmT < 4 || W.foes.some(f => f.state === 'walk')) { ht = 0; return; } if ((ht += dt) > n) { ht = 0; M.hello(); } };
+let ht = 0; const watch = (dt, W) => { const n = W.id === 'city' && M.ready() ? doing(W) : 0; if (!n || RH.busy() || RH.police.hunting() || me.lad || me.air > .1 || me.y > 3 || me.calmT < 4 || W.foes.some(f => f.state === 'walk' && !f.dead && hyp(f.x - me.x, f.z - me.z) < 30)) { ht = 0; return; } if ((ht += dt) > n) { ht = 0; M.hello(); } };
 
 // ================= knowing. It lasts about as long as you'd think
 // it's just over three minutes, it only works if you've woken up at least once, and every door tops it up

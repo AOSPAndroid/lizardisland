@@ -26,7 +26,7 @@ const trail = () => {
   const q = RH.spotFor(RH.theory(n).set); return { ...o, id: 'evidence', place: q ? city(q.x, q.y ?? Math.max(0, C.floor(q.x, q.z)), q.z, { dr: 1 }) : null, words: TR.next(n) || 'La suite est loin d’ici.' };
 };
 // chapter, is it done, and its steps: [what, is it done, where, what to say about it, why]. No place: leave them alone, it's a moment
-const f = () => S().f, IRIS = 'Elle a coupé au milieu d’un mot.', SPINE = [
+const been = () => !!((S().fu || {}).t1 || ((S().ti || {}).seen || {}).a2207), chased = (f) => f.state === 'walk' && !f.dead && hyp(f.x - me.x, f.z - me.z) < 30, f = () => S().f, IRIS = 'Elle a coupé au milieu d’un mot.', SPINE = [
   ['iris', () => !!S().vx && S().vx.b > 0, [
     ['mirror', () => f().up, null, ''],
     ['tv', () => f().vx_tv || f().phone, at('home', 1.38, 0, -1.62), 'La télé est allumée. Éteins-la.', 'Tu ne l’avais pas allumée.'],
@@ -55,7 +55,9 @@ const f = () => S().f, IRIS = 'Elle a coupé au milieu d’un mot.', SPINE = [
     ['ring', () => 0, at('manor', 14, 1, -50.6), 'La salle ronde. Il manque quelqu’un au cercle. Prends la place.', 'Quelqu’un demande, et tout le monde répond.']]],
   ['lull', () => f().update, [
     ['three', () => RH.truths() >= (f().sigoff && f().again ? 3 : 8), trail],
-    ['hello', () => 0, null, 'Arrête-toi dans une rue calme. Quelque chose veut te parler.', 'Ça a lu tout ce que tu as prouvé.']]],
+    ['bus', () => been() || RH.FU.at(3), () => { if (!RH.times.can('a2207')) RH.times.open('a2207'); return city(-56.4, C.PV, 36.6); }, 'L’arrêt de bus, un peu plus loin que chez toi. Prends le 2:08.', 'Il va là où il s’attend à aller.'],
+    ['back', () => RH.FU.at(3), () => /^(city|home)$/.test(RH.W.id) ? BED : null, () => /^(city|home)$/.test(RH.W.id) ? 'Rentre chez toi. Juste pour voir si c’est encore là.' : 'Fais un tour. Puis reprends le bus pour rentrer.', 'Tu as vu où ça va.'],
+    ['hello', () => 0, () => RH.W.id === 'city' && me.y < 3 ? null : city(0, 0, 40), () => RH.W.id !== 'city' || me.y > 3 ? 'Descends dans la rue. Quelque chose veut te parler.' : RH.police.hunting() || RH.W.foes.some(chased) ? 'Sème-les d’abord. Puis reste immobile dans la rue.' : 'Ne bouge plus, reste ici. Quelque chose veut te parler.', 'Ça a lu tout ce que tu as prouvé.']]],
   ['bed', () => f().awake, [
     ['ask', () => j('mcbed') !== null, null, 'Ton téléphone. Appelle LULL. Demande où tu es.', 'Ça ne sait pas mentir.'],
     ['lie', () => 0, BED, 'Rentre. Va te coucher.', 'C’est là que tu es. Ça l’a dit.']]],

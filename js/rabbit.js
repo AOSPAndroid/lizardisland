@@ -26,7 +26,7 @@ const trail = () => {
   const q = RH.spotFor(RH.theory(n).set); return { ...o, id: 'evidence', place: q ? city(q.x, q.y ?? Math.max(0, C.floor(q.x, q.z)), q.z, { dr: 1 }) : null, words: TR.next(n) || 'The rest of it’s a long way off.' };
 };
 // chapter, is it done, and its steps: [what, is it done, where, what to say about it, why]. No place: leave them alone, it's a moment
-const f = () => S().f, IRIS = 'She went off in the middle of a word.', SPINE = [
+const been = () => !!((S().fu || {}).t1 || ((S().ti || {}).seen || {}).a2207), chased = (f) => f.state === 'walk' && !f.dead && hyp(f.x - me.x, f.z - me.z) < 30, f = () => S().f, IRIS = 'She went off in the middle of a word.', SPINE = [
   ['iris', () => !!S().vx && S().vx.b > 0, [
     ['mirror', () => f().up, null, ''],
     ['tv', () => f().vx_tv || f().phone, at('home', 1.38, 0, -1.62), 'The television’s on. Turn it off.', 'You never turned it on.'],
@@ -55,7 +55,9 @@ const f = () => S().f, IRIS = 'She went off in the middle of a word.', SPINE = [
     ['ring', () => 0, at('manor', 14, 1, -50.6), 'The round room. There’s a gap in the ring. Stand in it.', 'Somebody asks, and everybody says it.']]],
   ['lull', () => f().update, [
     ['three', () => RH.truths() >= (f().sigoff && f().again ? 3 : 8), trail],
-    ['hello', () => 0, null, 'Stop on a quiet street for a minute. Something wants a word.', 'It’s read everything you’ve proved.']]],
+    ['bus', () => been() || RH.FU.at(3), () => { if (!RH.times.can('a2207')) RH.times.open('a2207'); return city(-56.4, C.PV, 36.6); }, 'The bus stop, along from your flat. Get the 2:08.', 'It goes to what it expects.'],
+    ['back', () => RH.FU.at(3), () => /^(city|home)$/.test(RH.W.id) ? BED : null, () => /^(city|home)$/.test(RH.W.id) ? 'Go home. Just to check it’s still there.' : 'Have a look round. Then the bus home.', 'You’ve seen where it’s going.'],
+    ['hello', () => 0, () => RH.W.id === 'city' && me.y < 3 ? null : city(0, 0, 40), () => RH.W.id !== 'city' || me.y > 3 ? 'Down to the street. Something wants a word.' : RH.police.hunting() || RH.W.foes.some(chased) ? 'Lose them first. Then stand still in the street.' : 'Stand still, right here. Something wants a word.', 'It’s read everything you’ve proved.']]],
   ['bed', () => f().awake, [
     ['ask', () => j('mcbed') !== null, null, 'Your phone. Ring LULL. Ask it where you are.', 'It can’t lie.'],
     ['lie', () => 0, BED, 'Go home. Go to bed.', 'It’s where you are. It said.']]],

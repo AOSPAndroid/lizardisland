@@ -84,7 +84,7 @@ Lull Pharmaceuticals makes it, it's in the water, and it's NICE. Whoever's stopp
 | 2+ | Iris's tapes, Ivy; the Remainder, the people nobody counts | vox, remainder |
 | 4+ | a costume, a word, Vesper Hall. "Again?" "Again." | manor |
 | 6+ | small signs: the night staff, helplines, the self-checkout | machine |
-| 8+, or once the mast and the Hall are both done, and never before you've been to 2207 and back, home six times | LULL says hello. The update | machine |
+| 8+, or once the mast and the Hall are both done, and never before you've been to 2207 and back | LULL says hello. The update | machine |
 | after | the real place, your bed, Dana, Iris, 3:33. Going back in, knowing | machine, vox |
 | never | the end | |
 

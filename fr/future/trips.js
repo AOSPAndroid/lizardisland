@@ -35,7 +35,7 @@ const caught = (W, who, words, go) => sc(async () => { fx('notice'); await tell(
 
 // ================= who goes when. The machines' own story keeps its distance until you've been
 { const J = RH.JOBS, g = (id, f) => { const j = J[id]; if (!j) return; const n = j.need; j.need = (s) => f() && (!n || n(s)); }; g('cm1', () => FU.at(3)); g('cm4', () => FU.at(3)); g('cm7', () => FU.at(4) && jd('cm1')); }
-if (RH.mc && RH.mc.ready) { const r = RH.mc.ready; RH.mc.ready = (...a) => FU.at(4) && r(...a); }
+if (RH.mc && RH.mc.ready) { const r = RH.mc.ready; RH.mc.ready = (...a) => FU.at(3) && r(...a); /* been, and back. The line at the top (js/rabbit.js) sends you */ }
 for (const id of ['mc1', 'mc2']) { const q = RH.TEXTS[id]; if (q) { const n = q.need; q.need = (s) => FU.at(3) && n(s); } }
 RH.text('cm_a', 'LE 2:08', () => FU.at(2) && !fu().t1 && !(S().cm || {}).came && RH.W.id === 'city', 'Votre bus va arriver. Vous n’êtes pas à l’arrêt.', { after: 14, reply: { 'QUEL BUS': 'Oui.', 'FAUX NUMÉRO': 'C’est le bon numéro. Il est 2:08.', 'STOP': { t: 'Arrêt demandé. Merci.', do: () => { (S().cm ||= {}).asked = 1; } } } });
 
