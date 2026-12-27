@@ -271,7 +271,7 @@ Gp('grid', (C, W, B) => {
 
 // ---- (4,0) (4,1) (4,2): the edge of the drawing
 Gp('grid', (C, W, B) => {
-  for (const j of [0, 1, 2]) { const k = blockOf(4, j); hoard(C, k.x1 + .4, k.z1 + 3.6, k.x1 + .4, k.z0 - 3.6, { c: [0x33525a, 0x844a34, 0x563a56][j], bk: ['C’EST PAREIL DEHORS', 'ICI, C’EST LE BORD', 'ILS SE SONT ARRÊTÉS ICI'][j], t: [['ATTENTION AU BORD', 0, .09], ['ON EST BIEN, ICI', 0, .09], ['PRESQUE ARRIVÉ', 0, .09]].slice(j, j + 1) }); }
+  for (const j of [0, 1, 2]) { const k = blockOf(4, j); hoard(C, k.x1 + .4, k.z1 + 3.6, k.x1 + .4, k.z0 - 3.6, { c: [0x33525a, 0x844a34, 0x563a56][j], bk: ['C’EST PAREIL DEHORS', 'ICI, C’EST LE BORD', 'ILS SE SONT ARRÊTÉS ICI'][j], t: [['ATTENTION AU BORD', 0, .09], ['ON EST BIEN, ICI', 0, .09], ['PRESQUE LÀ', 0, .09]].slice(j, j + 1) }); }
   { const k = blockOf(4, 0), x = k.x, z = k.z, y = PV; B.blob(x, y + .4, z, 9, 5.4, 8, 0xb89a6a, { e: .95, u: 12, v: 7, pat: 'leaf' }); B.solid(x - 3, y, z - 3, x + 3, y + 1.9, z + 3); for (let i = 0; i < 3; i++) pallet(C, x - 4 + i * 3.6, z - 6.4, .1 * i, ['bag', 'block', 'brick'][i], 3); per(C, 'l2kid/1', 'UNE GAMINE SUR UN TAS', x - 5.2, z + 5.2, -.4, ['C’est ma montagne.|YOU: Elle s’appelle comment ?|Sable.', 'Quand je serai grande, j’aurai un travail, et il sera LÀ-HAUT.|*Elle montre un bout de ciel. Tu sais quel étage c’est. Tu ne dis rien.']); }
 }, 21, -134);
 Gp('grid', (C, W, B) => {

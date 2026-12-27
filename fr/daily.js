@@ -550,7 +550,7 @@ Object.assign(RH.cast, {
 });
 
 // ---- the Sit-Up Club. They're getting very good at one thing
-IN.add('situp', { n: 'Le Club des Abdos', map: 'CLUB DES ABDOS', kind: 'gym', s: ['Les membres se redressent', 'Ce n’est pas pour ce soir. C’est pour le matin'], at: [50.75, -12, -PI / 2, 1.7], shop: { w: 7.4, out: .8, c: 0xa83a32, c2: 0x7a2420, wc: 0xf0dcc0, lit: 0xffe2b0, sc: 0xfff0d0, n: ['CLUB DES ABDOS', 'PRESQUE ARRIVÉ', 'ET TRENTE-DEUX'], board: ['1RE FOIS GRATUITE', 'APPORTEZ', 'L’OREILLER'], people: 2, door: 2.6 }, label: 'ENTRER AU CLUB', task: 'Ils s’entraînent tous pour quelque chose. Demande quoi.',
+IN.add('situp', { n: 'Le Club des Abdos', map: 'CLUB DES ABDOS', kind: 'gym', s: ['Les membres se redressent', 'Ce n’est pas pour ce soir. C’est pour le matin'], at: [50.75, -12, -PI / 2, 1.7], shop: { w: 7.4, out: .8, c: 0xa83a32, c2: 0x7a2420, wc: 0xf0dcc0, lit: 0xffe2b0, sc: 0xfff0d0, n: ['CLUB DES ABDOS', 'PRESQUE LÀ', 'ET TRENTE-DEUX'], board: ['1RE FOIS GRATUITE', 'APPORTEZ', 'L’OREILLER'], people: 2, door: 2.6 }, label: 'ENTRER AU CLUB', task: 'Ils s’entraînent tous pour quelque chose. Demande quoi.',
   pal: { wc: 0xf0dfc4, wp: 'plank', fc: 0xc0824a, fp: 'wood', iron: 0x2a2c34, lc: 0xffe6c0, tr: 0x9a3630 }, env: { hem: .34, fog: 0x1a1410, ink: [0x8a4a3a, 0xfff0d8], sky: 0xe8d8c0 } }, (k, B, W, S) => {
   // the hall
   const H = 4.2; DAY.room(k, -10, -6.5, 6, 6.5, 0, H, { w: [[-3.4, 1.4, 2.6]], e: [[2.6, 4.2, 2.4]], wall: { dado: 0xb84a40 }, ceil: { c: 0xe8dcc8, beams: 5, bc: 0x8a5a3a } }); for (const [x, z] of [[-6.4, -3], [-6.4, 3], [1.6, -2.6], [1.6, 3.6]]) DAY.panel(k, x, H - .22, z, 1.8, .5, 0xfff0d4, 1.9, 7.5); B.box(-2, .012, 0, 15.4, .006, .08, 0xd8b87a); for (const z of [-4, 4]) B.box(-2, .012, z, 15.4, .006, .05, 0x5a8ab0);
