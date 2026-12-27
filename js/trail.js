@@ -68,7 +68,12 @@ const after = (id, fresh) => { const n = S().nodes[id.split(':')[0]]; if (!n || 
 // ---- what to do about it. A place and a reason; never the way
 const left = (n) => { const s = S(), o = [], i = []; for (const j of [0, 1, 2]) if (!s.clues[n.id + ':' + j]) (TR.has(n, j) ? o : i).push(j); return { o, i }; };
 const spotOf = TR.spotOf = (n) => { const m = RH.me, W = RH.W, d = (p) => W && p.a === W.id ? hyp(p.x - m.x, p.z - m.z) : 1e4 + (p.a === 'city' ? hyp(p.x - HOME[0], p.z - HOME[1]) : 9e3); return left(n).o.map(j => POOL[n.at[j]]).sort((a, b) => d(a) - d(b))[0]; };
-TR.next = (n) => { const p = spotOf(n); if (p) return KIND[p.v].t + ' ' + TR.where(p.x, p.z, p.a) + '.'; const s = RH.spotFor(RH.theory(n).set); return s ? `There’s something in ${s.n}.` : ''; };
+TR.next = (n) => { const p = spotOf(n); if (p) return KIND[p.v].t + ' ' + TR.where(p.x, p.z, p.a) + '.'; const k = RH.theory(n).set, s = RH.spotFor(k); if (s === RH.SPOT.fly) { const f = RH.flyTo(k); return f ? inside() ? `Board at any gate, and pick ${f[1]}.` : `Fly to ${f[1]}. Departures, at the airport.` : 'Try some doors in the street. One of them’s open.'; } return s ? `There’s something in ${s.n}.` : ''; };
+// it's a flight, if it's a long way off: which one gets you there, or gets you to where it's on from
+const inside = () => RH.W && RH.W.id === 'city' && RH.me.z > 118 && RH.me.z < 150 && Math.abs(RH.me.x) < 66;
+RH.flyTo = (set) => { for (let i = 0; set && i < 6; i++) { const f = RH.FLIGHTS.find(q => q[0] === set); if (f) return f; set = RH.VIA[set]; } return null; };
+// and where you go for it: the walkway from the street, or one of the gates once you're through
+TR.flyAt = () => { if (!inside() || !RH.AIR) return RH.SPOT.fly; const g = RH.AIR.GATES.map(q => ({ x: q[0] + 2.4, y: 0, z: 146.6 })); return g.sort((a, b) => Math.abs(a.x - RH.me.x) - Math.abs(b.x - RH.me.x))[0]; };
 const ready = (n) => !RH.proved(n) && RH.shots(n).length > 1; TR.ready = () => Object.values(S().nodes).some(ready);
 const PIN = 'You’ve got enough to pin up. Go home.', LOOK = 'Have a look round. There’s always something.';
 // a rough idea of where, until you're nearly on top of it, and then you can use your eyes

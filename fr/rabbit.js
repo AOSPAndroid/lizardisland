@@ -23,7 +23,7 @@ const trail = () => {
   if (W.nodeId === n.id) { const p = W.pins.filter(p => p.id && String(p.id).startsWith(n.id + ':') && !s.clues[p.id]).sort((a, b) => hyp(a.x - me.x, a.z - me.z) - hyp(b.x - me.x, b.z - me.z))[0]; if (p) return { ...o, id: 'evidence', place: at(W.id, p.x, W.ground(p.x, p.y, p.z), p.z), words: TR.inside(n) }; }
   let k = held && held.n === n.id && n.at && n.at[held.i] === held.k && !s.clues[n.id + ':' + held.i] ? held : null; if (!k) { const p = TR.spotOf(n), i = p && Object.keys(n.at).find(i => n.at[i] === p.id); k = held = p ? { n: n.id, i, k: p.id } : null; }
   const p = k && TR.pool[k.k]; if (p) return { ...o, id: 'evidence', place: at(p.a, p.x, p.y ?? (p.a === 'city' ? Math.max(0, C.floor(p.x, p.z)) : p.a === 'under' ? W.id === 'under' ? W.ground(p.x, -4, p.z) : -9 : 0), p.z), words: `Photograph the proof. ${TR.where(p.x, p.z, p.a)}. ${RH.shots(n).length} of 2.` };
-  const q = RH.spotFor(RH.theory(n).set); return { ...o, id: 'evidence', place: q ? city(q.x, q.y ?? Math.max(0, C.floor(q.x, q.z)), q.z, { dr: 1 }) : null, words: TR.next(n) || 'La suite est loin d’ici.' };
+  const q0 = RH.spotFor(RH.theory(n).set), q = q0 !== RH.SPOT.fly ? q0 : RH.flyTo(RH.theory(n).set) ? TR.flyAt() : null; return { ...o, id: 'evidence', place: q ? city(q.x, q.y ?? Math.max(0, C.floor(q.x, q.z)), q.z, { dr: 1 }) : null, words: TR.next(n) || 'La suite est loin d’ici.' };
 };
 // chapter, is it done, and its steps: [what, is it done, where, what to say about it, why]. No place: leave them alone, it's a moment
 const been = () => !!((S().fu || {}).t1 || ((S().ti || {}).seen || {}).a2207), chased = (f) => f.state === 'walk' && !f.dead && hyp(f.x - me.x, f.z - me.z) < 30, f = () => S().f, IRIS = 'Elle a coupé au milieu d’un mot.', SPINE = [
