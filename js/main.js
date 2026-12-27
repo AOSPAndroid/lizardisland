@@ -41,7 +41,21 @@ const snapNow = () => { const { p, r } = RH.snap; RH.snap = null; if (p.full) { 
 const useNow = () => { const m = RH.me, W = RH.W, by = (o, r) => Math.abs(o.x - m.x) < r && Math.abs(o.z - m.z) < r; let b = null, bd = 9; const t = (o, x, y, z, r, label, fn) => { const d = Math.hypot(x - m.x, z - m.z); const e = RH.rabbit && RH.rabbit.at(x, y, z) ? d * .3 : d; if (d < r && Math.abs(y - m.y) < 1.9 && e < bd) { bd = e; b = { o, x, y, z, label, fn }; } };
   for (const n of W.npcs) if (n.on && by(n, n.r) && n.talk) t(n, n.x, n.y, n.z, n.r, n.label || 'TALK', () => RH.talk(n)); for (const d of W.doors) if (by(d, d.r) && (!d.when || d.when(RH.S))) t(d, d.x, d.y, d.z, d.r, typeof d.label === 'function' ? d.label() : d.label, async () => { const l = d.locked && d.locked(RH.S); if (l) { RH.audio.fx('locked'); return RH.ui.toast(l); } if (d.fn) return d.fn(W, d); RH.go(d.to[0], d.to[1]); });
   for (const p of W.pins) if (p.kind === 'clue' && by(p, 2.6) && seen(p)) t(p, p.x, Math.min(p.y, m.y + 1.5), p.z, 2.6, 'PHOTO', () => RH.inspect(p)); return b; };
-RH.talk = async (n) => { if (RH.locked) return; RH.locked = true; RH.talking = n; const m = RH.me; m.face = Math.atan2(n.x - m.x, n.z - m.z); const mx = (n.x + m.x) / 2, mz = (n.z + m.z) / 2, hd = n.hgt * 1.28, al = Math.atan2(n.x - m.x, n.z - m.z), vy = RH.W.view.yaw, sd = [al + 1.35, al - 1.35].map(q => ang(vy, q)).sort((a, b) => Math.abs(a) - Math.abs(b))[0], yw = vy + (n.side ?? clamp(sd, -.95, .95)); if (!n.noshot) RH.shot = { pos: [mx + Math.sin(yw) * 5.4, n.y + 2.05, mz + Math.cos(yw) * 5.4], look: [mx, n.y + hd * .82, mz], k: 4 }; try { await n.talk(RH.W, RH.S, n); } finally { RH.talking = null; RH.shot = null; RH.locked = false; RH.ui.say(null); RH.save(); RH.ui.refresh(); } };
+// where it stands to watch the two of you: round to one side, a bit further round, or closer in, but never the far side of a wall
+const OFF = [0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8, 2.3, -2.3, 2.8, -2.8];
+const talkShot = RH.talkShot = (n, yw) => {
+  const W = RH.W, m = RH.me, P = innerHeight > innerWidth, F = P ? 1.25 : 1, D = 5.4 * F, mx = (n.x + m.x) / 2, mz = (n.z + m.z) / 2, ly = n.y + n.hgt * 1.28 * .82, al = Math.atan2(n.x - m.x, n.z - m.z); let b = null;
+  gather(W, mx, ly, mz, D + 2); const hid = (h, y, X, Y, Z) => { if (sweep(W, h.x, y, h.z, X, Y, Z, .06) < .98) return 2.4; if (!own) for (let i = 0; i < tn; i++) if (cross(TH[i], h.x, y, h.z, X - h.x, Y - y, Z - h.z, .02) && T0 > .02 && T0 < .98) return .7; return 0; };
+  for (const [up, c] of [[2.05, 0], [1.5, .5]]) { const y = n.y + up; for (const o of OFF) {
+    const a = yw + o, s = Math.sin(a), q = Math.cos(a), t = sweep(W, mx, ly, mz, mx + s * D, y, mz + q * D, .28, 1), d = t < 1 ? Math.max(.9, D * t - .12) : D, k = d / D, X = mx + s * d, Y = ly + (y - ly) * k, Z = mz + q * d;
+    const v = d / F - Math.abs(o) * .75 - c - hid(m, m.y + 1.35, X, Y, Z) - hid(n, ly, X, Y, Z) - (d / F < 2.4 ? 2 : 0) - Math.max(0, .72 - Math.abs(Math.sin(a - al))) * 6; if (!b || v > b.v) b = { v, d, X, Y, Z };
+    if (!o && !c && v > 5.3) return shotAt(b, D, F, P, mx, ly, mz, W);
+  } }
+  return shotAt(b, D, F, P, mx, ly, mz, W);
+};
+// closer in, it sees wider, so you're both still in it. And if there's a wall on the way there, it doesn't go through it: it's just there
+const shotAt = (b, D, F, P, mx, ly, mz, W) => { const s = { pos: [mx + (b.X - mx) / F, ly + (b.Y - ly) / F, mz + (b.Z - mz) / F], look: [mx, ly, mz], k: 4 }; if (b.d < D - .05) s.fov = Math.min(62, Math.atan(Math.tan((P ? 25 : 17) * PI / 180) * D / b.d) * 360 / PI) / (P ? 1.2 : 1); if (sweep(W, eye.x, eye.y, eye.z, b.X, b.Y, b.Z, .12) < .98) s.cut = true; return s; };
+RH.talk = async (n) => { if (RH.locked) return; RH.locked = true; RH.talking = n; const m = RH.me; m.face = Math.atan2(n.x - m.x, n.z - m.z); const al = Math.atan2(n.x - m.x, n.z - m.z), vy = RH.W.view.yaw, sd = [al + 1.35, al - 1.35].map(q => ang(vy, q)).sort((a, b) => Math.abs(a) - Math.abs(b))[0], yw = vy + (n.side ?? clamp(sd, -.95, .95)); if (!n.noshot) RH.shot = talkShot(n, yw); try { await n.talk(RH.W, RH.S, n); } finally { RH.talking = null; RH.shot = null; RH.locked = false; RH.ui.say(null); RH.save(); RH.ui.refresh(); } };
 RH.scene = async (fn) => { if (RH.locked) return; RH.locked = true; try { await fn(); } finally { RH.shot = null; RH.locked = false; RH.ui.say(null); RH.save(); RH.ui.refresh(); } };
 
 // ---- the camera

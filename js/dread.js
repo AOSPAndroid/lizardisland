@@ -44,7 +44,7 @@ D.ghosts = (W) => {
   W.gho = []; const gh = S().gh ||= {};
   for (const g of GH) {
     if (gh[g.id] === 3) continue; const y = Math.max(0, W.floorAt(g.x, g.z)), J0 = g.bird ? bird() : null; let n;
-    if (J0) { C._bird = () => J0; n = W.npc('_bird', g.x, y, g.z, g.f, { hgt: .5 }); } else n = W.npc(g.cast || g.who, g.x, y, g.z, g.f, {}); G.ghost(n.J, g.col ?? 0x9fd8ff, 0); n.J.gm.uniforms.foot.value = y; n.name = g.n; n.on = false; n.g = g; n.a = 0; n.r = 2.3; n.fresh = () => (S().gh[g.id] || 0) !== 1;
+    if (J0) { C._bird = () => J0; n = W.npc('_bird', g.x, y, g.z, g.f, { hgt: .5 }); } else n = W.npc(g.cast || g.who, g.x, y, g.z, g.f, {}); G.ghost(n.J, g.col ?? 0x9fd8ff, 0); n.J.gm.uniforms.foot.value = y; n.name = g.n; n.on = false; n.g = g; n.a = 0; n.r = 2.3; n.fresh = () => ((S().gh || {})[g.id] || 0) !== 1;
     n.talk = async () => {
       const s = gh[g.id] || 0; RH.audio.fx('whisper'); if (s < 1) { for (const q of g.say) await talkBits(g.n, q); if (!S().f.ghost) { S().f.ghost = 1; await RH.ui.say('', 'They’re all over town, now that you’ve seen one. They’ve always been all over town.'); } gh[g.id] = 1; RH.ui.toast(g.want, 5); RH.save(); if (!g.cost) return; }
       if (g.cost && gh[g.id] === 1) { if ((S().btn || 0) < g.cost) return RH.ui.toast(`It wants ${g.cost} buttons. You’ve got ${S().btn || 'none'}.`); RH.coins(-g.cost); gh[g.id] = 2; }

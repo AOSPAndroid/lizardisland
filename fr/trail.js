@@ -79,7 +79,7 @@ const PIN = 'Tu as de quoi épingler. Rentre à la maison.', LOOK = 'Fais un tou
 // a rough idea of where, until you're nearly on top of it, and then you can use your eyes
 TR.goal = () => { const n = RH.cur(), m = RH.me; if (!n || RH.proved(n)) return null; if (ready(n)) return { x: HOME[0], z: HOME[1], y: 0, quiet: 1 }; const p = spotOf(n); if (p) { if (p.a !== 'city' || hyp(p.x - m.x, p.z - m.z) < 30) return null; return { x: Math.round(p.x / 18) * 18, z: Math.round(p.z / 18) * 18, y: 4, quiet: 1 }; } const s = RH.spotFor(RH.theory(n).set); return s ? { x: s.x, z: s.z, y: s.y ?? 0, quiet: 1 } : null; };
 TR.task = () => { const n = RH.cur(); return !n || RH.proved(n) ? TR.ready() ? PIN : LOOK : ready(n) ? PIN : TR.next(n); };
-TR.inside = (n) => { const q = RH.shots(n).length, i = left(n).i.length; return RH.proved(n) ? i ? 'C’est vrai. Il en reste un peu, là-dedans.' : 'C’est vrai. Tu peux t’en aller.' : q > 1 ? 'Il y a de quoi épingler. Rapporte ça à la maison.' : i ? `Fais un tour. ${q} sur 3.` : 'Le reste est dehors.'; };
+TR.inside = (n) => { const q = RH.shots(n).length, i = left(n).i.length; return RH.proved(n) ? i ? 'C’est vrai. Il en reste un peu, là-dedans.' : 'C’est vrai. Tu peux t’en aller.' : q > 1 ? 'Il y a de quoi épingler. Rapporte ça à la maison.' : i ? `Photographie la preuve. ${q} sur 2.` : 'Le reste est dehors.'; };
 // the city asks here first; anything the city itself has on (W.note) still wins
 { const A = RH.areas.city, t = A.task; A.goal = () => TR.goal(); A.task = function (s, W) { return W && W.note ? W.note : TR.on ? TR.task() : t.call(this, s, W); }; }
 
@@ -94,6 +94,9 @@ const OUT = TR.outs = {
 const setOf = (W) => { const n = S().nodes[W.nodeId]; return n ? RH.theory(n).set : W.def.set; };
 RH.out = async (quiet) => { const W = RH.W; if (RH.going) return; const set = setOf(W), far = RH.FAR.includes(set) && !SPOT[set], o = far ? ['city', 'g_fly', 'Arrivées. Ils ont passé ta ficelle aux rayons X. Deux fois.'] : OUT[set] || REST[hashS(set) % REST.length]; fx('hop'); await RH.go(o[0], o[1]); if (!quiet && o[2]) setTimeout(() => ui.toast(o[2], 4.5), 1300); };
 RH.deeper = () => RH.out();
+// somewhere you got to on a plane, and going back on it
+RH.flown = (W = RH.W) => { const t = W && W.def && W.def.set; return !!(t && W.nodeId && RH.FAR.includes(t) && !SPOT[t] && RH.flyTo(t)); };
+RH.flyHome = () => { if (RH.going) return; S().f.flyb = 1; fx('hop'); return RH.go('plane', 'back', { slow: true }); };
 C0.D.push(function arrivals(C) { C.W.spawn('g_fly', -8, 0, 84.4, PI); });
 // going to have a look at something. Anywhere you've been, you know the way to. Anywhere you haven't, it's out there somewhere
 RH.travel = async (id) => {
@@ -109,7 +112,7 @@ const fix = (s) => { if (s && s.area === 'dive') { s.area = s.nodes && s.nodes[s
 // ---- home, and back out again to where you were
 const near = (W) => { const m = RH.me; let b = null, bd = 1e9; for (const [k, s] of Object.entries(W.spawns || {})) { if (/^(hid|sill|flat|in$|bt_)/.test(k)) continue; const d = hyp(s.x - m.x, s.z - m.z) + Math.abs((s.y || 0) - m.y) * 4; if (d < bd) { bd = d; b = [k, s]; } } return b; };
 { const go0 = RH.go; RH.go = async (a, sp, o) => {
-  if (a === 'dive') { a = S().cur; sp = 'in'; } const W = RH.W, s = S();
+  if (a === 'dive') { a = S().cur; sp = 'in'; } const W = RH.W, s = S(); if (s && s.f && s.f.flyb && a !== 'plane' && !RH.going) delete s.f.flyb;
   if (a === 'home' && W && !RH.going && W.id !== 'home' && s && s.f) { let q = null; if (W.id === 'city' || W.id === 'under') { const b = near(W); if (b) q = [W.id, b[0], TR.where(b[1].x, b[1].z, W.id), b[1].x, b[1].z]; } else if (W.nodeId && s.nodes[W.nodeId]) { const k = setOf(W), t = RH.spotFor(k); if (t) q = ['city', SPOT[k] ? 'g_' + k : 'g_fly', TR.where(t.x, t.z), t.x, t.z]; } if (q) s.f.bk = q; if (s.f.out) s.f.hv = (s.f.hv || 0) + 1; TR.fresh(); }
   if (W && W.id === 'home' && a === 'city' && s && s.f && s.f.phone) TR.first(); const r = await go0(a, sp, o); if (a === 'home') ui.refresh(); return r;
 }; }
