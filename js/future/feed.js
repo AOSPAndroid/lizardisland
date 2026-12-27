@@ -117,7 +117,7 @@ GI.ffother = (B) => { const [sk, co, sc] = yours(); hanger(B, 10.4, 3.4, .22, 0x
 // ================= how it all looks on the glass
 { const s = document.createElement('style'); s.textContent = `
 #fuear { position: absolute; left: 50%; bottom: calc(var(--sb) + 8px); transform: translateX(-50%); width: max-content; max-width: min(430px, 46vw); display: flex; align-items: center; gap: 9px; color: var(--paper); font-size: 16.5px; line-height: 1.24; background: rgba(23, 19, 15, .78); border-radius: 15px; padding: 7px 13px 8px 9px; pointer-events: none; animation: fuin .5s both; transition: opacity .5s, bottom .25s; }
-#fuear.out { opacity: 0; } #fuear svg { width: 25px; height: 25px; flex: none; } #fuear .bs { display: flex; gap: 7px; margin-top: 7px; pointer-events: auto; } #fuear .bs button { background: var(--paper); color: var(--ink); font: 17px/1 Cut; padding: 11px 11px 8px; border-radius: 9px; min-height: 38px; } #fuear.q { pointer-events: auto; }
+#fuear.out, #fuear.wait { opacity: 0 !important; pointer-events: none !important; } #fuear.wait * { pointer-events: none !important; } #fuear.wait { transition: none; } #fuear svg { width: 25px; height: 25px; flex: none; } #fuear .bs { display: flex; gap: 7px; margin-top: 7px; pointer-events: auto; } #fuear .bs button { background: var(--paper); color: var(--ink); font: 17px/1 Cut; padding: 11px 11px 8px; border-radius: 9px; min-height: 38px; } #fuear.q { pointer-events: auto; }
 #ui:has(#use:not(.off)) #fuear { bottom: calc(var(--sb) + 74px); } #ui:has(#say) #fuear, #ui:has(#phone) #fuear, #ui:has(#cam) #fuear, #ui:has(.sheet) #fuear { opacity: 0; }
 @keyframes fuin { from { opacity: 0; } to { opacity: 1; } }
 @media (orientation: portrait) { #fuear, #ui:has(#use:not(.off)) #fuear { bottom: auto; top: calc(var(--st) + 292px); max-width: 82vw; } }
@@ -152,10 +152,18 @@ const dead = (on, ms = 2600) => { RH.audio.still = on ? 1 : 0; if (on && RH.musi
 const SVG = '<svg viewBox="0 0 26 26"><path d="M6 11a7 7 0 0 1 14 .4c0 4.6-4.4 5-4.8 8.6a3.3 3.3 0 0 1-6 1.4" fill="none" stroke="#f6eeda" stroke-width="2.4" stroke-linecap="round"/><path d="M12.4 12c-.6 4-6.4 4-7.4 7.6s1 4.4-1 6" fill="none" stroke="#c99a3e" stroke-width="1.7" stroke-linecap="round"/><circle class="l" cx="12.8" cy="11.4" r="2.9" fill="#c99a3e"/></svg>';
 let capT = 0, lastEar = 1e9;
 const hush = (now) => { const e = $('#fuear'); if (!e) return; if (now) return e.remove(); e.classList.add('out'); setTimeout(() => e.remove(), 520); };
+// it never talks over anybody. A message on the screen goes first, and it waits; anything else in its spot, and it moves along
+let clT = 0, heldT = 0; const clear = (e) => {
+  const on = (q) => { q = $(q); return !!q && !q.classList.contains('off') && !!q.textContent.trim() && +getComputedStyle(q).opacity > .05; }, t = $('#toast'), hold = (w) => { e.classList.toggle('wait', w); return w; }; if (on('#toast') || on('#place')) return hold(true);
+  const was = parseFloat((e.style.translate || '0 0').split(' ')[1]) || 0, r = e.getBoundingClientRect(), x0 = r.left, x1 = r.right, h = r.height, H = innerHeight, top = r.top - was, up = top + h / 2 > H / 2 ? -1 : 1, B = []; let y = top;
+  for (const o of document.querySelectorAll('#ui > *, #hud > *, #hud > * > *')) { if (o === e || o === t || e.contains(o)) continue; const q = o.getBoundingClientRect(); if (q.width < 4 || q.height < 4 || q.height > H * .6 || q.right <= x0 || q.left >= x1) continue; const c = getComputedStyle(o); if (c.visibility === 'hidden' || +c.opacity < .1 || !o.textContent.trim() && !o.querySelector('svg,canvas,img')) continue; B.push(q); }
+  for (let i = 0; i < 6; i++) { const q = B.find(q => q.top < y + h + 5 && q.bottom > y - 5); if (!q) break; y = up < 0 ? q.top - h - 8 : q.bottom + 8; }
+  if (y < 4 || y + h > H - 4) return hold(true); e.style.translate = '0 ' + Math.round(y - top) + 'px'; return hold(false);
+};
 FU.ear = (line, bs) => {
   if (FU.has('ear') !== 1 || !line || RH.locked || ui.open || RH.going || !RH.W || RH.W.id === 'title') return false;
   hush(1); const e = el('div', bs ? 'q' : '', SVG + '<span></span>'), sp = e.querySelector('span'); e.id = 'fuear'; sp.textContent = line; if (bs) { const d = el('div', 'bs'); for (const [t, f] of bs) { const b = el('button', '', esc(t)); b.onclick = (ev) => { ev.stopPropagation(); fx('tap'); hush(1); f(); }; d.append(b); } sp.append(d); }
-  $('#ui').append(e); capT = (bs ? 9 : 2.6) + line.length * .052; lastEar = 0; try { RH.audio.voice('THE GUIDE'); } catch (q) { } return true;
+  $('#ui').append(e); clear(e); clT = heldT = 0; capT = (bs ? 9 : 2.6) + line.length * .052; lastEar = 0; try { RH.audio.voice('THE GUIDE'); } catch (q) { } return true;
 };
 // what it's got to say, by where you are. It's only ever been in the one room
 const AT = {
@@ -187,7 +195,7 @@ const pickOf = (o, k) => { const l = o[k] || []; for (let i = 0; i < l.length; i
 const speak = (q) => { if (q && FU.ear(q[2])) { tell(q[0], q[1]); return true; } return false; };
 let was = null, still = 0, ran = 0, nearT = 0, zt = 0, did = null, turnT = 14;
 const guide = (dt, W) => {
-  const c = $('#fuear'); lastEar += dt; if (c) { if (RH.busy()) hush(1); else if ((capT -= dt) < 0 && !c.classList.contains('out')) hush(); }
+  const c = $('#fuear'); lastEar += dt; if (c) { if (RH.busy()) hush(1); else if ((clT -= dt) < 0 && (clT = .15, clear(c)) || c.classList.contains('wait')) { if ((heldT += dt) > 14) hush(1); } else if ((capT -= dt) < 0 && !c.classList.contains('out')) hush(); }
   if (FU.has('ear') !== 1) { was = null; return; } const m = RH.me, s = S(), v = hyp(m.vx || 0, m.vz || 0), mind = F().ffmind;
   const now = { ph: Object.keys(s.clues).length, tr: RH.truths(), b: s.btn || 0, hp: s.hp ?? 9, w: W.id, fo: ui.open === 'phone', rg: P.ringing(), hid: !!m.hidden, box: nSom(), tx: (s.ph && s.ph.m || []).filter(q => q.me).length, dn: W.foes.filter(f => f.state === 'down').length, law: RH.police.hunting() };
   if (was) { const o = was; if (now.box > o.box) did = 'box'; else if (now.tr > o.tr) did = 'proof'; else if (now.ph > o.ph) did = 'photo'; else if (now.dn > o.dn && now.w === o.w) did = 'hit'; else if (now.hp < o.hp - .4) did = 'hurt'; else if (now.law && !o.law) did = 'law'; else if (now.w !== o.w) did = now.w === 'home' ? 'back' : now.w === 'city' ? 'out' : 'went'; else if (now.tx > o.tx) did = 'text'; else if (now.rg && !o.rg) did = 'ring'; else if (now.b > o.b) did = 'coin'; else if (now.hid && !o.hid) did = 'hide'; else if (o.fo && !now.fo) did = 'fone'; } was = now;
