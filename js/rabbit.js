@@ -77,7 +77,9 @@ const after = () => {
 const story = () => { for (const [ch, done, steps] of SPINE) { if (done()) continue; for (const [id, ok, p, w, why] of steps) if (!ok()) { if (p === trail) { const o = trail(); return { ch, ...o, tr: 1, id: id + '.' + o.id }; } return { ch, id, place: val(p), words: val(w), why }; } } return { ch: 'after', ...after() }; };
 const next = (s = S()) => {
   if (s !== RH.S) { const was = RH.S; RH.S = s; try { return next(s); } finally { RH.S = was; } }
-  const o = story(), p = rb().p; if (!p) return o; const [k, id] = p.split(':');
+  const o = story(), p = rb().p, W = RH.W, h = W && !(o.place && o.place.a === W.id) && RH.jobs.inside(W);
+  if (h && h !== s.job && h !== o.id) { const g = RH.jobs.goal(W); return { ch: 'you', id: h, mine: 1, place: g ? at(W.id, g.x, g.y || 0, g.z) : null, words: RH.jobs.text(h), why: RH.JOBS[h].n, story: o }; } // you're stood in the middle of something else
+  if (!p) return o; const [k, id] = p.split(':');
   if (k === 'j') { if (RH.jobs.live(id) && !ours(id, o.ch)) { const g = s.job === id && RH.jobs.goal(RH.W); return { ch: 'you', id, mine: 1, place: g ? at(RH.W.id, g.x, g.y || 0, g.z) : null, words: RH.jobs.text(id), why: RH.JOBS[id].n, story: o }; } }
   else { const n = s.nodes[id]; if (n && !RH.proved(n)) { if (o.tr || o.ch === 'after') return o; const c = s.cur; s.cur = id; const t = trail(); s.cur = c; return { ch: 'you', ...t, mine: 1, story: o }; } }
   rb().p = null; return o;

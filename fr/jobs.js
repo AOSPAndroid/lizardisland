@@ -11,6 +11,8 @@ RH.job = (id, d) => { JOBS[id] = { id, ...d }; };
 const J = (id) => { const d = JOBS[id], s = st()[id]; return { id, d, s, get i() { return s.i; }, step: d.steps[s.i], data: s.d ||= {}, next: () => next(id), fail: (why) => fail(id, why) }; };
 const live = (id) => st()[id] && st()[id].i >= 0 && st()[id].i < JOBS[id].steps.length;
 const active = () => { const k = S().job; return k && JOBS[k] && live(k) ? k : null; };
+// indoors, what's asked of you is what this place is for: the job that's going on in here, before the one you left outside
+const inside = (W) => { const k = active(), at = (id) => (JOBS[id].steps[st()[id].i] || {}).area === W.id; if (!W || /^(city|under|home|title)$/.test(W.id) || k && at(k)) return k; for (const id in st()) if (JOBS[id] && live(id) && at(id)) return id; return k; };
 const BUSY = {};
 // a step's words can depend on how it's going. Asked for in one way only, and by everybody: some of them take it second
 const tx = (id, i) => { const t = (JOBS[id].steps[i] || {}).t; if (typeof t !== 'function') return t || ''; const j = J(id); try { return t(j, j) || ''; } catch (e) { console.warn('job', id, i, e); return ''; } };
@@ -26,7 +28,7 @@ const clean = (W) => { for (const q of W.jobOff || []) q(); W.jobOff = []; };
 // put whatever this step needs into the place you're in. If what it needs is in a district that isn't up yet, it's asked again when it is
 const into = (W, id) => { const j = J(id), q = j.step; if (!q || !here(W, q.area || j.d.area)) return; const off = W.jobOff ||= []; if (q.at) { const [x, y, z] = q.at, r = q.r || 2; if (q.act) { let on = 1; const door = W.door({ x, y, z, r, label: q.label || 'JETER UN ŒIL', when: () => on, fn: () => RH.scene(async () => { on = 0; const s = st()[id]; BUSY[id] = 1; let ok; try { ok = await q.act(W, j); } finally { BUSY[id] = 0; } if (ok === false) { on = 1; return; } await next(id); }) }); off.push(() => { on = 0; W.doors = W.doors.filter(p => p !== door); }); } else if (q.auto) { let done = 0; const f = () => { const m = RH.me; if (!done && !RH.busy() && Math.hypot(m.x - x, m.z - z) < r && Math.abs(m.y - y) < 2.4) { done = 1; next(id); } }; W.tick(f); off.push(() => { W.ticks = W.ticks.filter(p => p !== f); }); } } if (q.setup) try { q.setup(W, j); } catch (e) { if (later(W, j.d.town)) return; console.warn('job', id, j.i, e); } if (q.tick) { const f = (dt, t) => { if (!RH.busy()) q.tick(dt, W, j, t); }; W.tick(f); off.push(() => { W.ticks = W.ticks.filter(p => p !== f); }); } };
 RH.jobs = {
-  drop: (id) => { clean(RH.W); delete st()[id]; if (S().job === id) S().job = null; again(); }, start, next, fail, text: (id) => tx(id, st()[id].i), active, live, done: (id) => st()[id] && st()[id].i === -1, clean: (W, f) => { (W.jobOff ||= []).push(f); },
+  drop: (id) => { clean(RH.W); delete st()[id]; if (S().job === id) S().job = null; again(); }, start, next, fail, text: (id) => tx(id, st()[id].i), active, inside, live, done: (id) => st()[id] && st()[id].i === -1, clean: (W, f) => { (W.jobOff ||= []).push(f); },
   // called when anywhere is built
   into(W) {
     // if you've started, whoever it is gets put out straight away, because the next bit might be wanting them
@@ -39,8 +41,8 @@ RH.jobs = {
       if (live(id) && !d.live) into(W, id);
     }
   },
-  goal(W) { const k = active(); if (!k) return null; const q = J(k).step; if (!q) return null; if (!here(W, q.area || JOBS[k].area)) return null; const p = q.goal ? q.goal(W, J(k)) : q.at; return p ? { x: p[0], y: p[1], z: p[2], quiet: 1 } : null; },
-  task(W) { const k = active(); if (!k) return ''; const q = J(k).step; return here(W, q.area || JOBS[k].area) ? tx(k, J(k).i) : ''; },
+  goal(W) { const k = inside(W); if (!k) return null; const q = J(k).step; if (!q) return null; if (!here(W, q.area || JOBS[k].area)) return null; const p = q.goal ? q.goal(W, J(k)) : q.at; return p ? { x: p[0], y: p[1], z: p[2], quiet: 1 } : null; },
+  task(W) { const k = inside(W); if (!k) return ''; const q = J(k).step; return here(W, q.area || JOBS[k].area) ? tx(k, J(k).i) : ''; },
   list: () => Object.keys(JOBS).filter(k => st()[k]).map(k => ({ id: k, n: JOBS[k].n, done: st()[k].i === -1, t: st()[k].i >= 0 ? tx(k, st()[k].i) : JOBS[k].done || 'C’est fait.', on: S().job === k }))
 };
 })();
