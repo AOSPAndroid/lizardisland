@@ -123,15 +123,27 @@ D.push(function onfoot(C) {
 RH.piece('air', (C) => longway(C, AIR, 'air')); RH.piece('sky', (C) => longway(C, T2, 't2'));
 
 // a door home, stood on its own, near where you come in. It's the same door everywhere
-const back = (W, set) => {
-  const s = W.spawns.in; if (!s || W.lwback) return; W.lwback = 1; let p = null;
+const clear1 = (W, s) => { let p = null;
   // off to one side first: straight behind you is where the camera stands
   for (const sd of [1, 0]) for (let r = sd ? 4.5 : 3; r < (sd ? 11 : 9) && !p; r += .75) for (let i = 0; i < (sd ? 8 : 16) && !p; i++) { const a = sd ? s.face + (i % 2 ? 1 : -1) * (PI * .42 + (i >> 1) * PI / 12) : s.face + PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * PI / 8, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r, y = W.ground(x, s.y + .3, z); if (Math.abs(y - s.y) > .6) continue; let ok = 1; for (const [u, v] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) if (W.into(x + u, y, z + v, .3) > .02 || Math.abs(W.ground(x + u, y + .3, z + v) - y) > .3) ok = 0; if (ok && !W.sees({ x: s.x, y: s.y + 1.2, z: s.z }, { x, y: y + 1.2, z })) ok = 0; if (ok && !W.doors.some(d => hyp(d.x - x, d.z - z) < 2.4) && !W.npcs.some(n => hyp(n.x - x, n.z - z) < 1.6)) p = [x, y, z]; }
+  return p;
+};
+const back = (W, set) => {
+  const s = W.spawns.in; if (!s || W.lwback) return; W.lwback = 1; let p = clear1(W, s);
   if (!p) p = [s.x, s.y, s.z]; const [x, y, z] = p, r = Math.atan2(s.x - x, s.z - z) || 0;
   const m = W.part(B => { for (const q of [-1, 1]) B.box(q * .92, 0, 0, .16, 2.7, .2, TL); B.box(0, 2.6, 0, 2, .5, .22, TL); for (const f of [0, PI]) { B.push(0, 0, 0, f); fit(B, 'NEW AVALON', 0, 2.93, .13, .055, 1.8, WH, { emi: 1.6 }); fit(B, 'À PIED, 4 MIN', 0, 2.72, .13, .03, 1.6, WH, { emi: 1.1 }); B.pop(); } B.box(0, 0, 0, 1.68, 2.6, .06, 0x9ab4f0, { emi: .7 }); for (let i = 0; i < 5; i++) B.box(0, i * .3, .05, 1.6 - i * .2, .24, .03, [0x5a6278, 0x4a5268, 0x3c4458, 0x30384a, 0x262c3c][i]); }); m.position.set(x, y, z); m.rotation.y = r;
   W.light({ x: x + Math.sin(r) * 1.4, y: y + 2, z: z + Math.cos(r) * 1.4, col: 0xa8c0ff, int: 1.5, range: 7 }); W.door({ x: x + Math.sin(r) * .5, y, z: z + Math.cos(r) * .5, r: 1.8, label: 'RENTRER À PIED', fn: () => { (RH.S.wk ||= {})[set] = 1; RH.go(L.some(d => d.set === set) ? 'longway' : 'longdown', 'lw_' + set); } });
 };
-{ const st = RH.Area.prototype.step; RH.Area.prototype.step = function (dt) { if (!this.lwin) { this.lwin = 1; if (this.view && RH.me && (/^(longway|longdown|subway)$/.test(this.id) || /^(lw_|sub$)/.test(RH.S.spawn || ''))) this.view.yaw = RH.me.face + PI; /* look where you're going, not at the wall */ const t = this.def && this.def.set; if (t && [...L, ...L2].some(d => d.set === t)) try { back(this, t); } catch (e) { console.warn('walk', t, e); } } return st.call(this, dt); }; } // (main.js writes RH.go after us, so not there)
+// and if you flew here, a gate next to it. It's the same aeroplane. It's been waiting
+const gate = (W) => {
+  const s = W.spawns.in; if (!s || W.fbk || W.doors.some(d => d.flyb)) return; W.fbk = 1; const p = clear1(W, s); if (!p) { const d = W.doors.find(d => d.label === 'RENTRER À PIED'); if (d) { const f = d.fn; d.fn = async () => { const k = await RH.ui.ask('', 'À pied, c’est quatre minutes. Il y a aussi un avion.', ['Prendre l’avion', 'Marcher']); return k ? f() : RH.flyHome(); }; d.flyb = 1; d.label = 'RENTRER'; } return; }
+  const [x, y, z] = p, r = Math.atan2(s.x - x, s.z - z) || 0, OR = 0xe88a4a, CR = 0xf5ecd9, DK = 0x07080e;
+  const m = W.part(B => { for (const q of [-1, 1]) B.box(q * 1.02, 0, 0, .18, 2.75, .34, OR); B.box(0, 2.66, 0, 2.5, .74, .36, DK); B.box(0, 3.4, 0, 2.56, .07, .42, OR); for (const f of [0, PI]) { B.push(0, 0, 0, f); fit(B, 'VOL 207', 0, 3.05, .19, .036, 2, 0xffb840, { emi: 1.1, th: .012 }); fit(B, 'RETOUR. EMBARQUEMENT', 0, 2.77, .19, .022, 2.1, CR, { emi: .9, th: .012 }); B.pop(); }
+    B.box(0, 0, -.06, 1.86, 2.66, .06, CR, { emi: .35 }); B.box(0, .02, 0, 1.3, 2.2, .05, 0xdfe6f2, { emi: .3 }); B.box(0, 1.42, .04, .5, .5, .03, 0x8fb4f0, { emi: 1 }); B.box(-.5, 1.02, .05, .1, .3, .06, DK); B.box(0, .02, .7, 1.7, .04, 1.3, 0x3a5a8a, { pat: 'carpet' });
+    for (const q of [-1, 1]) { B.cyl(q * 1.12, 0, 1.3, .07, .95, 0xc8b070, { n: 8 }); B.blob(q * 1.12, 1.0, 1.3, .18, .18, .18, 0xc8b070, { e: 1 }); B.rod([q * 1.12, .86, 1.3], [q * 1.06, .7, .7], .04, 0xa83a4a); B.rod([q * 1.06, .7, .7], [q * 1.02, .86, .16], .04, 0xa83a4a); } });
+  m.position.set(x, y, z); m.rotation.y = r; W.light({ x: x + Math.sin(r) * 1.5, y: y + 2.2, z: z + Math.cos(r) * 1.5, col: 0xffd8a0, int: 1, range: 6 }); W.door({ x: x + Math.sin(r) * .7, y, z: z + Math.cos(r) * .7, r: 1.8, flyb: 1, label: 'VOL RETOUR', fn: () => RH.flyHome() });
+};
+{ const st = RH.Area.prototype.step; RH.Area.prototype.step = function (dt) { if (!this.lwin) { this.lwin = 1; if (this.view && RH.me && (/^(longway|longdown|subway)$/.test(this.id) || /^(lw_|sub$)/.test(RH.S.spawn || ''))) this.view.yaw = RH.me.face + PI; /* look where you're going, not at the wall */ const t = this.def && this.def.set; if (t && [...L, ...L2].some(d => d.set === t)) try { back(this, t); } catch (e) { console.warn('walk', t, e); } if (RH.flown(this)) try { gate(this); } catch (e) { console.warn('gate', t, e); } } return st.call(this, dt); }; } // (main.js writes RH.go after us, so not there)
 
 // ================= to the other years. It's a subway. You go down in one of them and come up in another
 const SUB = [-55.6, 50, Q], YR = [['a1707', '1707', 'GARE AUX VACHES'], ['a1887', '1887', 'GARE AUX CHEVAUX'], ['a1999', '1999', 'LE PETIT OISEAU'], ['a2207', '2207', 'ON VOUS REGARDE']], HERE = { city: 'CE SOIR', a1707: '1707', a1887: '1887', a1999: '1999', a2207: '2207' };

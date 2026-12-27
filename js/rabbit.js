@@ -19,7 +19,7 @@ const trail = () => {
   const s = S(), W = RH.W, l = Object.values(s.nodes).filter(n => !RH.proved(n)), c = RH.cur(), d = (n) => { const p = TR.spotOf(n); return p ? hyp(p.x - me.x, p.z - me.z) + (p.a === W.id ? 0 : 200) : 500; };
   const n = c && !RH.proved(c) ? c : l.sort((a, b) => RH.shots(b).length - RH.shots(a).length || d(a) - d(b))[0]; if (!n) return { id: 'look', place: at('home', -2.9, 0, -1.3), words: 'You’ve proved the lot. Go home and see what’s new.', why: 'Somebody’s always posting.' };
   const o = { thread: n.id, why: RH.theory(n).s };
-  if (RH.shots(n).length > 1) { if (!RH.hub()) return { ...o, id: 'home', place: at('home', 2.3, 0, -1.6), words: 'That’s two. Take them home and pin them up.' }; const b = W.id !== 'home' && W.doors.find(q => q.label === 'THE BOARD'); return { ...o, id: 'pin', place: b ? at(W.id, b.x, b.y || 0, b.z) : at('home', 2.3, 0, -1.6), words: 'The board. Tie one of them to the other.' }; }
+  if (RH.shots(n).length > 1) { if (!RH.hub()) return { ...o, id: 'home', place: at('home', 2.3, 0, -1.6), words: W.id !== 'city' && RH.flown(W) ? 'That’s two. Fly home and pin them up.' : 'That’s two. Take them home and pin them up.' }; const b = W.id !== 'home' && W.doors.find(q => q.label === 'THE BOARD'); return { ...o, id: 'pin', place: b ? at(W.id, b.x, b.y || 0, b.z) : at('home', 2.3, 0, -1.6), words: 'The board. Tie one of them to the other.' }; }
   if (W.nodeId === n.id) { const p = W.pins.filter(p => p.id && String(p.id).startsWith(n.id + ':') && !s.clues[p.id]).sort((a, b) => hyp(a.x - me.x, a.z - me.z) - hyp(b.x - me.x, b.z - me.z))[0]; if (p) return { ...o, id: 'evidence', place: at(W.id, p.x, W.ground(p.x, p.y, p.z), p.z), words: TR.inside(n) }; }
   let k = held && held.n === n.id && n.at && n.at[held.i] === held.k && !s.clues[n.id + ':' + held.i] ? held : null; if (!k) { const p = TR.spotOf(n), i = p && Object.keys(n.at).find(i => n.at[i] === p.id); k = held = p ? { n: n.id, i, k: p.id } : null; }
   const p = k && TR.pool[k.k]; if (p) return { ...o, id: 'evidence', place: at(p.a, p.x, p.y ?? (p.a === 'city' ? Math.max(0, C.floor(p.x, p.z)) : p.a === 'under' ? W.id === 'under' ? W.ground(p.x, -4, p.z) : -9 : 0), p.z), words: `Photograph the proof. ${TR.where(p.x, p.z, p.a)}. ${RH.shots(n).length} of 2.` };
@@ -78,6 +78,7 @@ const story = () => { for (const [ch, done, steps] of SPINE) { if (done()) conti
 const next = (s = S()) => {
   if (s !== RH.S) { const was = RH.S; RH.S = s; try { return next(s); } finally { RH.S = was; } }
   const o = story(), p = rb().p, W = RH.W, h = W && !(o.place && o.place.a === W.id) && RH.jobs.inside(W);
+  if (W && W.id === 'plane') return { ch: o.ch, id: 'seat', place: at('plane', 17, 0, -1.1, { dr: 1 }), words: 'Find your seat.', why: 'It’s the orange one.' };
   if (h && h !== s.job && h !== o.id) { const g = RH.jobs.goal(W); return { ch: 'you', id: h, mine: 1, place: g ? at(W.id, g.x, g.y || 0, g.z) : null, words: RH.jobs.text(h), why: RH.JOBS[h].n, story: o }; } // you're stood in the middle of something else
   if (!p) return o; const [k, id] = p.split(':');
   if (k === 'j') { if (RH.jobs.live(id) && !ours(id, o.ch)) { const g = s.job === id && RH.jobs.goal(RH.W); return { ch: 'you', id, mine: 1, place: g ? at(RH.W.id, g.x, g.y || 0, g.z) : null, words: RH.jobs.text(id), why: RH.JOBS[id].n, story: o }; } }
@@ -111,7 +112,7 @@ const leg = (W, p, n = 0) => {
   if (w === 'awake') return o(W.doors.find(d => d.label === 'YOUR FLAT') || W.doors.find(d => d.label === 'GO BACK TO SLEEP')); return p.a === 'city' || p.a === 'under' ? p : door(p.a) || HOME;
 };
 // places with something of their own going on. It keeps out of those
-const local = (W) => !!(W.def.fly || /^(title|yellow|cell|plane|zero|haze|voxhour)$/.test(W.id) || W.note && !/^(city|home|manor|awake|voxflat)$/.test(W.id));
+const local = (W) => !!(W.def.fly || /^(title|yellow|cell|zero|haze|voxhour)$/.test(W.id) || W.note && !/^(city|home|manor|awake|voxflat)$/.test(W.id));
 let now = null, lg = null, wt = 0, ls = null, lj = null, lf = 0, lW = null, key = '', fr = 0, st = 0, at0 = { x: 1e9, y: 0, z: 0, d: 0 };
 const how = () => S().opt.rabbit ?? 2;
 const pick = (p) => { rb().p = p && p[0] === 'j' && ours(p.slice(2), now ? (now.story || now).ch : '') ? null : p; if (p && p[0] === 't') S().job = lj = null; wt = 0; };

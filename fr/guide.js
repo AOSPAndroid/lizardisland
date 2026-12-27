@@ -67,6 +67,7 @@ const wayOut = (W, p) => {
   if (W.id === 'longway') { if (p.mk) return near(W.doors.filter(d => lab(d) === 'ALLER AUX IMAGES À PIED')); if (p.low) return { x: 91, y: 0, z: 3.5 }; if (p.a !== 'city' && RH.LONG.some(l => l.set === p.a)) return near(W.doors.filter(d => lab(d) === RH.LONG.find(l => l.set === p.a).go)); const e = p.id === 'sky' ? 't2' : p.id === 'air' ? 'air' : p.a === 'city' && p.z > 236 ? 't2' : p.a === 'city' && p.z > 100 && p.x > -98 ? 'air' : 'park'; return e === 'park' ? { x: .8, y: 0, z: 0 } : e === 't2' ? { x: 103.2, y: 0, z: 0 } : { x: 58.5, y: 0, z: -1.9 }; }
   if (W.id === 'subway') { const y = RH.WALK.YR.findIndex(l => l[0] === p.a); const m = RH.me, X = -15 + y * 10; if (m.z < -4 && (y < 0 || Math.abs(m.x - X) > 3)) return { x: m.x, y: 0, z: -1.5 }; if (y >= 0) return { x: X, y: 0, z: -20 }; return { x: 0, y: 0, z: 3 }; }
   if (RH.WALK.YR.some(l => l[0] === W.id)) { const [a, b] = door(RH.WALK.SUB); return { x: a, y: 0, z: b }; }
+  if (RH.flown(W)) { const f = near(W.doors.filter(d => d.flyb)); if (f) return f; }
   const h = W.doors.filter(d => ['RENTRER À PIED', 'RETOUR DANS L’IMAGE'].includes(lab(d))); if (h.length) return near(h); if (W.lwdoor) return W.lwdoor;
   const c = near(W.doors.filter(d => lab(d) !== 'MONTER SUR LE TOIT' && (d.to ? d.to[0] === 'city' : d.hm ??= /\bgo\('city'|\bleave\(W, 'v/.test(String(d.fn))))); if (c) return c; const k = crumb[W.id]; return k || q('in') || null;
 };

@@ -1,4 +1,11 @@
 {
+"walk.js|GO HOME": "RENTRER",
+"walk.js|FLIGHT 207": "VOL 207",
+"walk.js|HOME. BOARDING": "RETOUR. EMBARQUEMENT",
+"walk.js|FLY HOME": "VOL RETOUR",
+"It’s four minutes on foot. There’s a plane as well.": "À pied, c’est quatre minutes. Il y a aussi un avion.",
+"walk.js|Fly home": "Prendre l’avion",
+"walk.js|Walk": "Marcher",
 "STILL CAIRO": "TOUJOURS LE CAIRE",
 "3,514 KM": "3 514 KM",
 "WALK TO CAIRO": "ALLER AU CAIRE À PIED",
