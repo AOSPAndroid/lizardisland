@@ -345,8 +345,8 @@ const hook = () => { if (Y() && !Y().mirror) Y().mirror = (...q) => MIR.hang(...
 
 // ---- at home: a mirror you walk past, and a wardrobe that's bigger than it was
 const build0 = H.build; H.build = function (B, W, s) {
-  const r = build0.call(this, B, W, s); B.box(-2.975, 0, 3.06, 3.95, 3.2, .1, 0x4f8a86, { pat: 'paper' }); B.box(-2.975, 0, 2.985, 3.95, .16, .05, 0x284543); MIR.hang({ W, B, tr: 0x5a3426 }, -1.55, .42, 2.93, PI, { w: .78, h: 1.62, fy: 0, d: .8 });
-  const wd = 0x8a5434, x = -3.05, z = 2.56; B.box(x, 0, z, 1.1, 2.1, .72, wd, { pat: 'plank', solid: 1 }); B.box(x, 2.1, z, 1.2, .09, .8, 0x5a3426); for (const q of [-1, 1]) { B.box(x + q * .26, .14, z - .37, .49, 1.86, .03, 0xa0683f, { pat: 'plank' }); B.blob(x + q * .06, 1.05, z - .40, .05, .05, .05, 0xf2c230, { e: 1, u: 6, v: 4 }); } B.box(x + .1, 2.19, z, .62, .24, .5, 0x4a6ab0, { pat: 'plank' }); B.box(x + .1, 2.19, z - .26, .06, .24, .02, 0xf5ecd9);
+  const r = build0.call(this, B, W, s), D = RH.flatD, wx = D ? 0 : -2.975, ww = D ? 9.95 : 3.95; B.box(wx, 0, 3.06 + D, ww, 3.2, .1, 0x4f8a86, { pat: 'paper' }); B.box(wx, 0, 2.985 + D, ww, .16, .05, D ? 0x5a3426 : 0x284543); if (D) B.box(0, 3.2, 3.1 + D, 10.4, .12, .3, 0x24202a); MIR.hang({ W, B, tr: 0x5a3426 }, -1.55, .42, 2.93 + D, PI, { w: .78, h: 1.62, fy: 0, d: .8 });
+  const wd = 0x8a5434, x = -3.05, z = 2.56 + D; B.box(x, 0, z, 1.1, 2.1, .72, wd, { pat: 'plank', solid: 1 }); B.box(x, 2.1, z, 1.2, .09, .8, 0x5a3426); for (const q of [-1, 1]) { B.box(x + q * .26, .14, z - .37, .49, 1.86, .03, 0xa0683f, { pat: 'plank' }); B.blob(x + q * .06, 1.05, z - .40, .05, .05, .05, 0xf2c230, { e: 1, u: 6, v: 4 }); } B.box(x + .1, 2.19, z, .62, .24, .5, 0x4a6ab0, { pat: 'plank' }); B.box(x + .1, 2.19, z - .26, .06, .24, .02, 0xf5ecd9);
   W.door({ x, z: z - .95, r: .95, label: 'THE WARDROBE', fn: () => MIR.go({ slot: 'top' }) }); return r;
 };
 

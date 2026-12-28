@@ -78,7 +78,7 @@ A.build = function (B, W, s) {
   W.light({ x: -.2, y: 2.1, z: -2.1, col: 0x6f86e8, int: .9, range: 4.6 }); if (tv && h > 2 && s.f.vx_tv) tv.range = 3.6; return r;
 };
 A.enter = function (W, s) { const r = e0 && e0.call(this, W, s); 
-  if ((s.f.hv || 0) > (s.f.hvs || 0) && s.f.out) { s.f.hvs = s.f.hv; RH.shot = { pos: [1.7, 2.05, 1.15], look: [.75, .95, -2.4], cut: true, k: .4, fov: innerWidth > innerHeight ? 74 : 88 }; const mine = RH.shot; setTimeout(() => { if (RH.shot === mine) RH.shot = null; }, 2300); }
+  if ((s.f.hv || 0) > (s.f.hvs || 0) && s.f.out) { s.f.hvs = s.f.hv; RH.shot = { pos: [1.9, 2.2, 2.6], look: [.45, .95, -2.4], cut: true, k: .4, fov: innerWidth > innerHeight ? 64 : 84 }; const mine = RH.shot; setTimeout(() => { if (RH.shot === mine) RH.shot = null; }, 2300); }
   const said = s.f.rsaid ||= {}, o = live(s).filter(q => q.say && !said[q.id] && q.from <= (s.f.hv || 0)).pop(); if (o && s.f.out) { said[o.id] = 1; const go = () => { if (RH.W !== W) return; if (RH.busy()) return setTimeout(go, 900); RH.scene(async () => { await RH.say(...(Array.isArray(o.say) ? o.say : [['', o.say]])); }); }; setTimeout(go, 1500); } return r; };
 A.goal = function (s, W) { return s.f.phone && RH.TRAIL.ready() ? { x: 2.3, z: -1.9, quiet: 1 } : s.f.out && Object.values(s.nodes).some(n => n.news || !s.read[n.id]) ? { x: -2.6, z: -1.1, quiet: 1 } : g0.call(this, s, W); };
 A.task = function (s, W) { return s.f.phone && RH.TRAIL.ready() ? 'Pin them up. Two of them are the same thing.' : s.f.out && Object.values(s.nodes).some(n => n.news || !s.read[n.id]) ? 'Somebody’s posted. Have a look.' : t0.call(this, s, W); };

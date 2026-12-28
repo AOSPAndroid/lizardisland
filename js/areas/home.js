@@ -1,21 +1,23 @@
 // Flat 4B. A bed, a computer, a window. You start here, and you can always come back. It fills up with string.
+// how much further back the far wall is than it was. Whatever stands along it goes by this. (The two flats that aren't quite yours are still the old size: they set it to nothing while they're built)
+RH.flatD = 2.4;
 RH.areas.home = {
   close: 1,
   name: '', env: { rain: 1, dry: [-9, 5.2, -3.2, 30], sky: 1, wet: 0, ssr: 0, inks: [0x16141e, 0xe8944a, 0xf7edd9, 7.6, .30], near: 40, den: .02, hemi: [0xa0a8e0, 0x5a3a40, .52], moon: [0x9fb4ff, .6], dir: [-7, 15, -16], floor: 0, music: 'home', cam: { yaw: 0, pitch: .47, dist: 10.6, h: .9 } },
   goal: (s) => s.f.phone ? { x: -.2, z: -2, quiet: 1 } : { x: -2.6, z: -1.1, quiet: 1 },
   task: (s) => s.f.phone ? 'Go out and look. There’s the window.' : 'Check 5chan.',
   build(B, W, S) {
-    const deep = Math.min(6, RH.truths()), P = RH.props, wall = 0x4f8a86, trim = 0x5a3426;
-    B.box(0, -.2, 0, 10, .2, 7, 0xa8703f, { pat: 'wood' }); B.quad([-2.9, .02, 1.9], [1.7, .02, 1.9], [1.7, .02, -1.1], [-2.9, .02, -1.1], 0xb8464a, { pat: 'carpet' });
+    const deep = Math.min(6, RH.truths()), P = RH.props, D = RH.flatD, wall = 0x4f8a86, trim = 0x5a3426;
+    B.box(0, -.2, D / 2, 10, .2, 7 + D, 0xa8703f, { pat: 'wood' }); B.quad([-2.9, .02, 1.9], [1.7, .02, 1.9], [1.7, .02, -1.1], [-2.9, .02, -1.1], 0xb8464a, { pat: 'carpet' });
     const wx = -.2, ww = 2.1, wy = 1.15, wh = 1.55; B.box((-5 + wx - ww / 2) / 2, 0, -3.1, wx - ww / 2 + 5, 3.2, .2, wall, { pat: 'paper' }); B.box((5 + wx + ww / 2) / 2, 0, -3.1, 5 - wx - ww / 2, 3.2, .2, wall, { pat: 'paper' }); B.box(wx, 0, -3.1, ww, wy, .2, wall, { pat: 'paper' }); B.box(wx, wy + wh, -3.1, ww, 3.2 - wy - wh, .2, wall, { pat: 'paper' });
-    B.box(-5.1, 0, 0, .2, 3.2, 6.4, wall, { pat: 'paper' }); B.box(5.1, 0, 0, .2, 3.2, 6.4, wall, { pat: 'paper' }); B.box(0, 0, -2.97, 10, .16, .06, trim); B.box(-4.97, 0, 0, .06, .16, 6.4, trim); B.box(0, 3.2, -3.1, 10.4, .12, .3, 0x24202a); B.box(-5.1, 3.2, 0, .3, .12, 6.6, 0x24202a); B.box(5.1, 3.2, 0, .3, .12, 6.6, 0x24202a);
+    B.box(-5.1, 0, D / 2, .2, 3.2, 6.4 + D, wall, { pat: 'paper' }); B.box(5.1, 0, D / 2, .2, 3.2, 6.4 + D, wall, { pat: 'paper' }); B.box(0, 0, -2.97, 10, .16, .06, trim); B.box(-4.97, 0, D / 2, .06, .16, 6.4 + D, trim); B.box(0, 3.2, -3.1, 10.4, .12, .3, 0x24202a); B.box(-5.1, 3.2, D / 2, .3, .12, 6.6 + D, 0x24202a); B.box(5.1, 3.2, D / 2, .3, .12, 6.6 + D, 0x24202a);
     for (const s of [-1, 0, 1]) B.box(wx + s * ww / 2, wy, -3.02, .1, wh, .12, 0xf5ecd9); for (const y of [0, .52, 1]) B.box(wx, wy + y * wh - .04, -3.02, ww + .1, .08, .12, 0xf5ecd9); B.box(wx, wy - .1, -2.88, ww + .4, .08, .34, 0xf5ecd9); // the frame, the glass, and curtains that hang: a rail, seven folds a side, pinched in and tied
     for (const s of [-1, 1]) B.box(wx + s * (ww / 2 + .1), wy - .02, -2.985, .12, wh + .1, .05, 0xe6dabf); B.box(wx, wy + wh + .05, -2.975, ww + .4, .13, .08, 0xe6dabf); B.box(wx, wy - .2, -2.96, ww + .24, .1, .05, 0xe6dabf); B.box(wx, wy + .52 * wh + .04, -2.94, .16, .04, .05, 0xb8923a);
     B.rod([wx - 1.72, 2.86, -2.84], [wx + 1.72, 2.86, -2.84], .026, 0x8a5a2c, { n: 7 }); for (const s of [-1, 1]) { B.blob(wx + s * 1.76, 2.8, -2.84, .11, .11, .11, 0xb8923a, { e: 1 }); B.box(wx + s * 1.62, 2.8, -2.91, .05, .1, .14, 0x8a5a2c);
       const ys = [2.84, 2.3, 1.62, 1.44, 1.24, .62], ws = [.62, .56, .3, .24, .32, .46], N = 14, ox = wx + s * 1.62, P0 = ys.map((y, r) => Array.from({ length: N + 1 }, (_, i) => [ox - s * ws[r] * i / N, y, -2.85 + (i % 2 ? .055 : -.02) * (r === 3 ? .6 : 1)]));
       for (let r = 0; r < ys.length - 1; r++) for (let i = 0; i < N; i++) { const q = [P0[r + 1][i], P0[r + 1][i + 1], P0[r][i + 1], P0[r][i]]; if (s > 0) q.reverse(); B.quad(...q, i % 2 ? 0xe2a63e : 0xc98a2c); }
       B.box(ox - s * .12, 1.41, -2.84, .3, .07, .15, 0xb0403a); for (let i = 0; i < 7; i++) B.cyl(ox - s * (.04 + i * .09), 2.83, -2.84, .036, .012, 0xb8923a, { n: 7 }); }
-    B.solid(-6, 0, -4, 6, 4, -2.95); B.solid(-6, 0, -4, -4.95, 4, 4); B.solid(4.95, 0, -4, 6, 4, 4); B.solid(-6, 0, 3.0, 6, 4, 4); B.solid(-6, 3.3, -4, 6, 9, 4).cr = 1; // and a ceiling, or you hop from the sill to the top of the wall and out
+    B.solid(-6, 0, -4, 6, 4, -2.95); B.solid(-6, 0, -4, -4.95, 4, 4 + D); B.solid(4.95, 0, -4, 6, 4, 4 + D); B.solid(-6, 0, 3 + D, 6, 4, 4 + D); B.solid(-6, 3.3, -4, 6, 9, 4 + D).cr = 1; // and a ceiling, or you hop from the sill to the top of the wall and out
     for (let i = 0; i < 9; i++) B.box(-20 + i * 5 + RH.rnd(i) * 2, -14, -26 - RH.rnd(i + 3) * 14, 4.6, 14 + RH.rnd(i + 9) * 10, 4, [0x3a4478, 0x5a3a5a, 0x2f5a6a][i % 3], { pat: 'win' });
     // eleven of them, on the wire outside
     P.wire(B, [-6, 2.5, -4.6], [6, 2.5, -4.6], .12, 0x17151c, .02); for (let i = 0; i < 11; i++) { const J = RH.cast.pigeon([0x6a7080, 0x9aa4b8, 0xb0b0b0][i % 3]); J.root.position.set(-1.15 + i * .19, 2.0, -4.6); W.root.add(J.root); W.tick((dt, t) => { J.head.rotation.y = Math.round(Math.sin(t * .6 + i) * 1.4) * .3; }); B.cyl(-1.15 + i * .19, 1.9, -4.6, .01, .1, 0x17151c); }
@@ -30,9 +32,12 @@ RH.areas.home = {
     B.box(2.3, 0, -2.35, .5, .55, .5, 0x7a4a30, { solid: 1 }); B.cyl(2.3, .55, -2.35, .05, .3, 0x2a2a30); B.cyl(2.3, .82, -2.35, .22, .26, 0xffc878, { taper: .6, emi: 1.4, open: 1, n: 12 }); W.light({ x: 2.3, y: 1.4, z: -1.9, col: 0xffb058, int: 1.8, range: 7 });
     B.box(-4.55, 0, .7, .8, .9, 2.4, 0xe8b04a, { pat: 'plank', top: 0xf5ecd9, solid: 1 }); B.box(-4.55, .9, 1.3, .5, .05, .5, 0x20242c); B.blob(-4.55, 1.07, 1.3, .34, .28, .34, 0x4a9a9a, { e: .8 }); B.rod([-4.55, 1.1, 1.42], [-4.55, 1.2, 1.58], .03, 0x4a9a9a); B.box(-4.75, 1.7, .7, .5, .7, 2.2, 0xe8b04a, { pat: 'plank' }); W.light({ x: -3.6, y: 2, z: 1, col: 0xffd8a0, int: 1, range: 6 });
     P.shelf(B, -4.35, 0, -.95, 1.05, 2.0, .34, 0x7a4a30, [0xd05a4a, 0x4a6ab0, 0xe8b04a, 0x4a9a6a, 0x8a5aa0, 0xf5ecd9]); B.box(-.2, 0, -2.55, 1.2, .5, .5, 0xa8703f, { pat: 'plank' }); B.solid(-.8, 0, -2.8, .4, .5, -2.3);
+    // the corner you'd sit in, if you ever sat down
+    if (D) { const x = -4.05, z = 1.35 + D, G1 = 0x5a7a4a, G2 = 0x4c6a40; B.push(x, 0, z, Math.PI / 2 + .35); B.box(0, .1, 0, 1.06, .3, .9, G2); B.blob(0, .44, .05, .8, .24, .8, G1, { e: .4 }); B.blob(0, .78, -.36, 1.02, 1.0, .3, G1, { e: .4 }); for (const s of [-1, 1]) { B.blob(s * .5, .48, .02, .24, .62, .92, G1, { e: .4 }); B.box(s * .44, 0, .36, .07, .12, .07, trim); B.box(s * .44, 0, -.36, .07, .12, .07, trim); } B.blob(.1, .64, -.14, .44, .4, .16, 0xf2c230, { e: .5 }); B.pop(); B.solid(x - .55, 0, z - .55, x + .5, .6, z + .55);
+      const lx = -4.6, lz = 2.35; B.cyl(lx, 0, lz, .17, .04, 0x2a2a30, { n: 14 }); B.cyl(lx, .04, lz, .022, 1.5, 0x2a2a30, { n: 6 }); B.cyl(lx, 1.5, lz, .27, .34, 0xffc878, { taper: .6, emi: 1.1, open: 1, n: 14 }); B.solid(lx - .1, 0, lz - .1, lx + .1, 1.3, lz + .1); W.light({ x: lx + .7, y: 1.75, z: lz + .5, col: 0xffc080, int: 1.5, range: 6 }); W.light({ x: 1.6, y: 2.5, z: 3.1, col: 0xffcf98, int: .8, range: 6 }); }
     // the picture by the bed: you, with somebody cut out of it
     B.box(4.3, 1.25, -2.94, .6, .46, .04, 0x6a3a20); B.box(4.3, 1.29, -2.91, .52, .38, .02, 0xa8d0d8); B.box(4.2, 1.29, -2.896, .16, .34, .01, 0xffffff); B.blob(4.42, 1.38, -2.89, .12, .18, .02, 0x4a6ab0, { e: .6 }); B.blob(4.42, 1.5, -2.89, .1, .1, .02, 0xf0c6a0, { e: 1 }); B.box(4.42, 1.44, -2.885, .1, .03, .01, 0xf2c230);
-    W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
+    W.spawn('bed', 2.1, 0, .1, -.9); W.spawn('in', 2.1, 0, .1, -.9); W.spawn('door', 2.2, 0, 1.6 + D, -2.6); W.calm.push({ x: 0, z: 0, r: 9, k: 9 });
 
     W.door({ x: -.2, z: -1.9, r: 1.25, label: 'OUT OF THE WINDOW', locked: (s) => !s.f.phone ? 'Check 5chan first. It’s 2:07. There’ll be something.' : '', fn: () => RH.TRAIL.leave(W) });
     W.door({ x: -2.9, z: -1.3, r: 1.35, label: '5CHAN', fn: () => RH.areas.home.computer(W, S) });

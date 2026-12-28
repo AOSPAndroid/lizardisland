@@ -392,7 +392,7 @@ H('set:metro', [
 H('home', [
   { id: 'h0', k: 'rug', own: 1, at: [-.6, 0, .4, 0], w: 4.6, d: 3, c: 0xb8464a, c2: 0xb8464a, st: 1, layers: 7, shuts: 1, from: [.95, .45], f: { go: ['in_hdflat', 'in'] }, say: [
     ['*Another rug.', '*Another rug. You remember buying this one, too.'], '*And another. You’re sure this one was your nan’s.', '*A nicer one. You feel a bit judged by it.', ['*This one’s got a hoover mark on it. You haven’t got a hoover.', '*This one’s still warm.'], '*WELCOME, it says. It’s the right way up for somebody underneath.', ['*There’s a note pinned to it. “Nearly there. Or stop. It’s up to you.”', '*There’s a note pinned to it, in your writing. “You always get this far.”'], '*Floorboards. You’d started to wonder.|*There’s a ring in them.'] },
-  { id: 'h1', k: 'board', at: [2.95, 0, 2.35, Q], from: [.1, .3], f: { see: 'coin', n: 12, t: ['*It’s where you keep your savings. Twelve buttons, and an IOU from yourself.', '*It’s where you keep your savings. Somebody’s been paying in.', '*It’s where you kept your savings. There’s a visitor’s badge in with them. It’s been here twenty-seven years.'] } },
+  { id: 'h1', k: 'board', at: [2.95, 0, 2.35 + RH.flatD, Q], from: [.1, .3], f: { see: 'coin', n: 12, t: ['*It’s where you keep your savings. Twelve buttons, and an IOU from yourself.', '*It’s where you keep your savings. Somebody’s been paying in.', '*It’s where you kept your savings. There’s a visitor’s badge in with them. It’s been here twenty-seven years.'] } },
   { id: 'h2', k: 'bin', at: [-1.3, 0, -2.5, 0], from: [0, .7], f: { see: 'notes', t: ['*First drafts of everything you’ve ever said on 5chan. They were better.', '*A list, in your writing: MILK. STRING. WAKE UP. It’s been crossed out from the bottom.'] } }
 ]);
 })();

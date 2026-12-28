@@ -266,7 +266,7 @@ DV.invite = (W) => RH.scene(async () => { const s = st(); s.inv = 1; fx('take');
 
 // ================= flat 4B. There's a door in it
 { const H = RH.areas.home, b0 = H.build;
-  H.build = function (B, W, s) { b0.call(this, B, W, s); const V1 = W.V, d = st(), T0 = tr(), dx = 4.94, dz = 1.95;
+  H.build = function (B, W, s) { b0.call(this, B, W, s); const V1 = W.V, d = st(), T0 = tr(), dx = 4.94, dz = 1.95 + RH.flatD;
     // the sill: one feather, three grains
     B.push(.42, 1.135, -2.82, .7); B.box(0, 0, 0, .3, .012, .012, 0x2a2630, {}); for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { B.push(-.08 + i * .035, .004, 0, 0); B.quad([0, .004, 0], [.05, .004, e * .05], [.075, .004, e * .05], [.035, .004, 0], i % 2 ? 0x15131a : 0x24202c); B.quad([.035, .004, 0], [.075, .004, e * .05], [.05, .004, e * .05], [0, .004, 0], i % 2 ? 0x15131a : 0x24202c); B.pop(); } B.pop(); for (let i = 0; i < 3; i++) B.blob(.72 + i * .09, 1.148, -2.8 + i * .012, .036, .03, .05, 0x120f16, { e: 1, u: 6, v: 4 });
     // the door
