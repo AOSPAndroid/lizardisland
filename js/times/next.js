@@ -470,7 +470,7 @@ const test0 = async () => {
 RH.areas.nx_flat = {
   close: 1, name: 'Your flat', sub: 'Exactly as you left it. Nobody’s lived in it since', age: A, inside: 1, shut: 1, env: (() => { const e = RH.areas.home.env; return { ...(typeof e === 'function' ? {} : e), rain: 0, hemi: [0xc8a890, 0x5a3a40, .5] }; })(), goal: () => null, task: () => 'It’s your flat. Don’t touch anything.',
   build(B, W, S) {
-    const p = S.f.phone; RH.areas.home.build(B, W, S); W.doors.length = 0; for (const n of W.npcs) W.root.remove(n.J.root); W.npcs.length = 0; W.triggers.length = 0; void p; W.spawn('in', 1.2, 0, 2.2, PI); W.V = W.V || new RH.Builder();
+    const p = S.f.phone, D0 = RH.flatD; RH.flatD = 0; try { RH.areas.home.build(B, W, S); } finally { RH.flatD = D0; } W.doors.length = 0; for (const n of W.npcs) W.root.remove(n.J.root); W.npcs.length = 0; W.triggers.length = 0; void p; W.spawn('in', 1.2, 0, 2.2, PI); W.V = W.V || new RH.Builder();
     W.door({ x: 1.6, z: 2.6, r: 1, label: 'GO OUT', fn: () => TM.go(A, 'nx_flat') }); B.box(0, 0, 3.24, 10.6, 3.3, .1, 0x4f8a86, { pat: 'paper' }); B.box(0, 3.24, .1, 10.6, .12, 6.6, 0xd8ccb0); B.box(1.4, 0, 3.1, 1.4, 2.5, .16, 0x2a2640); B.box(1.4, 2.5, 3.05, 1.6, .1, .16, LI, { emi: 2.2 }); rope(B, [[-1.9, -1.2], [-1.9, .4], [-2.6, 1.7]], 0); rope(B, [[2.4, -1.9], [2.5, -.2], [2.6, .9]], 0); const lab = (x, y, z, r, s) => { B.push(x, y, z, r); B.box(0, 0, 0, .44, .16, .02, W1); tag(B, s, 0, .045, .014, .38, K, { s: .012 }); B.pop(); };
     lab(-3.1, .52, -1.74, 0, 'CHAIR'); lab(3.4, .3, .2, -PI / 2, 'BED (FOR SHOW)'); lab(-4.2, .7, 1.2, PI / 2, 'KETTLE'); lab(.9, .9, -2.7, 0, 'OUTSIDE (PICTURE OF)'); lab(4.3, 1.1, -2.9, 0, 'SOMEBODY'); lab(2.35, .9, -2.9, 0, 'SUMS');
     // the last teabag in the world, under a glass bell
