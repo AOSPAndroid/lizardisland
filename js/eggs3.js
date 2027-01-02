@@ -134,7 +134,7 @@ const HOME = [
   // the milk
   ['hmilk', -4.965, 1.42, -.05 - .0, Q, [bill('BUY MILK', { w: .26, h: .2, s: .007, c: 0xf2e08a, up: 0 }), bill('BOUGHT MILK', { w: .26, h: .2, s: .007, c: 0xf2e08a, up: 0 }), bill('WHO BOUGHT|THE MILK', { w: .26, h: .2, s: .007, c: 0xf2e08a, up: .12 }), bill('DON’T DRINK|THE MILK', { w: .26, h: .2, s: .007, c: 0xf2e08a, up: .12 }), bill('THERE WAS|NEVER ANY MILK', { w: .26, h: .2, s: .007, c: 0xf2e08a, up: .12 })]],
   // the post
-  ['hpost', 3.2, .004, 2.2, 0, [post(1), post(3), post(9), post(20), (B) => { post(1)(B); }]],
+  ['hpost', 3.6, .004, 1.5 + RH.flatD, 0, [post(1), post(3), post(9), post(20), (B) => { post(1)(B); }]],
   // the plant on the sill
   ['hplant', .62, 1.15, -2.86, 0, [(B) => plant(B, .1, 0x7a6a3a), (B) => plant(B, .16, 0x5a8a4a), (B) => plant(B, .3, 0x4a9a5a), (B) => plant(B, .42, 0x3a8a4a, 1), (B) => plant(B, .02, 0x7a6a3a)]],
   // a chair by the bed. In case anybody wants to sit with you
